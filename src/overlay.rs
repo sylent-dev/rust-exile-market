@@ -3,7 +3,7 @@
 //!
 //! This module decides where the window goes, and when it opens and closes, without the system:
 //! the pointer and the game window come with the hotkey ([`crate::hotkey`]), the clicks from a
-//! thread that reads the pointer of each system ([`ClickWatch`]), and the application draws the
+//! thread that hears the presses of each system ([`ClickWatch`]), and the application draws the
 //! window. The keyboard goes to the window while one of its fields is edited ([`KeyboardFocus`]);
 //! on Windows, the game gets it back after each other click in the window. On Linux, while the
 //! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]).

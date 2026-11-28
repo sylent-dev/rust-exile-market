@@ -1,10 +1,10 @@
-//! The presses of a pointer whose buttons are read every [`POLL_INTERVAL`], as X11 gives them:
-//! a press shorter than that between two readings is missed.
+//! The presses of a pointer whose buttons are read every [`TICK`], as X11 gives them: a press
+//! shorter than that between two readings is missed.
 
 use std::error::Error;
 use std::thread;
 
-use super::{POLL_INTERVAL, PressSource};
+use super::{PressSource, TICK};
 use crate::overlay::Point;
 
 /// Where a polled source reads the pointer: the system, or a fake one in the tests.
@@ -13,7 +13,7 @@ pub(in crate::overlay) trait PointerSource {
     fn read(&mut self) -> Result<(Point, bool), Box<dyn Error>>;
 }
 
-/// The presses of a pointer read every [`POLL_INTERVAL`].
+/// The presses of a pointer read every [`TICK`].
 pub(in crate::overlay) struct Polled<P> {
     pointer: P,
     /// A button was held at the last reading.
@@ -36,7 +36,7 @@ impl<P: PointerSource> PressSource for Polled<P> {
     }
 
     fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
-        thread::sleep(POLL_INTERVAL);
+        thread::sleep(TICK);
         let (point, down) = self.pointer.read()?;
         let held = std::mem::replace(&mut self.held, down);
         Ok(if is_click(held, down) {

@@ -20,9 +20,10 @@ mod polled;
 #[cfg(any(target_os = "linux", test))]
 pub(super) use self::polled::{PointerSource, Polled};
 
-/// Shorter than a click of a mouse, a press and its release about 100 ms apart: the pointer read
-/// that often on X11, the presses of the hook sent on that often on Windows.
-pub(super) const POLL_INTERVAL: Duration = Duration::from_millis(20);
+/// How often the presses are taken, shorter than a click of a mouse, a press and its release
+/// about 100 ms apart: the pointer read that often on X11, the presses of the hook sent on that
+/// often on Windows.
+pub(super) const TICK: Duration = Duration::from_millis(20);
 /// The wait of the thread while nothing is watched: it only ends with an order.
 const IDLE_WAIT: Duration = Duration::from_secs(3600);
 
@@ -30,7 +31,7 @@ const IDLE_WAIT: Duration = Duration::from_secs(3600);
 pub(super) trait PressSource {
     /// Starts hearing the presses, the window open: a button already held is no press.
     fn start(&mut self) -> Result<(), Box<dyn Error>>;
-    /// Waits a short while, about [`POLL_INTERVAL`], and gives each press heard meanwhile,
+    /// Waits a short while, about [`TICK`], and gives each press heard meanwhile,
     /// where it was, in order.
     fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>>;
     /// Stops hearing them, the window closed.
@@ -100,8 +101,9 @@ impl ClickWatch {
     }
 
     /// Gives each click since the last call to `handle`, without waiting; `false` once the
-    /// clicks can no longer be read (the X server out of reach, or the thread gone without being
-    /// asked to stop), which the thread or the worker wrote to the log.
+    /// clicks can no longer be heard (the X server out of reach, the hook of Windows not
+    /// installed, or the thread gone without being asked to stop), which the thread or the worker
+    /// wrote to the log.
     pub fn receive(&mut self, mut handle: impl FnMut(Point)) -> bool {
         let mut unreadable = false;
         let lost = self.worker.receive(|read| match read {
@@ -241,7 +243,7 @@ mod tests {
         }
 
         fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
-            std::thread::sleep(POLL_INTERVAL);
+            std::thread::sleep(TICK);
             let _ = self.0.send("presses");
             Ok(Vec::new())
         }

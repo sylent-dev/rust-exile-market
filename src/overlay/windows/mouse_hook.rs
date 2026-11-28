@@ -19,8 +19,8 @@ use std::error::Error;
 use winsafe::prelude::*;
 use winsafe::{HHOOK, HINSTANCE, HWND, MSG, co};
 
-use super::super::Point;
-use super::super::clicks::{POLL_INTERVAL, PressSource};
+use crate::overlay::Point;
+use crate::overlay::clicks::{PressSource, TICK};
 
 /// The code a low-level hook of the mouse is called with for an event of the mouse (`HC_ACTION`),
 /// which `winsafe` doesn't name.
@@ -44,7 +44,7 @@ thread_local! {
     clippy::unnecessary_wraps,
     reason = "the interface of the pointer of X11, whose connection may fail"
 )]
-pub(in super::super) fn press_source() -> Result<impl PressSource, Box<dyn Error>> {
+pub(in crate::overlay) fn press_source() -> Result<impl PressSource, Box<dyn Error>> {
     Ok(MouseHook { listening: None })
 }
 
@@ -56,9 +56,6 @@ struct MouseHook {
 impl PressSource for MouseHook {
     fn start(&mut self) -> Result<(), Box<dyn Error>> {
         if self.listening.is_none() {
-            // The presses noted after the last tick of the previous watch, before its hook was
-            // removed, would close the window just opened.
-            NOTED.with_borrow_mut(Vec::clear);
             self.listening = Some(Listening::install()?);
         }
         Ok(())
@@ -94,8 +91,10 @@ struct Listening {
 
 impl Listening {
     fn install() -> Result<Self, Box<dyn Error>> {
-        let tick_ms = u32::try_from(POLL_INTERVAL.as_millis()).expect("a tick of 20 ms");
-        let timer = HWND::NULL.SetTimer(0, tick_ms, None)?;
+        let tick_ms = u32::try_from(TICK.as_millis()).expect("a tick of 20 ms");
+        let timer = HWND::NULL
+            .SetTimer(0, tick_ms, None)
+            .map_err(|error| format!("the timer of the clicks can't be set: {error}"))?;
         // The module of this executable, as the probe of #277 gave it.
         let hook = HINSTANCE::GetModuleHandle(None).and_then(|module| {
             HHOOK::SetWindowsHookEx(co::WH::MOUSE_LL, on_mouse, Some(&module), None)
