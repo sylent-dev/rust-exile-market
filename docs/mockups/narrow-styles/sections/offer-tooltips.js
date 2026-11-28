@@ -18,6 +18,15 @@
 // An offer in person of a seller offline never shows: the searches ask for the sellers online or away, the setting
 // having no Any.
 
+// The gray of Copy whisper while the seller is away, a control of the header to try live (owner, 2026-11-28): the
+// grays of the interface and two between them.
+const OT_GRAYS = { control: ["Control #1d242d", "#1d242d"], mid: ["Between #242c36", "#242c36"], line: ["Control line #2a3440", "#2a3440"],
+  light: ["Lighter #323d4a", "#323d4a"], lighter: ["Lightest #3c4856", "#3c4856"] };
+VARIANTS.awayGray = { label: "Away gray (22s)", options: Object.fromEntries(Object.entries(OT_GRAYS).map(([key, [label]]) => [key, label])), fallback: "control" };
+chosen.awayGray = params.get("awayGray") in VARIANTS.awayGray.options ? params.get("awayGray") : VARIANTS.awayGray.fallback;
+document.head.insertAdjacentHTML("beforeend", `<style>${Object.entries(OT_GRAYS).map(([key, [, color]]) =>
+  `[data-away-gray="${key}"] .app-ib-button.is-quiet { background: ${color}; }`).join("\n")}</style>`);
+
 const OT_TEXT = {
   en: { instant: "Instant buyout", gold: "15.1K gold", trade: "Check on trade", whisper: "Copy whisper", copied: "Copied",
     failed: "Not copied, try again", online: "Online", away: "Away" },
