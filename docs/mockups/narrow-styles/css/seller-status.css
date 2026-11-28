@@ -60,7 +60,7 @@
    kind and the gold on the left on a darker shade, a faint bolt over them rising above it; Check on trade on white
    on the right. */
 .tt-foot:has(> .app-ib-foot) { display: block; margin: 14px -14px -12px; }
-.app-ib-foot { display: grid; grid-template-columns: 1fr 1fr; }
+.app-ib-foot { display: grid; grid-template-columns: 1fr 1fr; min-height: 38px; }
 .app-ib-kind {
   position: relative; display: flex; align-items: center; padding: 4px 14px; background: #161b21; border-radius: 0 0 0 4px;
 }
@@ -81,14 +81,10 @@
 }
 /* The band of an offer in person (22s, the owner's style): the status, Check on trade and Copy whisper. */
 .app-ib-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; font-size: 13px; white-space: nowrap; }
-.app-ib-status { gap: 0; }
-.app-ib-orb {
-  position: absolute; z-index: 0; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
-  transform: translate(calc(-50% + 28px), -58%); opacity: .1; pointer-events: none; transition: opacity .2s;
-}
-.s-online .app-ib-orb { background: var(--rise); }
-.s-away .app-ib-orb { background: var(--warn); }
-.app-ib-above { position: relative; isolation: isolate; }
+.app-ib-status i { width: 7px; height: 7px; border-radius: 50%; }
+.app-ib-status.s-online i { background: var(--rise); }
+.app-ib-status.s-away i { background: var(--warn); }
+
 .app-ib-cell {
   display: flex; align-items: center; justify-content: center; padding: 4px 10px; text-align: center;
   background: var(--control); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
@@ -97,16 +93,14 @@
 .app-ib-above { padding: 0 14px 10px; }
 .app-ib-button.is-failed { background: #161b21; color: var(--fall); font-weight: 600; font-size: 12px; }
 .app-ib-button .ico { display: inline-block; margin-left: 5px; vertical-align: -1px; }
-/* Hover, three leads to try under the pointer, each window in its own wrapper: the white a shade darker, a dark cell a
-   shade lighter (every lead); grow, the label growing by 4 % with a slight overshoot; bolt, the bolt or the circle
-   of the status lighting up while either button of the tooltip is under the pointer. */
+/* Hover (owner, 2026-11-28): the label of a button of the band grows by 4 % with a slight overshoot, and on an instant
+   offer the bolt lights up while Check on trade is under the pointer; no shade. */
 .app-ib-button.is-failed { cursor: pointer; }
-:is(.hv-shade, .hv-grow, .hv-bolt) .app-ib-button:hover { background: #d4dae2; }
-:is(.hv-shade, .hv-grow, .hv-bolt) .app-ib-button.is-failed:hover { background: var(--control); }
-:is(.hv-shade, .hv-grow, .hv-bolt) .app-ib-cell:hover { background: var(--control-line); }
 .app-ib-button > span, .app-ib-cell > span { display: inline-block; white-space: nowrap; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
-.hv-grow :is(.app-ib-button, .app-ib-cell):hover > span { transform: scale(1.04); }
+:is(.app-ib-button, .app-ib-cell):hover > span { transform: scale(1.04); }
 .app-ib-last .app-bolt { transition: opacity .2s; }
-.hv-bolt .tt-foot:has(:is(.app-ib-button, .app-ib-cell):hover) :is(.app-bolt, .app-ib-orb) { opacity: .3; }
-.app-ib-button, .app-ib-cell { transition: background .15s; }
-@media (prefers-reduced-motion: reduce) { .app-ib-button > span, .app-ib-cell > span, .app-ib-last .app-bolt { transition: none; } }
+.app-ib-foot:has(.app-ib-button:hover) .app-bolt { opacity: .3; }
+@media (prefers-reduced-motion: reduce) {
+  .app-ib-button > span, .app-ib-cell > span, .app-ib-last .app-bolt { transition: none; }
+  :is(.app-ib-button, .app-ib-cell):hover > span { transform: none; }
+}
