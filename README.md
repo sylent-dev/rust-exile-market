@@ -23,7 +23,7 @@ Take the archive of your system from the [latest release](https://github.com/syl
 
 Unpack it and start `exile-market.exe` (Windows) or `exile-market` (Linux). There is nothing to install. The application tells you when a new version is out, and you download it the same way.
 
-The executable isn't signed for now, so Windows may show an alert at the first launch. If it offers "More info", choose it, then "Run anyway". If it only offers OK, confirm and start the application again.
+The executable isn't signed for now, so Windows may show an alert at the first launch. If it offers "More info", choose it, then "Run anyway". If it only offers OK, Smart App Control may be blocking it: while it is on, Windows runs no unsigned application. Turning it off (Windows Security, App & browser control, Smart App Control settings) lets Exile Market start; on older versions of Windows, it then can't be turned back on without reinstalling Windows.
 
 The checksums of the archives are in `SHA256SUMS.txt`, on the page of the release.
 

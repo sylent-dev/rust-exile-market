@@ -1,0 +1,108 @@
+/* 22s, open: the offers of instant buyout. */
+/* A: a bolt in place of the dot of the seller, in weak text, no color of a status; its name under the pointer. */
+.offers .row-o .app-bolt { display: inline-block; color: var(--weak); vertical-align: middle; margin-right: 5px; }
+.offers .row-o > span:last-of-type { white-space: nowrap; }
+.app-bolt-mark { position: relative; display: inline-block; }
+.app-bolt-mark .app-tip { top: calc(100% + 6px); right: -8px; left: auto; }
+.app-bolt-mark:hover .app-tip, .app-bolt-mark.is-hovered .app-tip { display: block; }
+.app-bolt-mark.is-hovered .app-bolt { color: var(--text); }
+/* The bottom of the tooltip: the bolt in the color of the text, the size of the dot of a status. */
+.tt-foot .s-instant { color: var(--text); }
+.tt-foot .app-bolt { display: inline-block; vertical-align: middle; }
+/* B: no mark, its place kept so that the times stay aligned. */
+.offers .row-o .app-no-dot { visibility: hidden; }
+/* C: the word before the time, in faint text. */
+.app-instant-word { color: var(--faint); }
+/* S1 and S3: the radios of the sellers, one per line. */
+.app-seller-field { display: grid; gap: 6px; }
+.app-seller-label { color: var(--text); }
+.app-seller-radios { display: grid; gap: 6px; padding-left: 2px; }
+/* S1b: the choice on one row, a list under it, like the list of the hotkey. */
+.app-seller-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.app-seller-picker { position: relative; }
+.app-seller-select {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px;
+  background: var(--control, #262d36); color: var(--text); font-size: 13px; cursor: pointer;
+}
+.app-seller-picker.is-open .app-seller-select .ico { transform: rotate(90deg); }
+.app-seller-list {
+  display: none; position: absolute; z-index: 4; top: calc(100% + 4px); right: 0; min-width: 100%; padding: 4px 0;
+  background: #20272f; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+}
+.app-seller-picker.is-open .app-seller-list { display: block; }
+.app-seller-option { padding: 6px 10px; color: var(--weak); font-size: 13px; white-space: nowrap; }
+.app-seller-option.is-chosen { color: var(--text); }
+.win:has(.app-seller-picker.is-open) { overflow: visible; }
+/* The bolt cyan (owner, 2026-11-28), in the list and the tooltip. */
+.app-bolt { color: #5cc8e8 !important; }
+/* The titles of the groups of the settings: white and a little larger, a line above each group but the first (D,
+   owner, 2026-11-28). */
+.settings .field > .label { color: var(--text); font-size: 12px; font-weight: 700; }
+.settings .field:has(> .label):not(h3 + .field) { border-top: 1px solid var(--control-line); padding-top: 14px; margin-top: 6px; }
+/* The gold of an offer of instant buyout, after its kind, in weak text; where it stands, under the foot. */
+.tt-foot .app-gold { margin-left: 6px; color: var(--weak); }
+.app-buy-rank { margin-top: 6px; color: var(--weak); font-size: 12px; }
+/* The steps of the purchase outside the application: plain cards, not windows of it. */
+.app-buy-card { padding: 14px; display: grid; gap: 10px; background: var(--bg-b); }
+.app-buy-card-title { font-weight: 700; color: var(--text); }
+.app-buy-card-line { color: var(--weak); font-size: 13px; }
+.app-buy-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg-a); color: var(--text); }
+.app-buy-row.is-chosen { outline: 1px solid var(--text); }
+.app-buy-btn { margin-left: auto; padding: 3px 8px; border: 1px solid var(--control-line); color: var(--text); font-size: 12px; }
+.app-buy-btn.is-weak { color: var(--weak); }
+.tt-foot .s-instant, .tt-foot .s-instant .app-gold { white-space: nowrap; }
+/* The button of the main action of a tooltip, on the white of the main action (owner, 2026-11-28). */
+.pill.app-pill-main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+/* Both buttons of an offer in person: side by side after the status, or on a row of their own. */
+.app-both { display: inline-flex; gap: 6px; }
+.tt-foot.app-both-row { justify-content: flex-end; gap: 8px; margin-top: 8px; }
+/* The owner's design of the bottom of the tooltip of an instant offer: a band out to the edges of the tooltip; the
+   kind and the gold on the left on a darker shade, a faint bolt over them rising above it; Check on trade on white
+   on the right. */
+.tt-foot:has(> .app-ib-foot) { display: block; margin: 14px -14px -12px; }
+.app-ib-foot { display: grid; grid-template-columns: 1fr 1fr; min-height: 38px; }
+.app-ib-kind {
+  position: relative; display: flex; align-items: center; padding: 4px 14px; background: #161b21; border-radius: 0 0 0 4px;
+}
+.app-ib-kind { isolation: isolate; }
+.app-ib-last { position: relative; }
+.app-ib-last > span { position: relative; z-index: 1; }
+.app-ib-last .app-bolt {
+  position: absolute; z-index: 0; left: 50%; top: 50%; width: 46px; height: 46px;
+  transform: translate(calc(-50% + 28px), -58%); opacity: .1; pointer-events: none;
+}
+.app-ib-kind { justify-content: center; }
+.app-ib-stack { position: relative; display: inline-flex; flex-direction: column; gap: 0; align-items: center; line-height: 1.25; }
+.app-ib-name { color: var(--text); font-weight: 600; font-size: 13px; }
+.app-ib-gold { color: var(--weak); font: 500 10.5px var(--font-body); }
+.app-ib-button {
+  display: flex; align-items: center; justify-content: center; padding: 4px 10px; text-align: center; border-radius: 0 0 4px 0;
+  background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 13px; cursor: pointer;
+}
+/* The band of an offer in person (22s, the owner's style): the status, Check on trade and Copy whisper. */
+.app-ib-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.app-ib-status i { width: 7px; height: 7px; border-radius: 50%; }
+.app-ib-status.s-online i { background: var(--rise); }
+.app-ib-status.s-away i { background: var(--warn); }
+
+.app-ib-cell {
+  display: flex; align-items: center; justify-content: center; padding: 4px 10px; text-align: center;
+  background: var(--control); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.app-ib-cell.is-dark { background: #161b21; border-radius: 0 0 0 4px; }
+.app-ib-above { padding: 0 14px 10px; }
+.app-ib-button.is-quiet { background: var(--control-line); color: var(--text); }
+.app-ib-button.is-failed { color: #b8382e; font-weight: 600; font-size: 12px; }
+.app-ib-button.is-quiet.is-failed { color: var(--fall); }
+.app-ib-button .ico { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+/* Hover (owner, 2026-11-28): the label of a button of the band grows by 4 % with a slight overshoot, and on an instant
+   offer the bolt lights up while Check on trade is under the pointer; no shade. */
+.app-ib-button.is-failed { cursor: pointer; }
+.app-ib-button > span, .app-ib-cell > span { display: inline-block; white-space: nowrap; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+:is(.app-ib-button, .app-ib-cell):hover > span { transform: scale(1.04); }
+.app-ib-last .app-bolt { transition: opacity .2s; }
+.app-ib-foot:has(.app-ib-button:hover) .app-bolt { opacity: .3; }
+@media (prefers-reduced-motion: reduce) {
+  .app-ib-button > span, .app-ib-cell > span, .app-ib-last .app-bolt { transition: none; }
+  :is(.app-ib-button, .app-ib-cell):hover > span { transform: none; }
+}
