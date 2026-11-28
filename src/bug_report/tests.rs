@@ -15,6 +15,7 @@ fn facts(league: Option<&League>) -> Facts<'_> {
             },
         }),
         pseudo_totals: PseudoTotals::Hidden,
+        sellers: Sellers::InstantBuyout,
     }
 }
 
@@ -75,7 +76,7 @@ fn the_summary_tells_the_version_the_system_the_languages_the_league_and_the_set
         format!(
             "Exile Market {}\nLinux · KDE Plasma · X11\nInterface: French · Items: French\n\
              League: Forbidden Rites (softcore)\nAlways on top: off · Close with the game: on · Hotkey: on, F4 · \
-             Pseudo totals: hidden",
+             Pseudo totals: hidden · Sellers: instant buyout",
             crate::VERSION
         )
     );
@@ -88,6 +89,7 @@ fn the_summary_before_the_first_item_and_the_leagues() {
         game: None,
         always_on_top: true,
         pseudo_totals: PseudoTotals::Shown,
+        sellers: Sellers::InPerson,
         ..facts(None)
     };
     let summary = summary(&facts, "macOS 15.1");
@@ -95,7 +97,7 @@ fn the_summary_before_the_first_item_and_the_leagues() {
     assert!(summary.contains("\nInterface: French\n"), "{summary}");
     assert!(summary.contains("\nLeague: not known yet\n"), "{summary}");
     assert!(
-        summary.ends_with("\nAlways on top: on · Pseudo totals: shown"),
+        summary.ends_with("\nAlways on top: on · Pseudo totals: shown · Sellers: in person"),
         "{summary}"
     );
 }

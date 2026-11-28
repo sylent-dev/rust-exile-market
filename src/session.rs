@@ -17,7 +17,7 @@ use crate::price::{PriceList, Rates};
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
 use crate::trade::link::{self, TradeTarget};
-use crate::trade::query::{SearchFilters, SearchKind};
+use crate::trade::query::{SearchFilters, SearchKind, Sellers};
 use crate::trade::search::Search;
 use crate::trade::stat_filters::LineStats;
 
@@ -607,15 +607,16 @@ impl<'a> ItemTrade<'a> {
         self.target.as_ref()?.base_type()
     }
 
-    /// The search for the item on the trade site with its `filters`; none before the league
-    /// is known, and for an unidentified unique, which is identified to be searched.
+    /// The search for the item on the trade site with its `filters`, among `sellers`; none
+    /// before the league is known, and for an unidentified unique, which is identified to be
+    /// searched.
     #[must_use]
-    pub fn search(&self, filters: SearchFilters) -> Option<Search> {
+    pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
         let (league, target) = self.search_parts()?;
         Some(Search {
             language: self.item.language(),
             league: league.clone(),
-            query: link::query(self.item, target, filters),
+            query: link::query(self.item, target, filters, sellers),
         })
     }
 
@@ -624,7 +625,7 @@ impl<'a> ItemTrade<'a> {
     #[must_use]
     pub fn search_kind(&self) -> Option<SearchKind> {
         let (_, target) = self.search_parts()?;
-        Some(target.query().kind())
+        Some(target.kind())
     }
 
     /// The link of the search for the item can be opened: the league and its target known.
@@ -639,15 +640,15 @@ impl<'a> ItemTrade<'a> {
         matches!(self.target, Some(TradeTarget::UnidentifiedUnique { .. }))
     }
 
-    /// The link of the search for the item on the trade site with its `filters`; none before
-    /// the league is known.
+    /// The link of the search for the item on the trade site with its `filters`, among
+    /// `sellers`; none before the league is known.
     #[must_use]
-    pub fn url(&self, filters: SearchFilters) -> Option<String> {
+    pub fn url(&self, filters: SearchFilters, sellers: Sellers) -> Option<String> {
         let (league, target) = self.link_parts()?;
         Some(link::url(
             self.item.language(),
             league,
-            &link::query(self.item, target, filters),
+            &link::query(self.item, target, filters, sellers),
         ))
     }
 

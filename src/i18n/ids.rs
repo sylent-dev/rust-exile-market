@@ -64,6 +64,11 @@ messages! {
     SettingsSearch => "settings-search",
     SettingsPseudoTotals => "settings-pseudo-totals",
     SettingsPseudoTotalsHelp => "settings-pseudo-totals-help",
+    SettingsSellers => "settings-sellers",
+    SettingsSellersBoth => "settings-sellers-both",
+    SettingsSellersInstantBuyout => "settings-sellers-instant-buyout",
+    SettingsSellersInPerson => "settings-sellers-in-person",
+    SettingsSellersHelp => "settings-sellers-help",
     SettingsHotkey => "settings-hotkey",
     SettingsHotkeyPriceCheck => "settings-hotkey-price-check",
     SettingsHotkeyHelp => "settings-hotkey-help",
@@ -205,6 +210,7 @@ messages! {
     OffersAgainTooltip => "offers-again-tooltip",
     OffersBusyTooltip => "offers-busy-tooltip",
     OffersNone => "offers-none",
+    OffersNoneOnline => "offers-none-online",
     OffersNoneHint => "offers-none-hint",
     OffersUnreachable => "offers-unreachable",
     /// The trade site turned the search down with an error.
@@ -347,6 +353,7 @@ pub(super) const STATUS_TRADE: &str = "status-trade";
 pub(super) const STATUS_TRADE_WAIT: &str = "status-trade-wait";
 pub(super) const OFFERS_SEARCHED: &str = "offers-searched";
 pub(super) const OFFERS_COUNT: &str = "offers-count";
+pub(super) const OFFERS_COUNT_ONLINE: &str = "offers-count-online";
 pub(super) const OFFERS_NEXT_SEARCH_TOOLTIP: &str = "offers-next-search-tooltip";
 pub(super) const OFFERS_LIMIT: &str = "offers-limit";
 pub(super) const OFFERS_FORBIDDEN: &str = "offers-forbidden";

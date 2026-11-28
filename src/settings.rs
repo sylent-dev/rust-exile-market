@@ -17,6 +17,7 @@ use crate::hotkey::Shortcut;
 use crate::language::Language;
 use crate::league::League;
 use crate::logging;
+use crate::trade::query::Sellers;
 use crate::update::{ClosedUpdate, LeagueOfTheMoment, Release};
 
 /// The file of the settings, in the configuration directory.
@@ -168,6 +169,7 @@ or_default!(always_on_top_or_default, "always_on_top");
 or_default!(close_with_game_or_default, "close_with_game");
 or_default!(hotkey_or_default, "hotkey");
 or_default!(pseudo_totals_or_default, "pseudo_totals");
+or_default!(sellers_or_default, "sellers");
 or_default!(league_or_default, "league");
 or_default!(closed_new_leagues_or_default, "closed_new_leagues");
 or_default!(closed_update_or_default, "closed_update");
@@ -188,6 +190,7 @@ pub enum SettingChange {
     /// The keys of the price-check hotkey chosen.
     HotkeyKeys(Shortcut),
     PseudoTotals(PseudoTotals),
+    Sellers(Sellers),
 }
 
 /// The settings of the player. A missing value takes its default, so that a file written by
@@ -207,6 +210,8 @@ pub struct Settings {
     hotkey: HotkeySetting,
     #[serde(deserialize_with = "pseudo_totals_or_default")]
     pseudo_totals: PseudoTotals,
+    #[serde(deserialize_with = "sellers_or_default")]
+    sellers: Sellers,
     /// The chosen league; none until the player or the default chooses one.
     #[serde(deserialize_with = "league_or_default")]
     league: Option<League>,
@@ -247,6 +252,12 @@ impl Settings {
     #[must_use]
     pub fn pseudo_totals(&self) -> PseudoTotals {
         self.pseudo_totals
+    }
+
+    /// The sellers whose offers the searches of items ask for.
+    #[must_use]
+    pub fn sellers(&self) -> Sellers {
+        self.sellers
     }
 
     /// The league chosen at the last session, if any.
@@ -331,6 +342,7 @@ impl Settings {
             SettingChange::PseudoTotals(pseudo_totals) => {
                 mem::replace(&mut self.pseudo_totals, pseudo_totals) != pseudo_totals
             }
+            SettingChange::Sellers(sellers) => mem::replace(&mut self.sellers, sellers) != sellers,
         }
     }
 }

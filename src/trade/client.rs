@@ -320,7 +320,7 @@ pub(super) mod tests {
     use crate::files::TestDirectory;
     use crate::trade::kept_wait::tests::assert_about;
     use crate::trade::limits::LimitHeaders;
-    use crate::trade::query::{RarityFilter, SearchedBase, StateFilters};
+    use crate::trade::query::{RarityFilter, SearchedBase, Sellers, StateFilters};
     use crate::trade::transport::tests::{FakeSite, limits};
 
     pub const SEARCH: &str = r#"{"id": "Q1", "complexity": 4, "total": 13,
@@ -334,6 +334,7 @@ pub(super) mod tests {
             rarity: Some(RarityFilter::Unique),
             states: StateFilters::default(),
             stats: Vec::new(),
+            sellers: Sellers::default(),
         }
     }
 

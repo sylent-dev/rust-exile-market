@@ -434,7 +434,9 @@ offers-searching = Recherche sur le site d'échange…
 # Sous le titre, par exemple « recherche il y a 2min ».
 offers-searched = recherche { $age }
 # À droite du titre : les offres affichées, parmi celles trouvées.
-offers-count = { $shown } sur { $total } en ligne
+offers-count = { $shown } sur { $total }
+# La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.
+offers-count-online = { $shown } sur { $total } en ligne
 # Les titres des colonnes des offres.
 offers-column-price = Prix
 offers-column-per-unit = Par unité
@@ -452,7 +454,9 @@ offers-limit = Limite du site d'échange : prochaine recherche dans { $wait }.
 # quoi faire dessous ; $report est offers-report.
 offers-forbidden = Refus du site d'échange : prochaine recherche dans { $wait }.
 offers-forbidden-hint = Si cela se répète, { $report }.
-offers-none = Aucune offre en ligne avec ces filtres.
+offers-none = Aucune offre avec ces filtres.
+# La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.
+offers-none-online = Aucune offre en ligne avec ces filtres.
 offers-none-hint = Décochez une stat ou baissez un minimum, puis cherchez à nouveau.
 offers-unreachable = Le site d'échange est injoignable.
 # Une recherche que le site d'échange a refusée avec une erreur (une stat renommée par un patch, le plus souvent),
@@ -517,12 +521,21 @@ settings-game = Jeu
 settings-close-with-game = Fermer avec le jeu
 # La ligne sous Fermer avec le jeu, ce qu'elle fait.
 settings-close-with-game-help = Exile Market se ferme quand Path of Exile 2 se ferme.
-# Libellé au-dessus du réglage des totaux pseudo, après le raccourci.
+# Libellé au-dessus des totaux pseudo et des vendeurs, après le raccourci.
 settings-search = Recherche
 # Les totaux pseudo d'un objet rare ou magique affichés parmi ses filtres, ou ni affichés ni cherchés.
 settings-pseudo-totals = Afficher les totaux pseudo
 # La ligne sous Afficher les totaux pseudo, ce qu'elle fait.
 settings-pseudo-totals-help = Résistances, vie, mana et attributs additionnés, parmi les filtres.
+# Titre au-dessus des trois choix des vendeurs dont les offres sont cherchées, sous les totaux pseudo.
+settings-sellers = Vendeurs
+# Les offres à achat immédiat, achetées tout de suite sur le site d'échange même quand leur vendeur est hors ligne, et celles en personne d'un vendeur en ligne ou absent.
+settings-sellers-both = Achat immédiat et en personne
+settings-sellers-instant-buyout = Achat immédiat
+# Les offres d'un vendeur en ligne ou absent, achetées par un whisper.
+settings-sellers-in-person = En personne
+# La ligne sous les choix des vendeurs.
+settings-sellers-help = Une offre à achat immédiat est un vrai prix, même vendeur hors ligne.
 # Libellé au-dessus du raccourci d'estimation du prix.
 settings-hotkey = Raccourci
 # Le raccourci activé ou non, ses touches après lui, dans un bouton qui ouvre la liste des touches.

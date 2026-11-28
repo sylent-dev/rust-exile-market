@@ -1,7 +1,8 @@
-//! The queries of the trade site: a search of items, or of the currency exchange, among the
-//! sellers online or away. The links opened in the browser and the searches of the
-//! application send the same queries.
+//! The queries of the trade site: a search of items, among the sellers of the setting Sellers,
+//! or of the currency exchange, among the sellers in person. The links opened in the browser
+//! and the searches of the application send the same queries.
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::filters::Property;
@@ -38,6 +39,15 @@ impl Query {
         }
     }
 
+    /// The sellers whose offers the query asks for.
+    #[must_use]
+    pub fn sellers(&self) -> Sellers {
+        match self {
+            Self::Items(query) => query.sellers,
+            Self::Exchange(_) => EXCHANGE_SELLERS,
+        }
+    }
+
     /// Whether the query compares the stats of the item, more than its base: see
     /// [`SearchFilters::compares_stats`].
     #[must_use]
@@ -48,6 +58,54 @@ impl Query {
         }
     }
 }
+
+/// The sellers whose offers a search of items asks for (`specs.md`, Settings): by default the
+/// offers of instant buyout, bought at once from the trade site even while their seller is
+/// offline, and those in person of a seller online or away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sellers {
+    #[default]
+    InstantBuyoutAndInPerson,
+    InstantBuyout,
+    /// The sellers in person, online or away.
+    InPerson,
+}
+
+impl Sellers {
+    /// Every choice, in the order of the settings panel.
+    pub const ALL: [Self; 3] = [
+        Self::InstantBuyoutAndInPerson,
+        Self::InstantBuyout,
+        Self::InPerson,
+    ];
+
+    /// Whether every seller of their offers is online or away: not an offer of instant
+    /// buyout, bought from a seller offline too.
+    #[must_use]
+    pub fn are_online(self) -> bool {
+        match self {
+            Self::InPerson => true,
+            Self::InstantBuyoutAndInPerson | Self::InstantBuyout => false,
+        }
+    }
+
+    /// The `status` of a query, as the trade site reads it: the ids measured on 2026-11-28
+    /// (`docs/trade-site-usage.md`), `available` the sum of `securable` and `online`.
+    fn status(self) -> Value {
+        let option = match self {
+            Self::InstantBuyoutAndInPerson => "available",
+            Self::InstantBuyout => "securable",
+            Self::InPerson => "online",
+        };
+        json!({ "option": option })
+    }
+}
+
+/// The sellers of the searches of the currency exchange, whatever the setting: its items can't
+/// be listed in the tab of the instant buyout, a Merchant's Tab (FAQ of Grinding Gear Games,
+/// 2025-08-25), and the status of its searches wasn't measured.
+pub const EXCHANGE_SELLERS: Sellers = Sellers::InPerson;
 
 /// The kinds of searches, whose limits differ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +124,7 @@ pub struct ItemQuery {
     pub states: StateFilters,
     pub properties: Vec<PropertyFilter>,
     pub stats: Vec<StatFilter>,
+    pub sellers: Sellers,
 }
 
 /// The base of the items searched.
@@ -256,7 +315,7 @@ impl ItemQuery {
                 .or_insert_with(|| json!({ "filters": {} }));
             filters["filters"][id] = filter;
         };
-        query.insert("status".to_owned(), online());
+        query.insert("status".to_owned(), self.sellers.status());
         if let Some(name) = &self.name {
             query.insert("name".to_owned(), json!(name));
         }
@@ -343,18 +402,13 @@ pub fn exchange(want: &str) -> Value {
     } else {
         "exalted"
     };
-    json!({ "status": online(), "have": [have], "want": [want] })
+    json!({ "status": EXCHANGE_SELLERS.status(), "have": [have], "want": [want] })
 }
 
 /// The search of the currency exchange `want`, as `/exchange` reads it: the cheapest first.
 #[must_use]
 pub fn exchange_search(want: &str) -> Value {
     json!({ "query": exchange(want), "sort": { "have": "asc" }, "engine": "new" })
-}
-
-/// The sellers online or away.
-fn online() -> Value {
-    json!({ "option": "online" })
 }
 
 #[cfg(test)]

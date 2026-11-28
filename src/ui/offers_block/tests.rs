@@ -2,6 +2,7 @@ use super::*;
 use crate::language::Language;
 use crate::offers_state::SearchedBy;
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
+use crate::trade::query::Sellers;
 use crate::trade::search::{Rest, WaitCause};
 
 #[test]
@@ -100,5 +101,71 @@ fn a_refusal_that_names_no_limit_says_so_and_what_to_do_while_its_wait_runs() {
             color::FAINT,
             None
         )
+    );
+}
+
+/// The offers of a search of items among `sellers` that found `total`, none of them fetched.
+fn found_among(sellers: Sellers, total: u64) -> ItemOffers {
+    ItemOffers {
+        offers: Vec::new(),
+        total,
+        first_page: 0,
+        rest: Rest::new(Language::English, "Q1", &[]),
+        next: NextOffers::NotAwaited,
+        searched_by: SearchedBy::among(sellers),
+        searched: SystemTime::UNIX_EPOCH,
+    }
+}
+
+#[test]
+fn no_offer_says_online_only_when_every_seller_searched_is_online() {
+    let i18n = Translator::new(Language::English);
+    let none = |list: &List| -> Vec<String> {
+        results_messages(&i18n, list, Duration::ZERO)
+            .into_iter()
+            .map(|(message, _)| message)
+            .collect()
+    };
+    let hint = i18n.text(Message::OffersNoneHint);
+    let plain = ["No offer with these filters.".to_owned(), hint.clone()];
+    let online = ["No offer online with these filters.".to_owned(), hint];
+
+    assert_eq!(
+        Sellers::ALL.map(|sellers| none(&List::of_items(&found_among(sellers, 0), &[]))),
+        [plain.clone(), plain, online.clone()]
+    );
+    assert_eq!(
+        none(&List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH)),
+        online
+    );
+}
+
+#[test]
+fn the_count_says_online_only_when_every_seller_searched_is_online() {
+    let i18n = Translator::new(Language::English);
+    let offers = [exchange_offer()];
+    let rows = exchange_rows(&offers, None, SystemTime::UNIX_EPOCH);
+    let count = |list: &List| head::results_count(&i18n, list);
+
+    assert_eq!(
+        Sellers::ALL.map(|sellers| count(&List::of_items(&found_among(sellers, 3797), &rows))),
+        [
+            Some("1 of 3797".to_owned()),
+            Some("1 of 3797".to_owned()),
+            Some("1 of 3797 online".to_owned()),
+        ]
+    );
+    assert_eq!(
+        count(&List::of_exchange(
+            &rows,
+            &offers,
+            48,
+            SystemTime::UNIX_EPOCH
+        )),
+        Some("1 of 48 online".to_owned())
+    );
+    assert_eq!(
+        count(&List::of_items(&found_among(Sellers::InPerson, 0), &[])),
+        None
     );
 }

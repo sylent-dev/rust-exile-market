@@ -670,6 +670,7 @@ fn waystone_query(
         &item,
         &target,
         line_stats.search_filters(&stats.filters(&filters)),
+        crate::trade::query::Sellers::default(),
     ) {
         crate::trade::query::Query::Items(items) => items.to_json(),
         crate::trade::query::Query::Exchange(_) => panic!("an item search"),
@@ -888,6 +889,7 @@ fn the_search_of_a_skill_gem_sends_its_name_and_its_checked_properties() {
             &item,
             &target,
             line_stats.search_filters(&stats.filters(&Filters::default())),
+            crate::trade::query::Sellers::default(),
         ) else {
             panic!("an item search");
         };

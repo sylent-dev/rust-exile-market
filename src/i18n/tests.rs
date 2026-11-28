@@ -116,6 +116,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             STATUS_TRADE_WAIT,
             OFFERS_SEARCHED,
             OFFERS_COUNT,
+            OFFERS_COUNT_ONLINE,
             OFFERS_NEXT_SEARCH_TOOLTIP,
             OFFERS_LIMIT,
             OFFERS_FORBIDDEN,
@@ -767,4 +768,38 @@ fn the_hint_of_a_failed_search_holds_its_link_in_each_language() {
     }
     let english = Translator::new(Language::English).offers_unreadable_hint();
     assert_eq!(english.text.get(english.link), Some("Report it"));
+}
+
+#[test]
+fn the_count_and_no_offer_say_online_only_among_the_sellers_in_person() {
+    use crate::trade::query::Sellers;
+
+    for (language, count, online, none, none_online) in [
+        (
+            Language::English,
+            "10 of 3797",
+            "10 of 3797 online",
+            "No offer with these filters.",
+            "No offer online with these filters.",
+        ),
+        (
+            Language::French,
+            "10 sur 3797",
+            "10 sur 3797 en ligne",
+            "Aucune offre avec ces filtres.",
+            "Aucune offre en ligne avec ces filtres.",
+        ),
+    ] {
+        let i18n = Translator::new(language);
+        assert_eq!(
+            Sellers::ALL.map(|sellers| i18n.offers_count(10, 3797, sellers)),
+            [count, count, online],
+            "{language:?}"
+        );
+        assert_eq!(
+            Sellers::ALL.map(|sellers| i18n.offers_none(sellers)),
+            [none, none, none_online],
+            "{language:?}"
+        );
+    }
 }

@@ -24,7 +24,10 @@ fn a_lit_state_tag_reaches_the_search() {
     let corrupted = |filters: &Filters| {
         let trade = session.trade(item);
         let search = trade
-            .search(search_filters(&trade, shown, filters, PseudoTotals::Shown))
+            .search(
+                search_filters(&trade, shown, filters, PseudoTotals::Shown),
+                Sellers::default(),
+            )
             .expect("a search");
         let Query::Items(items) = search.query else {
             panic!("a search of items");
@@ -115,7 +118,7 @@ fn amulet() -> Item {
 
 /// A search of items with the filters of `properties`.
 fn searched(properties: Vec<crate::trade::query::PropertyFilter>) -> Search {
-    use crate::trade::query::{ItemQuery, Query, SearchedBase, StatFilter, StateFilters};
+    use crate::trade::query::{ItemQuery, Query, SearchedBase, Sellers, StatFilter, StateFilters};
 
     Search {
         language: crate::language::Language::English,
@@ -136,6 +139,7 @@ fn searched(properties: Vec<crate::trade::query::PropertyFilter>) -> Search {
                 maximum: None,
                 rules_out: crate::trade::query::RulesOut::OfTheBase,
             }],
+            sellers: Sellers::default(),
         }),
     }
 }

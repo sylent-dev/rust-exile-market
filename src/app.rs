@@ -208,6 +208,7 @@ impl ExileMarketApp {
                 hotkey: self.settings.hotkey(),
             }),
             pseudo_totals: self.settings.pseudo_totals(),
+            sellers: self.settings.sellers(),
         };
         let item = copied.map(|copied| JoinedItem {
             text: copied.text().to_owned(),
@@ -263,8 +264,11 @@ impl ExileMarketApp {
             SettingChange::AlwaysOnTop(_) => {
                 ctx.send_viewport_cmd(ViewportCommand::WindowLevel(self.settings.window_level()));
             }
-            // Read when the game closes, and at each frame by the filters of the item shown.
-            SettingChange::CloseWithGame(_) | SettingChange::PseudoTotals(_) => {}
+            // Read when the game closes, at each frame by the filters of the item shown, and by
+            // the next search.
+            SettingChange::CloseWithGame(_)
+            | SettingChange::PseudoTotals(_)
+            | SettingChange::Sellers(_) => {}
             SettingChange::HotkeyOn(on) => self.hotkey.turn(on),
             SettingChange::HotkeyKeys(keys) => self.hotkey.change_keys(keys),
         }
@@ -445,6 +449,7 @@ impl App for ExileMarketApp {
             to_top: self.desk.take_scroll_to_top(),
             window: Window::Main,
             pseudo_totals: self.settings.pseudo_totals(),
+            sellers: self.settings.sellers(),
         };
         self.show_overlay(
             &ctx,

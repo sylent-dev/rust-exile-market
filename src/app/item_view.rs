@@ -15,7 +15,7 @@ use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
 use crate::price::fixed::{FixedPrice, NoFixedPrice};
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::PseudoTotals;
-use crate::trade::query::{SearchFilters, SearchKind};
+use crate::trade::query::{SearchFilters, SearchKind, Sellers};
 use crate::ui::{
     ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock, ShownLeague,
     StatChecks, Stats,
@@ -75,6 +75,8 @@ pub(super) struct ItemView<'a> {
     pub(super) filters: &'a mut Filters,
     pub(super) stats_open: bool,
     pub(super) pseudo_totals: PseudoTotals,
+    /// The sellers whose offers the link of Check on trade asks for.
+    pub(super) sellers: Sellers,
     pub(super) prices: PricesState,
     pub(super) kind: Option<SearchKind>,
     /// The window has the bug report, which the hint of a failed search opens: the main
@@ -97,6 +99,7 @@ impl ItemView<'_> {
             filters,
             stats_open,
             pseudo_totals,
+            sellers,
             prices,
             kind,
             has_bug_report,
@@ -120,7 +123,7 @@ impl ItemView<'_> {
         let (all, searched) = every_filter(&trade, shown, filters, pseudo_totals);
         let checks = StatChecks::of(&searched, shown.stats(), &all);
         if action == Some(ItemBlockAction::CheckOnTrade)
-            && let Some(url) = trade.url(searched)
+            && let Some(url) = trade.url(searched, sellers)
         {
             ui.ctx().open_url(OpenUrl::new_tab(url));
         }

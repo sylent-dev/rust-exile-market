@@ -16,7 +16,7 @@ use crate::market::{self, MarketEvent};
 use crate::offers_state::OffersState;
 use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
 use crate::trade::offers::tests::{every_exchange_offer, every_item_offer};
-use crate::trade::query::Query;
+use crate::trade::query::{Query, Sellers};
 use crate::trade::search::{Answer, Failure, NextSearch, Outcome, Rest, WaitCause};
 
 /// The default width of the window, and the narrowest the player can give it (`main.rs`).
@@ -203,6 +203,7 @@ impl Scene {
             to_top: false,
             window: Window::Main,
             pseudo_totals: PseudoTotals::Shown,
+            sellers: Sellers::default(),
         };
         self.desk.stats_open = stats_open;
         let mut shown = None;
@@ -303,7 +304,7 @@ impl Scene {
     fn search_answered(&mut self, answer: Answer) {
         let search = self
             .desk
-            .shown_search(PseudoTotals::Shown)
+            .shown_search(PseudoTotals::Shown, Sellers::default())
             .expect("a search for an item with a kind");
         assert!(matches!(
             (&search.query, self.desk.search_kind()),
@@ -322,7 +323,7 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
     // Searching.
     let search = scene
         .desk
-        .shown_search(PseudoTotals::Shown)
+        .shown_search(PseudoTotals::Shown, Sellers::default())
         .expect("a search for an item with a kind");
     let _ = scene.desk.search.offers.search(search, Instant::now());
     scene.draw_each_way(ctx, drawn);
@@ -408,7 +409,10 @@ fn draw_every_test_item(interface: Language) {
         }
         if let Some(kind) = scene.desk.search_kind() {
             assert!(
-                scene.desk.shown_search(PseudoTotals::Shown).is_some(),
+                scene
+                    .desk
+                    .shown_search(PseudoTotals::Shown, Sellers::default())
+                    .is_some(),
                 "{file}: a search of {kind:?}"
             );
             draw_the_offers(&mut scene, &ctx, &mut drawn, kind);

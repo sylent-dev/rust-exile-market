@@ -1,13 +1,15 @@
 //! The search for a copied item on the trade site: what it looks for, and its query, sent
 //! by the application within the limits of the trade site API, or opened in the browser as a
-//! link, in the league shown and on the trade site of the language of the item, sellers
-//! online. The browser makes the search of a link: the links are outside those limits.
+//! link, in the league shown and on the trade site of the language of the item, among the
+//! sellers of the setting Sellers. The browser makes the search of a link: the links are
+//! outside those limits.
 
 use serde_json::json;
 
 use super::host;
 use super::query::{
-    self, ItemQuery, Query, RarityFilter, SearchFilters, SearchedBase, StateFilters,
+    self, ItemQuery, Query, RarityFilter, SearchFilters, SearchKind, SearchedBase, Sellers,
+    StateFilters,
 };
 use crate::game_data;
 use crate::http;
@@ -84,9 +86,16 @@ impl<'a> TradeTarget<'a> {
         }
     }
 
-    /// The search of the target, without filters.
+    /// The kind of the search of the target, which the sellers don't change: that of its
+    /// query, so that the rule stays in [`Self::query`].
     #[must_use]
-    pub fn query(&self) -> Query {
+    pub fn kind(&self) -> SearchKind {
+        self.query(Sellers::default()).kind()
+    }
+
+    /// The search of the target, without filters, among `sellers` for a search of items.
+    #[must_use]
+    pub fn query(&self, sellers: Sellers) -> Query {
         let items = |name: Option<&str>, base_type: &str, rarity| {
             Query::Items(ItemQuery {
                 name: name.map(str::to_owned),
@@ -95,6 +104,7 @@ impl<'a> TradeTarget<'a> {
                 states: StateFilters::default(),
                 properties: Vec::new(),
                 stats: Vec::new(),
+                sellers,
             })
         };
         match *self {
@@ -110,15 +120,15 @@ impl<'a> TradeTarget<'a> {
     }
 }
 
-/// The search of `item` for `target`: its states as [`states`] says, a unique with the stats
-/// of its `filters` the player checked, the other items with all their filters, the category
-/// of their base type when the player unchecked it (a bow among all the bows), and always for a
-/// waystone searched by its tier ([`searched_tier`]); any base type
-/// for a base the game data doesn't know, when another filter narrows the search (never a
-/// search of every item of the league).
+/// The search of `item` for `target` among `sellers`: its states as [`states`] says, a unique
+/// with the stats of its `filters` the player checked, the other items with all their filters,
+/// the category of their base type when the player unchecked it (a bow among all the bows), and
+/// always for a waystone searched by its tier ([`searched_tier`]); any base type for a base the
+/// game data doesn't know, when another filter narrows the search (never a search of every item
+/// of the league).
 #[must_use]
-pub fn query(item: &Item, target: &TradeTarget, filters: SearchFilters) -> Query {
-    let mut query = target.query();
+pub fn query(item: &Item, target: &TradeTarget, filters: SearchFilters, sellers: Sellers) -> Query {
+    let mut query = target.query(sellers);
     if let Query::Items(items) = &mut query {
         items.states = states(item, &filters.states);
         match *target {
