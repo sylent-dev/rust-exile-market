@@ -7,16 +7,10 @@
 // An offer of instant buyout has no seller status (the trade site gives none), and its whisper is no use: it is
 // bought on the trade site, signed in, which the application never is.
 // Owner, 2026-11-28: S1 agreed (a setting of the sellers searched, three choices), under Search; D for the titles
-// of the groups of the settings ("the most readable"); next to an offer of instant buyout, a button to the trade
-// site rather than the whole list of Check on trade at the top, not a purchase: the player buys there. Open: the
-// mark in the list (A, a bolt in place of the dot, its name under the pointer; B, no mark; C, the word "Instant"
-// before the time) and the color of the bolt (white by default, the recommendation: gray read as disabled; yellow,
-// the owner's idea, is also the color of a seller away and of a warning); the bottom of the tooltip (Buy a or b).
-// Two controls of the header apply to every window at once: the color of the bolt, and the titles of the groups.
-VARIANTS.bolt = { label: "Bolt (22s)", options: { gray: "Gray", white: "White", yellow: "Yellow", cyan: "Cyan" }, fallback: "cyan" };
-VARIANTS.groups = { label: "Setting groups (22s)", options: { today: "Today", white: "A · White", line: "B · Line above",
-  rule: "C · Line after", both: "D · White, line above" }, fallback: "both" };
-for (const key of ["bolt", "groups"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
+// of the groups of the settings ("the most readable"); the bolt cyan ("a little something quick, electric"); next to
+// an offer of instant buyout, Check on trade on a white fill, the search narrowed to its seller, rather than the
+// whole list of Check on trade at the top: not a purchase, the player buys on the trade site. The tooltips of every
+// case, with the variants still open, are in the section "Offer tooltips (22s)" above.
 
 const SS_BOLT = size => `<svg class="ico app-bolt" width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9.4 1 3 9.3h4.4L6.5 15 13 6.6H8.6z"/></svg>`;
 

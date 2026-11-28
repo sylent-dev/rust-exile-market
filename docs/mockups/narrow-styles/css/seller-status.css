@@ -33,21 +33,12 @@
 .app-seller-option { padding: 6px 10px; color: var(--weak); font-size: 13px; white-space: nowrap; }
 .app-seller-option.is-chosen { color: var(--text); }
 .win:has(.app-seller-picker.is-open) { overflow: visible; }
-/* The color of the bolt, a control of the header (owner, 2026-11-28): gray as drawn first, white, yellow, cyan. */
-[data-bolt="white"] .app-bolt { color: var(--text) !important; }
-[data-bolt="yellow"] .app-bolt { color: var(--warn) !important; }
-[data-bolt="cyan"] .app-bolt { color: #5cc8e8 !important; }
-/* The titles of the groups of the settings, a control of the header: A, white and a little larger; B, a line above
-   each group but the first; C, a line after the title, on its row; D, A and B. */
-[data-groups="white"] .settings .field > .label, [data-groups="both"] .settings .field > .label {
-  color: var(--text); font-size: 12px; font-weight: 700;
-}
-[data-groups="line"] .settings .field:has(> .label):not(h3 + .field),
-[data-groups="both"] .settings .field:has(> .label):not(h3 + .field) {
-  border-top: 1px solid var(--control-line); padding-top: 14px; margin-top: 6px;
-}
-[data-groups="rule"] .settings .field > .label { display: flex; align-items: center; gap: 10px; }
-[data-groups="rule"] .settings .field > .label::after { content: ""; flex: 1; height: 1px; background: var(--control-line); }
+/* The bolt cyan (owner, 2026-11-28), in the list and the tooltip. */
+.app-bolt { color: #5cc8e8 !important; }
+/* The titles of the groups of the settings: white and a little larger, a line above each group but the first (D,
+   owner, 2026-11-28). */
+.settings .field > .label { color: var(--text); font-size: 12px; font-weight: 700; }
+.settings .field:has(> .label):not(h3 + .field) { border-top: 1px solid var(--control-line); padding-top: 14px; margin-top: 6px; }
 /* The gold of an offer of instant buyout, after its kind, in weak text; where it stands, under the foot. */
 .tt-foot .app-gold { margin-left: 6px; color: var(--weak); }
 .app-buy-rank { margin-top: 6px; color: var(--weak); font-size: 12px; }
@@ -65,3 +56,5 @@
 /* Both buttons of an offer in person: side by side after the status, or on a row of their own. */
 .app-both { display: inline-flex; gap: 6px; }
 .tt-foot.app-both-row { justify-content: flex-end; gap: 8px; margin-top: 8px; }
+/* The gold on the line of the bolt, without the words (Offer tooltips, option "gold"). */
+.tt-foot .app-gold-alone { margin-left: 6px; color: var(--text); font-family: var(--font-number); font-size: 12px; }
