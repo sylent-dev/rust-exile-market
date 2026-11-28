@@ -311,6 +311,34 @@ fn requests_read_later_after_a_sleep_dont_hide_the_hits_of_another_tool() {
     );
 }
 
+/// Taken from the counts of the trade site by its departure, and gone from the window by its
+/// answer, such a request would hide a search of the browser without holding its place.
+#[test]
+fn a_request_told_sent_after_its_answer_doesnt_hide_the_hits_of_another_tool() {
+    let directory = TestDirectory::new("limits-kept-sent-after-answered");
+    let start = Instant::now();
+    // Written by hand: no request of the application leaves after its answer.
+    let search = PolicyLimits {
+        sent: vec![kept_hit(999, 900); 4],
+        ..PolicyLimits::default()
+    };
+    let kept = Kept {
+        behind_system: Duration::ZERO,
+        known: Known {
+            policies: [search, PolicyLimits::default(), PolicyLimits::default()],
+            last_search: None,
+        },
+    };
+    files::write_versioned_json(&directory.0, KEPT_FILE, VERSION, &kept).expect("a file");
+
+    let mut limits = launched(&directory, start, 1000);
+
+    assert_eq!(
+        ready_after_the_searches_of_a_browser(&mut limits, start),
+        start + 15 * SECOND + MARGIN
+    );
+}
+
 /// One time after the launch tells that the clock was set back under every time of the file:
 /// the requests read before the launch are read too recent as well.
 #[test]

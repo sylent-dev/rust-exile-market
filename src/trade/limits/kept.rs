@@ -5,14 +5,19 @@
 //!
 //! A file in doubt (a clock of the system set back since, a file written by hand) is read on
 //! the safe side: a time of the past that would come after the launch is read as the launch,
-//! and a window lasts a day at most. Later is the safe side in a window, and the wrong one in
-//! the counts of the trade site, from which the requests it counted for sure are taken to
-//! find the hits of another tool. The clock is the one of the whole file: once it shows that
-//! the times are read later than they were (one of them after the launch, or a file written
-//! by a clock behind the clock of the system), no request of the file is taken from those
-//! counts any more. Only the end of a restriction more than a day ahead, which no answer can
-//! ask, is ignored, as the wait of a refusal is (`kept_wait`): it would stop the searches for
-//! as long as the clock was set back.
+//! a request is sent at its answer at the latest, and a window lasts a day at most. Later is
+//! the safe side in a window, and the wrong one in the counts of the trade site, from which
+//! the requests it counted for sure are taken to find the hits of another tool. The clock is
+//! the one of the whole file: once it shows that the times are read later than they were (one
+//! of them after the launch, or a file written by a clock behind the clock of the system), no
+//! request of the file is taken from those counts any more. Only the end of a restriction
+//! more than a day ahead, which no answer can ask, is ignored, as the wait of a refusal is
+//! (`kept_wait`): it would stop the searches for as long as the clock was set back.
+//!
+//! Not on the safe side: the requests themselves are believed. A file written by hand whose
+//! times hold together can tell requests that were never sent, counted for sure: they are
+//! taken from the counts of the trade site, and hide as many hits of another tool until they
+//! leave the window, sooner than those hits do.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -111,11 +116,15 @@ impl Reading {
         self.behind_system > MARGIN || self.after_launch > 0
     }
 
-    /// A request, at the times read.
+    /// A request, at the times read, sent at its answer at the latest, as every request the
+    /// application writes: one told sent after its answer (a file written by hand) would be
+    /// taken from the counts of the trade site by its departure, while its answer has already
+    /// left the window.
     fn hit(&mut self, hit: Hit<Time>) -> Hit<Time> {
+        let answered = self.past(hit.answered);
         Hit {
-            sent: self.past(hit.sent),
-            answered: self.past(hit.answered),
+            sent: self.past(hit.sent).min(answered),
+            answered,
             counted: hit.counted,
         }
     }
