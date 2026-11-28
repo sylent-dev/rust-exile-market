@@ -12,10 +12,18 @@
 
 VARIANTS.foot = { label: "Instant offer (22s)", options: { owner: "Owner's design", words: "Bolt + Instant buyout, gold under",
   gold: "Bolt + gold, no words" }, fallback: "owner" };
-VARIANTS.gold = { label: "Gold (owner's design)", options: { left: "Left", center: "Center" }, fallback: "left" };
+VARIANTS.gold = { label: "Gold (owner's design)", options: { right: "Right", center: "Center" }, fallback: "center" };
+VARIANTS.goldFont = { label: "Gold font", options: { mono: "JetBrains Mono 600", regular: "Manrope 500", bold: "Manrope 700",
+  label: "Manrope, small capitals" }, fallback: "mono" };
+// The opacity of the bolt drawn over the text, tuned by eye (owner, 2026-11-28).
+SLIDERS.boltOpacity = { label: "Bolt opacity", min: 5, max: 80, step: 1, unit: "%", variable: "--ib-bolt-opacity", scale: 100, fallback: 30 };
+{
+  const value = Number(params.get("boltOpacity"));
+  chosen.boltOpacity = params.has("boltOpacity") && value >= 5 && value <= 80 ? value : 30;
+}
 VARIANTS.buttons = { label: "Offer in person (22s)", options: { whisper: "Copy whisper alone", both: "Both · Copy whisper white",
   trade: "Both · Check on trade white" }, fallback: "both" };
-for (const key of ["foot", "gold", "buttons"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
+for (const key of ["foot", "gold", "goldFont", "buttons"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
 
 // Each window is drawn once per option of its control; the page shows the one chosen.
 const otVariants = (key, windows) => Object.entries(windows).map(([option, html]) => `<div class="ot-v" data-${key}-v="${option}">${html}</div>`).join("");
@@ -23,16 +31,17 @@ document.head.insertAdjacentHTML("beforeend", `<style>${["foot", "buttons"].flat
   `[data-${key}="${option}"] .ot-v[data-${key}-v]:not([data-${key}-v="${option}"]) { display: none; }`)).join("\n")}</style>`);
 
 const OT_TEXT = {
-  en: { instant: "Instant buyout", gold: "15,136 gold", trade: "Check on trade", whisper: "Copy whisper", copied: "Copied",
+  en: { instant: "Instant buyout", gold: "15.1K gold", trade: "Check on trade", whisper: "Copy whisper", copied: "Copied",
     failed: "Not copied, try again", online: "Online", away: "Away" },
-  fr: { instant: "Achat immédiat", gold: "15 136 or", trade: "Voir sur l'échange", whisper: "Copier le whisper", copied: "Copié",
+  fr: { instant: "Achat immédiat", gold: "15.1K or", trade: "Voir sur l'échange", whisper: "Copier le whisper", copied: "Copié",
     failed: "Non copié, réessayer", online: "En ligne", away: "Absent" },
 };
 
-// The owner's design (2026-11-28, docs/wireframes/offer-tooltip.excalidraw): the bottom of the tooltip a band of its
-// own under a line across the whole tooltip; on the left, "Instant buyout" and the gold very small under it, left or
-// centered (the control Gold), over a large bolt drawn faint behind them, a watermark; on the right, Check on trade
-// on white, out to the edges of the tooltip.
+// The owner's design (2026-11-28, docs/wireframes/offer-tooltip.excalidraw, then their words): the bottom of the
+// tooltip a band of its own out to its edges; on the left, on a darker shade rather than a line above,
+// "Instant buyout" and the gold very small under it, on its right or centered (the control Gold), in one of the
+// fonts of the interface (Gold font), a large faint bolt a little over the text and rising a little above the
+// darker shade, an offset (its opacity a slider); on the right, Check on trade on white.
 // The bottom of the tooltip of an offer of instant buyout, by option.
 const otInstantFoot = (lang, option) => {
   const t = OT_TEXT[lang];

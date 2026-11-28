@@ -59,7 +59,7 @@ const ssOffers = ({ seller = "both", lead = "a", lang = "en", tooltip, hover = 4
 // "The buyer pays a Gold cost when buying an item from a Merchant's Tab"; its filter is "Gold Fee"), and maybe a
 // pill that opens this offer's search on the trade site, narrowed to its seller (owner, 2026-11-28: Check on trade at the
 // top opens the whole list; not a purchase, the player buys on the trade site). `pill` true or false.
-const SS_GOLD = { en: "15,136 gold", fr: "15 136 or" };
+const SS_GOLD = { en: "15.1K gold", fr: "15.1K or" };
 const ssFootGold = (lang = "en", { pill = false } = {}) => {
   const t = SS_TEXT[lang];
   const buy = lang === "fr" ? "Voir sur l'échange" : "Check on trade";
@@ -85,13 +85,13 @@ const ssBoth = (lang = "en", { main = "whisper", own = false } = {}) => {
 // The steps after the click, outside Exile Market, drawn as plain cards: the browser, then the game.
 const ssCard = (title, lines) => `<div class="win app-buy-card"><div class="app-buy-card-title">${title}</div>${lines.map(l => `<div class="app-buy-card-line">${l}</div>`).join("")}</div>`;
 const SS_BROWSER = ssCard("2 · The browser, signed in on the trade site: the same filters, and Seller Account", [
-  `<span class="app-buy-row is-chosen"><b>11 div</b> ⚡ 15,136 gold <span class="app-buy-btn">Travel to Hideout</span></span>`,
+  `<span class="app-buy-row is-chosen"><b>11 div</b> ⚡ 15.1K gold <span class="app-buy-btn">Travel to Hideout</span></span>`,
   "The offers of that seller alone, most often this one: the trade site can't open one offer by a link, but filters by seller (Seller Account, /data/filters).",
   "The player clicks the button of the offer: the game must run, signed in on the same account.",
 ]);
 const SS_GAME = ssCard("3 · The game: the hideout of the seller", [
   "The character is taken to the hideout of the seller, who needn't be online.",
-  "Ange, the merchant, opens the shop: the item at 11 div, and 15,136 gold.",
+  "Ange, the merchant, opens the shop: the item at 11 div, and 15.1K gold.",
   "The first buyer gets it: someone faster may have bought it meanwhile.",
 ]);
 

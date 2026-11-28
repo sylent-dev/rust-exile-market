@@ -58,20 +58,25 @@
 .tt-foot.app-both-row { justify-content: flex-end; gap: 8px; margin-top: 8px; }
 /* The gold on the line of the bolt, without the words (Offer tooltips, option "gold"). */
 .tt-foot .app-gold-alone { margin-left: 6px; color: var(--text); font-family: var(--font-number); font-size: 12px; }
-/* The owner's design of the bottom of the tooltip of an instant offer: a band out to the edges of the tooltip under
-   a line across it; the kind and the gold on the left over a faint bolt, Check on trade on white on the right. */
-.tt-foot:has(> .app-ib-foot) { display: block; margin: 12px -14px -12px; }
-.app-ib-foot {
-  display: grid; grid-template-columns: 1fr 44%; min-height: 54px; border-top: 1px solid var(--control-line);
-  border-radius: 0 0 4px 4px; overflow: hidden;
+/* The owner's design of the bottom of the tooltip of an instant offer: a band out to the edges of the tooltip; the
+   kind and the gold on the left on a darker shade, a faint bolt over them rising above it; Check on trade on white
+   on the right. */
+.tt-foot:has(> .app-ib-foot) { display: block; margin: 14px -14px -12px; }
+.app-ib-foot { display: grid; grid-template-columns: 1fr 44%; min-height: 54px; }
+.app-ib-kind {
+  position: relative; display: flex; align-items: center; padding: 0 14px; background: #161b21; border-radius: 0 0 0 4px;
 }
-.app-ib-kind { position: relative; display: flex; align-items: center; padding: 0 14px; overflow: hidden; }
-.app-ib-kind .app-bolt { position: absolute; left: 92px; top: 50%; transform: translateY(-50%); opacity: .22; }
-.app-ib-stack { position: relative; display: inline-flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.app-ib-kind .app-bolt {
+  position: absolute; z-index: 1; left: 78px; top: -16px; opacity: var(--ib-bolt-opacity, .3); pointer-events: none;
+}
+.app-ib-stack { position: relative; display: inline-flex; flex-direction: column; gap: 3px; align-items: flex-end; }
 [data-gold="center"] .app-ib-stack { align-items: center; }
 .app-ib-name { color: var(--text); font-weight: 600; font-size: 13px; }
-.app-ib-gold { color: var(--weak); font-family: var(--font-number); font-size: 10px; }
+.app-ib-gold { color: var(--weak); font: 600 10px var(--font-number); }
+[data-gold-font="regular"] .app-ib-gold { font: 500 10.5px var(--font-body); }
+[data-gold-font="bold"] .app-ib-gold { font: 700 10.5px var(--font-body); }
+[data-gold-font="label"] .app-ib-gold { font: 600 9.5px var(--font-body); text-transform: uppercase; letter-spacing: .08em; }
 .app-ib-button {
-  display: flex; align-items: center; justify-content: center; padding: 0 10px; text-align: center;
+  display: flex; align-items: center; justify-content: center; padding: 0 10px; text-align: center; border-radius: 0 0 4px 0;
   background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 13px; cursor: pointer;
 }
