@@ -6,8 +6,13 @@ use std::error::Error;
 use x11rb::protocol::xproto::KeyButMask;
 
 use super::Point;
-use super::clicks::PointerSource;
+use super::clicks::{PointerSource, Polled, PressSource};
 use crate::x11::Session;
+
+/// The presses of the buttons, the pointer read every few dozen milliseconds.
+pub(super) fn press_source() -> Result<impl PressSource, Box<dyn Error>> {
+    Ok(Polled::new(SystemPointer::connect()?))
+}
 
 /// The buttons that count as a click: left, middle and right.
 const BUTTONS: [KeyButMask; 3] = [
@@ -17,13 +22,13 @@ const BUTTONS: [KeyButMask; 3] = [
 ];
 
 /// The pointer of the X server.
-pub(super) struct SystemPointer {
+struct SystemPointer {
     session: Session,
 }
 
 impl SystemPointer {
     /// Connects to the X server.
-    pub(super) fn connect() -> Result<Self, Box<dyn Error>> {
+    fn connect() -> Result<Self, Box<dyn Error>> {
         Ok(Self {
             session: Session::connect()?,
         })

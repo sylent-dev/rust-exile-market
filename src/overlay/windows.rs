@@ -9,8 +9,13 @@ use std::sync::{Mutex, PoisonError};
 use winsafe::{HWND, co};
 
 use super::Point;
-use super::clicks::PointerSource;
+use super::clicks::{PointerSource, Polled, PressSource};
 use super::game_focus::{self, Desktop, Frame, GameFocus, KeyboardBack};
+
+/// The presses of the buttons, the pointer read every few dozen milliseconds.
+pub(super) fn press_source() -> Result<impl PressSource, Box<dyn Error>> {
+    Ok(Polled::new(SystemPointer::connect()?))
+}
 
 /// The buttons that count as a click: left, middle and right.
 const BUTTONS: [co::VK; 3] = [co::VK::LBUTTON, co::VK::MBUTTON, co::VK::RBUTTON];
@@ -18,7 +23,7 @@ const BUTTONS: [co::VK; 3] = [co::VK::LBUTTON, co::VK::MBUTTON, co::VK::RBUTTON]
 /// The pointer of Windows: `GetCursorPos`, and the buttons held (`GetAsyncKeyState`), in the
 /// physical pixels of the screen, the application being aware of the scale of each screen
 /// (winit).
-pub(super) struct SystemPointer {
+struct SystemPointer {
     /// Where the pointer was last read.
     last: Point,
     /// The pointer couldn't be read at the last reading, which the log told.
@@ -30,7 +35,7 @@ impl SystemPointer {
         clippy::unnecessary_wraps,
         reason = "the interface of the pointer of X11, whose connection may fail"
     )]
-    pub(super) fn connect() -> Result<Self, Box<dyn Error>> {
+    fn connect() -> Result<Self, Box<dyn Error>> {
         Ok(Self {
             last: Point { x: 0, y: 0 },
             failing: false,

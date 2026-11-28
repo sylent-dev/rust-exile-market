@@ -24,7 +24,7 @@ mod windows;
 #[cfg(target_os = "linux")]
 mod x11;
 
-// The pointer of each system, read by the click watch.
+// The presses of the buttons of each system, heard by the click watch.
 #[cfg(target_os = "windows")]
 use self::windows as system;
 #[cfg(target_os = "linux")]
