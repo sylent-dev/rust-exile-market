@@ -79,3 +79,29 @@
   display: flex; align-items: center; justify-content: center; padding: 4px 10px; text-align: center; border-radius: 0 0 4px 0;
   background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 13px; cursor: pointer;
 }
+/* The band of an offer in person (22s, the owner's style): the status, Check on trade and Copy whisper. */
+.app-ib-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.app-ib-status i { width: 7px; height: 7px; border-radius: 50%; }
+.app-ib-status.s-online i { background: var(--rise); }
+.app-ib-status.s-away i { background: var(--warn); }
+.app-ib-link { color: var(--weak); font: 500 10.5px var(--font-body); cursor: pointer; }
+.app-ib-cell {
+  display: flex; align-items: center; justify-content: center; padding: 4px 10px; text-align: center;
+  background: var(--control); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.app-ib-cell.is-dark { background: #161b21; border-radius: 0 0 0 4px; }
+.app-ib-above { padding: 0 14px 10px; }
+.app-ib-button.is-failed { background: #161b21; color: var(--fall); font-weight: 600; font-size: 12px; }
+.app-ib-button .ico { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+/* Hover: the white a shade darker, a dark cell a shade lighter, the small link white (every option). */
+.app-ib-button:hover, .app-ib-button.is-hovered { background: #d4dae2; }
+.app-ib-button.is-failed:hover, .app-ib-button.is-failed.is-hovered { background: var(--control); }
+.app-ib-cell:hover, .app-ib-cell.is-hovered { background: var(--control-line); }
+.app-ib-link:hover, .app-ib-link.is-hovered { color: var(--text); text-decoration: underline; }
+/* Grow: the label grows by 4 % with a slight overshoot, about 0.2 s. */
+.app-ib-button > span, .app-ib-cell > span { display: inline-block; white-space: nowrap; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+[data-hover="grow"] :is(.app-ib-button, .app-ib-cell):is(:hover, .is-hovered) > span { transform: scale(1.04); }
+/* Bolt: on an instant offer, the bolt lights up while Check on trade is under the pointer. */
+.app-ib-last .app-bolt { transition: opacity .2s; }
+[data-hover="bolt"] .app-ib-foot:has(.app-ib-button:is(:hover, .is-hovered)) .app-bolt { opacity: .3; }
+@media (prefers-reduced-motion: reduce) { .app-ib-button > span, .app-ib-cell > span, .app-ib-last .app-bolt { transition: none; } }

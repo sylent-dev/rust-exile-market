@@ -6,19 +6,25 @@
 //   centered, a bolt of 46 px at 10 % behind the text, 28 px right of the center of its last word, rising a little
 //   above the darker shade; on the right, Check on trade on white; 4 px above and below. Rejected: the bolt and
 //   "Instant buyout" with the gold under it, beside a pill (Buy b); the bolt and the gold without the words.
-// - Offer in person, open: "whisper", Copy whisper alone, as today; "both", Copy whisper on white and Check on trade
-//   beside it, on a row of their own under the status (the recommendation: Check on trade narrowed to the seller,
-//   where the player signed in sends Direct Whisper without pasting); "trade", the same with Check on trade on white.
+// - Offer in person, open (owner, 2026-11-28: "take my style", both buttons, and the hover effects): the band of the
+//   instant offer, Copy whisper on white on the right; the status and Check on trade by layout (control Layout):
+//   A, the status on the darker shade with Check on trade very small under it, where the gold is; C, the status on
+//   its line above the band, its left half Check on trade on the darker shade. Left out: B, three cells (the status,
+//   Check on trade, Copy whisper), whose labels wrap on two lines at 300 px, in French above all.
+// - Hover (control Hover), for every button of the band: "shade", the white a shade darker, a dark cell a shade
+//   lighter (the pills: a shade lighter); "grow", the shade and the label growing by 4 % with a slight overshoot,
+//   like the icon of the search block; "bolt", the shade, and on an instant offer the bolt lighting up to 30 %.
 // An offer in person of a seller offline never shows: the searches ask for the sellers online or away, the setting
 // having no Any.
 
-VARIANTS.buttons = { label: "Offer in person (22s)", options: { whisper: "Copy whisper alone", both: "Both · Copy whisper white",
-  trade: "Both · Check on trade white" }, fallback: "both" };
-for (const key of ["buttons"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
+VARIANTS.layout = { label: "In person layout (22s)", options: { a: "A · Check on trade under the status",
+  c: "C · Status above, two halves" }, fallback: "a" };
+VARIANTS.hover = { label: "Hover (22s)", options: { shade: "Shade", grow: "Shade + grow", bolt: "Shade + bolt lights up" }, fallback: "shade" };
+for (const key of ["layout", "hover"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
 
 // Each window is drawn once per option of its control; the page shows the one chosen.
 const otVariants = (key, windows) => Object.entries(windows).map(([option, html]) => `<div class="ot-v" data-${key}-v="${option}">${html}</div>`).join("");
-document.head.insertAdjacentHTML("beforeend", `<style>${["buttons"].flatMap(key => Object.keys(VARIANTS[key].options).map(option =>
+document.head.insertAdjacentHTML("beforeend", `<style>${["layout"].flatMap(key => Object.keys(VARIANTS[key].options).map(option =>
   `[data-${key}="${option}"] .ot-v[data-${key}-v]:not([data-${key}-v="${option}"]) { display: none; }`)).join("\n")}</style>`);
 
 const OT_TEXT = {
@@ -29,43 +35,48 @@ const OT_TEXT = {
 };
 
 // The bottom of the tooltip of an offer of instant buyout: the bolt behind the last word ("buyout", "immédiat").
-const otInstantFoot = lang => {
+const otInstantFoot = (lang, { hovered = false } = {}) => {
   const t = OT_TEXT[lang];
   const words = t.instant.split(" ");
   const last = words.pop();
   return `<div class="app-ib-foot"><div class="app-ib-kind"><span class="app-ib-stack"><span class="app-ib-name">${words.join(" ")} ` +
     `<span class="app-ib-last">${SS_BOLT(46)}<span>${last}</span></span></span>` +
-    `<span class="app-ib-gold">${t.gold}</span></span></div><span class="app-ib-button">${t.trade}</span></div>`;
+    `<span class="app-ib-gold">${t.gold}</span></span></div><span class="app-ib-button ${hovered ? "is-hovered" : ""}"><span>${t.trade}</span></span></div>`;
 };
 
-// The bottom of the tooltip of an offer in person, by option; `copy` "", "copied" or "failed".
-const otPersonFoot = (lang, option, { status = "away", copy = "" } = {}) => {
+// The bottom of the tooltip of an offer in person, by layout; `copy` "", "copied" or "failed"; `hovered` "whisper" or
+// "trade", the button under the pointer.
+const otPersonFoot = (lang, layout, { status = "away", copy = "", hovered = "" } = {}) => {
   const t = OT_TEXT[lang];
-  const main = option === "trade" ? "trade" : "whisper";
-  const whisperText = copy === "copied" ? `${t.copied}${ICON.check(11)}` : copy === "failed" ? t.failed : t.whisper;
-  const whisperClass = copy === "copied" ? "done" : copy === "failed" ? "is-copy-failed" : "";
-  const whisper = `<span class="pill ${whisperClass} ${main === "whisper" && option !== "whisper" && copy !== "failed" ? "app-pill-main" : ""}">${whisperText}</span>`;
-  const trade = `<span class="pill ${main === "trade" ? "app-pill-main" : ""}">${t.trade}</span>`;
-  const dot = `<span class="status s-${status}"><i></i>${t[status]}</span>`;
-  return option === "whisper" ? `${dot}${whisper}` : `${dot}</div><div class="tt-foot app-both-row">${whisper}${trade}`;
+  const whisperText = copy === "copied" ? `${t.copied}${ICON.check(12)}` : copy === "failed" ? t.failed : t.whisper;
+  const whisper = `<span class="app-ib-button ${copy === "failed" ? "is-failed" : ""} ${hovered === "whisper" ? "is-hovered" : ""}"><span>${whisperText}</span></span>`;
+  const dot = `<span class="app-ib-status s-${status}"><i></i>${t[status]}</span>`;
+  const isTrade = hovered === "trade" ? "is-hovered" : "";
+  if (layout === "a") {
+    return `<div class="app-ib-foot"><div class="app-ib-kind"><span class="app-ib-stack">${dot}<span class="app-ib-link ${isTrade}">${t.trade}</span></span></div>${whisper}</div>`;
+  }
+  return `<div class="app-ib-above">${dot}</div><div class="app-ib-foot"><span class="app-ib-cell is-dark ${isTrade}"><span>${t.trade}</span></span>${whisper}</div>`;
 };
 
 // A window with the tooltip of the row `hover` pinned: an offer of instant buyout, or one in person in each option of
 // the control.
 const otInstantWin = (lang, hover, extra = {}) =>
   ssWin(ssOffers({ lang, tooltip: ssTip(otInstantFoot(lang), { ...(lang === "fr" ? SS_TIP_FR : {}), ...extra }), hover }), lang);
-const otWin = (lang, key, foot, hover, extra = {}) => otVariants(key, Object.fromEntries(Object.keys(VARIANTS[key].options).map(option => {
-  const tip = ssTip(foot(option), { ...(lang === "fr" ? SS_TIP_FR : {}), ...extra });
-  return [option, ssWin(ssOffers({ lang, tooltip: tip, hover }), lang)];
+const otWin = (lang, foot, hover, extra = {}) => otVariants("layout", Object.fromEntries(Object.keys(VARIANTS.layout.options).map(layout => {
+  const tip = ssTip(foot(layout), { ...(lang === "fr" ? SS_TIP_FR : {}), ...extra });
+  return [layout, ssWin(ssOffers({ lang, tooltip: tip, hover }), lang)];
 })));
 
-SECTIONS.unshift(["Offer tooltips (22s): every case, the instant offer decided, the offer in person a choice of the header", [
+SECTIONS.unshift(["Offer tooltips (22s): every case, the instant offer decided; the offer in person and the hover, choices of the header", [
   ["Chosen · Instant buyout", otInstantWin("en", 4)],
   ["Chosen · Instant buyout · en français", otInstantWin("fr", 4)],
   ["Chosen · Instant buyout · far below the market price", otInstantWin("en", 4, { suspicious: true })],
-  ["In person · away", otWin("en", "buttons", option => otPersonFoot("en", option), 3)],
-  ["In person · online, far below the market price", otWin("en", "buttons", option => otPersonFoot("en", option, { status: "online" }), 0, { suspicious: true, price: "6", currency: "ex", below: true })],
-  ["In person · the whisper copied (2 seconds)", otWin("en", "buttons", option => otPersonFoot("en", option, { copy: "copied" }), 3)],
-  ["In person · the whisper not copied (the clipboard busy)", otWin("en", "buttons", option => otPersonFoot("en", option, { copy: "failed" }), 3)],
-  ["In person · en français", otWin("fr", "buttons", option => otPersonFoot("fr", option), 3)],
+  ["Instant buyout · Check on trade under the pointer", ssWin(ssOffers({ tooltip: ssTip(otInstantFoot("en", { hovered: true })), hover: 4 }))],
+  ["In person · away", otWin("en", layout => otPersonFoot("en", layout), 3)],
+  ["In person · online, far below the market price", otWin("en", layout => otPersonFoot("en", layout, { status: "online" }), 0, { suspicious: true, price: "6", currency: "ex", below: true })],
+  ["In person · Copy whisper under the pointer", otWin("en", layout => otPersonFoot("en", layout, { hovered: "whisper" }), 3)],
+  ["In person · Check on trade under the pointer", otWin("en", layout => otPersonFoot("en", layout, { hovered: "trade" }), 3)],
+  ["In person · the whisper copied (2 seconds)", otWin("en", layout => otPersonFoot("en", layout, { copy: "copied" }), 3)],
+  ["In person · the whisper not copied (the clipboard busy)", otWin("en", layout => otPersonFoot("en", layout, { copy: "failed" }), 3)],
+  ["In person · en français", otWin("fr", layout => otPersonFoot("fr", layout), 3)],
 ]]);
