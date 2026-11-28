@@ -8,7 +8,8 @@
 //   "Instant buyout" with the gold under it, beside a pill (Buy b); the bolt and the gold without the words.
 // - Offer in person, decided (owner, 2026-11-28: "take my style", both buttons): the status on its line just under the
 //   modifiers, its small dot before it as before; under it the band, Check on trade on the darker shade on the left,
-//   centered in it, Copy whisper on white on the right. Rejected: the status in the band with Check on trade very small
+//   centered in it, Copy whisper on white on the right; on the gray of the controls while the seller is away, so that
+//   the tooltip tells the absence (owner, 2026-11-28). Rejected: the status in the band with Check on trade very small
 //   under it; three cells, whose labels wrap at 300 px; the status as a large faint circle behind its word, as the bolt.
 // - The bands of both tooltips of the same height, for coherence (owner, 2026-11-28).
 // - Hover, decided (owner, 2026-11-28): the label of a button of the band grows by 4 % with a slight overshoot, and on
@@ -38,7 +39,10 @@ const otInstantFoot = lang => {
 const otPersonFoot = (lang, { status = "away", copy = "" } = {}) => {
   const t = OT_TEXT[lang];
   const whisperText = copy === "copied" ? `${t.copied}${ICON.check(12)}` : copy === "failed" ? t.failed : t.whisper;
-  const whisper = `<span class="app-ib-button ${copy === "failed" ? "is-failed" : ""}"><span>${whisperText}</span></span>`;
+  // A seller away (owner, 2026-11-28): no white, the whisper being less likely to be answered; Copy whisper on the gray
+  // of the controls, the darker shade staying Check on trade's. A copy that failed keeps the fill of its button, its
+  // words in red (a darker red on white).
+  const whisper = `<span class="app-ib-button ${status === "away" ? "is-quiet" : ""} ${copy === "failed" ? "is-failed" : ""}"><span>${whisperText}</span></span>`;
   const dot = `<span class="app-ib-status s-${status}"><i></i>${t[status]}</span>`;
   return `<div class="app-ib-above">${dot}</div><div class="app-ib-foot"><span class="app-ib-cell is-dark"><span>${t.trade}</span></span>${whisper}</div>`;
 };
@@ -56,6 +60,8 @@ SECTIONS.unshift(["Offer tooltips (22s): every case, both decided, their buttons
   ["Chosen · In person · away", otWin("en", otPersonFoot("en"), 3)],
   ["Chosen · In person · online, far below the market price", otWin("en", otPersonFoot("en", { status: "online" }), 0, { suspicious: true, price: "6", currency: "ex", below: true })],
   ["Chosen · In person · the whisper copied (2 seconds)", otWin("en", otPersonFoot("en", { copy: "copied" }), 3)],
-  ["Chosen · In person · the whisper not copied (the clipboard busy)", otWin("en", otPersonFoot("en", { copy: "failed" }), 3)],
+  ["Chosen · In person · away: the whisper not copied (the clipboard busy)", otWin("en", otPersonFoot("en", { copy: "failed" }), 3)],
+  ["Chosen · In person · online: the whisper not copied (the clipboard busy)", otWin("en", otPersonFoot("en", { status: "online", copy: "failed" }), 0, { price: "6", currency: "ex", below: true })],
+  ["Chosen · In person · online: the whisper copied", otWin("en", otPersonFoot("en", { status: "online", copy: "copied" }), 0, { price: "6", currency: "ex", below: true })],
   ["Chosen · In person · en français", otWin("fr", otPersonFoot("fr"), 3)],
 ]]);

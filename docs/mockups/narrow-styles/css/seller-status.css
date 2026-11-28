@@ -91,7 +91,9 @@
 }
 .app-ib-cell.is-dark { background: #161b21; border-radius: 0 0 0 4px; }
 .app-ib-above { padding: 0 14px 10px; }
-.app-ib-button.is-failed { background: #161b21; color: var(--fall); font-weight: 600; font-size: 12px; }
+.app-ib-button.is-quiet { background: var(--control); color: var(--text); }
+.app-ib-button.is-failed { color: #b8382e; font-weight: 600; font-size: 12px; }
+.app-ib-button.is-quiet.is-failed { color: var(--fall); }
 .app-ib-button .ico { display: inline-block; margin-left: 5px; vertical-align: -1px; }
 /* Hover (owner, 2026-11-28): the label of a button of the band grows by 4 % with a slight overshoot, and on an instant
    offer the bolt lights up while Check on trade is under the pointer; no shade. */
