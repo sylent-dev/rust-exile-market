@@ -13,7 +13,7 @@
 // before the time) and the color of the bolt (white by default, the recommendation: gray read as disabled; yellow,
 // the owner's idea, is also the color of a seller away and of a warning); the bottom of the tooltip (Buy a or b).
 // Two controls of the header apply to every window at once: the color of the bolt, and the titles of the groups.
-VARIANTS.bolt = { label: "Bolt (22s)", options: { gray: "Gray", white: "White", yellow: "Yellow", cyan: "Cyan" }, fallback: "white" };
+VARIANTS.bolt = { label: "Bolt (22s)", options: { gray: "Gray", white: "White", yellow: "Yellow", cyan: "Cyan" }, fallback: "cyan" };
 VARIANTS.groups = { label: "Setting groups (22s)", options: { today: "Today", white: "A · White", line: "B · Line above",
   rule: "C · Line after", both: "D · White, line above" }, fallback: "both" };
 for (const key of ["bolt", "groups"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
@@ -70,8 +70,22 @@ const ssFootGold = (lang = "en", { pill = false } = {}) => {
   const t = SS_TEXT[lang];
   const buy = lang === "fr" ? "Voir sur l'échange" : "Check on trade";
   return `<span class="status s-instant">${SS_BOLT(12)}${t.instant}</span>` +
-    (pill ? `<span class="pill">${buy}</span>` : "") +
+    (pill ? `<span class="pill app-pill-main">${buy}</span>` : "") +
     `</div><div class="app-buy-rank">${SS_GOLD[lang]}`;
+};
+
+// Both buttons in the tooltip of an offer in person (owner, 2026-11-28: can both show at once?): Copy whisper, to
+// whisper from the game, and Check on trade narrowed to the seller, where the player signed in can send Direct
+// Whisper without pasting. `main` the button on a white fill ("whisper" or "trade"); `own` both on a row of their
+// own under the status.
+const ssBoth = (lang = "en", { main = "whisper", own = false } = {}) => {
+  const fr = lang === "fr";
+  const whisper = `<span class="pill ${main === "whisper" ? "app-pill-main" : ""}">${fr ? "Copier le whisper" : "Copy whisper"}</span>`;
+  const trade = `<span class="pill ${main === "trade" ? "app-pill-main" : ""}">${fr ? "Voir sur l'échange" : "Check on trade"}</span>`;
+  const status = `<span class="status s-away"><i></i>${fr ? "Absent" : "Away"}</span>`;
+  return own
+    ? `${status}</div><div class="tt-foot app-both-row">${whisper}${trade}`
+    : `${status}<span class="app-both">${whisper}${trade}</span>`;
 };
 
 // The steps after the click, outside Exile Market, drawn as plain cards: the browser, then the game.
@@ -142,6 +156,10 @@ SECTIONS.unshift(["Seller status (22s): the offers of instant buyout searched by
   ["Buy b · en français", ssWin(ssOffers({ lang: "fr", tooltip: ssTip(ssFootGold("fr", { pill: true }), { ...SS_TIP_FR }) }), "fr")],
   ["Buy, step 2 · the browser, after Check on trade of the tooltip; the name of the button of the trade site not checked", SS_BROWSER],
   ["Buy, step 3 · in the game", SS_GAME],
+  ["Both · in person: Copy whisper on white, Check on trade beside it", ssWin(ssOffers({ tooltip: ssTip(ssBoth(), { status: "away" }), hover: 3 }))],
+  ["Both · in person: Check on trade on white, Copy whisper beside it", ssWin(ssOffers({ tooltip: ssTip(ssBoth("en", { main: "trade" }), { status: "away" }), hover: 3 }))],
+  ["Both · on a row of their own under the status", ssWin(ssOffers({ tooltip: ssTip(ssBoth("en", { own: true }), { status: "away" }), hover: 3 }))],
+  ["Both · on a row of their own, en français", ssWin(ssOffers({ lang: "fr", tooltip: ssTip(ssBoth("fr", { own: true }), { ...SS_TIP_FR, status: "away" }), hover: 3 }), "fr")],
   ["Unchanged · an offer in person keeps its status and Copy whisper", ssWin(ssOffers({ tooltip: ssTip(undefined, { status: "away" }), hover: 3 }))],
   // What each choice of the setting shows.
   ["Setting on Instant buyout · only bolts, the count of the offers of instant buyout", ssWin(ssOffers({ seller: "instant" }))],

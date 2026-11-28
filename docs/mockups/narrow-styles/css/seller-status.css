@@ -60,3 +60,8 @@
 .app-buy-btn { margin-left: auto; padding: 3px 8px; border: 1px solid var(--control-line); color: var(--text); font-size: 12px; }
 .app-buy-btn.is-weak { color: var(--weak); }
 .tt-foot .s-instant, .tt-foot .s-instant .app-gold { white-space: nowrap; }
+/* The button of the main action of a tooltip, on the white of the main action (owner, 2026-11-28). */
+.pill.app-pill-main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+/* Both buttons of an offer in person: side by side after the status, or on a row of their own. */
+.app-both { display: inline-flex; gap: 6px; }
+.tt-foot.app-both-row { justify-content: flex-end; gap: 8px; margin-top: 8px; }
