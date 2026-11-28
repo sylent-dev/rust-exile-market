@@ -486,6 +486,8 @@ offer-quality-kind = { $kind ->
 seller-online = Online
 seller-away = Away
 seller-offline = Offline
+# The name of the bolt that marks an offer of instant buyout, bought at once on the trade site, in place of the seller status.
+instant-buyout = Instant buyout
 copy-whisper = Copy whisper
 whisper-copied = Copied
 # The system refused the text: a click on the pill tries again.

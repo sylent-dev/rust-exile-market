@@ -95,6 +95,9 @@ pub mod color {
     /// A price that rises or falls.
     pub const RISE: Color32 = Color32::from_rgb(0x5f, 0xcf, 0x80);
     pub const FALL: Color32 = Color32::from_rgb(0xe6, 0x6a, 0x5c);
+    /// The bolt of an offer of instant buyout, cyan (owner, 2026-11-28; the mock-up, section
+    /// "Seller status (22s)", `.app-bolt`).
+    pub const INSTANT_BUYOUT: Color32 = Color32::from_rgb(0x5c, 0xc8, 0xe8);
     /// An uncertain price.
     pub const WARNING: Color32 = Color32::from_rgb(0xf0, 0xb8, 0x5a);
     /// Every other row of the offers, on band B.
@@ -349,6 +352,9 @@ pub mod size {
     /// The space between the small title of a band and the line under it: "searched 2min ago"
     /// under the title of the offers, "Low reliability" under the title of the price.
     pub const TITLE_LINE_GAP: f32 = 4.0;
+    /// The square of the bolt of an offer of instant buyout, in place of the dot of a seller
+    /// (the mock-up, section "Seller status (22s)").
+    pub const BOLT: f32 = 10.0;
 }
 
 /// The durations of the motions, in seconds.

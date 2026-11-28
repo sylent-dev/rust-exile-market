@@ -498,6 +498,7 @@ offer-quality-kind = { $kind ->
 seller-online = En ligne
 seller-away = Absent
 seller-offline = Hors ligne
+instant-buyout = Achat immédiat
 copy-whisper = Copier le whisper
 whisper-copied = Copié
 # Le système a refusé le texte : un clic sur la pastille réessaie.

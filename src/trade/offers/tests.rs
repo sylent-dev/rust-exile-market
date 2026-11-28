@@ -199,6 +199,20 @@ const FRENCH_QUALITY: &str = r#"{"result": [
 ]}"#;
 
 #[test]
+fn only_a_seller_in_person_online_or_away_can_be_whispered() {
+    let sales = [
+        Sale::InPerson(SellerStatus::Online),
+        Sale::InPerson(SellerStatus::Away),
+        Sale::InPerson(SellerStatus::Offline),
+        Sale::InstantBuyout,
+    ];
+
+    let can_whisper = sales.map(Sale::can_whisper);
+
+    assert_eq!(can_whisper, [true, true, false, false]);
+}
+
+#[test]
 fn the_quality_of_an_offer_is_read_with_its_kind_and_its_maximum() {
     let fetch: ApiFetch = serde_json::from_str(QUALITIES).expect("read");
 

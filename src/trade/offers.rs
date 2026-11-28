@@ -59,6 +59,19 @@ pub enum Sale {
     InPerson(SellerStatus),
 }
 
+impl Sale {
+    /// Whether a whisper reaches someone who can answer it: a seller in person, online or
+    /// away. An offer of instant buyout is bought on the trade site, signed in, which the
+    /// application never is.
+    #[must_use]
+    pub fn can_whisper(self) -> bool {
+        match self {
+            Sale::InPerson(SellerStatus::Online | SellerStatus::Away) => true,
+            Sale::InPerson(SellerStatus::Offline) | Sale::InstantBuyout => false,
+        }
+    }
+}
+
 /// A price asked, e.g. 3 `divine`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Price {

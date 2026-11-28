@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align2, Area, Color32, Id, Margin, Order, Pos2, Rect, Sense, Stroke, Ui, UiBuilder, Vec2, pos2,
-    vec2,
+    Align2, Area, Color32, Context, Id, Margin, Order, Pos2, Rect, Sense, Stroke, Ui, UiBuilder,
+    Vec2, pos2, vec2,
 };
 
 use super::item_block::{
@@ -18,7 +18,7 @@ use super::item_block::{
 };
 use super::item_stats::property_value;
 use super::offers_block::{RowPrice, offer_price};
-use super::theme::{self, color, text};
+use super::theme::{self, color, size, text};
 use super::{images, widgets};
 use crate::filters::Property;
 use crate::format;
@@ -420,6 +420,11 @@ fn meta(offer: &ItemOffer, item: &Item, i18n: &Translator, width: f32) -> Layout
     job
 }
 
+/// Whether a tooltip of `height` fits over `row`, below `top`.
+fn fits_above(row: Rect, height: f32, top: f32) -> bool {
+    row.top() - ROW_GAP - height >= top
+}
+
 impl OfferTooltip<'_> {
     /// The id of the area of the tooltip of the offer `id`.
     #[must_use]
@@ -427,19 +432,24 @@ impl OfferTooltip<'_> {
         Id::NULL.with("offer-tooltip").with(id)
     }
 
+    /// Whether the tooltip of the offer `id` opens over `row`, with room above `top` for its
+    /// height at the last frame; under the row otherwise.
+    #[must_use]
+    pub fn opens_above(ctx: &Context, id: &str, row: Rect, top: f32) -> bool {
+        // An area per offer, so that its height is known to place it: egui lays out a new
+        // area once without showing it, so a tooltip shows one frame after it opens.
+        let height = ctx
+            .memory(|memory| memory.area_rect(Self::area_id(id)))
+            .map_or(0.0, |rect| rect.height());
+        fits_above(row, height, top)
+    }
+
     /// Draws the tooltip over `row`, or under it when there is no room above `top`; whether
     /// Copy whisper was clicked.
     pub fn show(&self, ui: &Ui, row: Rect, top: f32) -> bool {
-        // An area per offer, so that its height is known to place it: egui lays out a new
-        // area once without showing it, so a tooltip shows one frame after it opens.
         let id = Self::area_id(&self.offer.id);
-        let height = ui
-            .ctx()
-            .memory(|memory| memory.area_rect(id))
-            .map_or(0.0, |rect| rect.height());
         let right = row.right() - RIGHT_INSET;
-        let above = row.top() - ROW_GAP - height >= top;
-        let (pivot, at) = if above {
+        let (pivot, at) = if Self::opens_above(ui.ctx(), &self.offer.id, row, top) {
             (Align2::RIGHT_BOTTOM, pos2(right, row.top() - ROW_GAP))
         } else {
             (Align2::RIGHT_TOP, pos2(right, row.bottom() + ROW_GAP))
@@ -562,21 +572,24 @@ impl OfferTooltip<'_> {
             .collect()
     }
 
-    /// The seller status on the left; Copy whisper on the right, when the seller can answer.
-    /// Whether the pill was clicked.
+    /// The seller status on the left, or the bolt of an offer of instant buyout and its name;
+    /// Copy whisper on the right, when the seller can answer. Whether the pill was clicked.
     fn foot(&self, ui: &mut Ui) -> bool {
         let i18n = self.i18n;
-        let seller = match self.offer.sale {
-            Sale::InPerson(seller) => seller,
-            Sale::InstantBuyout => SellerStatus::Offline,
-        };
-        let (status, dot) = match seller {
-            SellerStatus::Online => (Message::SellerOnline, color::RISE),
-            SellerStatus::Away => (Message::SellerAway, color::WARNING),
-            SellerStatus::Offline => (Message::SellerOffline, color::FALL),
+        // The seller, told by their dot; none for the bolt.
+        let (status, seller) = match self.offer.sale {
+            Sale::InstantBuyout => (Message::InstantBuyout, None),
+            Sale::InPerson(seller) => (
+                match seller {
+                    SellerStatus::Online => Message::SellerOnline,
+                    SellerStatus::Away => Message::SellerAway,
+                    SellerStatus::Offline => Message::SellerOffline,
+                },
+                Some(seller),
+            ),
         };
         let status = widgets::text_line(ui, i18n.text(status), text::note());
-        let whisper = (seller != SellerStatus::Offline).then(|| {
+        let whisper = self.offer.sale.can_whisper().then(|| {
             i18n.text(match self.pill {
                 WhisperPill::Copy => Message::CopyWhisper,
                 WhisperPill::Copied => Message::WhisperCopied,
@@ -591,7 +604,13 @@ impl OfferTooltip<'_> {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
         let center_y = rect.center().y;
         let painter = ui.painter();
-        painter.circle_filled(pos2(rect.left() + DOT_RADIUS, center_y), DOT_RADIUS, dot);
+        let mark = pos2(rect.left() + DOT_RADIUS, center_y);
+        match seller {
+            Some(seller) => {
+                painter.circle_filled(mark, DOT_RADIUS, widgets::seller_color(seller));
+            }
+            None => widgets::bolt(ui, Rect::from_center_size(mark, Vec2::splat(size::BOLT))),
+        }
         painter.galley(
             pos2(
                 rect.left() + 2.0 * DOT_RADIUS + DOT_GAP,

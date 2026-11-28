@@ -6,8 +6,8 @@ use std::time::{Duration, SystemTime};
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Color32, Galley, Id, Key, Modifiers, Pos2, Rangef, Rect, Response, Role, Sense, Stroke, Ui,
-    Vec2, WidgetInfo, pos2, vec2,
+    Color32, Galley, Id, Key, Modifiers, Pos2, Rangef, Rect, RectAlign, Response, Role, Sense,
+    Stroke, Tooltip, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
 
 use super::{List, OffersBlock};
@@ -19,7 +19,7 @@ use crate::item::Catalyst;
 use crate::language::Language;
 use crate::price::Orb;
 use crate::price::estimate::{Counted, Reference, Worth};
-use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale, SellerStatus};
+use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale};
 use crate::trade::query::SearchKind;
 use crate::ui::item_block::rarity_color;
 use crate::ui::offer_tooltip::{OfferTooltip, Pointer, TooltipState, reach};
@@ -38,9 +38,11 @@ const COLUMNS_PADDING_BOTTOM: f32 = 4.0;
 const ROW_ORB: f32 = 18.0;
 const ORB_GAP: f32 = 6.0;
 
-/// The seller status, before the listing time.
+/// The seller status, or the bolt of an offer of instant buyout, before the listing time.
 const DOT_RADIUS: f32 = 3.0;
 const DOT_GAP: f32 = 6.0;
+/// Around the bolt, where the pointer tells its name: a little more than the bolt itself.
+const BOLT_REACH: f32 = 3.0;
 
 /// The "?" after a suspicious price.
 const SUSPICIOUS_GAP: f32 = 2.0;
@@ -81,8 +83,16 @@ pub(super) struct Row {
     not_counted: Option<NotCounted>,
     /// The stock of an offer of the currency exchange.
     stock: Option<u64>,
-    is_away: bool,
+    /// Told by the dot of its seller, or by a bolt for an offer of instant buyout.
+    sale: Sale,
     listed: Option<Duration>,
+}
+
+/// What drawing a row tells the list.
+struct DrawnRow {
+    is_name_cut: bool,
+    /// The square of the bolt of an offer of instant buyout.
+    bolt: Option<Rect>,
 }
 
 impl Row {
@@ -90,6 +100,39 @@ impl Row {
     fn is_faint(&self) -> bool {
         self.is_suspicious || self.not_counted.is_some()
     }
+
+    /// What a screen reader says of the row: its price, then the name of the bolt of an
+    /// offer of instant buyout, which only shows.
+    fn label(&self, language: Language, i18n: &Translator) -> String {
+        let price = self
+            .price
+            .as_ref()
+            .map(|price| price.label(language))
+            .unwrap_or_default();
+        match self.sale {
+            Sale::InstantBuyout => format!("{price}, {}", i18n.text(Message::InstantBuyout)),
+            Sale::InPerson(_) => price,
+        }
+    }
+}
+
+/// Where the name of the bolt shows while the `pointer` is on the `bolt`: under it, as in the
+/// mock-up, or over it when the tooltip of the item opens under the row, whose head it would
+/// cover; nowhere while the pointer is off the bolt.
+fn bolt_name_align(bolt: Rect, pointer: Option<Pos2>, is_item_above: bool) -> Option<RectAlign> {
+    let is_on_bolt = pointer.is_some_and(|pointer| bolt.expand(BOLT_REACH).contains(pointer));
+    is_on_bolt.then_some(if is_item_above {
+        RectAlign::BOTTOM_START
+    } else {
+        RectAlign::TOP_START
+    })
+}
+
+/// Whether the tooltip of the item of `offer` opens over its `row`, as the tooltip places it.
+fn item_opens_above(ui: &Ui, offer: Option<&ItemOffer>, row: Rect) -> bool {
+    offer.is_none_or(|offer| {
+        OfferTooltip::opens_above(ui.ctx(), &offer.id, row, ui.clip_rect().top())
+    })
 }
 
 /// Why the estimate doesn't count an offer, written after the name of its currency.
@@ -175,7 +218,7 @@ pub(super) fn item_rows(offers: &[ItemOffer], counting: Counting, now: SystemTim
                         }),
                 not_counted,
                 stock: None,
-                is_away: offer.sale == Sale::InPerson(SellerStatus::Away),
+                sale: offer.sale,
                 listed: listed_since(offer.listed, now),
             }
         })
@@ -197,7 +240,7 @@ pub(super) fn exchange_rows(
                 is_suspicious: is_suspicious(unit, &offer.pay.currency, reference),
                 not_counted: None,
                 stock: Some(offer.stock),
-                is_away: offer.seller == SellerStatus::Away,
+                sale: Sale::InPerson(offer.seller),
                 listed: listed_since(offer.listed, now),
             }
         })
@@ -348,12 +391,7 @@ impl OffersBlock<'_> {
         for (index, (row, response)) in list.rows.iter().zip(&responses).enumerate() {
             let rect = response.rect;
             if has_tooltips {
-                let language = self.item.language();
-                let label = row
-                    .price
-                    .as_ref()
-                    .map(|price| price.label(language))
-                    .unwrap_or_default();
+                let label = row.label(self.item.language(), self.i18n);
                 response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
             }
             let highlighted = has_tooltips && (response.hovered() || open == Some(index));
@@ -362,15 +400,35 @@ impl OffersBlock<'_> {
             } else if index % 2 == 0 {
                 ui.painter().rect_filled(rect, 0.0, color::ROW_ALT);
             }
+            let drawn = self.row(ui, &Columns::of(rect, kind), row);
             // The whole name of a currency cut, under the pointer; the offers of items have
             // the tooltip of their item instead.
-            if self.row(ui, &Columns::of(rect, kind), row)
+            if drawn.is_name_cut
                 && !has_tooltips
                 && let Some(price) = &row.price
             {
                 response
                     .clone()
                     .on_hover_text(price.label(self.item.language()));
+            }
+            // The name of the bolt under the pointer, on the side the tooltip of the item
+            // leaves free.
+            let offer = list.items.and_then(|offers| offers.get(index));
+            if let Some(bolt) = drawn.bolt
+                && let Some(align) = bolt_name_align(
+                    bolt,
+                    response.hover_pos(),
+                    item_opens_above(ui, offer, rect),
+                )
+            {
+                let mut name = Tooltip::always_open(
+                    ui.ctx().clone(),
+                    ui.layer_id(),
+                    response.id.with("bolt"),
+                    bolt,
+                );
+                name.popup = name.popup.align(align);
+                name.show(|ui| ui.label(self.i18n.text(Message::InstantBuyout)));
             }
         }
     }
@@ -455,9 +513,9 @@ impl OffersBlock<'_> {
         open
     }
 
-    /// Draws `row` in its `columns`: its stock and its listing time on the right, then its
-    /// price before them; whether the name of its currency was cut.
-    fn row(&self, ui: &Ui, columns: &Columns, row: &Row) -> bool {
+    /// Draws `row` in its `columns`: its stock, its listing time and the mark of its sale on
+    /// the right, then its price before them.
+    fn row(&self, ui: &Ui, columns: &Columns, row: &Row) -> DrawnRow {
         let center_y = columns.y_range.center();
         let painter = ui.painter();
         let mut edges = columns.right_edges().into_iter();
@@ -483,18 +541,28 @@ impl OffersBlock<'_> {
         let size = galley.size();
         let left = right - size.x;
         painter.galley(pos2(left, center_y - size.y / 2.0), galley, color::TEXT);
-        let dot = if row.is_away {
-            color::WARNING
-        } else {
-            color::RISE
+        // The bolt centered where the dot is: its drawing, about 6 px wide in its 10 px
+        // square, keeps the gap of the dot to the listing time.
+        let mark = pos2(left - DOT_GAP - DOT_RADIUS, center_y);
+        let bolt = match row.sale {
+            Sale::InstantBuyout => {
+                let square = Rect::from_center_size(mark, Vec2::splat(size::BOLT));
+                widgets::bolt(ui, square);
+                Some(square)
+            }
+            Sale::InPerson(seller) => {
+                painter.circle_filled(mark, DOT_RADIUS, widgets::seller_color(seller));
+                None
+            }
         };
-        let dot_center = pos2(left - DOT_GAP - DOT_RADIUS, center_y);
-        painter.circle_filled(dot_center, DOT_RADIUS, dot);
-        used = used.min(dot_center.x - DOT_RADIUS);
+        used = used.min(mark.x - DOT_RADIUS);
         // A narrow row leaves the price no room: an empty one, never an inverted rectangle.
         let right = (used - COLUMN_GAP).max(columns.left);
         let room = Rect::from_x_y_ranges(columns.left..=right, columns.y_range);
-        self.row_price(ui, row, room)
+        DrawnRow {
+            is_name_cut: self.row_price(ui, row, room),
+            bolt,
+        }
     }
 
     /// Draws the price of `row` in the `room` left for it, from its left at its middle: its

@@ -41,6 +41,12 @@ pub fn settings() -> ImageSource<'static> {
     include_image!("../../assets/icons/settings.svg")
 }
 
+/// The bolt of an offer of instant buyout, white, to tint.
+#[must_use]
+pub fn bolt() -> ImageSource<'static> {
+    include_image!("../../assets/icons/bolt.svg")
+}
+
 /// The bug of the title bar, which opens the bug report, white, to tint.
 #[must_use]
 pub fn bug() -> ImageSource<'static> {
