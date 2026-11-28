@@ -17,6 +17,7 @@ pub fn item_offer(amount: f64, currency: &str) -> ItemOffer {
             currency: currency.to_owned(),
         }),
         sale: Sale::InPerson(SellerStatus::Online),
+        seller_account: None,
         listed: Some(SystemTime::UNIX_EPOCH),
         whisper: String::new(),
         item: OfferItem {

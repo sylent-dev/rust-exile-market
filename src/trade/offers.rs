@@ -50,11 +50,11 @@ pub enum SellerStatus {
 }
 
 /// How an offer of items is bought.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Sale {
     /// At once on the trade site, from a Merchant's Tab, even while its seller is offline: it
-    /// has no seller status.
-    InstantBuyout,
+    /// has no seller status. The buyer pays `gold` besides the price (its `fee`).
+    InstantBuyout { gold: f64 },
     /// From its seller, by a whisper in the game.
     InPerson(SellerStatus),
 }
@@ -67,7 +67,7 @@ impl Sale {
     pub fn can_whisper(self) -> bool {
         match self {
             Sale::InPerson(SellerStatus::Online | SellerStatus::Away) => true,
-            Sale::InPerson(SellerStatus::Offline) | Sale::InstantBuyout => false,
+            Sale::InPerson(SellerStatus::Offline) | Sale::InstantBuyout { .. } => false,
         }
     }
 }
@@ -87,6 +87,9 @@ pub struct ItemOffer {
     /// `None` for an item listed without a price.
     pub price: Option<Price>,
     pub sale: Sale,
+    /// The account of the seller (`account.name`), whose offers alone Check on trade of the
+    /// tooltip searches; none when the trade site doesn't give it.
+    pub seller_account: Option<String>,
     pub listed: Option<SystemTime>,
     /// The message to paste in the game chat, in the language of the trade site searched.
     pub whisper: String,
@@ -268,6 +271,7 @@ struct ApiPrice {
 
 #[derive(Debug, Deserialize)]
 struct ApiAccount {
+    name: Option<String>,
     online: Option<ApiOnline>,
 }
 
@@ -627,6 +631,7 @@ impl ApiListed {
                 currency: price.currency,
             }),
             sale,
+            seller_account: self.listing.account.name.filter(|name| !name.is_empty()),
             listed: self.listing.indexed.as_deref().and_then(parse_time),
             whisper: with_grammar_resolved(&self.listing.whisper),
             item: OfferItem {
@@ -686,7 +691,7 @@ impl ApiListing {
     /// otherwise one in person.
     fn sale(&self) -> Sale {
         match self.fee {
-            Some(_) => Sale::InstantBuyout,
+            Some(gold) => Sale::InstantBuyout { gold },
             None => Sale::InPerson(self.account.status()),
         }
     }

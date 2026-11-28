@@ -8,6 +8,34 @@ use crate::price::Orb;
 /// little, without decimals from 10. Under 0.01, `<0.01`.
 #[must_use]
 pub fn amount(value: f64, currency: Orb) -> String {
+    written(
+        value,
+        if currency == Orb::Exalted {
+            FromTen::Whole
+        } else {
+            FromTen::OneDecimal
+        },
+    )
+}
+
+/// An amount of gold, the fee of an offer of instant buyout, written as the amounts of
+/// currency, without decimals from 10 as the Exalted Orbs: `15.1K`, `950`.
+#[must_use]
+pub fn gold(value: f64) -> String {
+    written(value, FromTen::Whole)
+}
+
+/// How an amount from 10 to 100 is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FromTen {
+    /// `12.4`.
+    OneDecimal,
+    /// `12`: a currency worth little.
+    Whole,
+}
+
+/// `value` as [`amount`] writes it, `from_ten` from 10 to 100.
+fn written(value: f64, from_ten: FromTen) -> String {
     if !value.is_finite() || value <= 0.0 {
         return "0".to_owned();
     }
@@ -16,8 +44,10 @@ pub fn amount(value: f64, currency: Orb) -> String {
     }
     let decimals: u8 = match value {
         v if v >= 100.0 => 0,
-        v if v >= 10.0 && currency == Orb::Exalted => 0,
-        v if v >= 10.0 => 1,
+        v if v >= 10.0 => match from_ten {
+            FromTen::Whole => 0,
+            FromTen::OneDecimal => 1,
+        },
         _ => 2,
     };
     let small = rounded(value, decimals);
@@ -89,6 +119,16 @@ mod tests {
         assert_eq!(amount(99_960.0, Orb::Exalted), "100K");
         assert_eq!(amount(123_456_789.0, Orb::Exalted), "123M");
         assert_eq!(amount(12_345_678.0, Orb::Exalted), "12.3M");
+    }
+
+    /// The gold fees of the measure of 2026-11-28 (`docs/trade-site-usage.md`).
+    #[test]
+    fn a_gold_fee_is_written_as_an_amount_without_decimals_from_ten() {
+        assert_eq!(gold(15_136.0), "15.1K");
+        assert_eq!(gold(1582.0), "1.6K");
+        assert_eq!(gold(19_593.0), "19.6K");
+        assert_eq!(gold(950.4), "950");
+        assert_eq!(gold(12.5), "13");
     }
 
     #[test]

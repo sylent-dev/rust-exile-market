@@ -1,6 +1,6 @@
 //! The tooltip of an offer of items: its item, its price, the difference of each roll from
-//! the copied item, the seller status and the Copy whisper pill. It opens over a row under
-//! the pointer, or under the row when there is no room above.
+//! the copied item, and at its bottom a band with Check on trade and Copy whisper. It opens
+//! over a row under the pointer, or under the row when there is no room above.
 //!
 //! When it opens and closes is decided apart from the drawing ([`TooltipState::update`]),
 //! and tested.
@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align2, Area, Color32, Context, Id, Margin, Order, Pos2, Rect, Sense, Stroke, Ui, UiBuilder,
-    Vec2, pos2, vec2,
+    Align2, Area, Color32, Context, Id, Margin, Order, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2,
+    vec2,
 };
 
 use super::item_block::{
@@ -18,7 +18,7 @@ use super::item_block::{
 };
 use super::item_stats::property_value;
 use super::offers_block::{RowPrice, offer_price};
-use super::theme::{self, color, size, text};
+use super::theme::{self, color, text};
 use super::{images, widgets};
 use crate::filters::Property;
 use crate::format;
@@ -28,11 +28,13 @@ use crate::item::{
     self, Catalyst, Item, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty, WaystoneValue,
 };
 use crate::roll_difference::{CopiedLines, Difference, Verdict};
-use crate::trade::offers::{ItemOffer, ModifierKind, Sale, SellerStatus};
+use crate::trade::offers::{ItemOffer, ModifierKind};
+
+pub use band::{BandAction, WhisperButton};
 
 /// How long the tooltip stays open after the pointer left its row, to reach it.
 const LINGER: f64 = 0.3;
-/// How long the pill reads "Copied".
+/// How long Copy whisper reads "Copied".
 const COPIED_TIME: f64 = 2.0;
 const WIDTH: f32 = 300.0;
 const PADDING_X: i8 = 14;
@@ -47,11 +49,11 @@ const LINE_GAP: f32 = 3.0;
 const DIFFERENCE_GAP: f32 = 10.0;
 const META_GAP: f32 = 2.0;
 const WARNING_GAP: f32 = 8.0;
-const FOOT_GAP: f32 = 10.0;
+/// The space between the modifiers and the bottom of the tooltip: its band, or the seller
+/// status above it.
+const FOOT_GAP: f32 = 14.0;
 const ORB: f32 = 18.0;
 const ORB_GAP: f32 = 6.0;
-const DOT_RADIUS: f32 = 3.5;
-const DOT_GAP: f32 = 6.0;
 
 /// The tooltip open, from one frame to the next.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -61,15 +63,6 @@ pub struct TooltipState {
     copied: Option<(String, f64)>,
     /// The offer whose whisper the system refused, while its tooltip stays open.
     copy_failed: Option<String>,
-}
-
-/// What the pill of the whisper reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WhisperPill {
-    Copy,
-    Copied,
-    /// The system refused the text: a click tries again.
-    Failed,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -177,19 +170,19 @@ impl TooltipState {
         }
     }
 
-    /// What the pill of the offer `id` reads at `time`.
+    /// What Copy whisper of the offer `id` reads at `time`.
     #[must_use]
-    pub fn pill(&self, id: &str, time: f64) -> WhisperPill {
+    pub fn whisper(&self, id: &str, time: f64) -> WhisperButton {
         if self.copy_failed.as_deref() == Some(id) {
-            WhisperPill::Failed
+            WhisperButton::Failed
         } else if self
             .copied
             .as_ref()
             .is_some_and(|(copied, at)| copied == id && time - at < COPIED_TIME)
         {
-            WhisperPill::Copied
+            WhisperButton::Copied
         } else {
-            WhisperPill::Copy
+            WhisperButton::Copy
         }
     }
 }
@@ -206,7 +199,7 @@ pub struct OfferTooltip<'a> {
     pub lines: &'a CopiedLines,
     pub name_color: Color32,
     pub is_suspicious: bool,
-    pub pill: WhisperPill,
+    pub whisper: WhisperButton,
     pub i18n: &'a Translator,
 }
 
@@ -444,9 +437,9 @@ impl OfferTooltip<'_> {
         fits_above(row, height, top)
     }
 
-    /// Draws the tooltip over `row`, or under it when there is no room above `top`; whether
-    /// Copy whisper was clicked.
-    pub fn show(&self, ui: &Ui, row: Rect, top: f32) -> bool {
+    /// Draws the tooltip over `row`, or under it when there is no room above `top`; the button
+    /// of its band clicked.
+    pub fn show(&self, ui: &Ui, row: Rect, top: f32) -> Option<BandAction> {
         let id = Self::area_id(&self.offer.id);
         let right = row.right() - RIGHT_INSET;
         let (pivot, at) = if Self::opens_above(ui.ctx(), &self.offer.id, row, top) {
@@ -471,7 +464,7 @@ impl OfferTooltip<'_> {
         shown.inner
     }
 
-    fn content(&self, ui: &mut Ui) -> bool {
+    fn content(&self, ui: &mut Ui) -> Option<BandAction> {
         let i18n = self.i18n;
         self.head(ui);
         ui.add_space(META_GAP);
@@ -524,7 +517,7 @@ impl OfferTooltip<'_> {
             }
         }
         ui.add_space(FOOT_GAP);
-        self.foot(ui)
+        band::show(ui, self.offer.sale, self.whisper, self.i18n)
     }
 
     /// The name on the left, the price with the icon of its currency on the right.
@@ -570,74 +563,6 @@ impl OfferTooltip<'_> {
                 difference: self.lines.difference(line, kind),
             })
             .collect()
-    }
-
-    /// The seller status on the left, or the bolt of an offer of instant buyout and its name;
-    /// Copy whisper on the right, when the seller can answer. Whether the pill was clicked.
-    fn foot(&self, ui: &mut Ui) -> bool {
-        let i18n = self.i18n;
-        // The seller, told by their dot; none for the bolt.
-        let (status, seller) = match self.offer.sale {
-            Sale::InstantBuyout => (Message::InstantBuyout, None),
-            Sale::InPerson(seller) => (
-                match seller {
-                    SellerStatus::Online => Message::SellerOnline,
-                    SellerStatus::Away => Message::SellerAway,
-                    SellerStatus::Offline => Message::SellerOffline,
-                },
-                Some(seller),
-            ),
-        };
-        let status = widgets::text_line(ui, i18n.text(status), text::note());
-        let whisper = self.offer.sale.can_whisper().then(|| {
-            i18n.text(match self.pill {
-                WhisperPill::Copy => Message::CopyWhisper,
-                WhisperPill::Copied => Message::WhisperCopied,
-                WhisperPill::Failed => Message::WhisperCopyFailed,
-            })
-        });
-        let pill_size = whisper.as_deref().map(|label| match self.pill {
-            WhisperPill::Copied => widgets::copied_pill_size(ui, label),
-            WhisperPill::Copy | WhisperPill::Failed => widgets::pill_size(ui, label),
-        });
-        let height = pill_size.map_or(status.size().y, |size| size.y.max(status.size().y));
-        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
-        let center_y = rect.center().y;
-        let painter = ui.painter();
-        let mark = pos2(rect.left() + DOT_RADIUS, center_y);
-        match seller {
-            Some(seller) => {
-                painter.circle_filled(mark, DOT_RADIUS, widgets::seller_color(seller));
-            }
-            None => widgets::bolt(ui, Rect::from_center_size(mark, Vec2::splat(size::BOLT))),
-        }
-        painter.galley(
-            pos2(
-                rect.left() + 2.0 * DOT_RADIUS + DOT_GAP,
-                center_y - status.size().y / 2.0,
-            ),
-            status,
-            color::WEAK,
-        );
-        let (Some(label), Some(pill_size)) = (whisper, pill_size) else {
-            return false;
-        };
-        let pill_rect = Rect::from_min_size(
-            pos2(rect.right() - pill_size.x, center_y - pill_size.y / 2.0),
-            pill_size,
-        );
-        // Placed at the right of the row the status took, which the pill was counted in.
-        let mut pill_ui = ui.new_child(
-            UiBuilder::new()
-                .scope_id(ui.scope_id().with("copy-whisper"))
-                .max_rect(pill_rect),
-        );
-        let pill = match self.pill {
-            WhisperPill::Copy => widgets::control_pill(&mut pill_ui, &label),
-            WhisperPill::Copied => widgets::copied_pill(&mut pill_ui, &label),
-            WhisperPill::Failed => widgets::failed_pill(&mut pill_ui, &label),
-        };
-        pill.clicked()
     }
 }
 
@@ -746,6 +671,8 @@ fn paint_price(ui: &Ui, price: &RowPrice, left_center: Pos2) {
         images::exchange_icon(currency).paint_at(ui, icon_rect);
     }
 }
+
+mod band;
 
 #[cfg(test)]
 mod tests;

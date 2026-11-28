@@ -18,10 +18,11 @@ use super::theme::{color, size, text};
 use crate::i18n::CutSentence;
 use crate::trade::offers::SellerStatus;
 
-/// Paints the cyan bolt of an offer of instant buyout in the `square` it fills.
-pub fn bolt(ui: &Ui, square: Rect) {
+/// Paints the cyan bolt of an offer of instant buyout in the `square` it fills, at `opacity`
+/// (1 in the list of the offers, faint behind the words of the tooltip).
+pub fn bolt(ui: &Ui, square: Rect, opacity: f32) {
     egui::Image::new(images::bolt())
-        .tint(color::INSTANT_BUYOUT)
+        .tint(color::INSTANT_BUYOUT.gamma_multiply(opacity))
         .paint_at(ui, square);
 }
 
@@ -422,29 +423,8 @@ mod copied {
 
 /// The size of a "Copied" pill: its word and its check mark.
 #[must_use]
-pub fn copied_pill_size(ui: &Ui, label: &str) -> Vec2 {
+fn copied_pill_size(ui: &Ui, label: &str) -> Vec2 {
     pill_size(ui, label) + vec2(copied::CHECK_SIZE + copied::CHECK_GAP, 0.0)
-}
-
-/// "Copied ✓" on the accent, like the main action: the whisper copied, which a click copies
-/// again.
-pub fn copied_pill(ui: &mut Ui, label: &str) -> Response {
-    use copied::{CHECK_GAP, CHECK_SIZE};
-
-    let galley = text_line(ui, label, text::pill());
-    let (rect, response) = ui.allocate_exact_size(copied_pill_size(ui, label), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
-    let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::same(size::RADIUS), color::ACCENT);
-    let check_left = rect.left() + PILL_PADDING.x + galley.size().x + CHECK_GAP;
-    painter.galley(rect.min + PILL_PADDING, galley, color::ON_ACCENT);
-    icons::check_mark(
-        painter,
-        pos2(check_left + CHECK_SIZE / 2.0, rect.center().y),
-        CHECK_SIZE,
-        color::ON_ACCENT,
-    );
-    response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 /// "✓ Copied" on the color of the controls, in the weak color, in place of the pill of a

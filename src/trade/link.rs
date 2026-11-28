@@ -11,6 +11,7 @@ use super::query::{
     self, ItemQuery, Query, RarityFilter, SearchFilters, SearchKind, SearchedBase, Sellers,
     StateFilters,
 };
+use super::search::Search;
 use crate::game_data;
 use crate::http;
 use crate::item::{self, Item, ItemState, Rarity};
@@ -105,6 +106,7 @@ impl<'a> TradeTarget<'a> {
                 properties: Vec::new(),
                 stats: Vec::new(),
                 sellers,
+                seller_account: None,
             })
         };
         match *self {
@@ -220,6 +222,23 @@ pub fn url(language: Language, league: &League, query: &Query) -> String {
         http::encode(league.id()),
         http::encode(&query.to_string())
     )
+}
+
+/// The link of an offer found by `search`, which the trade site can't open alone: `search`
+/// narrowed to the offers of the account of its seller (`seller_account`), which most often
+/// holds this offer alone (a Headhunter of 3,743, measured on 2026-11-28); `search` itself
+/// when the trade site didn't give the account.
+#[must_use]
+pub fn offer_url(search: &Search, seller_account: Option<&str>) -> String {
+    let query = match &search.query {
+        Query::Items(items) => Query::Items(ItemQuery {
+            seller_account: seller_account.map(str::to_owned),
+            ..items.clone()
+        }),
+        // No tooltip: the offers of the exchange are opened by its page.
+        Query::Exchange(_) => search.query.clone(),
+    };
+    url(search.language, &search.league, &query)
 }
 
 #[cfg(test)]

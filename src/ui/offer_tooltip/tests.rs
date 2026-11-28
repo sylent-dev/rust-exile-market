@@ -1,4 +1,5 @@
 use super::*;
+use crate::trade::offers::{Sale, SellerStatus};
 
 const OFFERS: [&str; 3] = ["a", "b", "c"];
 
@@ -26,6 +27,7 @@ fn amulet(value: u32, catalyst: Catalyst, words: &str, modifiers: &[&str]) -> It
         id: "a".to_owned(),
         price: None,
         sale: Sale::InPerson(SellerStatus::Online),
+        seller_account: None,
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -214,6 +216,7 @@ fn waystone(base_type: &str, properties: &[(WaystoneProperty, i32)]) -> ItemOffe
         id: "w".to_owned(),
         price: None,
         sale: Sale::InPerson(SellerStatus::Online),
+        seller_account: None,
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -623,9 +626,9 @@ fn the_pill_reads_copied_for_two_seconds() {
     let mut state = TooltipState::default();
     state.copy_result("a", 1.0, true);
 
-    assert_eq!(state.pill("a", 2.9), WhisperPill::Copied);
-    assert_eq!(state.pill("b", 2.9), WhisperPill::Copy);
-    assert_eq!(state.pill("a", 3.0), WhisperPill::Copy);
+    assert_eq!(state.whisper("a", 2.9), WhisperButton::Copied);
+    assert_eq!(state.whisper("b", 2.9), WhisperButton::Copy);
+    assert_eq!(state.whisper("a", 3.0), WhisperButton::Copy);
     let redraw = state.update(&at(2.0), &OFFERS);
     assert_eq!(redraw, Some(Duration::from_secs_f64(1.0)));
 }
@@ -637,12 +640,12 @@ fn a_refused_whisper_is_forgotten_once_its_tooltip_moves_or_closes() {
     state.copy_result("a", 0.5, false);
 
     state.update(&hovering("a", 1.0), &OFFERS);
-    assert_eq!(state.pill("a", 1.0), WhisperPill::Failed, "still open");
+    assert_eq!(state.whisper("a", 1.0), WhisperButton::Failed, "still open");
 
     state.update(&hovering("b", 2.0), &OFFERS);
     assert_eq!(
-        state.pill("a", 2.0),
-        WhisperPill::Copy,
+        state.whisper("a", 2.0),
+        WhisperButton::Copy,
         "moved to another offer"
     );
 
@@ -653,7 +656,7 @@ fn a_refused_whisper_is_forgotten_once_its_tooltip_moves_or_closes() {
         ..at(4.0)
     };
     state.update(&escape, &OFFERS);
-    assert_eq!(state.pill("a", 4.0), WhisperPill::Copy, "closed");
+    assert_eq!(state.whisper("a", 4.0), WhisperButton::Copy, "closed");
 }
 
 #[test]
@@ -663,19 +666,19 @@ fn a_refused_whisper_never_reads_copied_and_a_click_tries_again() {
     state.copy_result("a", 1.5, false);
 
     assert_eq!(
-        state.pill("a", 1.5),
-        WhisperPill::Failed,
+        state.whisper("a", 1.5),
+        WhisperButton::Failed,
         "not the copy before"
     );
-    assert_eq!(state.pill("b", 1.5), WhisperPill::Copy);
+    assert_eq!(state.whisper("b", 1.5), WhisperButton::Copy);
     assert_eq!(
-        state.pill("a", 100.0),
-        WhisperPill::Failed,
+        state.whisper("a", 100.0),
+        WhisperButton::Failed,
         "until it is answered"
     );
 
     state.copy_result("a", 200.0, true);
-    assert_eq!(state.pill("a", 200.0), WhisperPill::Copied);
+    assert_eq!(state.whisper("a", 200.0), WhisperButton::Copied);
 }
 
 #[test]
@@ -716,6 +719,7 @@ fn comet(level: u32, quality: Option<u32>, sockets: Option<u32>) -> ItemOffer {
         id: "g".to_owned(),
         price: None,
         sale: Sale::InPerson(SellerStatus::Online),
+        seller_account: None,
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -912,9 +916,10 @@ fn the_requirements_are_written_for_a_gem_a_weapon_or_an_armour_only() {
     assert_eq!(written(&free, &bow), None);
 }
 
-/// Whether a click at `at` from the bottom right (or left) of the tooltip of an offer bought
-/// by `sale`, with its whisper `pill`, was a click of Copy whisper.
-fn clicks_the_whisper(sale: Sale, pill: WhisperPill, from_the_right: bool) -> bool {
+/// The button of the band clicked by a click on the bottom right (or left) of the tooltip of
+/// an offer bought by `sale`, with Copy whisper reading `whisper`: in the margin of the tooltip, which the
+/// band reaches out to.
+fn clicked(sale: Sale, whisper: WhisperButton, from_the_right: bool) -> Option<BandAction> {
     use egui::{Event, Modifiers, PointerButton, RawInput};
 
     let ctx = egui::Context::default();
@@ -933,7 +938,7 @@ fn clicks_the_whisper(sale: Sale, pill: WhisperPill, from_the_right: bool) -> bo
         lines: &lines,
         name_color: color::TEXT,
         is_suspicious: false,
-        pill,
+        whisper,
         i18n: &i18n,
     };
     let row = Rect::from_min_size(pos2(20.0, 600.0), vec2(380.0, 30.0));
@@ -946,7 +951,7 @@ fn clicks_the_whisper(sale: Sale, pill: WhisperPill, from_the_right: bool) -> bo
             events,
             ..Default::default()
         };
-        let mut clicked = false;
+        let mut clicked = None;
         crate::ui::fixtures::run_frame(&ctx, input, |ui| {
             clicked = tooltip.show(ui, row, 0.0);
         });
@@ -958,14 +963,13 @@ fn clicks_the_whisper(sale: Sale, pill: WhisperPill, from_the_right: bool) -> bo
     let area = ctx
         .memory(|memory| memory.area_rect(OfferTooltip::area_id(&offer.id)))
         .expect("the tooltip shown");
-    let inset = f32::from(PADDING_X) + 4.0;
+    let inset = 4.0;
     let x = if from_the_right {
         area.right() - inset
     } else {
         area.left() + inset
     };
-    // Within the pill, which is as tall as the foot of the tooltip.
-    let at = pos2(x, area.bottom() - f32::from(PADDING_Y) - 6.0);
+    let at = pos2(x, area.bottom() - inset);
     let button = |pressed| Event::PointerButton {
         pos: at,
         button: PointerButton::Primary,
@@ -977,36 +981,53 @@ fn clicks_the_whisper(sale: Sale, pill: WhisperPill, from_the_right: bool) -> bo
         frame(vec![button(true)]),
         frame(vec![button(false)]),
     ]
-    .contains(&true)
+    .into_iter()
+    .flatten()
+    .next()
 }
 
+/// An offer in person: Check on trade on the left, Copy whisper on the right, in each of its
+/// states.
 #[test]
-fn a_click_on_the_whisper_pill_copies_the_whisper_in_each_of_its_states() {
-    let online = Sale::InPerson(SellerStatus::Online);
-    for pill in [WhisperPill::Copy, WhisperPill::Copied, WhisperPill::Failed] {
-        assert!(clicks_the_whisper(online, pill, true), "{pill:?}");
-        assert!(
-            !clicks_the_whisper(online, pill, false),
-            "{pill:?} on the seller status"
-        );
+fn the_band_of_a_seller_online_or_away_checks_on_trade_and_copies_the_whisper() {
+    for seller in [SellerStatus::Online, SellerStatus::Away] {
+        for whisper in [
+            WhisperButton::Copy,
+            WhisperButton::Copied,
+            WhisperButton::Failed,
+        ] {
+            let sale = Sale::InPerson(seller);
+            assert_eq!(
+                clicked(sale, whisper, true),
+                Some(BandAction::CopyWhisper),
+                "{seller:?} {whisper:?}"
+            );
+            assert_eq!(
+                clicked(sale, whisper, false),
+                Some(BandAction::CheckOnTrade),
+                "{seller:?} {whisper:?}"
+            );
+        }
     }
 }
 
 /// An offer of instant buyout is bought on the trade site, signed in, which the application
-/// never is; a seller offline can't answer.
+/// never is: its kind on the left, Check on trade on the right, and no whisper; a seller gone
+/// offline since the search can't answer, and a search narrowed to them, among the sellers
+/// online or away, would be empty: their status alone, no band.
 #[test]
-fn an_offer_of_instant_buyout_and_a_seller_offline_have_no_whisper_pill() {
-    for sale in [Sale::InstantBuyout, Sale::InPerson(SellerStatus::Offline)] {
-        assert!(
-            !clicks_the_whisper(sale, WhisperPill::Copy, true),
-            "{sale:?}"
-        );
-    }
-    assert!(clicks_the_whisper(
-        Sale::InPerson(SellerStatus::Away),
-        WhisperPill::Copy,
-        true
-    ));
+fn an_offer_of_instant_buyout_has_no_copy_whisper_and_a_seller_offline_no_band() {
+    let instant = Sale::InstantBuyout { gold: 15136.0 };
+    let offline = Sale::InPerson(SellerStatus::Offline);
+
+    let clicks = [
+        clicked(instant, WhisperButton::Copy, true),
+        clicked(instant, WhisperButton::Copy, false),
+        clicked(offline, WhisperButton::Copy, true),
+        clicked(offline, WhisperButton::Copy, false),
+    ];
+
+    assert_eq!(clicks, [Some(BandAction::CheckOnTrade), None, None, None,]);
 }
 
 /// A row at the top of the list leaves no room above it: its tooltip opens under it.

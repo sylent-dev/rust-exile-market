@@ -96,6 +96,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             UNIT_PRICE,
             ORB_RATE_IN_EXALTED,
             ORB_RATE_FOR_DIVINE,
+            GOLD_FEE,
             TREND_RISE,
             TREND_FALL,
             TREND_STABLE,
@@ -430,6 +431,15 @@ fn the_fill_of_the_affixes_tells_the_most_places_open_while_some_are_taken_unsee
     );
     // None can be open: the count alone, as for a full affix.
     assert_eq!(english.affix_fill_up_to(2, 3, 0), "2 of 3");
+}
+
+#[test]
+fn the_gold_fee_of_an_offer_is_written_in_each_language() {
+    let english = Translator::new(Language::English);
+    let french = Translator::new(Language::French);
+
+    assert_eq!(english.gold_fee("15.1K"), "15.1K gold");
+    assert_eq!(french.gold_fee("15.1K"), "15.1K or");
 }
 
 /// The marks of `line`, a line of a translation file, that don't follow a non-breaking

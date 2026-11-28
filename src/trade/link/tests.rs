@@ -610,3 +610,33 @@ fn the_link_of_an_item_asks_for_the_sellers_of_the_setting_and_the_exchange_for_
         ["online"; 3]
     );
 }
+
+/// Check on trade of the tooltip of an offer: the search of the item, its filters and its
+/// sellers kept, narrowed to the seller of the offer when the trade site gave it.
+#[test]
+fn the_link_of_an_offer_is_the_search_of_its_item_narrowed_to_its_seller() {
+    let ring =
+        parse("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\nItem Level: 80");
+    let target = target(&ring, None, None).expect("a target");
+    let search = Search {
+        language: ring.language(),
+        league: League::new("Standard"),
+        query: super::query(
+            &ring,
+            &target,
+            SearchFilters::default(),
+            Sellers::InstantBuyout,
+        ),
+    };
+    let searched = query(&url(search.language, &search.league, &search.query));
+
+    let link = query(&offer_url(&search, Some("Wôdinaz#6604")));
+    let unknown = query(&offer_url(&search, None));
+
+    let mut expected = searched.clone();
+    expected["query"]["filters"]["trade_filters"]["filters"]["account"] =
+        serde_json::json!({ "input": "Wôdinaz#6604" });
+    assert_eq!(link, expected);
+    assert_eq!(link["query"]["status"]["option"], "securable");
+    assert_eq!(unknown, searched);
+}

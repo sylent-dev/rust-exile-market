@@ -140,6 +140,7 @@ fn searched(properties: Vec<crate::trade::query::PropertyFilter>) -> Search {
                 rules_out: crate::trade::query::RulesOut::OfTheBase,
             }],
             sellers: Sellers::default(),
+            seller_account: None,
         }),
     }
 }

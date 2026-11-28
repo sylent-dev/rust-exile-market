@@ -45,6 +45,13 @@ pub mod color {
     pub const ROW_LIT: Color32 = Color32::from_rgba_premultiplied(15, 15, 15, 15);
     /// The emblem behind the empty state: white at 2.25 %, rounded to the nearest alpha.
     pub const WATERMARK: Color32 = Color32::from_rgba_premultiplied(6, 6, 6, 6);
+    /// The darker shade of the band of the tooltip of an offer: the kind of an offer of instant
+    /// buyout, or Check on trade of an offer in person (the mock-up, section "Offer tooltips
+    /// (22s)").
+    pub const BAND_SHADE: Color32 = Color32::from_rgb(0x16, 0x1b, 0x21);
+    /// "Not copied, try again" on the white of Copy whisper: the red of a fall, darker so that
+    /// it reads on white.
+    pub const FALL_ON_ACCENT: Color32 = Color32::from_rgb(0xb8, 0x38, 0x2e);
 
     /// The item rarities, as in the game.
     pub const NORMAL: Color32 = Color32::from_rgb(0xd0, 0xd0, 0xd0);
@@ -283,6 +290,26 @@ pub mod text {
     #[must_use]
     pub fn list_amount() -> FontId {
         fonts::numbers(13.0)
+    }
+
+    /// The label of a button of the band of the tooltip of an offer: Check on trade, Copy
+    /// whisper.
+    #[must_use]
+    pub fn band_button() -> FontId {
+        fonts::text(13.0, Weight::ExtraBold)
+    }
+
+    /// The words of the band of the tooltip of an offer that aren't a button: "Instant
+    /// buyout", and the seller status above it.
+    #[must_use]
+    pub fn band_words() -> FontId {
+        fonts::text(13.0, Weight::SemiBold)
+    }
+
+    /// The gold fee under "Instant buyout", very small.
+    #[must_use]
+    pub fn gold_fee() -> FontId {
+        fonts::text(10.5, Weight::Regular)
     }
 
     /// The name of the item in the tooltip of an offer.

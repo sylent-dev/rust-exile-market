@@ -488,6 +488,8 @@ seller-away = Away
 seller-offline = Offline
 # The name of the bolt that marks an offer of instant buyout, bought at once on the trade site, in place of the seller status.
 instant-buyout = Instant buyout
+# The gold the buyer pays besides the price, under "Instant buyout" in the tooltip of an offer.
+gold-fee = { $amount } gold
 copy-whisper = Copy whisper
 whisper-copied = Copied
 # The system refused the text: a click on the pill tries again.

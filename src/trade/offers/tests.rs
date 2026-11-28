@@ -127,7 +127,8 @@ const INSTANT_BUYOUTS: &str = r#"{"result": [
 
 #[test]
 fn an_offer_with_a_gold_fee_is_one_of_instant_buyout() {
-    let fetch: ApiFetch = serde_json::from_str(INSTANT_BUYOUTS).expect("read");
+    let answer = INSTANT_BUYOUTS.replacen("15136", "1582", 1);
+    let fetch: ApiFetch = serde_json::from_str(&answer).expect("read");
 
     let sales: Vec<Sale> = fetch
         .offers(Language::English)
@@ -139,10 +140,35 @@ fn an_offer_with_a_gold_fee_is_one_of_instant_buyout() {
         sales,
         [
             Sale::InPerson(SellerStatus::Online),
-            Sale::InstantBuyout,
-            Sale::InstantBuyout,
+            Sale::InstantBuyout { gold: 1582.0 },
+            Sale::InstantBuyout { gold: 15136.0 },
         ]
     );
+}
+
+/// Check on trade of a tooltip searches the offers of its seller alone.
+#[test]
+fn the_account_of_the_seller_is_read_and_none_when_missing_or_empty() {
+    let answer = INSTANT_BUYOUTS.replacen(r#""name": "Jay Jay9616#8404", "#, "", 1);
+    let fetch: ApiFetch = serde_json::from_str(&answer).expect("read");
+    let empty = INSTANT_BUYOUTS.replacen("Wôdinaz#6604", "", 1);
+    let empty: ApiFetch = serde_json::from_str(&empty).expect("read");
+
+    let sellers: Vec<Option<String>> = fetch
+        .offers(Language::English)
+        .into_iter()
+        .map(|offer| offer.seller_account)
+        .collect();
+
+    assert_eq!(
+        sellers,
+        [
+            Some("P1two#1897".to_owned()),
+            None,
+            Some("Wôdinaz#6604".to_owned()),
+        ]
+    );
+    assert_eq!(empty.offers(Language::English)[2].seller_account, None);
 }
 
 /// The searches ask for the sellers online or away, but a seller may leave before the next
@@ -204,7 +230,7 @@ fn only_a_seller_in_person_online_or_away_can_be_whispered() {
         Sale::InPerson(SellerStatus::Online),
         Sale::InPerson(SellerStatus::Away),
         Sale::InPerson(SellerStatus::Offline),
-        Sale::InstantBuyout,
+        Sale::InstantBuyout { gold: 15136.0 },
     ];
 
     let can_whisper = sales.map(Sale::can_whisper);

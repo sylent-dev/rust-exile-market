@@ -499,6 +499,8 @@ seller-online = En ligne
 seller-away = Absent
 seller-offline = Hors ligne
 instant-buyout = Achat immédiat
+# L'or que l'acheteur paie en plus du prix, sous « Achat immédiat » dans l'infobulle d'une offre.
+gold-fee = { $amount } or
 copy-whisper = Copier le whisper
 whisper-copied = Copié
 # Le système a refusé le texte : un clic sur la pastille réessaie.

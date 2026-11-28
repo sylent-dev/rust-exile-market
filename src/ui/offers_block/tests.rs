@@ -35,6 +35,7 @@ fn the_offers_of_items_show_the_chevron_while_some_are_left_and_the_spinner_whil
         rest: Rest::new(Language::English, "Q2", &["x"]),
         next: NextOffers::NotAwaited,
         searched_by: SearchedBy::default(),
+        search: None,
         searched: SystemTime::UNIX_EPOCH,
     };
     assert_eq!(More::of_items(&items), More::Chevron);
@@ -113,6 +114,7 @@ fn found_among(sellers: Sellers, total: u64) -> ItemOffers {
         rest: Rest::new(Language::English, "Q1", &[]),
         next: NextOffers::NotAwaited,
         searched_by: SearchedBy::among(sellers),
+        search: None,
         searched: SystemTime::UNIX_EPOCH,
     }
 }
