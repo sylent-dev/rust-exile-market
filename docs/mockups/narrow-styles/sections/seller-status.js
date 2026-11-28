@@ -12,6 +12,14 @@
 // kind alone; b, with a pill that opens the trade site). 3, the place of the setting (S1, radios under Search; S1b, a
 // list on one row under Search; S3, a group of its own, Offers).
 
+// Two open decisions with a control of their own in the header, applied to every window at once (owner,
+// 2026-11-28): the color of the bolt (gray read as disabled; yellow, the owner's idea, is also the color of a
+// seller away and of a warning), and the look of the titles of the groups of the settings, which don't stand out.
+VARIANTS.bolt = { label: "Bolt (22s)", options: { gray: "Gray", white: "White", yellow: "Yellow", cyan: "Cyan" }, fallback: "gray" };
+VARIANTS.groups = { label: "Setting groups (22s)", options: { today: "Today", white: "A · White", line: "B · Line above",
+  rule: "C · Line after", both: "D · White, line above" }, fallback: "today" };
+for (const key of ["bolt", "groups"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
+
 const SS_BOLT = size => `<svg class="ico app-bolt" width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9.4 1 3 9.3h4.4L6.5 15 13 6.6H8.6z"/></svg>`;
 
 const SS_TEXT = {
@@ -58,6 +66,34 @@ const ssOffers = ({ seller = "both", lead = "a", lang = "en", tooltip, hover = 4
 // The bottom of the tooltip of an offer of instant buyout: a, its kind alone; b, with a pill.
 const ssFoot = (lang = "en", pill = false) => `<span class="status s-instant">${SS_BOLT(12)}${SS_TEXT[lang].instant}</span>` +
   (pill ? `<span class="pill">${SS_TEXT[lang].open}</span>` : "");
+// The bottom of the tooltip with the gold the buyer pays (`fee` of the trade site; the FAQ of Grinding Gear Games:
+// "The buyer pays a Gold cost when buying an item from a Merchant's Tab"), and maybe a pill and where the offer
+// stands on the trade site. `pill` "buy" or none; `rank` the line under the foot.
+const SS_GOLD = { en: "15,136 gold", fr: "15 136 or" };
+const ssFootGold = (lang = "en", { pill = false, rank = false } = {}) => {
+  const t = SS_TEXT[lang];
+  const buy = lang === "fr" ? "Acheter sur le site" : "Buy on trade";
+  const where = rank ? (lang === "fr" ? " · la 5e offre sur le site d'échange" : " · the 5th offer on the trade site") : "";
+  return `<span class="status s-instant">${SS_BOLT(12)}${t.instant}</span>` +
+    (pill ? `<span class="pill">${buy}</span>` : "") +
+    `</div><div class="app-buy-rank">${SS_GOLD[lang]}${where}`;
+};
+
+// The steps after the click, outside Exile Market, drawn as plain cards: the browser, then the game.
+const ssCard = (title, lines) => `<div class="win app-buy-card"><div class="app-buy-card-title">${title}</div>${lines.map(l => `<div class="app-buy-card-line">${l}</div>`).join("")}</div>`;
+const SS_BROWSER = ssCard("2 · The browser, signed in on the trade site, the same search", [
+  `<span class="app-buy-row"><b>8 div</b> ⚡ <span class="app-buy-btn">Travel to Hideout</span></span>`,
+  `<span class="app-buy-row"><b>10 div</b> ⚡ <span class="app-buy-btn">Travel to Hideout</span></span>`,
+  `<span class="app-buy-row"><b>11 div</b> · away <span class="app-buy-btn is-weak">Direct Whisper</span></span>`,
+  `<span class="app-buy-row is-chosen"><b>11 div</b> ⚡ <span class="app-buy-btn">Travel to Hideout</span></span>`,
+  "The player clicks the button of the offer: the game must run, signed in on the same account.",
+]);
+const SS_GAME = ssCard("3 · The game: the hideout of the seller", [
+  "The character is taken to the hideout of the seller, who needn't be online.",
+  "Ange, the merchant, opens the shop: the item at 11 div, and 15,136 gold.",
+  "The first buyer gets it: someone faster may have bought it meanwhile.",
+]);
+
 const ssTip = (foot, extra = {}) => ({ ...CF_TIP, price: "11", foot, pinned: true, ...extra });
 const SS_TIP_FR = { name: "Chasseur de têtes", meta: "Ceinture lourde · niv. 80 · Corrompu",
   implicit: [{ text: "28% d'augmentation du seuil d'étourdissement", value: 28, yours: 26 }, { text: "A 2 emplacements de charme", value: 2, yours: 2 }],
@@ -110,6 +146,14 @@ SECTIONS.unshift(["Seller status (22s): the offers of instant buyout searched by
   ["Tooltip a · an offer of instant buyout: the bolt and its kind in place of the status, no Copy whisper", ssWin(ssOffers({ tooltip: ssTip(ssFoot()) }))],
   ["Tooltip a · en français", ssWin(ssOffers({ lang: "fr", tooltip: ssTip(ssFoot("fr"), { ...SS_TIP_FR }) }), "fr")],
   ["Tooltip b · a, and a pill that opens the search on the trade site, where the offer is bought", ssWin(ssOffers({ tooltip: ssTip(ssFoot("en", true)) }))],
+  // The purchase: the trade site buys an offer of instant buyout only for a player signed in, which the
+  // application never is (no POESESSID, docs/trade-site-usage.md): the best it can do is bring the player there.
+  ["Buy a · the gold to bring, and no pill: Check on trade, at the top, opens the search", ssWin(ssOffers({ tooltip: ssTip(ssFootGold()) }))],
+  ["Buy b · the gold, and a pill that opens this search on the trade site", ssWin(ssOffers({ tooltip: ssTip(ssFootGold("en", { pill: true })) }))],
+  ["Buy c · b, and where the offer stands on the trade site", ssWin(ssOffers({ tooltip: ssTip(ssFootGold("en", { pill: true, rank: true })) }))],
+  ["Buy c · en français", ssWin(ssOffers({ lang: "fr", tooltip: ssTip(ssFootGold("fr", { pill: true, rank: true }), { ...SS_TIP_FR }) }), "fr")],
+  ["Buy, step 2 · after the pill (or Check on trade); the name of the button of the trade site not checked", SS_BROWSER],
+  ["Buy, step 3 · in the game", SS_GAME],
   ["Unchanged · an offer in person keeps its status and Copy whisper", ssWin(ssOffers({ tooltip: ssTip(undefined, { status: "away" }), hover: 3 }))],
   // What each choice of the setting shows.
   ["Setting on Instant buyout · only bolts, the count of the offers of instant buyout", ssWin(ssOffers({ seller: "instant" }))],
