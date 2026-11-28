@@ -1,20 +1,28 @@
 //! The clicks in the game while the window over the game is open: each press of a button of the
-//! mouse, heard from the system (its buttons read a few dozen times per second on X11).
+//! mouse, heard from the system (its buttons read a few dozen times per second on X11, a hook of
+//! the mouse on Windows).
 //!
 //! The game keeps the focus, so that its clicks never reach the application: the system tells
 //! them instead ([`super::system::press_source`]), which needs no grab and leaves every click to
 //! the game, only while the window is open.
 
 use std::error::Error;
-use std::thread;
 use std::time::Duration;
 
 use super::Point;
 use super::system;
 use crate::worker::{OnDrop, Outbox, Waited, Worker};
 
-/// Shorter than a click of a mouse: a press and its release are about 100 ms apart.
-const POLL_INTERVAL: Duration = Duration::from_millis(20);
+// The buttons read every few dozen milliseconds, on X11; tested on every system.
+#[cfg(any(target_os = "linux", test))]
+mod polled;
+
+#[cfg(any(target_os = "linux", test))]
+pub(super) use self::polled::{PointerSource, Polled};
+
+/// Shorter than a click of a mouse, a press and its release about 100 ms apart: the pointer read
+/// that often on X11, the presses of the hook sent on that often on Windows.
+pub(super) const POLL_INTERVAL: Duration = Duration::from_millis(20);
 /// The wait of the thread while nothing is watched: it only ends with an order.
 const IDLE_WAIT: Duration = Duration::from_secs(3600);
 
@@ -29,56 +37,13 @@ pub(super) trait PressSource {
     fn stop(&mut self);
 }
 
-/// Where a polled source reads the pointer: the system, or a fake one in the tests.
-pub(super) trait PointerSource {
-    /// Where the pointer is, and whether a button is held.
-    fn read(&mut self) -> Result<(Point, bool), Box<dyn Error>>;
-}
-
-/// The presses of a pointer read every [`POLL_INTERVAL`]: a press shorter than that between two
-/// readings is missed.
-pub(super) struct Polled<P> {
-    pointer: P,
-    /// A button was held at the last reading.
-    held: bool,
-}
-
-impl<P: PointerSource> Polled<P> {
-    pub(super) fn new(pointer: P) -> Self {
-        Self {
-            pointer,
-            held: true,
-        }
-    }
-}
-
-impl<P: PointerSource> PressSource for Polled<P> {
-    fn start(&mut self) -> Result<(), Box<dyn Error>> {
-        self.held = true;
-        Ok(())
-    }
-
-    fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
-        thread::sleep(POLL_INTERVAL);
-        let (point, down) = self.pointer.read()?;
-        let held = std::mem::replace(&mut self.held, down);
-        Ok(if is_click(held, down) {
-            vec![point]
-        } else {
-            Vec::new()
-        })
-    }
-
-    fn stop(&mut self) {}
-}
-
 /// What the thread tells the application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Read {
     /// A button pressed, where.
     Click(Point),
-    /// The presses can no longer be heard (the X server out of reach), which the thread wrote to
-    /// the log; the thread then waits to be stopped.
+    /// The presses can no longer be heard (the X server out of reach, the hook of Windows not
+    /// installed), which the thread wrote to the log; the thread then waits to be stopped.
     Unreadable,
 }
 
@@ -194,11 +159,6 @@ fn watch(
     }
 }
 
-/// A button pressed since the last reading, where none was.
-fn is_click(held: bool, down: bool) -> bool {
-    down && !held
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -216,19 +176,25 @@ mod tests {
 
     const AT: Point = Point { x: 4000, y: 500 };
 
-    /// The clicks the thread sends for `readings` while watched, until it stops.
+    /// The clicks the thread sends for `readings` of a polled pointer while watched, until it
+    /// stops.
     fn clicks(readings: &[bool]) -> Vec<Point> {
         let readings = readings.iter().map(|&down| (AT, down)).collect();
+        clicks_of(Polled::new(FakePointer(readings)))
+    }
+
+    /// The clicks the thread sends for the presses of `source` while watched, until it stops.
+    fn clicks_of(source: impl PressSource + Send + 'static) -> Vec<Point> {
         let (woken, wakes) = mpsc::channel();
         let mut watch = ClickWatch::spawn(
-            move || Ok(Polled::new(FakePointer(readings))),
+            move || Ok(source),
             move || {
                 let _ = woken.send(());
             },
         );
         watch.watch(true);
         let mut clicks = Vec::new();
-        // Woken after each click, and once more when the readings run out.
+        // Woken after each click, and once more when the source fails.
         while wakes.recv_timeout(Duration::from_secs(5)).is_ok() {
             if !watch.receive(|point| clicks.push(point)) {
                 break;
@@ -237,17 +203,70 @@ mod tests {
         clicks
     }
 
-    #[test]
-    fn a_click_is_a_button_pressed_where_none_was() {
-        assert!(is_click(false, true));
-        assert!(!is_click(true, true));
-        assert!(!is_click(false, false));
-        assert!(!is_click(true, false));
+    /// A source that tells prepared presses, those of each tick together, as the hook of Windows
+    /// does, then fails; or fails to start.
+    struct ToldPresses {
+        ticks: VecDeque<Vec<Point>>,
+        starts: bool,
+    }
+
+    impl PressSource for ToldPresses {
+        fn start(&mut self) -> Result<(), Box<dyn Error>> {
+            if self.starts {
+                Ok(())
+            } else {
+                Err("no hook".into())
+            }
+        }
+
+        fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
+            self.ticks.pop_front().ok_or_else(|| "no more ticks".into())
+        }
+
+        fn stop(&mut self) {}
     }
 
     #[test]
     fn sends_each_press_once_where_it_was() {
         assert_eq!(clicks(&[false, true, true, false, true, false]), [AT, AT]);
+    }
+
+    #[test]
+    fn a_press_shorter_than_a_reading_is_still_a_click() {
+        // Pressed and released between two ticks, as a tap of a touchscreen on Windows (within
+        // 1 to 3 ms, issue #277): no button is held at a tick, and each press told is a click,
+        // in order, two in one tick too.
+        let other = Point { x: 10, y: 20 };
+        let ticks = [vec![], vec![AT, other], vec![], vec![AT]].into();
+        let source = ToldPresses {
+            ticks,
+            starts: true,
+        };
+        assert_eq!(clicks_of(source), [AT, other, AT]);
+    }
+
+    #[test]
+    fn a_source_that_cant_start_tells_the_clicks_unreadable() {
+        let (woken, wakes) = mpsc::channel();
+        let mut watch = ClickWatch::spawn(
+            || {
+                Ok(ToldPresses {
+                    ticks: VecDeque::from([vec![AT]]),
+                    starts: false,
+                })
+            },
+            move || {
+                let _ = woken.send(());
+            },
+        );
+        watch.watch(true);
+        wakes
+            .recv_timeout(Duration::from_secs(5))
+            .expect("woken up when the thread stops");
+
+        let mut clicks = Vec::new();
+        assert!(!watch.receive(|point| clicks.push(point)));
+        assert_eq!(clicks, []);
     }
 
     #[test]
