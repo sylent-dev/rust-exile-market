@@ -8,6 +8,8 @@ function currencyMark(r) {
   const name = r.name ? `<span class="app-currency-name ${r.k ? "" : "is-alone"}">${r.name}</span>` : "";
   return icon + name;
 }
+// `t.foot`, the bottom of the tooltip in place of the status and its pill (22s); `r.mark`, the mark of a row in
+// place of the dot of its seller (22s).
 function offerTooltip(t) {
   const compare = (list, kind = "") => list.map(m => {
     const diff = m.yours === undefined ? "" : m.value - m.yours;
@@ -25,9 +27,9 @@ function offerTooltip(t) {
     ${t.suspicious ? `<div class="tt-warn">Be careful: far below the market price.</div>` : ""}
     ${t.note ? `<div class="tt-note">${t.note}</div>` : ""}
     ${[[t.props, "prop"], [t.implicit, ""], [t.mods, ""]].filter(([list]) => list && list.length).map(([list, kind]) => `<div class="tt-mods">${compare(list, kind)}</div>`).join("")}
-    <div class="tt-foot">
+    <div class="tt-foot">${t.foot !== undefined ? t.foot : `
       <span class="status s-${t.status}"><i></i>${{ online: "Online", away: "Away", offline: "Offline" }[t.status]}</span>
-      ${t.status === "offline" ? "" : t.copyFailed && t.copyFailed.pill ? `<span class="pill is-copy-failed">${t.copyFailed.pill}</span>` : `<span class="pill ${t.copied ? "done" : ""}">${t.copied ? `Copied${ICON.check(11)}` : t.copyLabel || "Copy whisper"}</span>`}
+      ${t.status === "offline" ? "" : t.copyFailed && t.copyFailed.pill ? `<span class="pill is-copy-failed">${t.copyFailed.pill}</span>` : `<span class="pill ${t.copied ? "done" : ""}">${t.copied ? `Copied${ICON.check(11)}` : t.copyLabel || "Copy whisper"}</span>`}`}
     </div>
     ${t.copyFailed && t.copyFailed.note ? `<div class="app-copy-failed-note">${t.copyFailed.note}</div>` : ""}
   </div>`;
@@ -67,7 +69,7 @@ function offers(o, lang = "en") {
   // An offer of another kind of quality (13k4, `r.other`: the kind): its price faint, the kind after it; `r.faint`, faint
   // without a word (22b).
   const rows = o.rows.map((r, i) => `<div class="row-o ${r.sus ? "sus" : ""} ${r.other || r.kindTag || r.faint ? "is-other" : ""} ${o.hover === i ? "hovered" : ""}">
-      <span class="p"><span class="app-amount">${r.v}</span> ${currencyMark(r)}${r.other ? `<span class="app-other-kind">${r.other}</span>` : ""}${r.kindTag ? `<span class="app-kind-dot">·</span><span class="app-kind-tag">${r.kindTag}</span>` : ""}</span>${three ? `<span>${r.stock}</span>` : ""}<span><i class="online ${r.away ? "away" : ""}"></i>${r.when}</span>${o.hover === i ? offerTooltip(o.tooltip) : ""}</div>`).join("");
+      <span class="p"><span class="app-amount">${r.v}</span> ${currencyMark(r)}${r.other ? `<span class="app-other-kind">${r.other}</span>` : ""}${r.kindTag ? `<span class="app-kind-dot">·</span><span class="app-kind-tag">${r.kindTag}</span>` : ""}</span>${three ? `<span>${r.stock}</span>` : ""}<span>${r.mark !== undefined ? r.mark : `<i class="online ${r.away ? "away" : ""}"></i>`}${r.when}</span>${o.hover === i ? offerTooltip(o.tooltip) : ""}</div>`).join("");
   return `<div class="band b">
     <div class="head flat-head"><span class="title-stack"><span class="label">${label}</span><span class="age">${o.age || "searched 2min ago"}</span></span><span class="right">${o.count}</span>${again}</div>
     <div class="offers ${three ? "three" : ""}"><div class="cols">${o.columns.map(c => `<span>${c}</span>`).join("")}</div>${rows}</div>

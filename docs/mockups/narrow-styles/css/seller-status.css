@@ -1,0 +1,35 @@
+/* 22s, open: the offers of instant buyout. */
+/* A: a bolt in place of the dot of the seller, in weak text, no color of a status; its name under the pointer. */
+.offers .row-o .app-bolt { display: inline-block; color: var(--weak); vertical-align: middle; margin-right: 5px; }
+.offers .row-o > span:last-of-type { white-space: nowrap; }
+.app-bolt-mark { position: relative; display: inline-block; }
+.app-bolt-mark .app-tip { top: calc(100% + 6px); right: -8px; left: auto; }
+.app-bolt-mark:hover .app-tip, .app-bolt-mark.is-hovered .app-tip { display: block; }
+.app-bolt-mark.is-hovered .app-bolt { color: var(--text); }
+/* The bottom of the tooltip: the bolt in the color of the text, the size of the dot of a status. */
+.tt-foot .s-instant { color: var(--text); }
+.tt-foot .app-bolt { display: inline-block; vertical-align: middle; }
+/* B: no mark, its place kept so that the times stay aligned. */
+.offers .row-o .app-no-dot { visibility: hidden; }
+/* C: the word before the time, in faint text. */
+.app-instant-word { color: var(--faint); }
+/* S1 and S3: the radios of the sellers, one per line. */
+.app-seller-field { display: grid; gap: 6px; }
+.app-seller-label { color: var(--text); }
+.app-seller-radios { display: grid; gap: 6px; padding-left: 2px; }
+/* S1b: the choice on one row, a list under it, like the list of the hotkey. */
+.app-seller-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.app-seller-picker { position: relative; }
+.app-seller-select {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px;
+  background: var(--control, #262d36); color: var(--text); font-size: 13px; cursor: pointer;
+}
+.app-seller-picker.is-open .app-seller-select .ico { transform: rotate(90deg); }
+.app-seller-list {
+  display: none; position: absolute; z-index: 4; top: calc(100% + 4px); right: 0; min-width: 100%; padding: 4px 0;
+  background: #20272f; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+}
+.app-seller-picker.is-open .app-seller-list { display: block; }
+.app-seller-option { padding: 6px 10px; color: var(--weak); font-size: 13px; white-space: nowrap; }
+.app-seller-option.is-chosen { color: var(--text); }
+.win:has(.app-seller-picker.is-open) { overflow: visible; }
