@@ -10,6 +10,8 @@ Its site, with screenshots and answers to the common questions: [exile-market.sy
 
 Exile Market is a pre-alpha, out early to hear from the players: expect bugs, and report them through the bug icon of the title bar.
 
+Ask for help, share an idea or find a group on the [Discord server](https://discord.gg/nYRxbNankS).
+
 ## Download
 
 Take the archive of your system from the [latest release](https://github.com/sylent-dev/rust-exile-market/releases/latest):
