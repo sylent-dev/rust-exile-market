@@ -388,6 +388,25 @@ fn a_file_that_isnt_toml_gives_the_default_settings_and_is_kept_aside() {
     assert_eq!(aside, "still = not toml");
 }
 
+/// Not a file of the application: it is neither read nor moved.
+#[test]
+fn a_file_longer_than_its_bound_gives_the_default_settings_and_stays_where_it_is() {
+    const SETTING: &str = "language = \"french\"\n#";
+    let directory = TestDirectory::new("longer-than-its-bound");
+    let padded = |length: u64| {
+        let length = usize::try_from(length).expect("a length");
+        format!("{SETTING}{}", "a".repeat(length - SETTING.len()))
+    };
+    directory.write(&padded(MAX_BYTES));
+    assert_eq!(directory.file().load().language(), LanguageSetting::French);
+
+    directory.write(&padded(MAX_BYTES + 1));
+
+    assert_eq!(directory.file().load(), Settings::default());
+    assert!(directory.0.join(FILE_NAME).exists());
+    assert!(!directory.0.join(INVALID_FILE_NAME).exists());
+}
+
 #[test]
 fn without_a_configuration_directory_nothing_is_written() {
     let file = SettingsFile { directory: None };
