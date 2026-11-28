@@ -27,7 +27,7 @@ They may be written in French, the language of the testers (an exception to the 
 
 ## Windows
 
-- [Window over the game](windows/overlay-window.md) (14b3a)
+- [Window over the game](windows/overlay-window.md) (14b3a; a touchscreen and the cursor while it is open, 22r)
 - [Keyboard in the window over the game](windows/overlay-keyboard.md) (14b3b)
 - [Window over the game on a second screen](windows/second-screen.md) (left to step 22)
 - [Ctrl+D in the game only](windows/hotkey-game-only.md) (14c2)

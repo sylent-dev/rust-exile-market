@@ -26,8 +26,8 @@ Pour le testeur Windows. Fais les tests d'affilée. Un ✅ suffit quand ça marc
 5. **Case à cocher** : dans la fenêtre, décoche puis recoche une stat.
    ✅ La case change à chaque clic (aucun clic perdu).
 
-6. **Clic dans le jeu** : clique une fois dans le jeu, hors de la fenêtre.
-   ✅ La fenêtre se ferme.
+6. **Clic dans le jeu** : rouvre la fenêtre (Ctrl+D), bouge la souris quelques secondes dans le jeu sans cliquer, puis clique une fois dans le jeu, hors de la fenêtre.
+   ✅ Le curseur suit la souris sans retard ni saccade pendant que la fenêtre est ouverte, et le clic la ferme.
 
 7. **Même objet** : refais **Ctrl+D** sur l'objet du test 4.
    ✅ La fenêtre se rouvre, ses stats toujours dépliées.
@@ -77,7 +77,10 @@ Pour le testeur Windows. Fais les tests d'affilée. Un ✅ suffit quand ça marc
 22. **Le whisper d'une devise** : **Ctrl+D** sur une devise de l'échange (une Orbe, par exemple), cherche ses offres, copie le whisper d'une offre d'un vendeur en ligne, puis colle dans le chat (efface sans envoyer).
     ✅ Le texte collé ne contient ni `{0}` ni `{1}`, et ses montants sont ceux de l'offre.
 
-23. **Test libre** : joue quelques minutes en faisant des Ctrl+D comme d'habitude (plusieurs objets d'affilée, l'inventaire puis le coffre).
+23. **Écran tactile** (facultatif, seulement sur un écran tactile, comme un ROG Ally) : ouvre la fenêtre (Ctrl+D), puis **un seul tap** du doigt dans le jeu, hors de la fenêtre. Rouvre-la, et fais **un appui long** (une seconde) hors de la fenêtre. Rouvre-la encore, et fais un tap **dans** la fenêtre, sur **« Show N stats »**.
+    ✅ Le tap simple et l'appui long ferment la fenêtre chacun du premier coup ; le tap dans la fenêtre déplie les stats et la laisse ouverte.
+
+24. **Test libre** : joue quelques minutes en faisant des Ctrl+D comme d'habitude (plusieurs objets d'affilée, l'inventaire puis le coffre).
     ✅ Rien d'étrange : la fenêtre suit chaque objet, le jeu garde le clavier.
 
 À savoir : dans cette version, taper un nombre dans un champ min ou max de la fenêtre l'envoie au jeu (ses flacons). C'est attendu, la prochaine version corrige ça : ne le compte pas comme un échec.
@@ -108,6 +111,7 @@ Pour le testeur Windows. Fais les tests d'affilée. Un ✅ suffit quand ça marc
 | 20. Copy whisper |  |  |
 | 21. Ctrl+D après un whisper |  |  |
 | 22. Le whisper d'une devise |  |  |
-| 23. Test libre |  |  |
+| 23. Écran tactile (facultatif) |  |  |
+| 24. Test libre |  |  |
 
 Joins le fichier `exile-market.log` à ta réponse.
