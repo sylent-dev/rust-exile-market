@@ -24,6 +24,7 @@ pub use self::short_log::{AroundAnotherWindow, Level, LogLine};
 use crate::language::Language;
 use crate::league::{League, LeagueMode};
 use crate::settings::{HotkeySetting, PseudoTotals};
+use crate::trade::query::Sellers;
 
 /// The issue form of the repository, `.github/ISSUE_TEMPLATE/bug-report.yml`, whose fields
 /// `report`, `item` and `log` the address fills.
@@ -63,6 +64,7 @@ pub struct Facts<'a> {
     /// None on a system without the game (macOS).
     pub game: Option<GameOnlySettings>,
     pub pseudo_totals: PseudoTotals,
+    pub sellers: Sellers,
 }
 
 /// The settings that only a system where the game runs has.
@@ -411,7 +413,15 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
         PseudoTotals::Shown => "shown",
         PseudoTotals::Hidden => "hidden",
     };
-    let _ = write!(settings, " · Pseudo totals: {pseudo_totals}");
+    let sellers = match facts.sellers {
+        Sellers::InstantBuyoutAndInPerson => "instant buyout and in person",
+        Sellers::InstantBuyout => "instant buyout",
+        Sellers::InPerson => "in person",
+    };
+    let _ = write!(
+        settings,
+        " · Pseudo totals: {pseudo_totals} · Sellers: {sellers}"
+    );
     [
         format!("{} {}", crate::APP_NAME, crate::VERSION),
         system.to_owned(),

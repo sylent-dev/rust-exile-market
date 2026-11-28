@@ -61,6 +61,41 @@ fn the_pseudo_totals_are_shown_by_default_and_saved_once_hidden() {
 }
 
 #[test]
+fn the_sellers_are_instant_buyout_and_in_person_by_default_and_saved_once_changed() {
+    let directory = TestDirectory::new("sellers");
+    let mut settings = Settings::default();
+    assert_eq!(settings.sellers(), Sellers::InstantBuyoutAndInPerson);
+
+    assert!(settings.apply(SettingChange::Sellers(Sellers::InstantBuyout)));
+    assert!(!settings.apply(SettingChange::Sellers(Sellers::InstantBuyout)));
+    directory.file().save(&settings);
+
+    assert_eq!(directory.file().load().sellers(), Sellers::InstantBuyout);
+}
+
+/// The ids of the file: a variant renamed in the code would bring the choice of every player
+/// back to the default, without a word.
+#[test]
+fn each_choice_of_the_sellers_is_written_with_its_id() {
+    let written = Sellers::ALL.map(|sellers| {
+        let mut settings = Settings::default();
+        settings.apply(SettingChange::Sellers(sellers));
+        let text = toml::to_string(&settings).expect("TOML");
+        let line = text.lines().find(|line| line.starts_with("sellers = "));
+        line.expect("the sellers").to_owned()
+    });
+
+    assert_eq!(
+        written,
+        [
+            "sellers = \"instant_buyout_and_in_person\"",
+            "sellers = \"instant_buyout\"",
+            "sellers = \"in_person\"",
+        ]
+    );
+}
+
+#[test]
 fn the_hotkey_is_on_by_default_and_can_be_turned_off() {
     let mut settings = Settings::default();
     assert!(settings.hotkey().on);
@@ -287,6 +322,7 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         "hotkey = 5",
         "close_with_game = \"yes\"",
         "pseudo_totals = \"folded\"",
+        "sellers = \"any\"",
         "[hotkey]\non = \"yes\"\nkeys = \"Alt+G\"",
     ] {
         let directory = TestDirectory::new("odd-value");
@@ -304,6 +340,11 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         assert!(settings.hotkey().on, "{odd}");
         assert!(!settings.close_with_game(), "{odd}");
         assert_eq!(settings.pseudo_totals(), PseudoTotals::Shown, "{odd}");
+        assert_eq!(
+            settings.sellers(),
+            Sellers::InstantBuyoutAndInPerson,
+            "{odd}"
+        );
         assert!(directory.0.join(FILE_NAME).exists(), "{odd}");
     }
     let directory = TestDirectory::new("odd-value-of-the-hotkey");
@@ -402,7 +443,7 @@ fn the_file_of_the_version_0_1_0_is_read_with_every_setting() {
 
 /// Every setting changed, as the version 0.2.0 writes them: those of 0.1.0, Close with the
 /// game and the pseudo totals hidden.
-fn every_setting() -> Settings {
+fn every_setting_of_0_2_0() -> Settings {
     let mut settings = every_setting_of_0_1_0();
     settings.apply(SettingChange::CloseWithGame(true));
     settings.apply(SettingChange::PseudoTotals(PseudoTotals::Hidden));
@@ -421,20 +462,44 @@ fn the_file_of_the_version_0_2_0_is_read_with_every_setting() {
 
     let settings = directory.file().load();
 
-    assert_eq!(settings, every_setting());
+    assert_eq!(settings, every_setting_of_0_2_0());
     assert!(settings.close_with_game());
     assert_eq!(settings.pseudo_totals(), PseudoTotals::Hidden);
+    assert_eq!(settings.sellers(), Sellers::InstantBuyoutAndInPerson);
+}
+
+/// Every setting changed, as the version 0.3.0 writes them: those of 0.2.0, and the sellers in
+/// person alone.
+fn every_setting() -> Settings {
+    let mut settings = every_setting_of_0_2_0();
+    settings.apply(SettingChange::Sellers(Sellers::InPerson));
+    settings
+}
+
+/// The file the version 0.3.0 writes, every setting changed: the file of 0.2.0 with the sellers
+/// in person alone. It no longer changes once that version is out, as the files before it.
+const VERSION_0_3_0: &str = include_str!("settings-v0.3.0.toml");
+
+#[test]
+fn the_file_of_the_version_0_3_0_is_read_with_every_setting() {
+    let directory = TestDirectory::new("version-0-3-0");
+    directory.write(VERSION_0_3_0);
+
+    let settings = directory.file().load();
+
+    assert_eq!(settings, every_setting());
+    assert_eq!(settings.sellers(), Sellers::InPerson);
 }
 
 /// Until a version changes the format on purpose, with its own file next to this one.
 #[test]
-fn this_version_writes_the_file_of_the_version_0_2_0() {
-    let directory = TestDirectory::new("version-0-2-0-written");
+fn this_version_writes_the_file_of_the_version_0_3_0() {
+    let directory = TestDirectory::new("version-0-3-0-written");
 
     directory.file().save(&every_setting());
 
     let written = fs::read_to_string(directory.0.join(FILE_NAME)).unwrap();
-    assert_eq!(written, VERSION_0_2_0);
+    assert_eq!(written, VERSION_0_3_0);
 }
 
 /// The file of a later version, read by this one after a downgrade: what it doesn't
@@ -443,7 +508,7 @@ fn this_version_writes_the_file_of_the_version_0_2_0() {
 #[test]
 fn the_settings_of_a_later_version_are_ignored_and_the_others_are_read() {
     let directory = TestDirectory::new("later-version");
-    let later = VERSION_0_2_0
+    let later = VERSION_0_3_0
         .replacen("language", "future_setting = 1\nlanguage", 1)
         .replacen("[hotkey]", "[hotkey]\nsound = true", 1)
         .replacen("[closed_update]", "[closed_update]\nnotes = [1, 2]", 1);

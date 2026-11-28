@@ -1,9 +1,9 @@
 //! The settings, in place of the content of the window: the language; under Game, always on top
-//! and close with the game; the price-check hotkey; under Search, the pseudo totals; and at the
-//! bottom the link to the donation page and the disclaimer.
+//! and close with the game; the price-check hotkey; under Search, the pseudo totals and the
+//! sellers searched; and at the bottom the link to the donation page and the disclaimer.
 
 use egui::text::{LayoutJob, TextFormat};
-use egui::{Align, CentralPanel, Frame, Label, Layout, RichText, Ui, UiBuilder, Vec2, vec2};
+use egui::{Align, CentralPanel, Frame, Label, Layout, RichText, Sense, Ui, UiBuilder, Vec2, vec2};
 
 use super::hotkey_list::{self, HotkeyList, HotkeyListAction, KeysButton};
 use super::keys::{self, Emphasis};
@@ -12,11 +12,22 @@ use super::widgets::{self, Mark};
 use crate::hotkey::{HotkeyState, Shortcut};
 use crate::i18n::{Message, Translator};
 use crate::settings::{LanguageSetting, PseudoTotals, SettingChange, Settings};
+use crate::trade::query::Sellers;
 
 /// The space above and under the settings.
 const PADDING_Y: f32 = 12.0;
-/// The space above each group of choices.
-const GROUP_GAP: f32 = 16.0;
+/// The space above the first group of choices, under the title.
+const FIRST_GROUP_GAP: f32 = 16.0;
+/// The space above the title of the sellers, under the line of the pseudo totals (mock-up
+/// section "Seller status (22s)", S1).
+const SELLERS_GAP: f32 = 16.0;
+/// The space above the line over each group but the first (mock-up section "Seller status
+/// (22s)", the labels D).
+const GROUP_LINE_GAP: f32 = 6.0;
+/// The space between the line over a group and its label (the same mock-up section).
+const LINE_TO_LABEL: f32 = 14.0;
+/// The thickness of the line over each group but the first.
+const GROUP_LINE_THICKNESS: f32 = 1.0;
 /// The space between the choices of a group, and under its label.
 const CHOICE_GAP: f32 = 6.0;
 /// The space above the second row of a checkbox of a group, closer than the groups (mock-up
@@ -136,31 +147,68 @@ impl<'a> SettingsPanel<'a> {
             .inner
     }
 
-    /// The label above a group of choices, after the space above the group.
+    /// The label of the first group, under the title of the settings.
+    fn first_group_label(&self, ui: &mut Ui, message: Message) {
+        ui.add_space(FIRST_GROUP_GAP);
+        self.group_title(ui, message);
+    }
+
+    /// The label of a group after another, under a line that sets the groups apart.
     fn group_label(&self, ui: &mut Ui, message: Message) {
-        ui.add_space(GROUP_GAP);
-        widgets::small_title(ui, &self.i18n.text(message), color::WEAK);
+        ui.add_space(GROUP_LINE_GAP);
+        let (line, _) = ui.allocate_exact_size(
+            vec2(ui.available_width(), GROUP_LINE_THICKNESS),
+            Sense::hover(),
+        );
+        ui.painter().rect_filled(line, 0.0, color::CONTROL_LINE);
+        ui.add_space(LINE_TO_LABEL);
+        self.group_title(ui, message);
+    }
+
+    /// The label of a group, in capitals in the color of the text, so that the groups stand
+    /// out.
+    fn group_title(&self, ui: &mut Ui, message: Message) {
+        let galley = widgets::spaced_line(
+            ui,
+            self.i18n.text(message).to_uppercase(),
+            text::group_label(),
+            text::LABEL_LETTER_SPACING,
+        );
+        let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
+        ui.painter().galley(rect.min, galley, color::TEXT);
     }
 
     fn language(&self, ui: &mut Ui) -> Option<SettingChange> {
-        self.group_label(ui, Message::SettingsLanguage);
+        self.first_group_label(ui, Message::SettingsLanguage);
+        let name = |setting| match setting {
+            LanguageSetting::System => Message::LanguageSystem,
+            LanguageSetting::English => Message::LanguageEnglish,
+            LanguageSetting::French => Message::LanguageFrench,
+        };
+        let choices = LanguageSetting::ALL.map(|setting| (setting, name(setting)));
+        self.radios(ui, choices, self.settings.language())
+            .map(SettingChange::Language)
+    }
 
-        let mut change = None;
-        for setting in LanguageSetting::ALL {
+    /// A radio for each of the `choices`, with its name, the one `chosen` selected, each after
+    /// the space between the choices; the choice clicked, if any.
+    fn radios<T: Copy + PartialEq>(
+        &self,
+        ui: &mut Ui,
+        choices: impl IntoIterator<Item = (T, Message)>,
+        chosen: T,
+    ) -> Option<T> {
+        let mut clicked = None;
+        for (choice, name) in choices {
             ui.add_space(CHOICE_GAP);
-            let name = self.i18n.text(match setting {
-                LanguageSetting::System => Message::LanguageSystem,
-                LanguageSetting::English => Message::LanguageEnglish,
-                LanguageSetting::French => Message::LanguageFrench,
-            });
             let mark = Mark::Radio {
-                selected: self.settings.language() == setting,
+                selected: choice == chosen,
             };
-            if widgets::choice(ui, mark, &name).clicked() {
-                change = Some(SettingChange::Language(setting));
+            if widgets::choice(ui, mark, &self.i18n.text(name)).clicked() {
+                clicked = Some(choice);
             }
         }
-        change
+        clicked
     }
 
     /// The group Game: Always on top, then Close with the game on a system where the game runs.
@@ -182,7 +230,7 @@ impl<'a> SettingsPanel<'a> {
         always_on_top.or(close_with_game)
     }
 
-    /// The group Search, its one row: the pseudo totals shown or hidden.
+    /// The group Search: the pseudo totals shown or hidden, then the sellers searched.
     fn search(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.group_label(ui, Message::SettingsSearch);
         ui.add_space(CHOICE_GAP);
@@ -192,8 +240,32 @@ impl<'a> SettingsPanel<'a> {
         } else {
             PseudoTotals::Shown
         };
-        self.check_row(ui, shown, &PSEUDO_TOTALS)
-            .then_some(SettingChange::PseudoTotals(toggled))
+        let pseudo_totals = self
+            .check_row(ui, shown, &PSEUDO_TOTALS)
+            .then_some(SettingChange::PseudoTotals(toggled));
+        let sellers = self.sellers(ui).map(SettingChange::Sellers);
+        pseudo_totals.or(sellers)
+    }
+
+    /// The sellers searched: their title, a radio for each choice, then the line under them,
+    /// from the left edge of the settings (mock-up section "Seller status (22s)", S1).
+    fn sellers(&self, ui: &mut Ui) -> Option<Sellers> {
+        ui.add_space(SELLERS_GAP);
+        ui.label(
+            RichText::new(self.i18n.text(Message::SettingsSellers))
+                .font(text::body())
+                .color(color::TEXT),
+        );
+        let name = |sellers| match sellers {
+            Sellers::InstantBuyoutAndInPerson => Message::SettingsSellersBoth,
+            Sellers::InstantBuyout => Message::SettingsSellersInstantBuyout,
+            Sellers::InPerson => Message::SettingsSellersInPerson,
+        };
+        let choices = Sellers::ALL.map(|sellers| (sellers, name(sellers)));
+        let clicked = self.radios(ui, choices, self.settings.sellers());
+        ui.add_space(CHOICE_GAP);
+        ui.add(Label::new(faint_line(self.i18n.text(Message::SettingsSellersHelp))).wrap());
+        clicked
     }
 
     /// A row of a checkbox: the checkbox and the title of `row`, then its line under the title;

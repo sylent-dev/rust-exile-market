@@ -517,12 +517,21 @@ settings-game = Jeu
 settings-close-with-game = Fermer avec le jeu
 # La ligne sous Fermer avec le jeu, ce qu'elle fait.
 settings-close-with-game-help = Exile Market se ferme quand Path of Exile 2 se ferme.
-# Libellé au-dessus du réglage des totaux pseudo, après le raccourci.
+# Libellé au-dessus des totaux pseudo et des vendeurs, après le raccourci.
 settings-search = Recherche
 # Les totaux pseudo d'un objet rare ou magique affichés parmi ses filtres, ou ni affichés ni cherchés.
 settings-pseudo-totals = Afficher les totaux pseudo
 # La ligne sous Afficher les totaux pseudo, ce qu'elle fait.
 settings-pseudo-totals-help = Résistances, vie, mana et attributs additionnés, parmi les filtres.
+# Titre au-dessus des trois choix des vendeurs dont les offres sont cherchées, sous les totaux pseudo.
+settings-sellers = Vendeurs
+# Les offres à achat immédiat, achetées tout de suite sur le site d'échange même quand leur vendeur est hors ligne, et celles en personne d'un vendeur en ligne ou absent.
+settings-sellers-both = Achat immédiat et en personne
+settings-sellers-instant-buyout = Achat immédiat
+# Les offres d'un vendeur en ligne ou absent, achetées par un whisper.
+settings-sellers-in-person = En personne
+# La ligne sous les choix des vendeurs.
+settings-sellers-help = Une offre à achat immédiat est un vrai prix, même vendeur hors ligne.
 # Libellé au-dessus du raccourci d'estimation du prix.
 settings-hotkey = Raccourci
 # Le raccourci activé ou non, ses touches après lui, dans un bouton qui ouvre la liste des touches.

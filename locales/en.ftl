@@ -505,12 +505,21 @@ settings-game = Game
 settings-close-with-game = Close with the game
 # The line under Close with the game, what it does.
 settings-close-with-game-help = Exile Market quits when Path of Exile 2 closes.
-# Label above the setting of the pseudo totals, after the hotkey.
+# Label above the pseudo totals and the sellers, after the hotkey.
 settings-search = Search
 # The pseudo totals of a rare or magic item shown among its filters, or neither shown nor searched.
 settings-pseudo-totals = Show the pseudo totals
 # The line under Show the pseudo totals, what it does.
 settings-pseudo-totals-help = Resistances, life, mana and attributes added up, among the filters.
+# Title above the three choices of the sellers whose offers are searched, under the pseudo totals.
+settings-sellers = Sellers
+# The offers of instant buyout, bought at once on the trade site even while their seller is offline, and those in person of a seller online or away.
+settings-sellers-both = Instant buyout and in person
+settings-sellers-instant-buyout = Instant buyout
+# The offers of a seller online or away, bought by a whisper.
+settings-sellers-in-person = In person
+# The line under the choices of the sellers.
+settings-sellers-help = An offer of instant buyout is a real price, even with its seller offline.
 # Label above the price-check hotkey.
 settings-hotkey = Hotkey
 # The hotkey turned on or off; its keys are drawn after it, in a button that opens the list of the keys.

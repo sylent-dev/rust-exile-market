@@ -2,6 +2,7 @@
 //! sellers online or away. The links opened in the browser and the searches of the
 //! application send the same queries.
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::filters::Property;
@@ -47,6 +48,28 @@ impl Query {
             Self::Exchange(_) => false,
         }
     }
+}
+
+/// The sellers whose offers a search of items asks for (`specs.md`, Settings): by default the
+/// offers of instant buyout, bought at once from the trade site even while their seller is
+/// offline, and those in person of a seller online or away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sellers {
+    #[default]
+    InstantBuyoutAndInPerson,
+    InstantBuyout,
+    /// The sellers in person, online or away: the only ones before step 22s.
+    InPerson,
+}
+
+impl Sellers {
+    /// Every choice, in the order of the settings panel.
+    pub const ALL: [Self; 3] = [
+        Self::InstantBuyoutAndInPerson,
+        Self::InstantBuyout,
+        Self::InPerson,
+    ];
 }
 
 /// The kinds of searches, whose limits differ.

@@ -145,6 +145,13 @@ pub mod text {
         fonts::text(11.0, Weight::SemiBold)
     }
 
+    /// The uppercase label above a group of the settings: larger and bolder than [`label`],
+    /// so that the groups stand out (mock-up section "Seller status (22s)", the labels D).
+    #[must_use]
+    pub fn group_label() -> FontId {
+        fonts::text(12.0, Weight::ExtraBold)
+    }
+
     /// The text of a bubble.
     #[must_use]
     pub fn bubble() -> FontId {
