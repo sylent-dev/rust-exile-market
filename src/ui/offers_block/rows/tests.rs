@@ -36,7 +36,7 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
         item_offer(1.0, "chaos"),
         item_offer(3.0, "divine"),
         ItemOffer {
-            seller: SellerStatus::Away,
+            sale: Sale::InPerson(SellerStatus::Away),
             ..item_offer(3.2, "divine")
         },
     ];

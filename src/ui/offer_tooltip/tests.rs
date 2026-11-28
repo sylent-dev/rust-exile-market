@@ -25,7 +25,7 @@ fn amulet(value: u32, catalyst: Catalyst, words: &str, modifiers: &[&str]) -> It
     ItemOffer {
         id: "a".to_owned(),
         price: None,
-        seller: SellerStatus::Online,
+        sale: Sale::InPerson(SellerStatus::Online),
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -213,7 +213,7 @@ fn waystone(base_type: &str, properties: &[(WaystoneProperty, i32)]) -> ItemOffe
     ItemOffer {
         id: "w".to_owned(),
         price: None,
-        seller: SellerStatus::Online,
+        sale: Sale::InPerson(SellerStatus::Online),
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -715,7 +715,7 @@ fn comet(level: u32, quality: Option<u32>, sockets: Option<u32>) -> ItemOffer {
     ItemOffer {
         id: "g".to_owned(),
         price: None,
-        seller: SellerStatus::Online,
+        sale: Sale::InPerson(SellerStatus::Online),
         listed: None,
         whisper: String::new(),
         item: OfferItem {

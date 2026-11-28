@@ -28,7 +28,7 @@ use crate::item::{
     self, Catalyst, Item, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty, WaystoneValue,
 };
 use crate::roll_difference::{CopiedLines, Difference, Verdict};
-use crate::trade::offers::{ItemOffer, ModifierKind, SellerStatus};
+use crate::trade::offers::{ItemOffer, ModifierKind, Sale, SellerStatus};
 
 /// How long the tooltip stays open after the pointer left its row, to reach it.
 const LINGER: f64 = 0.3;
@@ -566,13 +566,17 @@ impl OfferTooltip<'_> {
     /// Whether the pill was clicked.
     fn foot(&self, ui: &mut Ui) -> bool {
         let i18n = self.i18n;
-        let (status, dot) = match self.offer.seller {
+        let seller = match self.offer.sale {
+            Sale::InPerson(seller) => seller,
+            Sale::InstantBuyout => SellerStatus::Offline,
+        };
+        let (status, dot) = match seller {
             SellerStatus::Online => (Message::SellerOnline, color::RISE),
             SellerStatus::Away => (Message::SellerAway, color::WARNING),
             SellerStatus::Offline => (Message::SellerOffline, color::FALL),
         };
         let status = widgets::text_line(ui, i18n.text(status), text::note());
-        let whisper = (self.offer.seller != SellerStatus::Offline).then(|| {
+        let whisper = (seller != SellerStatus::Offline).then(|| {
             i18n.text(match self.pill {
                 WhisperPill::Copy => Message::CopyWhisper,
                 WhisperPill::Copied => Message::WhisperCopied,

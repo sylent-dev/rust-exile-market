@@ -19,7 +19,7 @@ use crate::item::Catalyst;
 use crate::language::Language;
 use crate::price::Orb;
 use crate::price::estimate::{Counted, Reference, Worth};
-use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, SellerStatus};
+use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale, SellerStatus};
 use crate::trade::query::SearchKind;
 use crate::ui::item_block::rarity_color;
 use crate::ui::offer_tooltip::{OfferTooltip, Pointer, TooltipState, reach};
@@ -175,7 +175,7 @@ pub(super) fn item_rows(offers: &[ItemOffer], counting: Counting, now: SystemTim
                         }),
                 not_counted,
                 stock: None,
-                is_away: offer.seller == SellerStatus::Away,
+                is_away: offer.sale == Sale::InPerson(SellerStatus::Away),
                 listed: listed_since(offer.listed, now),
             }
         })

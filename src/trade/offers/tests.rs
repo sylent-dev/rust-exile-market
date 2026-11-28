@@ -64,7 +64,7 @@ fn the_listed_items_are_read_in_their_order() {
             currency: "divine".to_owned()
         })
     );
-    assert_eq!(ring.seller, SellerStatus::Online);
+    assert_eq!(ring.sale, Sale::InPerson(SellerStatus::Online));
     assert_eq!(ring.listed, parse_time("2025-03-25T10:35:07Z"));
     assert_eq!(ring.item.name.as_deref(), Some("Andvarius"));
     assert_eq!(ring.item.item_level, Some(41));
@@ -94,10 +94,72 @@ fn the_listed_items_are_read_in_their_order() {
     assert_eq!(ring.item.rarity, Some(Rarity::Unique));
     let away = &offers[1];
     assert_eq!(away.item.rarity, Some(Rarity::Magic), "from its frame");
-    assert_eq!(away.seller, SellerStatus::Away);
+    assert_eq!(away.sale, Sale::InPerson(SellerStatus::Away));
     assert!(away.item.corrupted);
     assert_eq!(away.item.name, None);
     assert_eq!(away.item.base_type, "Gold Ring");
+}
+
+/// Three Tabula Rasa of `/fetch` searched with the status `available` on 2026-11-28 in
+/// Forbidden Rites, shortened: one in person, then two of instant buyout, their seller at
+/// `null`, one with a whisper and one without.
+const INSTANT_BUYOUTS: &str = r#"{"result": [
+    {"id": "2d09", "listing": {
+        "method": "psapi", "indexed": "2026-11-23T08:58:53Z",
+        "price": {"type": "~price", "amount": 1, "currency": "chaos"},
+        "account": {"name": "P1two#1897", "online": {"league": "Forbidden Rites"}, "lastCharacterName": "PitwoFR", "language": "en_US", "realm": "poe2"},
+        "whisper": "@PitwoFR Hi, I would like to buy your Tabula Rasa Garment listed for 1 chaos in Forbidden Rites (stash tab \"~price 1 chaos\"; position: left 9, top 1)"
+    }, "item": {"name": "Tabula Rasa", "typeLine": "Garment", "baseType": "Garment", "ilvl": 79, "rarity": "Unique", "frameType": 3}},
+    {"id": "3c2e", "listing": {
+        "method": "psapi", "indexed": "2026-11-28T16:05:01Z",
+        "price": {"type": "~b/o", "amount": 2, "currency": "divine"},
+        "fee": 15136,
+        "account": {"name": "Jay Jay9616#8404", "online": null}
+    }, "item": {"name": "Tabula Rasa", "typeLine": "Garment", "baseType": "Garment", "ilvl": 80, "rarity": "Unique", "frameType": 3}},
+    {"id": "6f4c", "listing": {
+        "method": "psapi", "indexed": "2026-11-28T16:07:21Z",
+        "price": {"type": "~b/o", "amount": 3, "currency": "divine"},
+        "fee": 15136,
+        "account": {"name": "Wôdinaz#6604", "online": null, "lastCharacterName": "Wodirites", "language": "en_US", "realm": "poe2"},
+        "whisper": "@Wodirites Hi, I would like to buy your Tabula Rasa Garment listed for 3 divine in Forbidden Rites (stash tab \"Div\"; position: left 3, top 8)"
+    }, "item": {"name": "Tabula Rasa", "typeLine": "Garment", "baseType": "Garment", "ilvl": 79, "rarity": "Unique", "frameType": 3}}
+]}"#;
+
+#[test]
+fn an_offer_with_a_gold_fee_is_one_of_instant_buyout() {
+    let fetch: ApiFetch = serde_json::from_str(INSTANT_BUYOUTS).expect("read");
+
+    let sales: Vec<Sale> = fetch
+        .offers(Language::English)
+        .iter()
+        .map(|offer| offer.sale)
+        .collect();
+
+    assert_eq!(
+        sales,
+        [
+            Sale::InPerson(SellerStatus::Online),
+            Sale::InstantBuyout,
+            Sale::InstantBuyout,
+        ]
+    );
+}
+
+/// The searches ask for the sellers online or away, but a seller may leave before the next
+/// offers are fetched.
+#[test]
+fn an_offer_in_person_without_a_seller_online_is_offline() {
+    let answer = INSTANT_BUYOUTS.replacen(
+        r#""online": {"league": "Forbidden Rites"}"#,
+        r#""online": null"#,
+        1,
+    );
+    let fetch: ApiFetch = serde_json::from_str(&answer).expect("read");
+
+    assert_eq!(
+        fetch.offers(Language::English)[0].sale,
+        Sale::InPerson(SellerStatus::Offline)
+    );
 }
 
 /// Two amulets of `/fetch` on 2026-10-31, shortened: a quality of a catalyst raised by

@@ -1,10 +1,10 @@
 //! The offers the tests build: an offer of an item with its price, and one of the currency
 //! exchange, the rest plain, which a test changes with the syntax of a struct update
-//! (`ItemOffer { seller, ..item_offer(1.0, "divine") }`).
+//! (`ItemOffer { sale, ..item_offer(1.0, "divine") }`).
 
 use std::time::SystemTime;
 
-use super::{ExchangeOffer, ItemOffer, OfferItem, Price, SellerStatus};
+use super::{ExchangeOffer, ItemOffer, OfferItem, Price, Sale, SellerStatus};
 use crate::item::Requirements;
 
 /// An offer of a plain Gold Ring for `amount` of the currency `currency`, by a seller online,
@@ -16,7 +16,7 @@ pub fn item_offer(amount: f64, currency: &str) -> ItemOffer {
             amount,
             currency: currency.to_owned(),
         }),
-        seller: SellerStatus::Online,
+        sale: Sale::InPerson(SellerStatus::Online),
         listed: Some(SystemTime::UNIX_EPOCH),
         whisper: String::new(),
         item: OfferItem {
