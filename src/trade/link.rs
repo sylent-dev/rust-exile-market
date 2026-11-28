@@ -105,6 +105,7 @@ impl<'a> TradeTarget<'a> {
                 properties: Vec::new(),
                 stats: Vec::new(),
                 sellers,
+                seller_account: None,
             })
         };
         match *self {

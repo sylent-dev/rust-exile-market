@@ -125,6 +125,10 @@ pub struct ItemQuery {
     pub properties: Vec<PropertyFilter>,
     pub stats: Vec<StatFilter>,
     pub sellers: Sellers,
+    /// The account of the one seller whose offers are searched (`account` of the
+    /// `trade_filters`, "Seller Account"): the link of an offer, which the trade site can't
+    /// open alone; none for a search.
+    pub seller_account: Option<String>,
 }
 
 /// The base of the items searched.
@@ -361,6 +365,9 @@ impl ItemQuery {
             if let Some(state) = state {
                 add("misc_filters", id, json!({ "option": state.to_string() }));
             }
+        }
+        if let Some(account) = &self.seller_account {
+            add("trade_filters", "account", json!({ "input": account }));
         }
         if !groups.is_empty() {
             query.insert("filters".to_owned(), Value::Object(groups));

@@ -25,7 +25,7 @@ pub enum WhisperPill {
 pub(super) fn show(ui: &mut Ui, sale: Sale, pill: WhisperPill, i18n: &Translator) -> bool {
     // The seller, told by their dot; none for the bolt.
     let (status, seller) = match sale {
-        Sale::InstantBuyout => (Message::InstantBuyout, None),
+        Sale::InstantBuyout { .. } => (Message::InstantBuyout, None),
         Sale::InPerson(seller) => (
             match seller {
                 SellerStatus::Online => Message::SellerOnline,

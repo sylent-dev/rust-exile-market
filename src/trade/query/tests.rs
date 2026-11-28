@@ -10,6 +10,7 @@ fn a_category_is_searched_among_the_type_filters() {
         properties: Vec::new(),
         stats: Vec::new(),
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -37,6 +38,7 @@ fn a_search_writes_only_its_filters() {
         properties: Vec::new(),
         stats: Vec::new(),
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -63,6 +65,7 @@ fn the_corrupted_sanctified_and_mirrored_states_share_the_misc_filters() {
         properties: Vec::new(),
         stats: Vec::new(),
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -99,6 +102,7 @@ fn the_twice_corrupted_and_fractured_states_have_their_own_ids() {
         properties: Vec::new(),
         stats: Vec::new(),
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -136,6 +140,7 @@ fn the_stats_and_the_corrupted_state_are_filters() {
             },
         ],
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -185,6 +190,7 @@ fn a_local_and_a_global_stat_are_searched_in_a_count_group() {
             },
         ],
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -219,6 +225,7 @@ fn a_count_group_without_limits_searches_its_ids_alone() {
             rules_out: RulesOut::OfTheBase,
         }],
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -280,6 +287,7 @@ fn the_properties_are_filters_and_the_base_type_may_be_left_out() {
         ],
         stats: Vec::new(),
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     assert_eq!(
@@ -329,6 +337,7 @@ fn the_properties_of_a_waystone_are_searched_among_the_endgame_filters() {
         ],
         stats: Vec::new(),
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     // The ids of `/data/filters` on 2026-10-31.
@@ -368,6 +377,7 @@ fn the_level_and_the_sockets_of_a_gem_share_the_misc_filters_with_its_states() {
         ],
         stats: Vec::new(),
         sellers: Sellers::default(),
+        seller_account: None,
     };
 
     // The ids of `/data/filters` on 2026-11-01.
@@ -454,6 +464,7 @@ fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
             properties: Vec::new(),
             stats,
             sellers: Sellers::default(),
+            seller_account: None,
         })
     };
     assert!(!query(vec![stat(OfTheLeague)]).compares_stats());
@@ -473,6 +484,7 @@ fn each_choice_of_the_sellers_asks_the_trade_site_for_its_status() {
             properties: Vec::new(),
             stats: Vec::new(),
             sellers,
+            seller_account: None,
         };
         query.to_json()["query"]["status"].clone()
     };
@@ -484,6 +496,27 @@ fn each_choice_of_the_sellers_asks_the_trade_site_for_its_status() {
             json!({ "option": "securable" }),
             json!({ "option": "online" }),
         ]
+    );
+}
+
+/// The filter of the trade site that narrows a search to one seller, measured on 2026-11-28
+/// (`docs/trade-site-usage.md`).
+#[test]
+fn a_seller_is_searched_by_the_account_of_the_trade_filters() {
+    let query = ItemQuery {
+        name: Some("Headhunter".to_owned()),
+        base: SearchedBase::Type("Heavy Belt".to_owned()),
+        rarity: None,
+        states: StateFilters::default(),
+        properties: Vec::new(),
+        stats: Vec::new(),
+        sellers: Sellers::InstantBuyout,
+        seller_account: Some("LuciferMS#6395".to_owned()),
+    };
+
+    assert_eq!(
+        query.to_json()["query"]["filters"],
+        json!({ "trade_filters": { "filters": { "account": { "input": "LuciferMS#6395" } } } })
     );
 }
 

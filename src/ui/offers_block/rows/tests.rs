@@ -319,7 +319,7 @@ fn another_kind_of_quality_comes_before_a_currency_not_counted() {
 fn each_row_tells_how_its_offer_is_bought() {
     let offers = [
         ItemOffer {
-            sale: Sale::InstantBuyout,
+            sale: Sale::InstantBuyout { gold: 15136.0 },
             ..item_offer(2.0, "divine")
         },
         ItemOffer {
@@ -340,7 +340,10 @@ fn each_row_tells_how_its_offer_is_bought() {
             counting(None, None),
             SystemTime::UNIX_EPOCH
         )),
-        [Sale::InstantBuyout, Sale::InPerson(SellerStatus::Away)]
+        [
+            Sale::InstantBuyout { gold: 15136.0 },
+            Sale::InPerson(SellerStatus::Away)
+        ]
     );
     assert_eq!(
         sales(exchange_rows(&[exchange], None, SystemTime::UNIX_EPOCH)),
@@ -376,7 +379,7 @@ fn the_name_of_the_bolt_shows_on_the_side_the_tooltip_of_the_item_leaves_free() 
 fn a_screen_reader_tells_an_offer_of_instant_buyout() {
     let offers = [
         ItemOffer {
-            sale: Sale::InstantBuyout,
+            sale: Sale::InstantBuyout { gold: 15136.0 },
             ..item_offer(2.0, "divine")
         },
         item_offer(3.0, "divine"),

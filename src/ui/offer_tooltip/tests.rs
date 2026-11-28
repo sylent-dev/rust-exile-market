@@ -27,6 +27,7 @@ fn amulet(value: u32, catalyst: Catalyst, words: &str, modifiers: &[&str]) -> It
         id: "a".to_owned(),
         price: None,
         sale: Sale::InPerson(SellerStatus::Online),
+        seller_account: None,
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -215,6 +216,7 @@ fn waystone(base_type: &str, properties: &[(WaystoneProperty, i32)]) -> ItemOffe
         id: "w".to_owned(),
         price: None,
         sale: Sale::InPerson(SellerStatus::Online),
+        seller_account: None,
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -717,6 +719,7 @@ fn comet(level: u32, quality: Option<u32>, sockets: Option<u32>) -> ItemOffer {
         id: "g".to_owned(),
         price: None,
         sale: Sale::InPerson(SellerStatus::Online),
+        seller_account: None,
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -997,7 +1000,10 @@ fn a_click_on_the_whisper_pill_copies_the_whisper_in_each_of_its_states() {
 /// never is; a seller offline can't answer.
 #[test]
 fn an_offer_of_instant_buyout_and_a_seller_offline_have_no_whisper_pill() {
-    for sale in [Sale::InstantBuyout, Sale::InPerson(SellerStatus::Offline)] {
+    for sale in [
+        Sale::InstantBuyout { gold: 15136.0 },
+        Sale::InPerson(SellerStatus::Offline),
+    ] {
         assert!(
             !clicks_the_whisper(sale, WhisperPill::Copy, true),
             "{sale:?}"

@@ -335,6 +335,7 @@ pub(super) mod tests {
             states: StateFilters::default(),
             stats: Vec::new(),
             sellers: Sellers::default(),
+            seller_account: None,
         }
     }
 

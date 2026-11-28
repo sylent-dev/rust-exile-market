@@ -19,6 +19,7 @@ pub(crate) fn item_search() -> Search {
             },
             stats: Vec::new(),
             sellers: Sellers::default(),
+            seller_account: None,
         }),
     }
 }

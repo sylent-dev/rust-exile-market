@@ -110,7 +110,7 @@ impl Row {
             .map(|price| price.label(language))
             .unwrap_or_default();
         match self.sale {
-            Sale::InstantBuyout => format!("{price}, {}", i18n.text(Message::InstantBuyout)),
+            Sale::InstantBuyout { .. } => format!("{price}, {}", i18n.text(Message::InstantBuyout)),
             Sale::InPerson(_) => price,
         }
     }
@@ -545,7 +545,7 @@ impl OffersBlock<'_> {
         // square, keeps the gap of the dot to the listing time.
         let mark = pos2(left - DOT_GAP - DOT_RADIUS, center_y);
         let bolt = match row.sale {
-            Sale::InstantBuyout => {
+            Sale::InstantBuyout { .. } => {
                 let square = Rect::from_center_size(mark, Vec2::splat(size::BOLT));
                 widgets::bolt(ui, square);
                 Some(square)
