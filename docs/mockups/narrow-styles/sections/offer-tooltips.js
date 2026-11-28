@@ -15,11 +15,13 @@ VARIANTS.foot = { label: "Instant offer (22s)", options: { owner: "Owner's desig
 VARIANTS.gold = { label: "Gold (owner's design)", options: { right: "Right", center: "Center" }, fallback: "center" };
 VARIANTS.buttons = { label: "Offer in person (22s)", options: { whisper: "Copy whisper alone", both: "Both · Copy whisper white",
   trade: "Both · Check on trade white" }, fallback: "both" };
-// The height of the bottom band and the space between the kind and the gold, tuned by eye (owner, 2026-11-28: half
-// the padding, so that the button isn't too big).
+// The height of the bottom band, tuned by eye (owner, 2026-11-28: half the padding, so that the button isn't too
+// big); no space between the kind and the gold (owner, 2026-11-28).
 SLIDERS.ibPadding = { label: "Band padding", min: 0, max: 16, step: 1, unit: "px", variable: "--ib-padding", fallback: 6 };
-SLIDERS.ibGap = { label: "Gold spacing", min: -3, max: 6, step: 1, unit: "px", variable: "--ib-gap", fallback: 0 };
-for (const key of ["ibPadding", "ibGap"]) {
+// The size of the bolt and its place on the horizontal, from the center of the last word (owner, 2026-11-28).
+SLIDERS.ibBoltSize = { label: "Bolt size", min: 24, max: 120, step: 2, unit: "px", variable: "--ib-bolt-size", fallback: 64 };
+SLIDERS.ibBoltX = { label: "Bolt X", min: -80, max: 80, step: 1, unit: "px", variable: "--ib-bolt-x", fallback: 0 };
+for (const key of ["ibPadding", "ibBoltSize", "ibBoltX"]) {
   const v = SLIDERS[key];
   const value = Number(params.get(key));
   chosen[key] = params.has(key) && value >= v.min && value <= v.max ? value : v.fallback;
@@ -40,7 +42,8 @@ const OT_TEXT = {
 
 // The owner's design (2026-11-28, docs/wireframes/offer-tooltip.excalidraw, then their words): the bottom of the
 // tooltip a band of its own out to its edges; on the left, on a darker shade rather than a line above,
-// "Instant buyout" and the gold very small under it in Manrope 500, on its right or centered (the control Gold), a
+// "Instant buyout" and the gold very small under it in Manrope 500, on its right, or both centered in the darker
+// shade (the control Gold), a
 // large bolt at 10 % behind the text, centered on its last word, rising a little above the darker shade, an offset;
 // on the right, Check on trade on white; the two halves of the same width, for symmetry (owner, 2026-11-28).
 // The bottom of the tooltip of an offer of instant buyout, by option.
