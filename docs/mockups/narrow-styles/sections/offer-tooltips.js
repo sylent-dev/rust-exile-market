@@ -1,6 +1,7 @@
 // Section Offer tooltips (22s): every case of the bottom of the tooltip of an offer, with the two decisions still
-// open as controls of the header, applied to every window of the section at once (owner, 2026-11-28):
-// - Instant offer: "words", the bolt and "Instant buyout", the gold on a line under it (Buy b); or "gold", the bolt
+// open as controls of the header, applied to every window of the section at once (owner, 2026-11-28; the owner
+// confirmed then: Check on trade alone for an instant offer, both buttons for an offer in person):
+// - Instant offer: "owner", the owner's design below, with the gold left or centered; "words", the bolt and "Instant buyout", the gold on a line under it (Buy b); or "gold", the bolt
 //   and the gold on the same line, without the words, the bolt telling the kind as in the list, its name under the
 //   pointer there.
 // - Offer in person: "whisper", Copy whisper alone, as today; "both", Copy whisper on white and Check on trade beside
@@ -9,10 +10,12 @@
 // An offer in person of a seller offline never shows: the searches ask for the sellers online or away, the setting
 // having no Any.
 
-VARIANTS.foot = { label: "Instant offer (22s)", options: { words: "Bolt + Instant buyout, gold under", gold: "Bolt + gold, no words" }, fallback: "gold" };
+VARIANTS.foot = { label: "Instant offer (22s)", options: { owner: "Owner's design", words: "Bolt + Instant buyout, gold under",
+  gold: "Bolt + gold, no words" }, fallback: "owner" };
+VARIANTS.gold = { label: "Gold (owner's design)", options: { left: "Left", center: "Center" }, fallback: "left" };
 VARIANTS.buttons = { label: "Offer in person (22s)", options: { whisper: "Copy whisper alone", both: "Both · Copy whisper white",
   trade: "Both · Check on trade white" }, fallback: "both" };
-for (const key of ["foot", "buttons"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
+for (const key of ["foot", "gold", "buttons"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
 
 // Each window is drawn once per option of its control; the page shows the one chosen.
 const otVariants = (key, windows) => Object.entries(windows).map(([option, html]) => `<div class="ot-v" data-${key}-v="${option}">${html}</div>`).join("");
@@ -26,10 +29,18 @@ const OT_TEXT = {
     failed: "Non copié, réessayer", online: "En ligne", away: "Absent" },
 };
 
+// The owner's design (2026-11-28, docs/wireframes/offer-tooltip.excalidraw): the bottom of the tooltip a band of its
+// own under a line across the whole tooltip; on the left, "Instant buyout" and the gold very small under it, left or
+// centered (the control Gold), over a large bolt drawn faint behind them, a watermark; on the right, Check on trade
+// on white, out to the edges of the tooltip.
 // The bottom of the tooltip of an offer of instant buyout, by option.
 const otInstantFoot = (lang, option) => {
   const t = OT_TEXT[lang];
   const trade = `<span class="pill app-pill-main">${t.trade}</span>`;
+  if (option === "owner") {
+    return `<div class="app-ib-foot"><div class="app-ib-kind">${SS_BOLT(64)}<span class="app-ib-stack"><span class="app-ib-name">${t.instant}</span>` +
+      `<span class="app-ib-gold">${t.gold}</span></span></div><span class="app-ib-button">${t.trade}</span></div>`;
+  }
   return option === "words"
     ? `<span class="status s-instant">${SS_BOLT(12)}${t.instant}</span>${trade}</div><div class="app-buy-rank">${t.gold}`
     : `<span class="status s-instant">${SS_BOLT(12)}<span class="app-gold-alone">${t.gold}</span></span>${trade}`;

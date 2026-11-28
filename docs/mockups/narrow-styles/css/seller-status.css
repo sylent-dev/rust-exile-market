@@ -58,3 +58,20 @@
 .tt-foot.app-both-row { justify-content: flex-end; gap: 8px; margin-top: 8px; }
 /* The gold on the line of the bolt, without the words (Offer tooltips, option "gold"). */
 .tt-foot .app-gold-alone { margin-left: 6px; color: var(--text); font-family: var(--font-number); font-size: 12px; }
+/* The owner's design of the bottom of the tooltip of an instant offer: a band out to the edges of the tooltip under
+   a line across it; the kind and the gold on the left over a faint bolt, Check on trade on white on the right. */
+.tt-foot:has(> .app-ib-foot) { display: block; margin: 12px -14px -12px; }
+.app-ib-foot {
+  display: grid; grid-template-columns: 1fr 44%; min-height: 54px; border-top: 1px solid var(--control-line);
+  border-radius: 0 0 4px 4px; overflow: hidden;
+}
+.app-ib-kind { position: relative; display: flex; align-items: center; padding: 0 14px; overflow: hidden; }
+.app-ib-kind .app-bolt { position: absolute; left: 92px; top: 50%; transform: translateY(-50%); opacity: .22; }
+.app-ib-stack { position: relative; display: inline-flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+[data-gold="center"] .app-ib-stack { align-items: center; }
+.app-ib-name { color: var(--text); font-weight: 600; font-size: 13px; }
+.app-ib-gold { color: var(--weak); font-family: var(--font-number); font-size: 10px; }
+.app-ib-button {
+  display: flex; align-items: center; justify-content: center; padding: 0 10px; text-align: center;
+  background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 13px; cursor: pointer;
+}
