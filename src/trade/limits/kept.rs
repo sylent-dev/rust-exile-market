@@ -15,9 +15,10 @@
 //! (`kept_wait`): it would stop the searches for as long as the clock was set back.
 //!
 //! Not on the safe side: the requests themselves are believed. A file written by hand whose
-//! times hold together can tell requests that were never sent, counted for sure: they are
-//! taken from the counts of the trade site, and hide as many hits of another tool until they
-//! leave the window, sooner than those hits do.
+//! times hold together can tell requests that were never sent, counted for sure: taken from
+//! the counts of the trade site, they stand for as many hits of another tool, and leave the
+//! window sooner than those hits do. From then to the next answer, the window counts that
+//! many hits fewer than the trade site.
 
 use std::path::PathBuf;
 use std::time::Duration;

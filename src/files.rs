@@ -1,12 +1,13 @@
-//! The folders of the application, and the files it writes: never half a file, even after a
-//! crash.
+//! The folders of the application, the files it writes (never half a file, even after a
+//! crash) and how it reads them back (plain files only, bounded).
 
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::OnceLock;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use directories::ProjectDirs;
 use serde::de::DeserializeOwned;
@@ -68,11 +69,11 @@ pub fn read_versioned_json<T: DeserializeOwned>(
     Ok(None)
 }
 
-/// The contents of the file at `path`, `None` when there is no file. Whatever takes its
+/// The contents of the file at `path`, `None` when there is no file. What has taken its
 /// place can't hold the reading for ever nor fill the memory: an error for what isn't a plain
 /// file, told before it is opened (a named pipe is opened once it has a writer), and for a
 /// file longer than `max_bytes`, of which no more is read.
-fn read_bounded(path: &Path, max_bytes: u64) -> io::Result<Option<Vec<u8>>> {
+pub fn read_bounded(path: &Path, max_bytes: u64) -> io::Result<Option<Vec<u8>>> {
     let file = match open_plain_file(path) {
         Ok(file) => file,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -89,7 +90,8 @@ fn read_bounded(path: &Path, max_bytes: u64) -> io::Result<Option<Vec<u8>>> {
 }
 
 /// Opens the file at `path`, an error when it isn't a plain file (a folder, a named pipe, a
-/// device), seen through a link too.
+/// device), seen through a link too. Checked before the opening, not on the opened file: one
+/// swapped in between is opened as it is.
 fn open_plain_file(path: &Path) -> io::Result<fs::File> {
     if !fs::metadata(path)?.is_file() {
         return Err(io::Error::other("not a plain file"));
@@ -108,18 +110,28 @@ pub fn write_versioned_json<T: Serialize>(
     write_atomically(directory, name, &json)
 }
 
+/// The writes of this process so far: each one goes through a new file of its own.
+static WRITES: AtomicU64 = AtomicU64::new(0);
+
 /// Writes `contents` to the file `name` of `directory`, created if needed. The contents go to
 /// a new file synced to the disk first, then renamed, so that a crash while writing never
-/// leaves half a file. A write that fails leaves no new file behind; a crash in the middle of
-/// one does, which nothing removes.
+/// leaves half a file, and the new file is of this write alone, so that two writes of one
+/// file at the same instant, of two threads or of two Exile Market, leave the whole of one
+/// of them. A write that fails leaves no new file behind; a crash in the middle of one does,
+/// which nothing removes.
 pub fn write_atomically(directory: &Path, name: &str, contents: &[u8]) -> io::Result<()> {
     fs::create_dir_all(directory)?;
-    let new_path = directory.join(new_file_name(name, process_mark()));
-    let written = write_synced(&new_path, contents)
-        .and_then(|()| fs::rename(&new_path, directory.join(name)));
+    let write = WRITES.fetch_add(1, Ordering::Relaxed);
+    let new_path = directory.join(new_file_name(name, process_mark(), write));
+    write_through(&new_path, &directory.join(name), contents)
+}
+
+/// Writes `contents` to the file at `path` through a new file at `new_path`, removed when
+/// the write fails: no later write goes through its name.
+fn write_through(new_path: &Path, path: &Path, contents: &[u8]) -> io::Result<()> {
+    let written = write_synced(new_path, contents).and_then(|()| fs::rename(new_path, path));
     if written.is_err() {
-        // No later write goes through this name once the process has ended.
-        let _ = fs::remove_file(&new_path);
+        let _ = fs::remove_file(new_path);
     }
     written
 }
@@ -131,25 +143,31 @@ fn write_synced(path: &Path, contents: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
-/// The file the contents of `name` are written to before the rename, by the process that
-/// `process_mark` tells: a name of its own, since two Exile Market may write one file at the
-/// same instant (when the lock of the single instance couldn't be taken), and through one new
-/// file, the longer contents would end the shorter ones.
-fn new_file_name(name: &str, process_mark: &str) -> String {
-    format!("{name}.{process_mark}.new")
+/// The file the contents of `name` are written to before the rename, by the write number
+/// `write` of the process that `process_mark` tells: through one new file for two writes, the
+/// longer contents would end the shorter ones.
+fn new_file_name(name: &str, process_mark: &str, write: u64) -> String {
+    format!("{name}.{process_mark}-{write}.new")
 }
 
-/// What tells this process from every other in the names of its new files: its id, and the
-/// time of its first write, since two processes each in a sandbox of its own can have the
-/// same id (2 in each of two runs of a Flatpak, tried on 2026-11-28).
+/// What tells this process from every other in the names of its new files, since two Exile
+/// Market may write one file at the same instant (when the lock of the single instance
+/// couldn't be taken).
 fn process_mark() -> &'static str {
     static MARK: OnceLock<String> = OnceLock::new();
     MARK.get_or_init(|| {
-        let since_epoch = SystemTime::now()
+        let first_write = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
-        format!("{}-{}", process::id(), since_epoch.as_nanos())
+        process_mark_of(process::id(), first_write)
     })
+}
+
+/// The mark of the process of id `id`, whose first write was at `first_write` since 1970:
+/// the id alone is the same for two processes each in a sandbox of its own (2 in each of two
+/// runs of a Flatpak, tried on 2026-11-28).
+fn process_mark_of(id: u32, first_write: Duration) -> String {
+    format!("{id}-{}", first_write.as_nanos())
 }
 
 /// A folder of its own for one test, removed when it ends.
@@ -210,22 +228,52 @@ mod tests {
         assert_eq!(file_names(&directory.0), ["a.txt"]);
     }
 
-    /// Through one new file for both, this write would empty the one the other Exile Market
-    /// is filling, and rename it away.
+    /// Each part tells two writes apart that the others don't: those of two processes, of
+    /// two processes of one id each in its sandbox, and of one process.
     #[test]
-    fn a_write_leaves_the_new_file_of_another_process_alone() {
-        let directory = TestDirectory::new("write-two-processes");
-        let other_new_path = directory.0.join(new_file_name("a.txt", "another-process"));
-        fs::create_dir_all(&directory.0).unwrap();
-        fs::write(&other_new_path, b"half of the other").unwrap();
+    fn the_new_file_of_a_write_is_of_its_process_and_of_that_write_alone() {
+        let mark = |id, nanos| process_mark_of(id, Duration::from_nanos(nanos));
 
-        write_atomically(&directory.0, "a.txt", b"ours").expect("written");
+        let names = [
+            new_file_name("a.txt", &mark(2, 5), 0),
+            new_file_name("a.txt", &mark(3, 5), 0),
+            new_file_name("a.txt", &mark(2, 6), 0),
+            new_file_name("a.txt", &mark(2, 5), 1),
+        ];
 
-        assert_eq!(fs::read(directory.0.join("a.txt")).expect("read"), b"ours");
         assert_eq!(
-            fs::read(other_new_path).expect("read"),
-            b"half of the other"
+            names,
+            [
+                "a.txt.2-5-0.new",
+                "a.txt.3-5-0.new",
+                "a.txt.2-6-0.new",
+                "a.txt.2-5-1.new"
+            ]
         );
+    }
+
+    /// Through one new file for both, a write would empty the one the other thread is
+    /// filling, or rename it away: a write would fail, or leave the end of the longer
+    /// contents after the shorter ones.
+    #[test]
+    fn two_threads_writing_one_file_leave_the_whole_of_one_write() {
+        const LONG: [u8; 100] = [b'a'; 100];
+        const SHORT: [u8; 1] = *b"b";
+        let directory = TestDirectory::new("write-two-threads");
+        let write_and_read = |contents: &[u8]| {
+            for _ in 0..200 {
+                write_atomically(&directory.0, "a.txt", contents).expect("written");
+                let read = fs::read(directory.0.join("a.txt")).expect("read");
+                assert!(read == LONG || read == SHORT, "{read:?}");
+            }
+        };
+
+        std::thread::scope(|scope| {
+            scope.spawn(|| write_and_read(&LONG));
+            scope.spawn(|| write_and_read(&SHORT));
+        });
+
+        assert_eq!(file_names(&directory.0), ["a.txt"]);
     }
 
     #[test]
@@ -283,8 +331,13 @@ mod tests {
         let length = fs::metadata(&path).expect("a file").len();
 
         assert_eq!(
-            read_versioned_json::<Vec<i32>>(&path, 2, length).unwrap(),
-            Some(vec![1, 2])
+            read_bounded(&path, length).unwrap(),
+            Some(fs::read(&path).expect("read"))
+        );
+        let error = read_bounded(&path, length - 1).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("longer than {} bytes", length - 1)
         );
         assert!(read_versioned_json::<Vec<i32>>(&path, 2, length - 1).is_err());
     }
@@ -316,9 +369,10 @@ mod tests {
     fn a_failed_write_leaves_the_file_as_it_was() {
         let directory = TestDirectory::new("write-failed");
         write_atomically(&directory.0, "a.txt", b"first").expect("written");
-        fs::create_dir(directory.0.join(new_file_name("a.txt", process_mark()))).unwrap();
+        let new_path = directory.0.join("a.txt.new");
+        fs::create_dir(&new_path).unwrap();
 
-        let written = write_atomically(&directory.0, "a.txt", b"second");
+        let written = write_through(&new_path, &directory.0.join("a.txt"), b"second");
 
         assert!(written.is_err());
         assert_eq!(fs::read(directory.0.join("a.txt")).expect("read"), b"first");
