@@ -77,8 +77,8 @@ Pour le testeur Windows. Fais les tests d'affilée. Un ✅ suffit quand ça marc
 22. **Le whisper d'une devise** : **Ctrl+D** sur une devise de l'échange (une Orbe, par exemple), cherche ses offres, copie le whisper d'une offre d'un vendeur en ligne, puis colle dans le chat (efface sans envoyer).
     ✅ Le texte collé ne contient ni `{0}` ni `{1}`, et ses montants sont ceux de l'offre.
 
-23. **Écran tactile** (facultatif, seulement sur un écran tactile, comme un ROG Ally) : ouvre la fenêtre (Ctrl+D), puis **un seul tap** du doigt dans le jeu, hors de la fenêtre. Rouvre-la, et fais **un appui long** (une seconde) hors de la fenêtre. Rouvre-la encore, et fais un tap **dans** la fenêtre, sur **« Show N stats »**.
-    ✅ Le tap simple et l'appui long ferment la fenêtre chacun du premier coup ; le tap dans la fenêtre déplie les stats et la laisse ouverte.
+23. **Écran tactile** (facultatif, seulement sur un écran tactile, comme un ROG Ally) : ouvre la fenêtre (Ctrl+D) sur un objet rare, puis **un seul tap** du doigt dans le jeu, hors de la fenêtre. Rouvre-la sur le même objet, et fais **un appui long** (une seconde) hors de la fenêtre. Rouvre-la encore, fais un tap **dans** la fenêtre, sur la pastille des stats (**« Show N stats »** ou **« Hide stats »**), puis tout de suite un tap dans le jeu, hors de la fenêtre.
+    ✅ Le tap simple et l'appui long ferment la fenêtre chacun du premier coup ; le tap dans la fenêtre plie ou déplie les stats et la laisse ouverte ; le tap dans le jeu qui le suit la ferme du premier coup.
 
 24. **Test libre** : joue quelques minutes en faisant des Ctrl+D comme d'habitude (plusieurs objets d'affilée, l'inventaire puis le coffre).
     ✅ Rien d'étrange : la fenêtre suit chaque objet, le jeu garde le clavier.

@@ -140,9 +140,11 @@ fn wait_for_tick() -> Result<(), Box<dyn Error>> {
 }
 
 /// The hook, called by Windows on this thread for each event of the mouse: notes each press,
-/// where the pointer is, which Windows moved there before the press (the pointer read at the
-/// press of a tap, measured by the probe of #277); the struct of the event (`lparam`) can only be
-/// read with `unsafe`.
+/// where the pointer is. The point of the event, in its struct (`lparam`), can only be read with
+/// `unsafe`; the probe of #277 found the pointer, read by its thread just after its hook
+/// returned, at that point within the same millisecond (2026-11-26), but the pointer read within
+/// the hook wasn't measured: a tap in the game right after a tap in the window, read in the
+/// window, would leave it open (`docs/tests/windows/overlay-window.md`, step 23).
 extern "system" fn on_mouse(code: i32, wparam: usize, lparam: isize) -> isize {
     if code == HC_ACTION && is_press(wparam) {
         let point = winsafe::GetCursorPos().ok().map(|point| Point {
