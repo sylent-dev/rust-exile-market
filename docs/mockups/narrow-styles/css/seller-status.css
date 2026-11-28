@@ -97,15 +97,16 @@
 .app-ib-above { padding: 0 14px 10px; }
 .app-ib-button.is-failed { background: #161b21; color: var(--fall); font-weight: 600; font-size: 12px; }
 .app-ib-button .ico { display: inline-block; margin-left: 5px; vertical-align: -1px; }
-/* Hover: the white a shade darker, a dark cell a shade lighter (every option). */
-.app-ib-button:hover, .app-ib-button.is-hovered { background: #d4dae2; }
-.app-ib-button.is-failed:hover, .app-ib-button.is-failed.is-hovered { background: var(--control); }
-.app-ib-cell:hover, .app-ib-cell.is-hovered { background: var(--control-line); }
-/* Grow: the label grows by 4 % with a slight overshoot, about 0.2 s. */
+/* Hover, three leads to try under the pointer, each window in its own wrapper: the white a shade darker, a dark cell a
+   shade lighter (every lead); grow, the label growing by 4 % with a slight overshoot; bolt, the bolt or the circle
+   of the status lighting up while either button of the tooltip is under the pointer. */
+.app-ib-button.is-failed { cursor: pointer; }
+:is(.hv-shade, .hv-grow, .hv-bolt) .app-ib-button:hover { background: #d4dae2; }
+:is(.hv-shade, .hv-grow, .hv-bolt) .app-ib-button.is-failed:hover { background: var(--control); }
+:is(.hv-shade, .hv-grow, .hv-bolt) .app-ib-cell:hover { background: var(--control-line); }
 .app-ib-button > span, .app-ib-cell > span { display: inline-block; white-space: nowrap; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
-[data-hover="grow"] :is(.app-ib-button, .app-ib-cell):is(:hover, .is-hovered) > span { transform: scale(1.04); }
-/* Bolt: on an instant offer, the bolt lights up while Check on trade is under the pointer. */
+.hv-grow :is(.app-ib-button, .app-ib-cell):hover > span { transform: scale(1.04); }
 .app-ib-last .app-bolt { transition: opacity .2s; }
-[data-hover="bolt"] .app-ib-foot:has(.app-ib-button:is(:hover, .is-hovered)) :is(.app-bolt, .app-ib-orb),
-[data-hover="bolt"] .tt-foot:has(.app-ib-button:is(:hover, .is-hovered)) .app-ib-above .app-ib-orb { opacity: .3; }
+.hv-bolt .tt-foot:has(:is(.app-ib-button, .app-ib-cell):hover) :is(.app-bolt, .app-ib-orb) { opacity: .3; }
+.app-ib-button, .app-ib-cell { transition: background .15s; }
 @media (prefers-reduced-motion: reduce) { .app-ib-button > span, .app-ib-cell > span, .app-ib-last .app-bolt { transition: none; } }
