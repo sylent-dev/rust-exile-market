@@ -8,12 +8,13 @@
 //   "Instant buyout" with the gold under it, beside a pill (Buy b); the bolt and the gold without the words.
 // - Offer in person, open (owner, 2026-11-28: "take my style", both buttons, and the hover effects): the band of the
 //   instant offer, Copy whisper on white on the right; the status and Check on trade by layout (control Layout):
+//   the status drawn as the bolt, a large circle of its color at 10 % behind its last word (owner, 2026-11-28);
 //   A, the status on the darker shade with Check on trade very small under it, where the gold is; C, the status on
 //   its line above the band, its left half Check on trade on the darker shade. Left out: B, three cells (the status,
 //   Check on trade, Copy whisper), whose labels wrap on two lines at 300 px, in French above all.
 // - Hover (control Hover), for every button of the band: "shade", the white a shade darker, a dark cell a shade
 //   lighter (the pills: a shade lighter); "grow", the shade and the label growing by 4 % with a slight overshoot,
-//   like the icon of the search block; "bolt", the shade, and on an instant offer the bolt lighting up to 30 %.
+//   like the icon of the search block; "bolt", the shade, and the bolt of an instant offer, or the circle of the status, lighting up to 30 %.
 // An offer in person of a seller offline never shows: the searches ask for the sellers online or away, the setting
 // having no Any.
 
@@ -50,7 +51,12 @@ const otPersonFoot = (lang, layout, { status = "away", copy = "", hovered = "" }
   const t = OT_TEXT[lang];
   const whisperText = copy === "copied" ? `${t.copied}${ICON.check(12)}` : copy === "failed" ? t.failed : t.whisper;
   const whisper = `<span class="app-ib-button ${copy === "failed" ? "is-failed" : ""} ${hovered === "whisper" ? "is-hovered" : ""}"><span>${whisperText}</span></span>`;
-  const dot = `<span class="app-ib-status s-${status}"><i></i>${t[status]}</span>`;
+  // The status as the bolt of an instant offer (owner, 2026-11-28): a large circle of its color at 10 % behind its last
+  // word, in place of the small dot.
+  const statusWords = t[status].split(" ");
+  const statusLast = statusWords.pop();
+  const dot = `<span class="app-ib-status s-${status}">${statusWords.length ? `${statusWords.join(" ")} ` : ""}` +
+    `<span class="app-ib-last"><i class="app-ib-orb"></i><span>${statusLast}</span></span></span>`;
   const isTrade = hovered === "trade" ? "is-hovered" : "";
   if (layout === "a") {
     return `<div class="app-ib-foot"><div class="app-ib-kind"><span class="app-ib-stack">${dot}<span class="app-ib-link ${isTrade}">${t.trade}</span></span></div>${whisper}</div>`;

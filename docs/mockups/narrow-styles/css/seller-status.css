@@ -81,9 +81,14 @@
 }
 /* The band of an offer in person (22s, the owner's style): the status, Check on trade and Copy whisper. */
 .app-ib-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; font-size: 13px; white-space: nowrap; }
-.app-ib-status i { width: 7px; height: 7px; border-radius: 50%; }
-.app-ib-status.s-online i { background: var(--rise); }
-.app-ib-status.s-away i { background: var(--warn); }
+.app-ib-status { gap: 0; }
+.app-ib-orb {
+  position: absolute; z-index: 0; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+  transform: translate(calc(-50% + 28px), -58%); opacity: .1; pointer-events: none; transition: opacity .2s;
+}
+.s-online .app-ib-orb { background: var(--rise); }
+.s-away .app-ib-orb { background: var(--warn); }
+.app-ib-above { position: relative; isolation: isolate; }
 .app-ib-link { color: var(--weak); font: 500 10.5px var(--font-body); cursor: pointer; }
 .app-ib-cell {
   display: flex; align-items: center; justify-content: center; padding: 4px 10px; text-align: center;
@@ -103,5 +108,6 @@
 [data-hover="grow"] :is(.app-ib-button, .app-ib-cell):is(:hover, .is-hovered) > span { transform: scale(1.04); }
 /* Bolt: on an instant offer, the bolt lights up while Check on trade is under the pointer. */
 .app-ib-last .app-bolt { transition: opacity .2s; }
-[data-hover="bolt"] .app-ib-foot:has(.app-ib-button:is(:hover, .is-hovered)) .app-bolt { opacity: .3; }
+[data-hover="bolt"] .app-ib-foot:has(.app-ib-button:is(:hover, .is-hovered)) :is(.app-bolt, .app-ib-orb),
+[data-hover="bolt"] .tt-foot:has(.app-ib-button:is(:hover, .is-hovered)) .app-ib-above .app-ib-orb { opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .app-ib-button > span, .app-ib-cell > span, .app-ib-last .app-bolt { transition: none; } }
