@@ -91,7 +91,7 @@
 }
 .app-ib-cell.is-dark { background: #161b21; border-radius: 0 0 0 4px; }
 .app-ib-above { padding: 0 14px 10px; }
-.app-ib-button.is-quiet { background: var(--control); color: var(--text); }
+.app-ib-button.is-quiet { background: var(--control-line); color: var(--text); }
 .app-ib-button.is-failed { color: #b8382e; font-weight: 600; font-size: 12px; }
 .app-ib-button.is-quiet.is-failed { color: var(--fall); }
 .app-ib-button .ico { display: inline-block; margin-left: 5px; vertical-align: -1px; }
