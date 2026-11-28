@@ -2,7 +2,7 @@ use super::*;
 use crate::language::Language;
 use crate::league::League;
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
-use crate::trade::query::{ItemQuery, Query, RulesOut, SearchedBase, StateFilters};
+use crate::trade::query::{ItemQuery, Query, RulesOut, SearchedBase, Sellers, StateFilters};
 
 pub(crate) fn item_search() -> Search {
     Search {
@@ -18,6 +18,7 @@ pub(crate) fn item_search() -> Search {
                 ..StateFilters::default()
             },
             stats: Vec::new(),
+            sellers: Sellers::default(),
         }),
     }
 }
@@ -618,4 +619,35 @@ fn the_offers_of_an_item_left_keep_its_list_but_not_a_failure_nor_a_search_under
         let _ = offers.swap(state);
         assert_eq!(offers.swap(OffersState::Idle), OffersState::Idle);
     }
+}
+
+#[test]
+fn the_offers_keep_the_sellers_their_search_asked_for() {
+    let now = Instant::now();
+    let at = SystemTime::UNIX_EPOCH;
+    let sellers = |offers: &Offers| match offers.state() {
+        OffersState::Items(items) => Some(items.searched_by.sellers()),
+        _ => None,
+    };
+    let mut in_person = item_search();
+    if let Query::Items(query) = &mut in_person.query {
+        query.sellers = Sellers::InPerson;
+    }
+    let mut offers = Offers::default();
+
+    let _ = offers.search(in_person, now);
+    offers.apply(answer(items(&["a"], true), after(now, 0)), at);
+    assert_eq!(sellers(&offers), Some(Sellers::InPerson));
+    // The next offers keep them.
+    let _ = offers.more();
+    let next = Outcome::More {
+        offers: vec![offer("b")],
+        rest: rest(false),
+    };
+    offers.apply(answer(next, after(now, 0)), at);
+    assert_eq!(sellers(&offers), Some(Sellers::InPerson), "the next offers");
+
+    let _ = offers.search(item_search(), now);
+    offers.apply(answer(items(&["c"], false), after(now, 0)), at);
+    assert_eq!(sellers(&offers), Some(Sellers::InstantBuyoutAndInPerson));
 }

@@ -25,7 +25,7 @@ use crate::offers_state::{ItemOffers, LONG_WAIT, NextOffers, Offers, OffersState
 use crate::price::estimate::{Reference, Worth};
 use crate::roll_difference::CopiedLines;
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
-use crate::trade::query::SearchKind;
+use crate::trade::query::{EXCHANGE_SELLERS, SearchKind, Sellers};
 use crate::trade::search::Failure;
 use head::{Block, Head, block, failure_lines, failure_message, limited_lines};
 use rows::{Counting, Row, exchange_rows, item_rows};
@@ -210,7 +210,7 @@ fn results_messages(i18n: &Translator, list: &List, wait: Duration) -> Vec<(Stri
         messages.push((i18n.offers_limit(wait), color::WARNING));
     }
     if no_offer(list.rows, list.more) {
-        messages.push((i18n.text(Message::OffersNone), color::WEAK));
+        messages.push((i18n.offers_none(list.sellers), color::WEAK));
         messages.push((i18n.text(Message::OffersNoneHint), color::WEAK));
     }
     messages
@@ -265,6 +265,8 @@ struct List<'a> {
     more_failed: Option<Failure>,
     /// When the search was sent.
     searched: SystemTime,
+    /// The sellers whose offers the search asked for.
+    sellers: Sellers,
 }
 
 impl<'a> List<'a> {
@@ -277,6 +279,7 @@ impl<'a> List<'a> {
             more: More::of_items(items),
             more_failed: items.next.failure(),
             searched: items.searched,
+            sellers: items.searched_by.sellers(),
         }
     }
 
@@ -299,6 +302,7 @@ impl<'a> List<'a> {
             },
             more_failed: None,
             searched,
+            sellers: EXCHANGE_SELLERS,
         }
     }
 

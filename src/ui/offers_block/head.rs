@@ -317,16 +317,10 @@ impl OffersBlock<'_> {
     /// offers shown out of all found, and the block to search again once `wait` is over.
     pub(super) fn results_head(&self, list: &List, wait: Duration, age: Duration) -> Head {
         let i18n = self.i18n;
-        let count = (list.total > 0).then(|| {
-            i18n.offers_count(
-                u64::try_from(list.rows.len()).unwrap_or(u64::MAX),
-                list.total,
-            )
-        });
         Head {
             line: i18n.offers_searched(&i18n.age(age)),
             line_color: color::FAINT,
-            count,
+            count: results_count(i18n, list),
             block: block(Block::Again, wait, self.offers.busy()),
         }
     }
@@ -448,6 +442,18 @@ impl OffersBlock<'_> {
             Beat::Over => {}
         }
     }
+}
+
+/// The count of the offers of `list` on the right of its title: those shown out of all found,
+/// "online" when every seller searched is; none when none was found.
+pub(super) fn results_count(i18n: &Translator, list: &List) -> Option<String> {
+    (list.total > 0).then(|| {
+        i18n.offers_count(
+            u64::try_from(list.rows.len()).unwrap_or(u64::MAX),
+            list.total,
+            list.sellers,
+        )
+    })
 }
 
 #[cfg(test)]

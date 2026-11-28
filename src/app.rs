@@ -449,6 +449,7 @@ impl App for ExileMarketApp {
             to_top: self.desk.take_scroll_to_top(),
             window: Window::Main,
             pseudo_totals: self.settings.pseudo_totals(),
+            sellers: self.settings.sellers(),
         };
         self.show_overlay(
             &ctx,

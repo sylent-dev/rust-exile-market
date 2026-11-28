@@ -434,7 +434,9 @@ offers-searching = Recherche sur le site d'échange…
 # Sous le titre, par exemple « recherche il y a 2min ».
 offers-searched = recherche { $age }
 # À droite du titre : les offres affichées, parmi celles trouvées.
-offers-count = { $shown } sur { $total } en ligne
+offers-count = { $shown } sur { $total }
+# La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.
+offers-count-online = { $shown } sur { $total } en ligne
 # Les titres des colonnes des offres.
 offers-column-price = Prix
 offers-column-per-unit = Par unité
@@ -452,7 +454,9 @@ offers-limit = Limite du site d'échange : prochaine recherche dans { $wait }.
 # quoi faire dessous ; $report est offers-report.
 offers-forbidden = Refus du site d'échange : prochaine recherche dans { $wait }.
 offers-forbidden-hint = Si cela se répète, { $report }.
-offers-none = Aucune offre en ligne avec ces filtres.
+offers-none = Aucune offre avec ces filtres.
+# La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.
+offers-none-online = Aucune offre en ligne avec ces filtres.
 offers-none-hint = Décochez une stat ou baissez un minimum, puis cherchez à nouveau.
 offers-unreachable = Le site d'échange est injoignable.
 # Une recherche que le site d'échange a refusée avec une erreur (une stat renommée par un patch, le plus souvent),

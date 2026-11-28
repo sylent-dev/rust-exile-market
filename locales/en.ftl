@@ -422,7 +422,9 @@ offers-searching = Searching the trade site…
 # Under the title, e.g. "searched 2min ago".
 offers-searched = searched { $age }
 # On the right of the title: the offers shown, of those found.
-offers-count = { $shown } of { $total } online
+offers-count = { $shown } of { $total }
+# The same, when the sellers searched are those in person, all online or away.
+offers-count-online = { $shown } of { $total } online
 # The titles of the columns of the offers.
 offers-column-price = Price
 offers-column-per-unit = Per unit
@@ -440,7 +442,9 @@ offers-limit = Trade site limit: next search in { $wait }.
 # $report is offers-report.
 offers-forbidden = Refused by the trade site: next search in { $wait }.
 offers-forbidden-hint = If it happens again, { $report }.
-offers-none = No offer online with these filters.
+offers-none = No offer with these filters.
+# The same, when the sellers searched are those in person, all online or away.
+offers-none-online = No offer online with these filters.
 offers-none-hint = Uncheck a stat or lower a minimum, then search again.
 offers-unreachable = The trade site can't be reached.
 # A search the trade site turned down with an error (a stat renamed by a patch, most often), then what to do under it;

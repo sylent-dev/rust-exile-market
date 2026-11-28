@@ -9,13 +9,14 @@ fn a_category_is_searched_among_the_type_filters() {
         states: StateFilters::default(),
         properties: Vec::new(),
         stats: Vec::new(),
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
         query.to_json(),
         json!({
             "query": {
-                "status": { "option": "online" },
+                "status": { "option": "available" },
                 "filters": { "type_filters": { "filters": {
                     "category": { "option": "weapon.bow" },
                     "rarity": { "option": "nonunique" },
@@ -35,12 +36,13 @@ fn a_search_writes_only_its_filters() {
         states: StateFilters::default(),
         properties: Vec::new(),
         stats: Vec::new(),
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
         query.to_json(),
         json!({
-            "query": { "status": { "option": "online" }, "type": "Ruby Ring" },
+            "query": { "status": { "option": "available" }, "type": "Ruby Ring" },
             "sort": { "price": "asc" }
         })
     );
@@ -60,13 +62,14 @@ fn the_corrupted_sanctified_and_mirrored_states_share_the_misc_filters() {
         },
         properties: Vec::new(),
         stats: Vec::new(),
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
         query.to_json(),
         json!({
             "query": {
-                "status": { "option": "online" },
+                "status": { "option": "available" },
                 "type": "Ruby Ring",
                 "filters": {
                     "type_filters": { "filters": { "rarity": { "option": "nonunique" } } },
@@ -95,6 +98,7 @@ fn the_twice_corrupted_and_fractured_states_have_their_own_ids() {
         },
         properties: Vec::new(),
         stats: Vec::new(),
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
@@ -131,13 +135,14 @@ fn the_stats_and_the_corrupted_state_are_filters() {
                 rules_out: RulesOut::OfTheBase,
             },
         ],
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
         query.to_json(),
         json!({
             "query": {
-                "status": { "option": "online" },
+                "status": { "option": "available" },
                 "name": "Andvarius",
                 "type": "Gold Ring",
                 "stats": [{ "type": "and", "filters": [
@@ -179,6 +184,7 @@ fn a_local_and_a_global_stat_are_searched_in_a_count_group() {
                 rules_out: RulesOut::OfTheBase,
             },
         ],
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
@@ -212,6 +218,7 @@ fn a_count_group_without_limits_searches_its_ids_alone() {
             maximum: None,
             rules_out: RulesOut::OfTheBase,
         }],
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
@@ -272,13 +279,14 @@ fn the_properties_are_filters_and_the_base_type_may_be_left_out() {
             },
         ],
         stats: Vec::new(),
+        sellers: Sellers::default(),
     };
 
     assert_eq!(
         query.to_json(),
         json!({
             "query": {
-                "status": { "option": "online" },
+                "status": { "option": "available" },
                 "filters": {
                     "type_filters": { "filters": {
                         "rarity": { "option": "nonunique" },
@@ -320,6 +328,7 @@ fn the_properties_of_a_waystone_are_searched_among_the_endgame_filters() {
             waystone(WaystoneProperty::DropChance, 45.0),
         ],
         stats: Vec::new(),
+        sellers: Sellers::default(),
     };
 
     // The ids of `/data/filters` on 2026-10-31.
@@ -358,6 +367,7 @@ fn the_level_and_the_sockets_of_a_gem_share_the_misc_filters_with_its_states() {
             filter(Property::GemSockets, 3.0),
         ],
         stats: Vec::new(),
+        sellers: Sellers::default(),
     };
 
     // The ids of `/data/filters` on 2026-11-01.
@@ -443,9 +453,50 @@ fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
             states: StateFilters::default(),
             properties: Vec::new(),
             stats,
+            sellers: Sellers::default(),
         })
     };
     assert!(!query(vec![stat(OfTheLeague)]).compares_stats());
     assert!(query(vec![stat(OfTheBase)]).compares_stats());
     assert!(!Query::Exchange("divine".to_owned()).compares_stats());
+}
+
+/// The ids of the trade site measured on 2026-11-28 (`docs/trade-site-usage.md`).
+#[test]
+fn each_choice_of_the_sellers_asks_the_trade_site_for_its_status() {
+    let status = |sellers| {
+        let query = ItemQuery {
+            name: None,
+            base: SearchedBase::Type("Ruby Ring".to_owned()),
+            rarity: None,
+            states: StateFilters::default(),
+            properties: Vec::new(),
+            stats: Vec::new(),
+            sellers,
+        };
+        query.to_json()["query"]["status"].clone()
+    };
+
+    assert_eq!(
+        Sellers::ALL.map(status),
+        [
+            json!({ "option": "available" }),
+            json!({ "option": "securable" }),
+            json!({ "option": "online" }),
+        ]
+    );
+}
+
+#[test]
+fn only_the_sellers_in_person_are_all_online() {
+    assert_eq!(Sellers::ALL.map(Sellers::are_online), [false, false, true]);
+}
+
+#[test]
+fn the_currency_exchange_is_searched_among_the_sellers_in_person() {
+    assert_eq!(
+        Query::Exchange("divine".to_owned()).sellers(),
+        Sellers::InPerson
+    );
+    assert_eq!(exchange("divine")["status"], json!({ "option": "online" }));
 }

@@ -15,6 +15,7 @@ use crate::language::{Language, PerLanguage};
 use crate::market::Failure;
 use crate::price::Direction;
 use crate::trade::pseudo::Pseudo;
+use crate::trade::query::Sellers;
 use crate::window_error::Cause;
 
 // `allow`, not `expect`: the lint is quiet in the tests, whose `use super::*` reads them too.
@@ -729,13 +730,30 @@ impl Translator {
         self.format_age(OFFERS_SEARCHED, age)
     }
 
-    /// The offers shown, of those found: "10 of 13 online".
+    /// The offers shown, of those found among `sellers`: "10 of 3797", or "10 of 13 online"
+    /// when the sellers are all online.
     #[must_use]
-    pub fn offers_count(&self, shown: u64, total: u64) -> String {
+    pub fn offers_count(&self, shown: u64, total: u64, sellers: Sellers) -> String {
         let mut args = FluentArgs::new();
         args.set("shown", shown);
         args.set("total", total);
-        self.format(OFFERS_COUNT, Some(&args))
+        let id = if sellers.are_online() {
+            OFFERS_COUNT_ONLINE
+        } else {
+            OFFERS_COUNT
+        };
+        self.format(id, Some(&args))
+    }
+
+    /// That a search among `sellers` found no offer: "online" when the sellers are all
+    /// online.
+    #[must_use]
+    pub fn offers_none(&self, sellers: Sellers) -> String {
+        self.text(if sellers.are_online() {
+            Message::OffersNoneOnline
+        } else {
+            Message::OffersNone
+        })
     }
 
     /// The tooltip of the countdown before the next search.

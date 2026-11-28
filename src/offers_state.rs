@@ -12,7 +12,7 @@ use std::time::{Duration, Instant, SystemTime};
 use crate::filters::Property;
 use crate::item::{Catalyst, Item};
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
-use crate::trade::query::{Query, SearchKind};
+use crate::trade::query::{Query, SearchKind, Sellers};
 use crate::trade::search::{Answer, Failure, NextSearch, Order, Outcome, Rest, Search, WaitCause};
 
 /// The offers shown at once, and added by each click on the double chevron.
@@ -90,6 +90,9 @@ pub struct SearchedBy {
     /// The stats of the item: without, its offers are any items of its base, and give no
     /// estimate of a rare or magic item.
     stats: bool,
+    /// The sellers whose offers it asked for, which the count and the sentence of no offer
+    /// tell when they are all online.
+    sellers: Sellers,
 }
 
 impl SearchedBy {
@@ -97,6 +100,23 @@ impl SearchedBy {
         Self {
             quality: query.searches(Property::Quality),
             stats: query.compares_stats(),
+            sellers: query.sellers(),
+        }
+    }
+
+    /// The sellers whose offers the search asked for.
+    #[must_use]
+    pub fn sellers(self) -> Sellers {
+        self.sellers
+    }
+
+    /// A search among `sellers` that filtered neither the quality nor the stats.
+    #[cfg(test)]
+    #[must_use]
+    pub fn among(sellers: Sellers) -> Self {
+        Self {
+            sellers,
+            ..Self::default()
         }
     }
 }

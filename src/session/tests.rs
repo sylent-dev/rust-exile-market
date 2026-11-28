@@ -755,21 +755,32 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
     let unknown = parsed(&unknown_league);
     let trade = unknown_league.trade(&unknown);
     assert_eq!(
-        trade.search(SearchFilters::default()),
+        trade.search(SearchFilters::default(), Sellers::default()),
         None,
         "the league isn't known yet"
     );
     assert_eq!(trade.search_kind(), None);
     assert!(!trade.is_tradable());
-    assert_eq!(trade.url(SearchFilters::default()), None);
+    assert_eq!(
+        trade.url(SearchFilters::default(), Sellers::default()),
+        None
+    );
 
     let mut session = session();
     copy(&mut session, UNIQUE);
     let unique = parsed(&session);
     let trade = session.trade(&unique);
-    let search = trade.search(SearchFilters::default()).expect("a search");
+    let search = trade
+        .search(SearchFilters::default(), Sellers::default())
+        .expect("a search");
     assert_eq!(search.league, League::new("Forbidden Rites"));
     assert_eq!(search.language, Language::English);
+    assert_eq!(search.query.sellers(), Sellers::default());
+    let in_person = trade.search(SearchFilters::default(), Sellers::InPerson);
+    assert_eq!(
+        in_person.map(|search| search.query.sellers()),
+        Some(Sellers::InPerson)
+    );
     assert!(!trade.must_identify());
     assert_eq!(trade.search_kind(), Some(SearchKind::Items));
     assert!(trade.is_tradable());
@@ -777,10 +788,17 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
     copy(&mut session, UNIDENTIFIED);
     let unidentified = parsed(&session);
     let trade = session.trade(&unidentified);
-    assert_eq!(trade.search(SearchFilters::default()), None);
+    assert_eq!(
+        trade.search(SearchFilters::default(), Sellers::default()),
+        None
+    );
     assert!(trade.must_identify());
     assert_eq!(trade.search_kind(), None);
     // Its link searches its base type.
     assert!(trade.is_tradable());
-    assert!(trade.url(SearchFilters::default()).is_some());
+    assert!(
+        trade
+            .url(SearchFilters::default(), Sellers::default())
+            .is_some()
+    );
 }

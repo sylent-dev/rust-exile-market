@@ -18,7 +18,7 @@ use crate::offers_state::LONG_WAIT;
 use crate::recent_items::{RecentItems, ShownSearch};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::PseudoTotals;
-use crate::trade::query::SearchKind;
+use crate::trade::query::{SearchKind, Sellers};
 use crate::trade::search::{Answer, Order, Search};
 use crate::ui::{self, ItemBlockAction, OffersAction, TradeStatus, UnreadableItem};
 
@@ -34,6 +34,8 @@ pub(super) struct Surroundings {
     pub(super) window: Window,
     /// The pseudo totals among the filters, or hidden by the settings.
     pub(super) pseudo_totals: PseudoTotals,
+    /// The sellers whose offers the search and the link of Check on trade ask for.
+    pub(super) sellers: Sellers,
 }
 
 /// What the drawing of the item shown asks of the application.
@@ -197,18 +199,14 @@ impl Desk {
         self.session.trade(item).search_kind()
     }
 
-    /// The search of the offers of the item shown, with its filters as they are, when it can
-    /// be searched.
-    fn shown_search(&self, pseudo_totals: PseudoTotals) -> Option<Search> {
+    /// The search of the offers of the item shown, with its filters as they are, among
+    /// `sellers`, when it can be searched.
+    fn shown_search(&self, pseudo_totals: PseudoTotals, sellers: Sellers) -> Option<Search> {
         let shown = self.session.item()?;
         let item = shown.parsed().ok()?;
         let trade = self.session.trade(item);
-        trade.search(search_filters(
-            &trade,
-            shown,
-            &self.search.filters,
-            pseudo_totals,
-        ))
+        let filters = search_filters(&trade, shown, &self.search.filters, pseudo_totals);
+        trade.search(filters, sellers)
     }
 
     /// The state of the trade site in the status bar, at `now`: the long wait before the next
@@ -255,6 +253,7 @@ impl Desk {
             filters: &mut self.search.filters,
             stats_open: self.stats_open,
             pseudo_totals: around.pseudo_totals,
+            sellers: around.sellers,
             prices: around.prices,
             kind: around.kind,
             has_bug_report: around.window == Window::Main,
@@ -268,7 +267,7 @@ impl Desk {
         let request = match offers_action {
             // Built at the click, with the filters as the player just left them.
             Some(OffersAction::Search) => self
-                .shown_search(around.pseudo_totals)
+                .shown_search(around.pseudo_totals, around.sellers)
                 .and_then(|search| self.search.offers.search(search, Instant::now()))
                 .map(DeskRequest::Search),
             Some(OffersAction::More) => self.search.offers.more().map(DeskRequest::Search),
