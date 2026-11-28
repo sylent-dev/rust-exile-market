@@ -1,4 +1,5 @@
 use super::*;
+use crate::trade::offers::{Sale, SellerStatus};
 
 const OFFERS: [&str; 3] = ["a", "b", "c"];
 
