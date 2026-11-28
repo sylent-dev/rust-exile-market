@@ -89,7 +89,6 @@
 .s-online .app-ib-orb { background: var(--rise); }
 .s-away .app-ib-orb { background: var(--warn); }
 .app-ib-above { position: relative; isolation: isolate; }
-.app-ib-link { color: var(--weak); font: 500 10.5px var(--font-body); cursor: pointer; }
 .app-ib-cell {
   display: flex; align-items: center; justify-content: center; padding: 4px 10px; text-align: center;
   background: var(--control); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
@@ -98,11 +97,10 @@
 .app-ib-above { padding: 0 14px 10px; }
 .app-ib-button.is-failed { background: #161b21; color: var(--fall); font-weight: 600; font-size: 12px; }
 .app-ib-button .ico { display: inline-block; margin-left: 5px; vertical-align: -1px; }
-/* Hover: the white a shade darker, a dark cell a shade lighter, the small link white (every option). */
+/* Hover: the white a shade darker, a dark cell a shade lighter (every option). */
 .app-ib-button:hover, .app-ib-button.is-hovered { background: #d4dae2; }
 .app-ib-button.is-failed:hover, .app-ib-button.is-failed.is-hovered { background: var(--control); }
 .app-ib-cell:hover, .app-ib-cell.is-hovered { background: var(--control-line); }
-.app-ib-link:hover, .app-ib-link.is-hovered { color: var(--text); text-decoration: underline; }
 /* Grow: the label grows by 4 % with a slight overshoot, about 0.2 s. */
 .app-ib-button > span, .app-ib-cell > span { display: inline-block; white-space: nowrap; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
 [data-hover="grow"] :is(.app-ib-button, .app-ib-cell):is(:hover, .is-hovered) > span { transform: scale(1.04); }
