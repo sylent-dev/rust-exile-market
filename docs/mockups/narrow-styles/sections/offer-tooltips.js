@@ -13,17 +13,18 @@
 VARIANTS.foot = { label: "Instant offer (22s)", options: { owner: "Owner's design", words: "Bolt + Instant buyout, gold under",
   gold: "Bolt + gold, no words" }, fallback: "owner" };
 VARIANTS.gold = { label: "Gold (owner's design)", options: { right: "Right", center: "Center" }, fallback: "center" };
-VARIANTS.goldFont = { label: "Gold font", options: { mono: "JetBrains Mono 600", regular: "Manrope 500", bold: "Manrope 700",
-  label: "Manrope, small capitals" }, fallback: "mono" };
-// The opacity of the bolt drawn over the text, tuned by eye (owner, 2026-11-28).
-SLIDERS.boltOpacity = { label: "Bolt opacity", min: 5, max: 80, step: 1, unit: "%", variable: "--ib-bolt-opacity", scale: 100, fallback: 30 };
-{
-  const value = Number(params.get("boltOpacity"));
-  chosen.boltOpacity = params.has("boltOpacity") && value >= 5 && value <= 80 ? value : 30;
-}
 VARIANTS.buttons = { label: "Offer in person (22s)", options: { whisper: "Copy whisper alone", both: "Both · Copy whisper white",
   trade: "Both · Check on trade white" }, fallback: "both" };
-for (const key of ["foot", "gold", "goldFont", "buttons"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
+// The height of the bottom band and the space between the kind and the gold, tuned by eye (owner, 2026-11-28: half
+// the padding, so that the button isn't too big).
+SLIDERS.ibPadding = { label: "Band padding", min: 0, max: 16, step: 1, unit: "px", variable: "--ib-padding", fallback: 6 };
+SLIDERS.ibGap = { label: "Gold spacing", min: -3, max: 6, step: 1, unit: "px", variable: "--ib-gap", fallback: 0 };
+for (const key of ["ibPadding", "ibGap"]) {
+  const v = SLIDERS[key];
+  const value = Number(params.get(key));
+  chosen[key] = params.has(key) && value >= v.min && value <= v.max ? value : v.fallback;
+}
+for (const key of ["foot", "gold", "buttons"]) chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
 
 // Each window is drawn once per option of its control; the page shows the one chosen.
 const otVariants = (key, windows) => Object.entries(windows).map(([option, html]) => `<div class="ot-v" data-${key}-v="${option}">${html}</div>`).join("");
@@ -39,15 +40,19 @@ const OT_TEXT = {
 
 // The owner's design (2026-11-28, docs/wireframes/offer-tooltip.excalidraw, then their words): the bottom of the
 // tooltip a band of its own out to its edges; on the left, on a darker shade rather than a line above,
-// "Instant buyout" and the gold very small under it, on its right or centered (the control Gold), in one of the
-// fonts of the interface (Gold font), a large faint bolt a little over the text and rising a little above the
-// darker shade, an offset (its opacity a slider); on the right, Check on trade on white.
+// "Instant buyout" and the gold very small under it in Manrope 500, on its right or centered (the control Gold), a
+// large bolt at 10 % behind the text, centered on its last word, rising a little above the darker shade, an offset;
+// on the right, Check on trade on white; the two halves of the same width, for symmetry (owner, 2026-11-28).
 // The bottom of the tooltip of an offer of instant buyout, by option.
 const otInstantFoot = (lang, option) => {
   const t = OT_TEXT[lang];
   const trade = `<span class="pill app-pill-main">${t.trade}</span>`;
   if (option === "owner") {
-    return `<div class="app-ib-foot"><div class="app-ib-kind">${SS_BOLT(64)}<span class="app-ib-stack"><span class="app-ib-name">${t.instant}</span>` +
+    // The bolt behind the last word ("buyout", "immédiat"), centered on it.
+    const words = t.instant.split(" ");
+    const last = words.pop();
+    return `<div class="app-ib-foot"><div class="app-ib-kind"><span class="app-ib-stack"><span class="app-ib-name">${words.join(" ")} ` +
+      `<span class="app-ib-last">${SS_BOLT(64)}<span>${last}</span></span></span>` +
       `<span class="app-ib-gold">${t.gold}</span></span></div><span class="app-ib-button">${t.trade}</span></div>`;
   }
   return option === "words"

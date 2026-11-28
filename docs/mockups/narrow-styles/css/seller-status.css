@@ -62,21 +62,21 @@
    kind and the gold on the left on a darker shade, a faint bolt over them rising above it; Check on trade on white
    on the right. */
 .tt-foot:has(> .app-ib-foot) { display: block; margin: 14px -14px -12px; }
-.app-ib-foot { display: grid; grid-template-columns: 1fr 44%; min-height: 54px; }
+.app-ib-foot { display: grid; grid-template-columns: 1fr 1fr; }
 .app-ib-kind {
-  position: relative; display: flex; align-items: center; padding: 0 14px; background: #161b21; border-radius: 0 0 0 4px;
+  position: relative; display: flex; align-items: center; padding: var(--ib-padding, 6px) 14px; background: #161b21; border-radius: 0 0 0 4px;
 }
-.app-ib-kind .app-bolt {
-  position: absolute; z-index: 1; left: 78px; top: -16px; opacity: var(--ib-bolt-opacity, .3); pointer-events: none;
+.app-ib-kind { isolation: isolate; }
+.app-ib-last { position: relative; }
+.app-ib-last > span { position: relative; z-index: 1; }
+.app-ib-last .app-bolt {
+  position: absolute; z-index: 0; left: 50%; top: 50%; transform: translate(-50%, -58%); opacity: .1; pointer-events: none;
 }
-.app-ib-stack { position: relative; display: inline-flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+.app-ib-stack { position: relative; display: inline-flex; flex-direction: column; gap: var(--ib-gap, 0px); align-items: flex-end; line-height: 1.25; }
 [data-gold="center"] .app-ib-stack { align-items: center; }
 .app-ib-name { color: var(--text); font-weight: 600; font-size: 13px; }
-.app-ib-gold { color: var(--weak); font: 600 10px var(--font-number); }
-[data-gold-font="regular"] .app-ib-gold { font: 500 10.5px var(--font-body); }
-[data-gold-font="bold"] .app-ib-gold { font: 700 10.5px var(--font-body); }
-[data-gold-font="label"] .app-ib-gold { font: 600 9.5px var(--font-body); text-transform: uppercase; letter-spacing: .08em; }
+.app-ib-gold { color: var(--weak); font: 500 10.5px var(--font-body); }
 .app-ib-button {
-  display: flex; align-items: center; justify-content: center; padding: 0 10px; text-align: center; border-radius: 0 0 4px 0;
+  display: flex; align-items: center; justify-content: center; padding: var(--ib-padding, 6px) 10px; text-align: center; border-radius: 0 0 4px 0;
   background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 13px; cursor: pointer;
 }
