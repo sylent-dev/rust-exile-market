@@ -9,8 +9,9 @@
 // Owner, 2026-11-28: S1 agreed (a setting of the sellers searched, three choices), under Search; D for the titles
 // of the groups of the settings ("the most readable"); the bolt cyan ("a little something quick, electric"); next to
 // an offer of instant buyout, Check on trade on a white fill, the search narrowed to its seller, rather than the
-// whole list of Check on trade at the top: not a purchase, the player buys on the trade site. The tooltips of every
-// case, with the variants still open, are in the section "Offer tooltips (22s)" above.
+// whole list of Check on trade at the top: not a purchase, the player buys on the trade site. Lead A chosen (a cyan
+// bolt in place of the dot). The tooltips of every case are in the section "Offer tooltips (22s)" above, where the
+// owner's design of the bottom of the tooltip of an instant offer replaces Buy a and b.
 
 const SS_BOLT = size => `<svg class="ico app-bolt" width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9.4 1 3 9.3h4.4L6.5 15 13 6.6H8.6z"/></svg>`;
 
@@ -66,20 +67,6 @@ const ssFootGold = (lang = "en", { pill = false } = {}) => {
   return `<span class="status s-instant">${SS_BOLT(12)}${t.instant}</span>` +
     (pill ? `<span class="pill app-pill-main">${buy}</span>` : "") +
     `</div><div class="app-buy-rank">${SS_GOLD[lang]}`;
-};
-
-// Both buttons in the tooltip of an offer in person (owner, 2026-11-28: can both show at once?): Copy whisper, to
-// whisper from the game, and Check on trade narrowed to the seller, where the player signed in can send Direct
-// Whisper without pasting. `main` the button on a white fill ("whisper" or "trade"); `own` both on a row of their
-// own under the status.
-const ssBoth = (lang = "en", { main = "whisper", own = false } = {}) => {
-  const fr = lang === "fr";
-  const whisper = `<span class="pill ${main === "whisper" ? "app-pill-main" : ""}">${fr ? "Copier le whisper" : "Copy whisper"}</span>`;
-  const trade = `<span class="pill ${main === "trade" ? "app-pill-main" : ""}">${fr ? "Voir sur l'échange" : "Check on trade"}</span>`;
-  const status = `<span class="status s-away"><i></i>${fr ? "Absent" : "Away"}</span>`;
-  return own
-    ? `${status}</div><div class="tt-foot app-both-row">${whisper}${trade}`
-    : `${status}<span class="app-both">${whisper}${trade}</span>`;
 };
 
 // The steps after the click, outside Exile Market, drawn as plain cards: the browser, then the game.
@@ -138,32 +125,28 @@ const ssSettings = ({ fr = false, place = "radios", open = false, chosen = 0 } =
 SECTIONS.unshift(["Seller status (22s): the offers of instant buyout searched by default, their mark, the setting", [
   // The list.
   ["Today · the sellers in person and online alone: 8 Headhunters online, 3,789 of instant buyout left out", ssWin(HH_OFFERS)],
-  ["Lead A · the new default, instant buyout and in person: a bolt for an offer of instant buyout, the dot for one in person", ssWin(ssOffers())],
-  ["Lead A · the bolt under the pointer tells its name", ssWin(ssOffers({ tipRow: 1 }))],
-  ["Lead A · en français", ssWin(ssOffers({ lang: "fr", tipRow: 1 }), "fr")],
-  ["Lead B · no mark on an offer of instant buyout, the dot left to the offers in person", ssWin(ssOffers({ lead: "b" }))],
-  ["Lead C · the word « Instant » before the time of an offer of instant buyout", ssWin(ssOffers({ lead: "c" }))],
+  ["Chosen · Lead A · the new default, instant buyout and in person: a bolt for an offer of instant buyout, the dot for one in person", ssWin(ssOffers())],
+  ["Chosen · Lead A · the bolt under the pointer tells its name", ssWin(ssOffers({ tipRow: 1 }))],
+  ["Chosen · Lead A · en français", ssWin(ssOffers({ lang: "fr", tipRow: 1 }), "fr")],
+  ["Rejected · Lead B · no mark on an offer of instant buyout, the dot left to the offers in person", ssWin(ssOffers({ lead: "b" }))],
+  ["Rejected · Lead C · the word « Instant » before the time of an offer of instant buyout", ssWin(ssOffers({ lead: "c" }))],
   // The purchase: the trade site buys an offer of instant buyout only for a player signed in, which the
   // application never is (no POESESSID, docs/trade-site-usage.md): the best it can do is bring the player there.
-  ["Buy a · the gold to bring, and no pill: Check on trade, at the top, opens the whole list", ssWin(ssOffers({ tooltip: ssTip(ssFootGold()) }))],
-  ["Buy b · the gold, and Check on trade for this offer: the same search, narrowed to its seller", ssWin(ssOffers({ tooltip: ssTip(ssFootGold("en", { pill: true })) }))],
-  ["Buy b · en français", ssWin(ssOffers({ lang: "fr", tooltip: ssTip(ssFootGold("fr", { pill: true }), { ...SS_TIP_FR }) }), "fr")],
+  ["Rejected · Buy a · the gold to bring, and no pill: Check on trade, at the top, opens the whole list", ssWin(ssOffers({ tooltip: ssTip(ssFootGold()) }))],
+  ["Rejected · Buy b · the gold, and Check on trade for this offer: the same search, narrowed to its seller", ssWin(ssOffers({ tooltip: ssTip(ssFootGold("en", { pill: true })) }))],
+  ["Rejected · Buy b · en français", ssWin(ssOffers({ lang: "fr", tooltip: ssTip(ssFootGold("fr", { pill: true }), { ...SS_TIP_FR }) }), "fr")],
   ["Buy, step 2 · the browser, after Check on trade of the tooltip; the name of the button of the trade site not checked", SS_BROWSER],
   ["Buy, step 3 · in the game", SS_GAME],
-  ["Both · in person: Copy whisper on white, Check on trade beside it", ssWin(ssOffers({ tooltip: ssTip(ssBoth(), { status: "away" }), hover: 3 }))],
-  ["Both · in person: Check on trade on white, Copy whisper beside it", ssWin(ssOffers({ tooltip: ssTip(ssBoth("en", { main: "trade" }), { status: "away" }), hover: 3 }))],
-  ["Both · on a row of their own under the status", ssWin(ssOffers({ tooltip: ssTip(ssBoth("en", { own: true }), { status: "away" }), hover: 3 }))],
-  ["Both · on a row of their own, en français", ssWin(ssOffers({ lang: "fr", tooltip: ssTip(ssBoth("fr", { own: true }), { ...SS_TIP_FR, status: "away" }), hover: 3 }), "fr")],
-  ["Unchanged · an offer in person keeps its status and Copy whisper", ssWin(ssOffers({ tooltip: ssTip(undefined, { status: "away" }), hover: 3 }))],
+  ["Today · an offer in person, its status and Copy whisper (its buttons: the section Offer tooltips)", ssWin(ssOffers({ tooltip: ssTip(undefined, { status: "away" }), hover: 3 }))],
   // What each choice of the setting shows.
   ["Setting on Instant buyout · only bolts, the count of the offers of instant buyout", ssWin(ssOffers({ seller: "instant" }))],
   ["Setting on In person · as today, the count says « online »", ssWin(ssOffers({ seller: "person" }))],
   ["No offer · the sentence without « online » (with In person chosen, it stays as today)", ssWin({ lines: ["No offer with these filters. Uncheck a stat or widen a range, then search again."] })],
   ["Unchanged · the currency exchange: sellers in person and online, whatever the setting", ssExchange()],
   // The place of the setting.
-  ["Setting S1 · Sellers under Search, three radios, instant buyout and in person by default", ssSettings()],
-  ["Setting S1 · en français", ssSettings({ fr: true })],
-  ["Setting S1b · Sellers under Search, a list on one row", ssSettings({ place: "list" })],
-  ["Setting S1b · its list open", ssSettings({ place: "list", open: true })],
-  ["Setting S3 · a group of its own, Offers, after Search", ssSettings({ place: "group" })],
+  ["Chosen · Setting S1 · Sellers under Search, three radios, instant buyout and in person by default", ssSettings()],
+  ["Chosen · Setting S1 · en français", ssSettings({ fr: true })],
+  ["Rejected · Setting S1b · Sellers under Search, a list on one row", ssSettings({ place: "list" })],
+  ["Rejected · Setting S1b · its list open", ssSettings({ place: "list", open: true })],
+  ["Rejected · Setting S3 · a group of its own, Offers, after Search", ssSettings({ place: "group" })],
 ]]);
