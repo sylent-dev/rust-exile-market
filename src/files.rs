@@ -2,7 +2,7 @@
 //! crash.
 
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::OnceLock;
@@ -41,17 +41,15 @@ struct VersionOnly {
 
 /// The value of the JSON file at `path`, written with `version`; `None` when there is no
 /// file, or a file of another version: the shape of the value changed, and the file is
-/// downloaded again rather than migrated. The file is read whole once (the names of the trade
-/// site weighed 1.7 MB, the prices of a league 290 KB, measured on 2026-11-09); its version
-/// alone only when its value doesn't read.
+/// downloaded again rather than migrated. The file is read once, `max_bytes` at most
+/// ([`read_bounded`]); its version alone only when its value doesn't read.
 pub fn read_versioned_json<T: DeserializeOwned>(
     path: &Path,
     version: u32,
+    max_bytes: u64,
 ) -> io::Result<Option<T>> {
-    let json = match fs::read(path) {
-        Ok(json) => json,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
+    let Some(json) = read_bounded(path, max_bytes)? else {
+        return Ok(None);
     };
     let found_version = match serde_json::from_slice::<Versioned<T>>(&json) {
         Ok(file) if file.version == version => return Ok(Some(file.value)),
@@ -68,6 +66,35 @@ pub fn read_versioned_json<T: DeserializeOwned>(
         crate::logging::without_home(path).display()
     );
     Ok(None)
+}
+
+/// The contents of the file at `path`, `None` when there is no file. Whatever takes its
+/// place can't hold the reading for ever nor fill the memory: an error for what isn't a plain
+/// file, told before it is opened (a named pipe is opened once it has a writer), and for a
+/// file longer than `max_bytes`, of which no more is read.
+fn read_bounded(path: &Path, max_bytes: u64) -> io::Result<Option<Vec<u8>>> {
+    let file = match open_plain_file(path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    // One byte more tells a longer file.
+    let mut bounded = file.take(max_bytes.saturating_add(1));
+    let mut contents = Vec::new();
+    bounded.read_to_end(&mut contents)?;
+    if bounded.limit() == 0 {
+        return Err(io::Error::other(format!("longer than {max_bytes} bytes")));
+    }
+    Ok(Some(contents))
+}
+
+/// Opens the file at `path`, an error when it isn't a plain file (a folder, a named pipe, a
+/// device), seen through a link too.
+fn open_plain_file(path: &Path) -> io::Result<fs::File> {
+    if !fs::metadata(path)?.is_file() {
+        return Err(io::Error::other("not a plain file"));
+    }
+    fs::File::open(path)
 }
 
 /// Writes `value` with `version` to the JSON file `name` of `directory`, atomically.
@@ -150,6 +177,9 @@ impl Drop for TestDirectory {
 mod tests {
     use super::*;
 
+    /// More than the files of these tests weigh.
+    const MAX_BYTES: u64 = 1024;
+
     /// The names of the files and folders of `directory`, sorted.
     fn file_names(directory: &Path) -> Vec<String> {
         let mut names: Vec<String> = fs::read_dir(directory)
@@ -206,16 +236,20 @@ mod tests {
         write_versioned_json(&directory.0, "a.json", 2, &vec![1, 2]).expect("written");
 
         assert_eq!(
-            read_versioned_json::<Vec<i32>>(&path, 2).unwrap(),
+            read_versioned_json::<Vec<i32>>(&path, 2, MAX_BYTES).unwrap(),
             Some(vec![1, 2])
         );
-        assert_eq!(read_versioned_json::<Vec<i32>>(&path, 3).unwrap(), None);
         assert_eq!(
-            read_versioned_json::<Vec<i32>>(&directory.0.join("missing.json"), 2).unwrap(),
+            read_versioned_json::<Vec<i32>>(&path, 3, MAX_BYTES).unwrap(),
+            None
+        );
+        assert_eq!(
+            read_versioned_json::<Vec<i32>>(&directory.0.join("missing.json"), 2, MAX_BYTES)
+                .unwrap(),
             None
         );
         fs::write(&path, "{").unwrap();
-        assert!(read_versioned_json::<Vec<i32>>(&path, 2).is_err());
+        assert!(read_versioned_json::<Vec<i32>>(&path, 2, MAX_BYTES).is_err());
     }
 
     #[test]
@@ -225,7 +259,10 @@ mod tests {
 
         write_versioned_json(&directory.0, "a.json", 1, &"another shape").expect("written");
 
-        assert_eq!(read_versioned_json::<Vec<i32>>(&path, 2).unwrap(), None);
+        assert_eq!(
+            read_versioned_json::<Vec<i32>>(&path, 2, MAX_BYTES).unwrap(),
+            None
+        );
     }
 
     #[test]
@@ -235,7 +272,42 @@ mod tests {
 
         write_versioned_json(&directory.0, "a.json", 2, &"another shape").expect("written");
 
-        assert!(read_versioned_json::<Vec<i32>>(&path, 2).is_err());
+        assert!(read_versioned_json::<Vec<i32>>(&path, 2, MAX_BYTES).is_err());
+    }
+
+    #[test]
+    fn a_file_longer_than_its_bound_is_an_error() {
+        let directory = TestDirectory::new("read-bounded");
+        let path = directory.0.join("a.json");
+        write_versioned_json(&directory.0, "a.json", 2, &vec![1, 2]).expect("written");
+        let length = fs::metadata(&path).expect("a file").len();
+
+        assert_eq!(
+            read_versioned_json::<Vec<i32>>(&path, 2, length).unwrap(),
+            Some(vec![1, 2])
+        );
+        assert!(read_versioned_json::<Vec<i32>>(&path, 2, length - 1).is_err());
+    }
+
+    /// Opened, a named pipe without a writer would hold the reading for ever: the reading of
+    /// another thread, so that the test fails instead.
+    #[cfg(unix)]
+    #[test]
+    fn a_named_pipe_in_place_of_the_file_is_an_error_at_once() {
+        let directory = TestDirectory::new("read-named-pipe");
+        let path = directory.0.join("a.json");
+        fs::create_dir_all(&directory.0).unwrap();
+        let made = process::Command::new("mkfifo").arg(&path).status();
+        assert!(made.expect("mkfifo").success());
+        let (sender, receiver) = std::sync::mpsc::channel();
+
+        std::thread::spawn(move || {
+            let read = read_versioned_json::<Vec<i32>>(&path, 2, MAX_BYTES);
+            let _ = sender.send(read.is_err());
+        });
+
+        let is_error = receiver.recv_timeout(std::time::Duration::from_secs(10));
+        assert_eq!(is_error, Ok(true));
     }
 
     /// The core review of 2026-11-10: a failure was never tested. The new file can't be

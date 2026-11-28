@@ -34,6 +34,9 @@ use crate::logging;
 const VERSION: u32 = 1;
 /// The file of the limits in the cache directory.
 const KEPT_FILE: &str = "trade-limits.json";
+/// The longest file read: a request weighs about 110 bytes, and those of the longest windows
+/// measured (600 searches and 1,000 fetches in 6 h, `docs/trade-site-usage.md`) about 180 KB.
+const MAX_BYTES: u64 = 8 * 1024 * 1024;
 
 /// What the file keeps: what the limits know (`K`), borrowed to be written, owned once read.
 #[derive(Debug, Serialize, Deserialize)]
@@ -201,7 +204,7 @@ impl LimitsFile {
     /// version, nor from a file that can't be read, which the log tells, as it tells a file
     /// whose times are read later than they were.
     pub fn read(&self, launch: Time) -> Option<AtLaunch> {
-        let kept: Kept<Known> = match files::read_versioned_json(&self.path(), VERSION) {
+        let kept: Kept<Known> = match files::read_versioned_json(&self.path(), VERSION, MAX_BYTES) {
             Ok(kept) => kept?,
             Err(error) => {
                 log::warn!(

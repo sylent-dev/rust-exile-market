@@ -10,6 +10,8 @@ use crate::price::PriceList;
 
 /// Changed with the shape of [`PriceList`]: a file of another version is downloaded again.
 const VERSION: u32 = 6;
+/// The longest file read: the prices of a league weighed 295 KB on 2026-11-21.
+const MAX_BYTES: u64 = 8 * 1024 * 1024;
 
 /// The files of the cache.
 pub struct PriceCache {
@@ -40,7 +42,7 @@ impl PriceCache {
     #[must_use]
     pub fn load(&self, league: &League) -> Option<PriceList> {
         let path = self.directory.as_ref()?.join(file_name(league));
-        match files::read_versioned_json::<PriceList>(&path, VERSION) {
+        match files::read_versioned_json::<PriceList>(&path, VERSION, MAX_BYTES) {
             Ok(Some(prices)) if prices.league == *league => Some(prices),
             Ok(_) => None,
             Err(error) => {
