@@ -388,9 +388,10 @@ fn a_file_that_isnt_toml_gives_the_default_settings_and_is_kept_aside() {
     assert_eq!(aside, "still = not toml");
 }
 
-/// Not a file of the application: it is neither read nor moved.
+/// Not the settings of the application: no more of it is read, and it is kept as a file
+/// that isn't TOML is.
 #[test]
-fn a_file_longer_than_its_bound_gives_the_default_settings_and_stays_where_it_is() {
+fn a_file_longer_than_its_bound_gives_the_default_settings_and_is_kept_aside() {
     const SETTING: &str = "language = \"french\"\n#";
     let directory = TestDirectory::new("longer-than-its-bound");
     let padded = |length: u64| {
@@ -403,8 +404,26 @@ fn a_file_longer_than_its_bound_gives_the_default_settings_and_stays_where_it_is
     directory.write(&padded(MAX_BYTES + 1));
 
     assert_eq!(directory.file().load(), Settings::default());
-    assert!(directory.0.join(FILE_NAME).exists());
-    assert!(!directory.0.join(INVALID_FILE_NAME).exists());
+    assert!(!directory.0.join(FILE_NAME).exists());
+    let aside = fs::read_to_string(directory.0.join(INVALID_FILE_NAME)).unwrap();
+    assert_eq!(aside, padded(MAX_BYTES + 1));
+}
+
+/// Saved in another encoding (UTF-16, by a tool of Windows), it isn't TOML either.
+#[test]
+fn a_file_that_isnt_utf_8_gives_the_default_settings_and_is_kept_aside() {
+    const UTF_16: [u8; 4] = [0xff, 0xfe, b'a', 0];
+    let directory = TestDirectory::new("not-utf-8");
+    fs::create_dir_all(&directory.0).unwrap();
+    fs::write(directory.0.join(FILE_NAME), UTF_16).unwrap();
+
+    assert_eq!(directory.file().load(), Settings::default());
+
+    assert!(!directory.0.join(FILE_NAME).exists());
+    assert_eq!(
+        fs::read(directory.0.join(INVALID_FILE_NAME)).unwrap(),
+        UTF_16
+    );
 }
 
 #[test]

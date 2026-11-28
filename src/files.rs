@@ -72,7 +72,7 @@ pub fn read_versioned_json<T: DeserializeOwned>(
 /// The contents of the file at `path`, `None` when there is no file. What has taken its
 /// place can't hold the reading for ever nor fill the memory: an error for what isn't a plain
 /// file, told before it is opened (a named pipe is opened once it has a writer), and for a
-/// file longer than `max_bytes`, of which no more is read.
+/// file longer than `max_bytes` (`FileTooLarge`), of which no more is read.
 pub fn read_bounded(path: &Path, max_bytes: u64) -> io::Result<Option<Vec<u8>>> {
     let file = match open_plain_file(path) {
         Ok(file) => file,
@@ -84,7 +84,8 @@ pub fn read_bounded(path: &Path, max_bytes: u64) -> io::Result<Option<Vec<u8>>> 
     let mut contents = Vec::new();
     bounded.read_to_end(&mut contents)?;
     if bounded.limit() == 0 {
-        return Err(io::Error::other(format!("longer than {max_bytes} bytes")));
+        let longer = format!("longer than {max_bytes} bytes");
+        return Err(io::Error::new(io::ErrorKind::FileTooLarge, longer));
     }
     Ok(Some(contents))
 }
@@ -121,9 +122,14 @@ static WRITES: AtomicU64 = AtomicU64::new(0);
 /// which nothing removes.
 pub fn write_atomically(directory: &Path, name: &str, contents: &[u8]) -> io::Result<()> {
     fs::create_dir_all(directory)?;
-    let write = WRITES.fetch_add(1, Ordering::Relaxed);
-    let new_path = directory.join(new_file_name(name, process_mark(), write));
+    let new_path = directory.join(new_file_name_of_this_write(name));
     write_through(&new_path, &directory.join(name), contents)
+}
+
+/// The new file of one write of `name`: of this process, and of no other of its writes.
+fn new_file_name_of_this_write(name: &str) -> String {
+    let write = WRITES.fetch_add(1, Ordering::Relaxed);
+    new_file_name(name, process_mark(), write)
 }
 
 /// Writes `contents` to the file at `path` through a new file at `new_path`, removed when
@@ -252,6 +258,24 @@ mod tests {
         );
     }
 
+    /// The tests share the count of the writes: the numbers are compared, not told.
+    #[test]
+    fn the_new_file_of_a_write_tells_this_process_and_a_number_of_its_own() {
+        let number_of = |file_name: String| -> u64 {
+            file_name
+                .strip_prefix(&format!("a.txt.{}-", process_mark()))
+                .and_then(|rest| rest.strip_suffix(".new"))
+                .and_then(|number| number.parse().ok())
+                .unwrap_or_else(|| panic!("{file_name}"))
+        };
+
+        let first = number_of(new_file_name_of_this_write("a.txt"));
+        let second = number_of(new_file_name_of_this_write("a.txt"));
+
+        assert!(process_mark().starts_with(&format!("{}-", process::id())));
+        assert!(first < second, "{first} {second}");
+    }
+
     /// Through one new file for both, a write would empty the one the other thread is
     /// filling, or rename it away: a write would fail, or leave the end of the longer
     /// contents after the shorter ones.
@@ -335,6 +359,7 @@ mod tests {
             Some(fs::read(&path).expect("read"))
         );
         let error = read_bounded(&path, length - 1).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::FileTooLarge);
         assert_eq!(
             error.to_string(),
             format!("longer than {} bytes", length - 1)
