@@ -49,6 +49,29 @@ pub enum SellerStatus {
     Offline,
 }
 
+/// How an offer of items is bought.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sale {
+    /// At once on the trade site, from a Merchant's Tab, even while its seller is offline: it
+    /// has no seller status.
+    InstantBuyout,
+    /// From its seller, by a whisper in the game.
+    InPerson(SellerStatus),
+}
+
+impl Sale {
+    /// Whether a whisper reaches someone who can answer it: a seller in person, online or
+    /// away. An offer of instant buyout is bought on the trade site, signed in, which the
+    /// application never is.
+    #[must_use]
+    pub fn can_whisper(self) -> bool {
+        match self {
+            Sale::InPerson(SellerStatus::Online | SellerStatus::Away) => true,
+            Sale::InPerson(SellerStatus::Offline) | Sale::InstantBuyout => false,
+        }
+    }
+}
+
 /// A price asked, e.g. 3 `divine`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Price {
@@ -63,7 +86,7 @@ pub struct ItemOffer {
     pub id: String,
     /// `None` for an item listed without a price.
     pub price: Option<Price>,
-    pub seller: SellerStatus,
+    pub sale: Sale,
     pub listed: Option<SystemTime>,
     /// The message to paste in the game chat, in the language of the trade site searched.
     pub whisper: String,
@@ -229,6 +252,9 @@ struct ApiListed {
 struct ApiListing {
     indexed: Option<String>,
     price: Option<ApiPrice>,
+    /// The gold the buyer pays, given for an offer of instant buyout only (measured on
+    /// 2026-11-28, `docs/trade-site-usage.md`).
+    fee: Option<f64>,
     account: ApiAccount,
     #[serde(default)]
     whisper: String,
@@ -593,13 +619,14 @@ impl ApiListed {
                 .map(move |modifier| modifier.offer_modifier(kind))
         })
         .collect();
+        let sale = self.listing.sale();
         let offer = ItemOffer {
             id: self.id,
             price: self.listing.price.map(|price| Price {
                 amount: price.amount,
                 currency: price.currency,
             }),
-            seller: self.listing.account.status(),
+            sale,
             listed: self.listing.indexed.as_deref().and_then(parse_time),
             whisper: with_grammar_resolved(&self.listing.whisper),
             item: OfferItem {
@@ -650,6 +677,17 @@ impl ApiModifier {
                 Some(id) => id.to_owned(),
                 None => hash,
             }),
+        }
+    }
+}
+
+impl ApiListing {
+    /// An offer of instant buyout by its gold fee, its seller at `null` whether online or not;
+    /// otherwise one in person.
+    fn sale(&self) -> Sale {
+        match self.fee {
+            Some(_) => Sale::InstantBuyout,
+            None => Sale::InPerson(self.account.status()),
         }
     }
 }

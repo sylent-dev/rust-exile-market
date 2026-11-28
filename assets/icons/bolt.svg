@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="#ffffff">
+  <!-- The bolt of an offer of instant buyout, drawn for Exile Market (see assets/NOTICE.md).
+       White, so that the application can tint it to any color. -->
+  <path d="M9.4 1 3 9.3h4.4L6.5 15 13 6.6H8.6z"/>
+</svg>

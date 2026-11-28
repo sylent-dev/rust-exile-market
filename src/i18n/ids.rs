@@ -226,6 +226,8 @@ messages! {
     SellerOnline => "seller-online",
     SellerAway => "seller-away",
     SellerOffline => "seller-offline",
+    /// The name of the bolt of an offer of instant buyout, in the list and in its tooltip.
+    InstantBuyout => "instant-buyout",
     CopyWhisper => "copy-whisper",
     WhisperCopied => "whisper-copied",
     WhisperCopyFailed => "whisper-copy-failed",

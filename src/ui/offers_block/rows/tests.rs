@@ -3,6 +3,7 @@ use egui::Pos2;
 use super::*;
 use crate::price::Rates;
 use crate::price::estimate::Worth;
+use crate::trade::offers::SellerStatus;
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
 
 const RATES: Rates = Rates {
@@ -36,7 +37,7 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
         item_offer(1.0, "chaos"),
         item_offer(3.0, "divine"),
         ItemOffer {
-            seller: SellerStatus::Away,
+            sale: Sale::InPerson(SellerStatus::Away),
             ..item_offer(3.2, "divine")
         },
     ];
@@ -56,7 +57,7 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
             is_suspicious: false,
             not_counted: None,
             stock: None,
-            is_away: true,
+            sale: Sale::InPerson(SellerStatus::Away),
             listed: Some(Duration::from_hours(2)),
         }
     );
@@ -219,7 +220,7 @@ fn an_offer_of_the_exchange_shows_the_price_of_one_item_and_its_stock() {
             is_suspicious: false,
             not_counted: None,
             stock: Some(40),
-            is_away: false,
+            sale: Sale::InPerson(SellerStatus::Online),
             listed: None,
         }]
     );
@@ -312,4 +313,80 @@ fn another_kind_of_quality_comes_before_a_currency_not_counted() {
         rows[0].not_counted,
         Some(NotCounted::OtherQuality(Catalyst::Attack))
     );
+}
+
+#[test]
+fn each_row_tells_how_its_offer_is_bought() {
+    let offers = [
+        ItemOffer {
+            sale: Sale::InstantBuyout,
+            ..item_offer(2.0, "divine")
+        },
+        ItemOffer {
+            sale: Sale::InPerson(SellerStatus::Away),
+            ..item_offer(3.0, "divine")
+        },
+    ];
+    let exchange = ExchangeOffer {
+        seller: SellerStatus::Away,
+        ..exchange_offer()
+    };
+
+    let sales = |rows: Vec<Row>| rows.iter().map(|row| row.sale).collect::<Vec<_>>();
+
+    assert_eq!(
+        sales(item_rows(
+            &offers,
+            counting(None, None),
+            SystemTime::UNIX_EPOCH
+        )),
+        [Sale::InstantBuyout, Sale::InPerson(SellerStatus::Away)]
+    );
+    assert_eq!(
+        sales(exchange_rows(&[exchange], None, SystemTime::UNIX_EPOCH)),
+        [Sale::InPerson(SellerStatus::Away)]
+    );
+}
+
+#[test]
+fn the_name_of_the_bolt_shows_on_the_side_the_tooltip_of_the_item_leaves_free() {
+    let bolt = Rect::from_center_size(Pos2::new(100.0, 50.0), Vec2::splat(size::BOLT));
+    let on_bolt = Some(bolt.center());
+    let beside = Some(Pos2::new(100.0 + size::BOLT, 50.0));
+
+    let aligns = [
+        bolt_name_align(bolt, on_bolt, true),
+        bolt_name_align(bolt, on_bolt, false),
+        bolt_name_align(bolt, beside, true),
+        bolt_name_align(bolt, None, true),
+    ];
+
+    assert_eq!(
+        aligns,
+        [
+            Some(RectAlign::BOTTOM_START),
+            Some(RectAlign::TOP_START),
+            None,
+            None
+        ]
+    );
+}
+
+#[test]
+fn a_screen_reader_tells_an_offer_of_instant_buyout() {
+    let offers = [
+        ItemOffer {
+            sale: Sale::InstantBuyout,
+            ..item_offer(2.0, "divine")
+        },
+        item_offer(3.0, "divine"),
+    ];
+    let i18n = Translator::new(Language::English);
+
+    let labels: Vec<String> = item_rows(&offers, counting(None, None), SystemTime::UNIX_EPOCH)
+        .iter()
+        .map(|row| row.label(Language::English, &i18n))
+        .collect();
+
+    assert_eq!(labels, ["2 Divine Orb, Instant buyout", "3 Divine Orb"]);
 }

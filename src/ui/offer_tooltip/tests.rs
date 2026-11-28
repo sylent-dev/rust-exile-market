@@ -25,7 +25,7 @@ fn amulet(value: u32, catalyst: Catalyst, words: &str, modifiers: &[&str]) -> It
     ItemOffer {
         id: "a".to_owned(),
         price: None,
-        seller: SellerStatus::Online,
+        sale: Sale::InPerson(SellerStatus::Online),
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -213,7 +213,7 @@ fn waystone(base_type: &str, properties: &[(WaystoneProperty, i32)]) -> ItemOffe
     ItemOffer {
         id: "w".to_owned(),
         price: None,
-        seller: SellerStatus::Online,
+        sale: Sale::InPerson(SellerStatus::Online),
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -715,7 +715,7 @@ fn comet(level: u32, quality: Option<u32>, sockets: Option<u32>) -> ItemOffer {
     ItemOffer {
         id: "g".to_owned(),
         price: None,
-        seller: SellerStatus::Online,
+        sale: Sale::InPerson(SellerStatus::Online),
         listed: None,
         whisper: String::new(),
         item: OfferItem {
@@ -912,16 +912,19 @@ fn the_requirements_are_written_for_a_gem_a_weapon_or_an_armour_only() {
     assert_eq!(written(&free, &bow), None);
 }
 
-/// Whether a click at `at` from the bottom right (or left) of the tooltip of an offer, with
-/// its whisper `pill`, was a click of Copy whisper.
-fn clicks_the_whisper(pill: WhisperPill, from_the_right: bool) -> bool {
+/// Whether a click at `at` from the bottom right (or left) of the tooltip of an offer bought
+/// by `sale`, with its whisper `pill`, was a click of Copy whisper.
+fn clicks_the_whisper(sale: Sale, pill: WhisperPill, from_the_right: bool) -> bool {
     use egui::{Event, Modifiers, PointerButton, RawInput};
 
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);
     let i18n = Translator::new(crate::language::Language::English);
     let item = owners_waystone();
-    let offer = waystone("Waystone (Tier 12)", &[]);
+    let offer = ItemOffer {
+        sale,
+        ..waystone("Waystone (Tier 12)", &[])
+    };
     let lines = CopiedLines::default();
     let tooltip = OfferTooltip {
         offer: &offer,
@@ -979,11 +982,43 @@ fn clicks_the_whisper(pill: WhisperPill, from_the_right: bool) -> bool {
 
 #[test]
 fn a_click_on_the_whisper_pill_copies_the_whisper_in_each_of_its_states() {
+    let online = Sale::InPerson(SellerStatus::Online);
     for pill in [WhisperPill::Copy, WhisperPill::Copied, WhisperPill::Failed] {
-        assert!(clicks_the_whisper(pill, true), "{pill:?}");
+        assert!(clicks_the_whisper(online, pill, true), "{pill:?}");
         assert!(
-            !clicks_the_whisper(pill, false),
+            !clicks_the_whisper(online, pill, false),
             "{pill:?} on the seller status"
         );
     }
+}
+
+/// An offer of instant buyout is bought on the trade site, signed in, which the application
+/// never is; a seller offline can't answer.
+#[test]
+fn an_offer_of_instant_buyout_and_a_seller_offline_have_no_whisper_pill() {
+    for sale in [Sale::InstantBuyout, Sale::InPerson(SellerStatus::Offline)] {
+        assert!(
+            !clicks_the_whisper(sale, WhisperPill::Copy, true),
+            "{sale:?}"
+        );
+    }
+    assert!(clicks_the_whisper(
+        Sale::InPerson(SellerStatus::Away),
+        WhisperPill::Copy,
+        true
+    ));
+}
+
+/// A row at the top of the list leaves no room above it: its tooltip opens under it.
+#[test]
+fn a_tooltip_opens_under_a_row_without_room_above() {
+    let row = Rect::from_min_size(pos2(0.0, 40.0), vec2(300.0, 28.0));
+
+    let fits = [
+        fits_above(row, 30.0, 0.0),
+        fits_above(row, 30.0, 10.0),
+        fits_above(row, 0.0, 40.0),
+    ];
+
+    assert_eq!(fits, [true, false, false]);
 }
