@@ -26,8 +26,8 @@ Pour le testeur Windows. Fais les tests d'affilée. Un ✅ suffit quand ça marc
 5. **Case à cocher** : dans la fenêtre, décoche puis recoche une stat.
    ✅ La case change à chaque clic (aucun clic perdu).
 
-6. **Clic dans le jeu** : rouvre la fenêtre (Ctrl+D), bouge la souris quelques secondes dans le jeu sans cliquer, puis clique une fois dans le jeu, hors de la fenêtre.
-   ✅ Le curseur suit la souris sans retard ni saccade pendant que la fenêtre est ouverte, et le clic la ferme.
+6. **Clic dans le jeu** : la fenêtre encore ouverte depuis le test 5, bouge la souris quelques secondes dans le jeu sans cliquer, puis clique une fois dans le jeu, hors de la fenêtre, et bouge encore la souris quelques secondes.
+   ✅ Le curseur suit la souris sans retard ni saccade, la fenêtre ouverte comme après sa fermeture, et le clic la ferme.
 
 7. **Même objet** : refais **Ctrl+D** sur l'objet du test 4.
    ✅ La fenêtre se rouvre, ses stats toujours dépliées.

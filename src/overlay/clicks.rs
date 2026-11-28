@@ -231,11 +231,67 @@ mod tests {
         assert_eq!(clicks(&[false, true, true, false, true, false]), [AT, AT]);
     }
 
+    /// A source that sends each call it gets, and tells no press.
+    struct RecordedCalls(mpsc::Sender<&'static str>);
+
+    impl PressSource for RecordedCalls {
+        fn start(&mut self) -> Result<(), Box<dyn Error>> {
+            let _ = self.0.send("start");
+            Ok(())
+        }
+
+        fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
+            std::thread::sleep(POLL_INTERVAL);
+            let _ = self.0.send("presses");
+            Ok(Vec::new())
+        }
+
+        fn stop(&mut self) {
+            let _ = self.0.send("stop");
+        }
+    }
+
+    /// Adds the calls of `recorded` to `seen`, the readings that follow each other as one, until
+    /// the source is read after its start number `starts`.
+    fn record_until_read(
+        recorded: &mpsc::Receiver<&'static str>,
+        seen: &mut Vec<&'static str>,
+        starts: usize,
+    ) {
+        loop {
+            let call = recorded
+                .recv_timeout(Duration::from_secs(5))
+                .expect("a call of the source");
+            if !(call == "presses" && seen.last() == Some(&"presses")) {
+                seen.push(call);
+            }
+            let started = seen.iter().filter(|&&call| call == "start").count();
+            if call == "presses" && started == starts {
+                return;
+            }
+        }
+    }
+
     #[test]
-    fn a_press_shorter_than_a_reading_is_still_a_click() {
-        // Pressed and released between two ticks, as a tap of a touchscreen on Windows (within
-        // 1 to 3 ms, issue #277): no button is held at a tick, and each press told is a click,
-        // in order, two in one tick too.
+    fn the_source_is_stopped_when_the_window_closes_and_never_read_while_stopped() {
+        // A hook left installed while the thread waits outside of `GetMessage` would make the
+        // mouse of the whole system lag.
+        let (calls, recorded) = mpsc::channel();
+        let mut watch = ClickWatch::spawn(move || Ok(RecordedCalls(calls)), || {});
+        let mut seen = Vec::new();
+        watch.watch(true);
+        record_until_read(&recorded, &mut seen, 1);
+        watch.watch(false);
+        watch.watch(true);
+        record_until_read(&recorded, &mut seen, 2);
+        assert_eq!(seen, ["start", "presses", "stop", "start", "presses"]);
+    }
+
+    #[test]
+    fn each_press_told_is_a_click_in_order() {
+        // As the hook of Windows tells them, two in one tick too. That a tap of a touchscreen,
+        // pressed and released within 1 to 3 ms (issue #277), is told at all is checked by hand
+        // only (`docs/tests/windows/overlay-window.md`, step 23).
         let other = Point { x: 10, y: 20 };
         let ticks = [vec![], vec![AT, other], vec![], vec![AT]].into();
         let source = ToldPresses {
