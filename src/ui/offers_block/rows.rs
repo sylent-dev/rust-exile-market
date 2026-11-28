@@ -6,8 +6,8 @@ use std::time::{Duration, SystemTime};
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Color32, Galley, Id, Key, Modifiers, Pos2, Rangef, Rect, RectAlign, Response, Role, Sense,
-    Stroke, Tooltip, Ui, Vec2, WidgetInfo, pos2, vec2,
+    Color32, Galley, Id, Key, Modifiers, OpenUrl, Pos2, Rangef, Rect, RectAlign, Response, Role,
+    Sense, Stroke, Tooltip, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
 
 use super::{List, OffersBlock};
@@ -19,10 +19,11 @@ use crate::item::Catalyst;
 use crate::language::Language;
 use crate::price::Orb;
 use crate::price::estimate::{Counted, Reference, Worth};
+use crate::trade::link;
 use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale};
 use crate::trade::query::SearchKind;
 use crate::ui::item_block::rarity_color;
-use crate::ui::offer_tooltip::{OfferTooltip, Pointer, TooltipState, reach};
+use crate::ui::offer_tooltip::{BandAction, OfferTooltip, Pointer, TooltipState, reach};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{images, widgets};
 
@@ -501,12 +502,21 @@ impl OffersBlock<'_> {
                 lines: self.lines,
                 name_color: rarity_color(offer.item.rarity.unwrap_or(self.item.rarity())),
                 is_suspicious: row.is_suspicious,
-                pill: state.pill(&offer.id, time),
+                whisper: state.whisper(&offer.id, time),
                 i18n: self.i18n,
             };
-            if tooltip.show(ui, response.rect, ui.clip_rect().top()) {
-                state.copy_result(&offer.id, time, clipboard::write_text(&offer.whisper));
-                ctx.request_repaint();
+            match tooltip.show(ui, response.rect, ui.clip_rect().top()) {
+                Some(BandAction::CopyWhisper) => {
+                    state.copy_result(&offer.id, time, clipboard::write_text(&offer.whisper));
+                    ctx.request_repaint();
+                }
+                Some(BandAction::CheckOnTrade) => {
+                    if let Some(search) = self.offers.found_by() {
+                        let url = link::offer_url(search, offer.seller_account.as_deref());
+                        ctx.open_url(OpenUrl::new_tab(url));
+                    }
+                }
+                None => {}
             }
         }
         ctx.data_mut(|data| data.insert_temp(state_id, state));
@@ -547,7 +557,7 @@ impl OffersBlock<'_> {
         let bolt = match row.sale {
             Sale::InstantBuyout { .. } => {
                 let square = Rect::from_center_size(mark, Vec2::splat(size::BOLT));
-                widgets::bolt(ui, square);
+                widgets::bolt(ui, square, 1.0);
                 Some(square)
             }
             Sale::InPerson(seller) => {

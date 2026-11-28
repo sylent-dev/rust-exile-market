@@ -652,3 +652,40 @@ fn the_offers_keep_the_sellers_their_search_asked_for() {
     offers.apply(answer(items(&["c"], false), after(now, 0)), at);
     assert_eq!(sellers(&offers), Some(Sellers::InstantBuyoutAndInPerson));
 }
+
+/// Check on trade of the tooltip of an offer opens the search that found it, narrowed to its
+/// seller, whatever the player changed since: a search of the sellers in person, asked after
+/// offers of instant buyout were shown, would leave them out.
+#[test]
+fn the_offers_keep_the_search_that_found_them_for_check_on_trade() {
+    let now = Instant::now();
+    let at = SystemTime::UNIX_EPOCH;
+    let mut offers = Offers::default();
+    assert_eq!(offers.found_by(), None, "no offers yet");
+
+    let _ = offers.search(item_search(), now);
+    assert_eq!(offers.found_by(), None, "searching");
+    offers.apply(answer(items(&["a"], true), after(now, 0)), at);
+    assert_eq!(offers.found_by(), Some(&item_search()));
+    // The next offers keep it.
+    let _ = offers.more();
+    let next = Outcome::More {
+        offers: vec![offer("b")],
+        rest: rest(false),
+    };
+    offers.apply(answer(next, after(now, 0)), at);
+    assert_eq!(offers.found_by(), Some(&item_search()), "the next offers");
+
+    let _ = offers.search(exchange_search(), now);
+    offers.apply(
+        answer(
+            Outcome::Exchange {
+                offers: vec![exchange_offer()],
+                total: 1,
+            },
+            after(now, 0),
+        ),
+        at,
+    );
+    assert_eq!(offers.found_by(), None, "the currency exchange");
+}

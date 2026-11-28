@@ -23,6 +23,7 @@ They may be written in French, the language of the testers (an exception to the 
 - [Close with the game](linux/close-with-game.md) (20a2b)
 - [Tier of a waystone between a minimum and a maximum](linux/waystone-tier.md) (22g)
 - [Limits of the trade site kept from one launch to the next](linux/limits-kept.md) (22p4)
+- [The band of the tooltip of an offer, and Check on trade on its seller](linux/offer-band.md) (22s3b)
 - [Another desktop than KDE: the keyboard and the pointer, only checked on KWin](linux/other-desktops.md) (17e3b2; for a tester on another desktop, not run before the first release)
 
 ## Windows

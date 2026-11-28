@@ -1,6 +1,6 @@
 //! The tooltip of an offer of items: its item, its price, the difference of each roll from
-//! the copied item, the seller status and the Copy whisper pill. It opens over a row under
-//! the pointer, or under the row when there is no room above.
+//! the copied item, and at its bottom a band with Check on trade and Copy whisper. It opens
+//! over a row under the pointer, or under the row when there is no room above.
 //!
 //! When it opens and closes is decided apart from the drawing ([`TooltipState::update`]),
 //! and tested.
@@ -30,11 +30,11 @@ use crate::item::{
 use crate::roll_difference::{CopiedLines, Difference, Verdict};
 use crate::trade::offers::{ItemOffer, ModifierKind};
 
-pub use band::WhisperPill;
+pub use band::{BandAction, WhisperButton};
 
 /// How long the tooltip stays open after the pointer left its row, to reach it.
 const LINGER: f64 = 0.3;
-/// How long the pill reads "Copied".
+/// How long Copy whisper reads "Copied".
 const COPIED_TIME: f64 = 2.0;
 const WIDTH: f32 = 300.0;
 const PADDING_X: i8 = 14;
@@ -49,7 +49,9 @@ const LINE_GAP: f32 = 3.0;
 const DIFFERENCE_GAP: f32 = 10.0;
 const META_GAP: f32 = 2.0;
 const WARNING_GAP: f32 = 8.0;
-const FOOT_GAP: f32 = 10.0;
+/// The space between the modifiers and the bottom of the tooltip: its band, or the seller
+/// status above it.
+const FOOT_GAP: f32 = 14.0;
 const ORB: f32 = 18.0;
 const ORB_GAP: f32 = 6.0;
 
@@ -168,19 +170,19 @@ impl TooltipState {
         }
     }
 
-    /// What the pill of the offer `id` reads at `time`.
+    /// What Copy whisper of the offer `id` reads at `time`.
     #[must_use]
-    pub fn pill(&self, id: &str, time: f64) -> WhisperPill {
+    pub fn whisper(&self, id: &str, time: f64) -> WhisperButton {
         if self.copy_failed.as_deref() == Some(id) {
-            WhisperPill::Failed
+            WhisperButton::Failed
         } else if self
             .copied
             .as_ref()
             .is_some_and(|(copied, at)| copied == id && time - at < COPIED_TIME)
         {
-            WhisperPill::Copied
+            WhisperButton::Copied
         } else {
-            WhisperPill::Copy
+            WhisperButton::Copy
         }
     }
 }
@@ -197,7 +199,7 @@ pub struct OfferTooltip<'a> {
     pub lines: &'a CopiedLines,
     pub name_color: Color32,
     pub is_suspicious: bool,
-    pub pill: WhisperPill,
+    pub whisper: WhisperButton,
     pub i18n: &'a Translator,
 }
 
@@ -435,9 +437,9 @@ impl OfferTooltip<'_> {
         fits_above(row, height, top)
     }
 
-    /// Draws the tooltip over `row`, or under it when there is no room above `top`; whether
-    /// Copy whisper was clicked.
-    pub fn show(&self, ui: &Ui, row: Rect, top: f32) -> bool {
+    /// Draws the tooltip over `row`, or under it when there is no room above `top`; the button
+    /// of its band clicked.
+    pub fn show(&self, ui: &Ui, row: Rect, top: f32) -> Option<BandAction> {
         let id = Self::area_id(&self.offer.id);
         let right = row.right() - RIGHT_INSET;
         let (pivot, at) = if Self::opens_above(ui.ctx(), &self.offer.id, row, top) {
@@ -462,7 +464,7 @@ impl OfferTooltip<'_> {
         shown.inner
     }
 
-    fn content(&self, ui: &mut Ui) -> bool {
+    fn content(&self, ui: &mut Ui) -> Option<BandAction> {
         let i18n = self.i18n;
         self.head(ui);
         ui.add_space(META_GAP);
@@ -515,7 +517,7 @@ impl OfferTooltip<'_> {
             }
         }
         ui.add_space(FOOT_GAP);
-        band::show(ui, self.offer.sale, self.pill, self.i18n)
+        band::show(ui, self.offer.sale, self.whisper, self.i18n)
     }
 
     /// The name on the left, the price with the icon of its currency on the right.

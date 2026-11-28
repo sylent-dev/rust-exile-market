@@ -433,6 +433,15 @@ impl Translator {
         self.format(ORB_RATE_FOR_DIVINE, Some(&args))
     }
 
+    /// The gold the buyer of an offer of instant buyout pays besides its price, under "Instant
+    /// buyout" in the tooltip of the offer: "15.1K gold"; `amount` as the amounts are written.
+    #[must_use]
+    pub fn gold_fee(&self, amount: &str) -> String {
+        let mut args = FluentArgs::new();
+        args.set("amount", amount);
+        self.format(GOLD_FEE, Some(&args))
+    }
+
     /// The trend of a price: its change in percent, rounded, over `days` days.
     #[must_use]
     pub fn trend(&self, direction: Direction, percent: u32, days: u32) -> String {

@@ -55,6 +55,10 @@ pub struct ItemOffers {
     pub next: NextOffers,
     /// What the search filtered.
     pub searched_by: SearchedBy,
+    /// The search that found the offers, which Check on trade of the tooltip of an offer opens
+    /// narrowed to its seller, whatever the player changed since; none for offers that no
+    /// search of this session found. Boxed: the state of the offers stays small.
+    pub search: Option<Box<Search>>,
     pub searched: SystemTime,
 }
 
@@ -122,17 +126,14 @@ impl SearchedBy {
 }
 
 /// The kinds of orders.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 enum PendingOrder {
-    Search {
-        kind: SearchKind,
-        searched_by: SearchedBy,
-    },
+    Search(Search),
     More,
 }
 
 /// The order waiting for its answer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Pending {
     order: PendingOrder,
     /// Asked for the item shown: no item was copied since.
@@ -157,6 +158,16 @@ impl Offers {
     #[must_use]
     pub fn state(&self) -> &OffersState {
         &self.state
+    }
+
+    /// The search that found the offers of items shown, which Check on trade of the tooltip of
+    /// an offer opens narrowed to its seller.
+    #[must_use]
+    pub fn found_by(&self) -> Option<&Search> {
+        match &self.state {
+            OffersState::Items(items) => items.search.as_deref(),
+            _ => None,
+        }
     }
 
     /// The kind of the quality of a catalyst of `item`, the item shown, when its offers shown
@@ -238,10 +249,7 @@ impl Offers {
             return None;
         }
         self.pending = Some(Pending {
-            order: PendingOrder::Search {
-                kind,
-                searched_by: SearchedBy::of(&search.query),
-            },
+            order: PendingOrder::Search(search.clone()),
             shown: true,
         });
         self.state = OffersState::Searching;
@@ -285,21 +293,17 @@ impl Offers {
 
     /// Takes in the waiting time told by `answer` to the `pending` order: no answer shortens
     /// a wait told before.
-    fn wait_after(&mut self, answer: &Answer, pending: Option<Pending>) {
+    fn wait_after(&mut self, answer: &Answer, pending: Option<&Pending>) {
         let mut next_search = answer.next_search;
         if let Outcome::Limited { until, .. } = &answer.outcome {
             // Nothing is sent before the end of the wait, whatever the limits known: for the
             // kind of the search refused, for both when the order is unknown. The limits of the
             // fetch of more offers are already in those of the searches of items.
-            let (items, exchange) = match pending.map(|pending| pending.order) {
-                Some(PendingOrder::Search {
-                    kind: SearchKind::Items,
-                    ..
-                }) => (true, false),
-                Some(PendingOrder::Search {
-                    kind: SearchKind::Exchange,
-                    ..
-                }) => (false, true),
+            let (items, exchange) = match pending.map(|pending| &pending.order) {
+                Some(PendingOrder::Search(search)) => match search.query.kind() {
+                    SearchKind::Items => (true, false),
+                    SearchKind::Exchange => (false, true),
+                },
                 Some(PendingOrder::More) => (false, false),
                 None => (true, true),
             };
@@ -324,7 +328,7 @@ impl Offers {
     pub fn apply(&mut self, answer: Answer, now: SystemTime) {
         let pending = self.pending.take();
         // The waiting time first, whatever the order: it keeps the account of the player safe.
-        self.wait_after(&answer, pending);
+        self.wait_after(&answer, pending.as_ref());
         if matches!(
             answer.outcome,
             Outcome::Items { .. } | Outcome::Exchange { .. }
@@ -338,6 +342,10 @@ impl Offers {
         if !pending.shown {
             return;
         }
+        let (is_more, search) = match pending.order {
+            PendingOrder::Search(search) => (false, Some(Box::new(search))),
+            PendingOrder::More => (true, None),
+        };
         let state = std::mem::replace(&mut self.state, OffersState::Idle);
         self.state = match (answer.outcome, state) {
             (
@@ -353,10 +361,11 @@ impl Offers {
                 total,
                 rest,
                 next: NextOffers::NotAwaited,
-                searched_by: match pending.order {
-                    PendingOrder::Search { searched_by, .. } => searched_by,
-                    PendingOrder::More => SearchedBy::default(),
-                },
+                searched_by: search
+                    .as_ref()
+                    .map(|search| SearchedBy::of(&search.query))
+                    .unwrap_or_default(),
+                search,
                 searched: now,
             }),
             (Outcome::Exchange { offers, total }, _) => OffersState::Exchange {
@@ -372,17 +381,13 @@ impl Offers {
                 OffersState::Items(items)
             }
             // More offers that couldn't come: the offers shown stay, to ask them again.
-            (Outcome::Failed(failure), OffersState::Items(items))
-                if pending.order == PendingOrder::More =>
-            {
+            (Outcome::Failed(failure), OffersState::Items(items)) if is_more => {
                 OffersState::Items(ItemOffers {
                     next: NextOffers::Failed(failure),
                     ..items
                 })
             }
-            (Outcome::Limited { .. }, OffersState::Items(items))
-                if pending.order == PendingOrder::More =>
-            {
+            (Outcome::Limited { .. }, OffersState::Items(items)) if is_more => {
                 OffersState::Items(ItemOffers {
                     next: NextOffers::NotAwaited,
                     ..items

@@ -283,6 +283,7 @@ pub(super) const STACK_OF: &str = "stack-of";
 pub(super) const UNIT_PRICE: &str = "unit-price";
 pub(super) const ORB_RATE_IN_EXALTED: &str = "orb-rate-in-exalted";
 pub(super) const ORB_RATE_FOR_DIVINE: &str = "orb-rate-for-divine";
+pub(super) const GOLD_FEE: &str = "gold-fee";
 pub(super) const TREND_RISE: &str = "trend-rise";
 pub(super) const TREND_FALL: &str = "trend-fall";
 pub(super) const TREND_STABLE: &str = "trend-stable";
