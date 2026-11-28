@@ -1,69 +1,17 @@
-//! The window over the game on Windows: the pointer and its buttons read by the click watch
-//! ([`super::ClickWatch`]), and the focus given back to the game after a click in the window,
-//! kept while one of its fields is edited ([`super::game_focus`]), through the safe Win32 calls
-//! of `winsafe`.
+//! The window over the game on Windows: the presses of the mouse told to the click watch
+//! ([`super::ClickWatch`]) by a hook ([`mouse_hook`]), and the focus given back to the game after
+//! a click in the window, kept while one of its fields is edited ([`super::game_focus`]), through
+//! the safe Win32 calls of `winsafe`.
 
-use std::error::Error;
 use std::sync::{Mutex, PoisonError};
 
-use winsafe::{HWND, co};
+use winsafe::HWND;
 
-use super::Point;
-use super::clicks::PointerSource;
 use super::game_focus::{self, Desktop, Frame, GameFocus, KeyboardBack};
 
-/// The buttons that count as a click: left, middle and right.
-const BUTTONS: [co::VK; 3] = [co::VK::LBUTTON, co::VK::MBUTTON, co::VK::RBUTTON];
+mod mouse_hook;
 
-/// The pointer of Windows: `GetCursorPos`, and the buttons held (`GetAsyncKeyState`), in the
-/// physical pixels of the screen, the application being aware of the scale of each screen
-/// (winit).
-pub(super) struct SystemPointer {
-    /// Where the pointer was last read.
-    last: Point,
-    /// The pointer couldn't be read at the last reading, which the log told.
-    failing: bool,
-}
-
-impl SystemPointer {
-    #[expect(
-        clippy::unnecessary_wraps,
-        reason = "the interface of the pointer of X11, whose connection may fail"
-    )]
-    pub(super) fn connect() -> Result<Self, Box<dyn Error>> {
-        Ok(Self {
-            last: Point { x: 0, y: 0 },
-            failing: false,
-        })
-    }
-}
-
-impl PointerSource for SystemPointer {
-    /// A pointer that can't be read for a moment (the secure desktop of a password or of an
-    /// administrator prompt, the session locked) reads as no button held where it was last, so
-    /// that the window over the game isn't turned off for good.
-    fn read(&mut self) -> Result<(Point, bool), Box<dyn Error>> {
-        match winsafe::GetCursorPos() {
-            Ok(point) => {
-                if std::mem::take(&mut self.failing) {
-                    log::info!("The pointer can be read again");
-                }
-                self.last = Point {
-                    x: point.x,
-                    y: point.y,
-                };
-                let down = BUTTONS.into_iter().any(winsafe::GetAsyncKeyState);
-                Ok((self.last, down))
-            }
-            Err(error) => {
-                if !std::mem::replace(&mut self.failing, true) {
-                    log::warn!("The pointer can't be read for now: {error}");
-                }
-                Ok((self.last, false))
-            }
-        }
-    }
-}
+pub(super) use self::mouse_hook::press_source;
 
 /// The game, shared with the price-check hotkey, which gives it the focus back before its copy
 /// while a field of the window over the game is edited ([`give_keyboard_back`]). A static
