@@ -49,7 +49,7 @@ const ssRows = (seller, lead, lang, tipRow) => {
     instant("11", 4), instant("12", 5),
   ];
 };
-const SS_COUNT = { both: { en: "10 of 3,797", fr: "10 sur 3 797" }, instant: { en: "10 of 3,789", fr: "10 sur 3 789" },
+const SS_COUNT = { both: { en: "10 of 3797", fr: "10 sur 3797" }, instant: { en: "10 of 3789", fr: "10 sur 3789" },
   person: { en: "10 of 13 online", fr: "10 sur 13 en ligne" } };
 const ssOffers = ({ seller = "both", lead = "a", lang = "en", tooltip, hover = 4, tipRow } = {}) => ({
   count: SS_COUNT[seller][lang], columns: lang === "fr" ? ["Prix", "Publiée"] : ["Price", "Listed"],
