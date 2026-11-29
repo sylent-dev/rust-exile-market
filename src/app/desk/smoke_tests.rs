@@ -93,6 +93,7 @@ fn answer(kind: SearchKind, language: Language) -> Answer {
             items: now,
             exchange: now,
         },
+        unread_limits: crate::trade::UnreadLimits::default(),
     }
 }
 
@@ -105,6 +106,7 @@ fn failure(outcome: Outcome) -> Answer {
             items: later,
             exchange: later,
         },
+        unread_limits: crate::trade::UnreadLimits::default(),
     }
 }
 

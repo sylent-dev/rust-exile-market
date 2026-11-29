@@ -501,6 +501,56 @@ fn an_unknown_policy_and_a_rule_that_cant_be_read_are_each_logged_once() {
     assert_eq!(lines_left(&[&unreadable, &renamed, &read]), (None, None));
 }
 
+/// What the bug report tells: the first of each case, as the log wrote it, and nothing while
+/// every answer is read.
+#[test]
+fn the_first_policy_unknown_and_the_first_rule_unread_are_kept_for_the_bug_report() {
+    let mut limits = Limits::default();
+    let now = Instant::now();
+    limits.read_answer(
+        Policy::Search,
+        &search_headers("1:10:0,1:60:0,1:300:0,1:21600:0"),
+        now,
+    );
+    assert_eq!(limits.unread(), &UnreadLimits::default());
+
+    for (policy, state) in [
+        ("trade2-search-request-limit", "1:10:0,1:60:0"),
+        ("trade3-search-request-limit", "1:10:0,1:60:0,1:300:0"),
+    ] {
+        let headers = policy_headers(policy, "5:10:60", state);
+        limits.read_answer(Policy::Search, &headers, now);
+    }
+
+    assert_eq!(
+        limits.unread(),
+        &UnreadLimits {
+            policy: Some("trade2-search-request-limit".to_owned()),
+            rule: Some("Ip 5:10:60 / 1:10:0,1:60:0".to_owned()),
+            has_answer_without_limits: false,
+        }
+    );
+}
+
+/// A success without limits is the client's to tell: noted once, its line given once.
+#[test]
+fn an_answer_without_limits_is_noted_and_logged_once() {
+    let mut limits = Limits::default();
+
+    assert_eq!(
+        limits.answer_without_limits_line(),
+        Some("Trade site: an answer told no limits, the known ones are kept")
+    );
+    assert_eq!(limits.answer_without_limits_line(), None);
+    assert_eq!(
+        limits.unread(),
+        &UnreadLimits {
+            has_answer_without_limits: true,
+            ..UnreadLimits::default()
+        }
+    );
+}
+
 #[test]
 fn the_numbers_of_a_rule_are_read() {
     assert_eq!(triple("5:10:60"), Some((5, 10, 60)));

@@ -9,6 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::client::{FETCH_SIZE, TradeClient, TradeError};
+use super::limits::UnreadLimits;
 use super::offers::{ExchangeOffer, ItemOffer};
 use super::query::{Query, SearchKind};
 use super::refusal::Refusal;
@@ -166,6 +167,9 @@ impl NextSearch {
 pub struct Answer {
     pub outcome: Outcome,
     pub next_search: NextSearch,
+    /// What the trade site told of its limits that couldn't be read, since the launch: for
+    /// the bug report.
+    pub unread_limits: UnreadLimits,
 }
 
 /// The searches of offers, on their own thread for as long as this value lives.
@@ -252,8 +256,8 @@ struct Searches<T> {
 }
 
 impl<T: Transport> Searches<T> {
-    /// The answer to `order`: its outcome, a failure too, which the log tells, and when the
-    /// next search of each kind may leave.
+    /// The answer to `order`: its outcome, a failure too, which the log tells, when the next
+    /// search of each kind may leave, and what couldn't be read of the limits so far.
     fn answer(&mut self, order: Order) -> Answer {
         let outcome = self.outcome(order).unwrap_or_else(|error| {
             log::warn!("Trade site: {error}");
@@ -277,6 +281,7 @@ impl<T: Transport> Searches<T> {
         Answer {
             outcome,
             next_search,
+            unread_limits: self.client.unread_limits().clone(),
         }
     }
 

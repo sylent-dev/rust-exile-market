@@ -11,6 +11,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use crate::filters::Property;
 use crate::item::{Catalyst, Item};
+use crate::trade::UnreadLimits;
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
 use crate::trade::query::{Query, SearchKind, Sellers};
 use crate::trade::search::{Answer, Failure, NextSearch, Order, Outcome, Rest, Search, WaitCause};
@@ -149,11 +150,21 @@ pub struct Offers {
     next_search: Option<NextSearch>,
     /// When the last search was answered with its offers.
     last_search: Option<SystemTime>,
+    /// What the trade site told of its limits that couldn't be read, as the last answer
+    /// knew it; nothing before the first answer.
+    unread_limits: UnreadLimits,
     /// The thread of the searches is gone: no answer will come, and no order is sent.
     lost: bool,
 }
 
 impl Offers {
+    /// What the trade site told of its limits that the searches couldn't read, since the
+    /// launch: for the bug report.
+    #[must_use]
+    pub fn unread_limits(&self) -> &UnreadLimits {
+        &self.unread_limits
+    }
+
     /// What the offers block shows.
     #[must_use]
     pub fn state(&self) -> &OffersState {
@@ -329,6 +340,8 @@ impl Offers {
         let pending = self.pending.take();
         // The waiting time first, whatever the order: it keeps the account of the player safe.
         self.wait_after(&answer, pending.as_ref());
+        // Whatever the order too: the answer tells all of it since the launch.
+        self.unread_limits = answer.unread_limits;
         if matches!(
             answer.outcome,
             Outcome::Items { .. } | Outcome::Exchange { .. }

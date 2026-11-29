@@ -225,19 +225,11 @@ fn refusal_log(answer: &Answer, wait: Duration) -> String {
             .as_deref()
             .map_or_else(|| "none".to_owned(), logging::plain)
     };
-    // As the limits that can't be read are logged: the limits of a rule, then its state.
     let mut rules: Vec<String> = limits
         .rules
         .iter()
         .take(LOGGED_RULES)
-        .map(|rule| {
-            format!(
-                "{} {} / {}",
-                logging::plain(&rule.name),
-                logging::plain(&rule.limits),
-                logging::plain(&rule.state)
-            )
-        })
+        .map(RuleHeaders::to_log_text)
         .collect();
     if limits.rules.len() > LOGGED_RULES {
         rules.push(format!("… {} rules in all", limits.rules.len()));

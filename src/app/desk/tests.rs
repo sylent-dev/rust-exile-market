@@ -55,6 +55,7 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
             items: now + Duration::from_secs(seconds),
             exchange: now + Duration::from_secs(10),
         },
+        unread_limits: crate::trade::UnreadLimits::default(),
     };
     desk.apply_answer(
         answer(240),

@@ -20,6 +20,7 @@ pub mod stat_filters;
 mod transport;
 
 use crate::language::{Language, PerLanguage};
+pub use limits::UnreadLimits;
 pub use refusal::Refusal;
 
 /// The trade site of each language.

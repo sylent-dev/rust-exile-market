@@ -209,6 +209,7 @@ impl ExileMarketApp {
             }),
             pseudo_totals: self.settings.pseudo_totals(),
             sellers: self.settings.sellers(),
+            unread_limits: self.desk.unread_limits(),
         };
         let item = copied.map(|copied| JoinedItem {
             text: copied.text().to_owned(),

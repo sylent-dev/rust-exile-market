@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 
-use super::limits::{Hit, Limits, Policy};
+use super::limits::{Hit, Limits, Policy, UnreadLimits};
 use super::offers::{ApiExchange, ApiFetch, ApiSearch, ExchangeOffer, ItemOffer};
 use super::query::{self, ItemQuery, SearchKind};
 use super::refusal::Refusal;
@@ -92,8 +92,6 @@ pub struct TradeClient<T = Network> {
     transport: Guarded<T>,
     /// The limits of the trade site, and when the last search left.
     limits: Limits,
-    /// The log already says that an answer told no limits.
-    has_logged_no_limits: bool,
 }
 
 impl TradeClient {
@@ -114,11 +112,13 @@ impl<T: Transport> TradeClient<T> {
 
     /// The client of the trade site behind `transport`, which knows `limits` of it.
     fn with_guarded(transport: Guarded<T>, limits: Limits) -> Self {
-        Self {
-            transport,
-            limits,
-            has_logged_no_limits: false,
-        }
+        Self { transport, limits }
+    }
+
+    /// What the trade site told of its limits that couldn't be read, since the launch.
+    #[must_use]
+    pub fn unread_limits(&self) -> &UnreadLimits {
+        self.limits.unread()
     }
 
     /// When a search of `kind` may be sent, `now` at the earliest: [`SEARCH_INTERVAL`] after
@@ -309,11 +309,11 @@ impl<T: Transport> TradeClient<T> {
         let tells_limits = !answer.limits.rules.is_empty();
         let counted = answer.is_success() && tells_limits;
         self.limits.count_request(policy, hit(counted));
-        if answer.is_success() && !tells_limits && !self.has_logged_no_limits {
-            // Its headers renamed, maybe: only the interval between two searches and the
-            // wait of a refusal hold then. Once: every answer would say the same.
-            log::warn!("Trade site: an answer told no limits, the known ones are kept");
-            self.has_logged_no_limits = true;
+        if answer.is_success()
+            && !tells_limits
+            && let Some(line) = self.limits.answer_without_limits_line()
+        {
+            log::warn!("{line}");
         }
         self.limits.read_answer(policy, &answer.limits, now);
         Ok(answer)
