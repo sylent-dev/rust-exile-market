@@ -1,8 +1,8 @@
 //! The bug report (`specs.md`, Bug report): what the application knows (the version, the system,
-//! the languages, the league and the settings), the item shown and the last lines of the log of
-//! this session or of the previous one, seen by the player in a preview, then opened in the issue
-//! form of the repository through its address. Nothing is sent from the application: the player
-//! signs in to GitHub and sends it.
+//! the languages, the league and the settings, and the limits of the trade site that couldn't be
+//! read, if any), the item shown and the last lines of the log of this session or of the previous
+//! one, seen by the player in a preview, then opened in the issue form of the repository through
+//! its address. Nothing is sent from the application: the player signs in to GitHub and sends it.
 //!
 //! The report is written in English, the language of the issues, whatever the language of the
 //! interface.
@@ -443,13 +443,15 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
 /// read.
 fn unread_limits_line(unread: &UnreadLimits) -> Option<String> {
     let UnreadLimits {
-        policy,
-        rule,
+        unknown_policy,
+        unreadable_rule,
         has_answer_without_limits,
     } = unread;
     let cases: Vec<String> = [
-        policy.as_ref().map(|policy| format!("policy {policy}")),
-        rule.as_ref().map(|rule| format!("rule {rule}")),
+        unknown_policy
+            .as_ref()
+            .map(|policy| format!("policy {policy}")),
+        unreadable_rule.as_ref().map(|rule| format!("rule {rule}")),
         has_answer_without_limits.then(|| "an answer without limits".to_owned()),
     ]
     .into_iter()

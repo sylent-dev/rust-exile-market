@@ -388,7 +388,7 @@ fn what_the_limits_couldnt_read_is_kept_from_the_last_answer() {
     let mut offers = Offers::default();
     assert_eq!(offers.unread_limits(), &UnreadLimits::default());
     let unread = UnreadLimits {
-        policy: Some("trade2-search-request-limit".to_owned()),
+        unknown_policy: Some("trade2-search-request-limit".to_owned()),
         ..UnreadLimits::default()
     };
     let _ = offers.search(item_search(), now);
@@ -397,7 +397,8 @@ fn what_the_limits_couldnt_read_is_kept_from_the_last_answer() {
     offers.apply(
         Answer {
             unread_limits: unread.clone(),
-            ..answer(items(&["a"], false), after(now, 10))
+            // A failure tells it too.
+            ..answer(Outcome::Failed(Failure::Unreachable), after(now, 10))
         },
         SystemTime::UNIX_EPOCH,
     );

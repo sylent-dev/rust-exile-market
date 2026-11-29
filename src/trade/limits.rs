@@ -117,9 +117,9 @@ impl RuleHeaders {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnreadLimits {
     /// The name of the first policy the application didn't know, as the log writes it.
-    pub policy: Option<String>,
+    pub unknown_policy: Option<String>,
     /// The first rule it couldn't read, as the log writes it ([`RuleHeaders::to_log_text`]).
-    pub rule: Option<String>,
+    pub unreadable_rule: Option<String>,
     /// A request was answered with a success that told no limits.
     pub has_answer_without_limits: bool,
 }
@@ -438,12 +438,12 @@ impl Limits {
     /// Reads the limits of an answer received `now` to a request of `expected`, which the
     /// answer names itself when it can: of a refusal too, whose own wait every request shares
     /// ([`refusal_wait`]). A policy the application doesn't know and a rule it can't read are
-    /// noted ([`UnreadLimits`]), and the first of each logged.
+    /// logged and noted ([`UnreadLimits`]), the first of each alone.
     pub fn read_answer(&mut self, expected: Policy, headers: &LimitHeaders, now: Instant) {
         let policy = match headers.policy.as_deref() {
             None => expected,
             Some(name) => Policy::named(name).unwrap_or_else(|| {
-                if let Some(line) = self.unknown_policy_line(name) {
+                if let Some(line) = self.note_unknown_policy(name) {
                     log::warn!("{line}");
                 }
                 expected
@@ -451,7 +451,7 @@ impl Limits {
         };
         let unreadable =
             self.known.policies[policy.index()].read_answer(headers, self.clock.time_of(now));
-        if let Some(line) = unreadable.and_then(|rule| self.unreadable_rule_line(rule)) {
+        if let Some(line) = unreadable.and_then(|rule| self.note_unreadable_rule(rule)) {
             log::warn!("{line}");
         }
     }
@@ -464,32 +464,32 @@ impl Limits {
 
     /// Notes the policy `name`, which the application doesn't know, and gives its line of the
     /// log: for the first one of the launch alone.
-    fn unknown_policy_line(&mut self, name: &str) -> Option<String> {
-        if self.unread.policy.is_some() {
+    fn note_unknown_policy(&mut self, name: &str) -> Option<String> {
+        if self.unread.unknown_policy.is_some() {
             return None;
         }
         let name = logging::plain(name);
         let line = format!("Unknown policy of the trade site: {name}");
-        self.unread.policy = Some(name);
+        self.unread.unknown_policy = Some(name);
         Some(line)
     }
 
     /// Notes `rule`, which can't be read, and gives its line of the log: for the first one of
     /// the launch alone.
-    fn unreadable_rule_line(&mut self, rule: &RuleHeaders) -> Option<String> {
-        if self.unread.rule.is_some() {
+    fn note_unreadable_rule(&mut self, rule: &RuleHeaders) -> Option<String> {
+        if self.unread.unreadable_rule.is_some() {
             return None;
         }
         let rule = rule.to_log_text();
         let line = format!("Unexpected limits of the trade site, the known ones are kept: {rule}");
-        self.unread.rule = Some(rule);
+        self.unread.unreadable_rule = Some(rule);
         Some(line)
     }
 
     /// Notes a success that told no limits, and gives its line of the log: for the first one
     /// of the launch alone. Its headers renamed, maybe: only the interval between two
     /// searches and the wait of a refusal hold then.
-    pub fn answer_without_limits_line(&mut self) -> Option<&'static str> {
+    pub fn note_answer_without_limits(&mut self) -> Option<&'static str> {
         if self.unread.has_answer_without_limits {
             return None;
         }

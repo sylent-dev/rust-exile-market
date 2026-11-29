@@ -311,7 +311,7 @@ impl<T: Transport> TradeClient<T> {
         self.limits.count_request(policy, hit(counted));
         if answer.is_success()
             && !tells_limits
-            && let Some(line) = self.limits.answer_without_limits_line()
+            && let Some(line) = self.limits.note_answer_without_limits()
         {
             log::warn!("{line}");
         }

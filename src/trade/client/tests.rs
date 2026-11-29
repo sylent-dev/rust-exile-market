@@ -454,9 +454,9 @@ fn an_error_status_or_an_unexpected_answer_is_an_error() {
     ));
 }
 
-/// Noted for the bug report, and logged once ([`Limits::answer_without_limits_line`]).
+/// Noted for the bug report, and logged once ([`Limits::note_answer_without_limits`]).
 #[test]
-fn a_success_without_limits_is_noticed_and_one_with_limits_isnt() {
+fn a_success_without_limits_is_noted_and_one_with_limits_isnt() {
     let site = FakeSite::default();
     site.answer(
         200,

@@ -311,7 +311,7 @@ fn an_answer_tells_what_couldnt_be_read_of_the_limits() {
     assert_eq!(
         answer.unread_limits,
         UnreadLimits {
-            policy: Some("trade2-search-request-limit".to_owned()),
+            unknown_policy: Some("trade2-search-request-limit".to_owned()),
             ..UnreadLimits::default()
         }
     );

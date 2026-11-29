@@ -3,8 +3,8 @@ use crate::hotkey::Shortcut;
 
 /// The limits of the trade site all read: the summary of every session so far.
 const ALL_READ: &UnreadLimits = &UnreadLimits {
-    policy: None,
-    rule: None,
+    unknown_policy: None,
+    unreadable_rule: None,
     has_answer_without_limits: false,
 };
 
@@ -128,7 +128,7 @@ fn the_limits_that_couldnt_be_read_are_told_with_what_the_trade_site_wrote() {
     assert_eq!(sixth_line(ALL_READ.clone()), None);
     assert_eq!(
         sixth_line(UnreadLimits {
-            policy: policy.clone(),
+            unknown_policy: policy.clone(),
             ..ALL_READ.clone()
         })
         .as_deref(),
@@ -136,7 +136,7 @@ fn the_limits_that_couldnt_be_read_are_told_with_what_the_trade_site_wrote() {
     );
     assert_eq!(
         sixth_line(UnreadLimits {
-            rule: rule.clone(),
+            unreadable_rule: rule.clone(),
             ..ALL_READ.clone()
         })
         .as_deref(),
@@ -152,8 +152,8 @@ fn the_limits_that_couldnt_be_read_are_told_with_what_the_trade_site_wrote() {
     );
     assert_eq!(
         sixth_line(UnreadLimits {
-            policy,
-            rule,
+            unknown_policy: policy,
+            unreadable_rule: rule,
             has_answer_without_limits: true,
         })
         .as_deref(),

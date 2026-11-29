@@ -480,8 +480,8 @@ fn an_unknown_policy_and_a_rule_that_cant_be_read_are_each_logged_once() {
             limits.read_answer(Policy::Search, headers, now);
         }
         (
-            limits.unknown_policy_line(POLICY),
-            limits.unreadable_rule_line(&rule),
+            limits.note_unknown_policy(POLICY),
+            limits.note_unreadable_rule(&rule),
         )
     };
     let policy_line = Some(format!("Unknown policy of the trade site: {POLICY}"));
@@ -525,8 +525,33 @@ fn the_first_policy_unknown_and_the_first_rule_unread_are_kept_for_the_bug_repor
     assert_eq!(
         limits.unread(),
         &UnreadLimits {
-            policy: Some("trade2-search-request-limit".to_owned()),
-            rule: Some("Ip 5:10:60 / 1:10:0,1:60:0".to_owned()),
+            unknown_policy: Some("trade2-search-request-limit".to_owned()),
+            unreadable_rule: Some("Ip 5:10:60 / 1:10:0,1:60:0".to_owned()),
+            has_answer_without_limits: false,
+        }
+    );
+}
+
+/// A text of the trade site can fill neither the log nor the summary of a bug report, which
+/// its address sends whole: each one is noted cut, as the log writes it.
+#[test]
+fn the_policy_and_the_rule_noted_are_cut_when_long() {
+    let long = "9".repeat(300);
+    let cut = format!("{}…", "9".repeat(200));
+    let headers = LimitHeaders {
+        policy: Some(long.clone()),
+        rules: vec![rule_headers(&long, &long, &long)],
+        retry_after: None,
+    };
+    let mut limits = Limits::default();
+
+    limits.read_answer(Policy::Search, &headers, Instant::now());
+
+    assert_eq!(
+        limits.unread(),
+        &UnreadLimits {
+            unknown_policy: Some(cut.clone()),
+            unreadable_rule: Some(format!("{cut} {cut} / {cut}")),
             has_answer_without_limits: false,
         }
     );
@@ -538,10 +563,10 @@ fn an_answer_without_limits_is_noted_and_logged_once() {
     let mut limits = Limits::default();
 
     assert_eq!(
-        limits.answer_without_limits_line(),
+        limits.note_answer_without_limits(),
         Some("Trade site: an answer told no limits, the known ones are kept")
     );
-    assert_eq!(limits.answer_without_limits_line(), None);
+    assert_eq!(limits.note_answer_without_limits(), None);
     assert_eq!(
         limits.unread(),
         &UnreadLimits {
