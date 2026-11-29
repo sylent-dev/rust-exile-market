@@ -409,6 +409,30 @@ fn the_limits_of_an_answer_whose_body_cant_be_read_are_kept() {
     assert!(client.next_fetch(Instant::now()) > Instant::now());
 }
 
+/// The line of the log of a search that got no answer: "Trade site: refused with…".
+#[test]
+fn the_error_of_a_wait_or_of_a_refusal_tells_the_seconds_left_and_the_status() {
+    // The text reads the clock again: 0.9 s of margin.
+    let until = Instant::now() + Duration::from_millis(90_900);
+
+    assert_eq!(
+        TradeError::Wait(until).to_string(),
+        "not sent, 90 s to wait"
+    );
+    assert_eq!(
+        [429, 403].map(|status| TradeError::Refused { until, status }.to_string()),
+        [
+            "refused with the status 429, 90 s to wait",
+            "refused with the status 403, 90 s to wait"
+        ]
+    );
+    // A wait already over.
+    assert_eq!(
+        TradeError::Wait(Instant::now()).to_string(),
+        "not sent, 0 s to wait"
+    );
+}
+
 #[test]
 fn an_error_status_or_an_unexpected_answer_is_an_error() {
     let site = FakeSite::default();
