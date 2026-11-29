@@ -1,8 +1,8 @@
 use super::*;
 use crate::language::PerLanguage;
+use crate::trade::fixtures::{FakeSite, retry_after};
 use crate::trade::limits::LimitHeaders;
 use crate::trade::transport::Answer;
-use crate::trade::transport::tests::{FakeSite, retry_after};
 
 /// The shape of `/data/items` on www.pathofexile.com on 2026-10-25, a few items of it.
 const ENGLISH_ITEMS: &str = r#"{"result": [

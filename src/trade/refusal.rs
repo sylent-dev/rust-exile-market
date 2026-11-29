@@ -68,17 +68,12 @@ impl Refusal {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+mod tests {
     use std::time::Duration;
 
     use super::*;
     use crate::files::TestDirectory;
-    use crate::trade::kept_wait::tests::{assert_about, leave_file};
-
-    /// The refusal of an application launched with the cache directory `directory`.
-    pub fn launched_with(directory: &TestDirectory) -> Refusal {
-        Refusal::kept_in(Some(directory.0.clone()))
-    }
+    use crate::trade::fixtures::{assert_about, leave_file, refusal_launched_with};
 
     #[test]
     fn the_clones_share_the_longest_wait() {
@@ -99,13 +94,13 @@ pub(super) mod tests {
     fn a_refusal_is_kept_for_the_next_launch_and_for_another_exile_market() {
         let directory = TestDirectory::new("refusal-kept");
         let now = Instant::now();
-        let refusal = launched_with(&directory);
-        let other = launched_with(&directory);
+        let refusal = refusal_launched_with(&directory);
+        let other = refusal_launched_with(&directory);
 
         refusal.extend(now + Duration::from_mins(30));
 
         assert_about(other.until_read_again(now), now + Duration::from_mins(30));
-        let next_launch = launched_with(&directory);
+        let next_launch = refusal_launched_with(&directory);
         assert_about(next_launch.until(now), now + Duration::from_mins(30));
     }
 
@@ -117,7 +112,7 @@ pub(super) mod tests {
         let now = Instant::now();
         leave_file(&directory, "trade-refusal.json", 1);
 
-        let refusal = launched_with(&directory);
+        let refusal = refusal_launched_with(&directory);
 
         assert_about(refusal.until(now), now + Duration::from_mins(30));
     }

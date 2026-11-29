@@ -285,7 +285,7 @@ fn the_hour_of_a_refused_download_is_kept_in_the_cache_directory() {
 /// way would be lost at an update of the application.
 #[test]
 fn nothing_is_downloaded_during_the_wait_a_refused_download_left() {
-    use crate::trade::kept_wait::tests::leave_file;
+    use crate::trade::fixtures::leave_file;
 
     let directory = TestDirectory::new("item-names-refusal-left");
     leave_file(&directory, "item-names-wait.json", 1);
