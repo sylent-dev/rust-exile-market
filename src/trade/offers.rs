@@ -484,6 +484,14 @@ struct ApiExchangeSide {
 }
 
 impl ApiFetch {
+    /// The answer cut to its first `count` offers: the list of the offers draws a row for each
+    /// one kept, at each frame, and the size of an answer is bounded in bytes only.
+    #[must_use]
+    pub fn at_most(mut self, count: usize) -> Self {
+        self.result.truncate(count);
+        self
+    }
+
     /// The offers, in the order of the ids asked, from the trade site of `language`; an offer
     /// gone since the search is left out, and so is an offer priced in a currency whose
     /// offers aren't shown, the waystones or one the application doesn't know.

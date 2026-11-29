@@ -177,7 +177,8 @@ impl<T: Transport> TradeClient<T> {
         })
     }
 
-    /// The offers `ids` of the search `search`, 10 at most, in their order.
+    /// The offers `ids` of the search `search`, 10 at most, in their order: never more offers
+    /// than the ids asked, whatever the answer holds.
     pub fn fetch(
         &mut self,
         language: Language,
@@ -201,7 +202,7 @@ impl<T: Transport> TradeClient<T> {
             body: None,
         };
         let answer: ApiFetch = self.send(Policy::Fetch, &request)?;
-        Ok(answer.offers(language))
+        Ok(answer.at_most(ids.len()).offers(language))
     }
 
     /// Searches the offers of the item of the currency exchange `want` in `league`, on the
@@ -326,6 +327,21 @@ pub(super) mod tests {
     pub const SEARCH: &str = r#"{"id": "Q1", "complexity": 4, "total": 13,
         "result": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"]}"#;
 
+    /// One offer of `/fetch`, shortened.
+    pub fn listed(id: &str) -> String {
+        format!(
+            r#"{{"id": "{id}", "listing": {{"price": {{"amount": 1, "currency": "divine"}},
+            "account": {{"online": {{}}}}, "whisper": "@seller Hi"}},
+            "item": {{"name": "Andvarius", "typeLine": "Gold Ring"}}}}"#
+        )
+    }
+
+    /// The answer of `/fetch` with the offers `ids`.
+    pub fn fetch_answer(ids: &[&str]) -> String {
+        let listed: Vec<String> = ids.iter().map(|id| listed(id)).collect();
+        format!(r#"{{"result": [{}]}}"#, listed.join(","))
+    }
+
     pub fn ring() -> ItemQuery {
         ItemQuery {
             name: Some("Andvarius".to_owned()),
@@ -391,6 +407,26 @@ pub(super) mod tests {
             "nothing to fetch, nothing sent"
         );
         assert_eq!(site.requests().len(), 1);
+    }
+
+    /// The security audit of 2026-11-29: the list draws a row per offer kept, at each frame.
+    #[test]
+    fn a_fetch_keeps_no_more_offers_than_the_ids_asked() {
+        let site = FakeSite::default();
+        site.answer(
+            200,
+            LimitHeaders::default(),
+            &fetch_answer(&["a", "b", "c"]),
+        );
+        let mut client = TradeClient::with_transport(site, Refusal::default());
+        let ids = ["a".to_owned(), "b".to_owned()];
+
+        let offers = client
+            .fetch(Language::English, "Q1", &ids)
+            .expect("an answer");
+
+        let kept: Vec<&str> = offers.iter().map(|offer| offer.id.as_str()).collect();
+        assert_eq!(kept, ["a", "b"]);
     }
 
     #[test]
