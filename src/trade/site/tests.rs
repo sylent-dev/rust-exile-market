@@ -299,8 +299,9 @@ fn a_search_refused_between_two_requests_stops_the_next_ones() {
     assert_eq!(site.requests().len(), 1);
 }
 
-/// The line of the log of a download that got no names: "The item names can't be downloaded:
-/// refused…".
+/// A refusal is logged with its text: "The item names can't be downloaded: refused…". The
+/// text of a request not sent is logged nowhere today: `names_watch` writes a line of its own
+/// for it.
 #[test]
 fn the_error_of_a_wait_or_of_a_refusal_tells_the_seconds_left_and_the_status() {
     // The text reads the clock again: 0.9 s of margin.

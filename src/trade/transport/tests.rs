@@ -201,7 +201,11 @@ fn get() -> Request {
 
 #[test]
 fn a_refusal_stops_the_requests_that_follow() {
-    for status in [429, 403] {
+    let refusals = [
+        (429, RefusalStatus::TooManyRequests),
+        (403, RefusalStatus::Forbidden),
+    ];
+    for (status, expected) in refusals {
         let site = FakeSite::default();
         site.answer(status, retry_after("600"), "");
         let refusal = Refusal::default();
@@ -219,7 +223,7 @@ fn a_refusal_stops_the_requests_that_follow() {
         else {
             panic!("a refusal: {refused:?}");
         };
-        assert_eq!(refused_with.code(), status);
+        assert_eq!(refused_with, expected);
         assert!(until >= start + Duration::from_mins(10), "{status}");
         assert!(until < start + Duration::from_mins(11), "{status}");
         assert_eq!(refusal.until(start), Some(until), "{status}");

@@ -1,7 +1,8 @@
 //! The way requests reach the trade site: over the network with `ureq`, or to a fake trade
 //! site in the tests, and the answers, whatever their status, with the headers of their
 //! limits. Every request goes through [`Guarded`], which sends nothing during the wait of a
-//! refusal.
+//! refusal; the errors of the searches and of the download of the item names tell a request
+//! not sent, or refused, with the texts written here.
 
 use std::time::{Duration, Instant};
 
@@ -12,9 +13,9 @@ use super::refusal::Refusal;
 use crate::http::{self, HttpError};
 use crate::logging;
 
-/// The number of [`RefusalStatus::Forbidden`].
+/// The code of [`RefusalStatus::Forbidden`].
 const FORBIDDEN: u16 = 403;
-/// The number of [`RefusalStatus::TooManyRequests`].
+/// The code of [`RefusalStatus::TooManyRequests`].
 const TOO_MANY_REQUESTS: u16 = 429;
 
 /// The statuses by which the trade site refuses a request: nothing is sent for a while.
@@ -37,13 +38,34 @@ impl RefusalStatus {
         }
     }
 
-    /// Its number, as the log writes it.
+    /// Its code, as the log writes it.
     fn code(self) -> u16 {
         match self {
             Self::Forbidden => FORBIDDEN,
             Self::TooManyRequests => TOO_MANY_REQUESTS,
         }
     }
+}
+
+/// How an error tells a request not sent, nothing being sent before `until`: one text for the
+/// searches of offers and for the download of the item names.
+pub(super) fn not_sent_text(until: Instant) -> String {
+    format!("not sent, {} s to wait", seconds_left(until))
+}
+
+/// How an error tells a request refused with `status`, nothing being sent before `until`: one
+/// text for the searches of offers and for the download of the item names.
+pub(super) fn refused_text(status: RefusalStatus, until: Instant) -> String {
+    format!(
+        "refused with the status {}, {} s to wait",
+        status.code(),
+        seconds_left(until)
+    )
+}
+
+/// The whole seconds left before `until`.
+fn seconds_left(until: Instant) -> u64 {
+    until.saturating_duration_since(Instant::now()).as_secs()
 }
 
 /// `status` is a success (2xx).
@@ -108,9 +130,9 @@ pub(super) trait Transport {
 }
 
 /// The only way to the trade site: nothing is sent during the wait of a refusal, and a
-/// refusal (403, 429) starts one, for every request of the application, since all of them
-/// reach the same site from the same address. No request can go around it: its fields are
-/// private, and only [`Guarded::network`] builds a [`Network`] outside the tests.
+/// refusal ([`RefusalStatus`]) starts one, for every request of the application, since all
+/// of them reach the same site from the same address. No request can go around it: its
+/// fields are private, and only [`Guarded::network`] builds a [`Network`] outside the tests.
 pub(super) struct Guarded<T> {
     transport: T,
     /// The wait asked by a refusal, shared by the searches of offers and the download of the
@@ -136,27 +158,6 @@ pub(super) enum Attempt {
     },
     /// An answer that isn't a refusal, of any other status.
     Answered(Answer),
-}
-
-/// How an error tells a request not sent, nothing being sent before `until`: one text for the
-/// searches of offers and for the download of the item names.
-pub(super) fn not_sent_text(until: Instant) -> String {
-    format!("not sent, {} s to wait", seconds_left(until))
-}
-
-/// How an error tells a request refused with `status`, nothing being sent before `until`: one
-/// text for the searches of offers and for the download of the item names.
-pub(super) fn refused_text(status: RefusalStatus, until: Instant) -> String {
-    format!(
-        "refused with the status {}, {} s to wait",
-        status.code(),
-        seconds_left(until)
-    )
-}
-
-/// The whole seconds left before `until`.
-fn seconds_left(until: Instant) -> u64 {
-    until.saturating_duration_since(Instant::now()).as_secs()
 }
 
 impl Guarded<Network> {
