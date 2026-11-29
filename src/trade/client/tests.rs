@@ -469,11 +469,14 @@ fn a_success_without_limits_is_noticed_and_one_with_limits_isnt() {
     let ids = ["a".to_owned()];
 
     client.fetch(Language::English, "Q1", &ids).expect("offers");
-    assert!(!client.told_no_limits, "its limits were told");
+    assert!(!client.has_logged_no_limits, "its limits were told");
     let _ = client.fetch(Language::English, "Q1", &ids);
-    assert!(!client.told_no_limits, "an error status isn't a success");
+    assert!(
+        !client.has_logged_no_limits,
+        "an error status isn't a success"
+    );
     client.fetch(Language::English, "Q1", &ids).expect("offers");
-    assert!(client.told_no_limits);
+    assert!(client.has_logged_no_limits);
 }
 
 /// A success that tells no limits may not have been counted by the trade site: it isn't

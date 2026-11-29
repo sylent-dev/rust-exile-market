@@ -61,7 +61,7 @@ fn the_limits_are_read_from_the_headers_of_an_answer() {
     // The limits themselves read them: four windows, a search allowed at once.
     let mut known = Limits::default();
     let now = Instant::now();
-    known.answered(Policy::Search, &read, now);
+    known.read_answer(Policy::Search, &read, now);
     assert_eq!(known.ready_at(Policy::Search, now), now);
 }
 

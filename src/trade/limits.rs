@@ -119,11 +119,10 @@ struct Window {
 }
 
 impl Window {
-    /// When the window allows one more request, among the requests `hits` of the
-    /// application (oldest first). Without a new request or answer, the time told never
-    /// comes sooner when asked again: the margin applies to whether a hit is in the window
-    /// too.
-    fn ready_at(&self, hits: &[Hit<Time>], now: Time) -> Time {
+    /// When the window allows one more request, among the `requests` of the application
+    /// (oldest first). Without a new request or answer, the time told never comes sooner
+    /// when asked again: the margin applies to whether a hit is in the window too.
+    fn ready_at(&self, requests: &[Hit<Time>], now: Time) -> Time {
         if self.hits == 0 {
             // A window of no request allows none during its period.
             return (self.told + self.period + MARGIN).max(now);
@@ -131,8 +130,8 @@ impl Window {
         let start = now.checked_sub(self.period + MARGIN);
         let inside = |hit: Time| start.is_none_or(|start| hit > start);
         // The requests of the application in the window, oldest first.
-        let first = hits.partition_point(|hit| !inside(hit.answered));
-        let ours = hits.get(first..).unwrap_or_default();
+        let first = requests.partition_point(|hit| !inside(hit.answered));
+        let ours = requests.get(first..).unwrap_or_default();
         let others = if inside(self.told) { self.others } else { 0 };
         let count = ours.len().saturating_add(others);
         if count < self.hits {
@@ -159,8 +158,9 @@ impl Window {
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct PolicyLimits {
     /// The requests of the application, in the order of their answers, as long as a window
-    /// counts them.
-    sent: Vec<Hit<Time>>,
+    /// counts them. Named `sent` in the file of the limits, as its version 1 wrote them.
+    #[serde(rename = "sent")]
+    requests: Vec<Hit<Time>>,
     windows: Vec<Window>,
     /// The end of a restriction told by the trade site.
     blocked_until: Option<Time>,
@@ -170,30 +170,30 @@ impl PolicyLimits {
     fn ready_at(&self, now: Time) -> Time {
         self.windows
             .iter()
-            .map(|window| window.ready_at(&self.sent, now))
+            .map(|window| window.ready_at(&self.requests, now))
             .fold(now.max(self.blocked_until.unwrap_or(now)), Time::max)
     }
 
-    fn sent(&mut self, hit: Hit<Time>) {
+    fn count_request(&mut self, hit: Hit<Time>) {
         self.forget_before(hit.answered);
-        self.sent.push(hit);
+        self.requests.push(hit);
     }
 
     /// Forgets the requests no window counts any more at `now`: those answered before its
     /// longest window, or before 6 h while none is known.
     fn forget_before(&mut self, now: Time) {
-        let kept = self
+        let history = self
             .windows
             .iter()
             .map(|window| window.period)
             .max()
             .unwrap_or(DEFAULT_HISTORY);
-        if let Some(start) = now.checked_sub(kept + MARGIN) {
-            self.sent.retain(|kept| kept.answered > start);
+        if let Some(start) = now.checked_sub(history + MARGIN) {
+            self.requests.retain(|request| request.answered > start);
         }
     }
 
-    fn answered(&mut self, headers: &LimitHeaders, now: Time) {
+    fn read_answer(&mut self, headers: &LimitHeaders, now: Time) {
         let mut windows = Vec::new();
         let mut unreadable = false;
         for rule in &headers.rules {
@@ -213,14 +213,14 @@ impl PolicyLimits {
                 // tools.
                 let start = now.checked_sub(window.period.saturating_sub(MARGIN));
                 let ours = self
-                    .sent
+                    .requests
                     .iter()
                     .filter(|hit| hit.counted && start.is_none_or(|start| hit.sent > start))
                     .count();
                 windows.push(Window {
                     hits: window.hits,
                     period: window.period,
-                    others: window.counted.saturating_sub(ours),
+                    others: window.counted_hits.saturating_sub(ours),
                     told: now,
                 });
             }
@@ -243,7 +243,7 @@ struct ReadWindow {
     hits: usize,
     period: Duration,
     /// The hits the trade site counted in it.
-    counted: usize,
+    counted_hits: usize,
 }
 
 /// The windows of a rule; `None` when a window can't be read, or when the limits and the
@@ -259,11 +259,11 @@ fn read_rule(rule: &RuleHeaders) -> Option<Vec<ReadWindow>> {
         .zip(&states)
         .map(|(limit, state)| {
             let (hits, period, _) = triple(limit)?;
-            let (counted, counted_period, _) = triple(state)?;
+            let (counted_hits, counted_period, _) = triple(state)?;
             (period == counted_period).then(|| ReadWindow {
-                hits: count(hits),
-                period: seconds(period),
-                counted: count(counted),
+                hits: hit_count(hits),
+                period: header_time(period),
+                counted_hits: hit_count(counted_hits),
             })
         })
         .collect()
@@ -278,7 +278,7 @@ fn longest_restriction(headers: &LimitHeaders) -> Duration {
         .iter()
         .flat_map(|rule| rule.state.split(','))
         .filter_map(triple)
-        .map(|(_, _, restricted)| seconds(restricted))
+        .map(|(_, _, restricted)| header_time(restricted))
         .max()
         .unwrap_or_default()
 }
@@ -367,7 +367,7 @@ impl Limits {
     }
 
     /// Counts a search that leaves at `now`, whatever its kind.
-    pub fn searched(&mut self, now: Instant) {
+    pub fn count_search(&mut self, now: Instant) {
         self.known.last_search = Some(self.clock.time_of(now));
     }
 
@@ -381,8 +381,8 @@ impl Limits {
 
     /// Counts a request of `policy`, once its answer, or its failure, came: a request that
     /// failed counts too.
-    pub fn sent(&mut self, policy: Policy, hit: Hit) {
-        self.known.policies[policy.index()].sent(Hit {
+    pub fn count_request(&mut self, policy: Policy, hit: Hit) {
+        self.known.policies[policy.index()].count_request(Hit {
             sent: self.clock.time_of(hit.sent),
             answered: self.clock.time_of(hit.answered),
             counted: hit.counted,
@@ -392,7 +392,7 @@ impl Limits {
     /// Reads the limits of an answer received `now` to a request of `expected`, which the
     /// answer names itself when it can: of a refusal too, whose own wait every request shares
     /// ([`refusal_wait`]).
-    pub fn answered(&mut self, expected: Policy, headers: &LimitHeaders, now: Instant) {
+    pub fn read_answer(&mut self, expected: Policy, headers: &LimitHeaders, now: Instant) {
         let policy = match headers.policy.as_deref() {
             None => expected,
             Some(name) => Policy::named(name).unwrap_or_else(|| {
@@ -400,7 +400,7 @@ impl Limits {
                 expected
             }),
         };
-        self.known.policies[policy.index()].answered(headers, self.clock.time_of(now));
+        self.known.policies[policy.index()].read_answer(headers, self.clock.time_of(now));
     }
 }
 
@@ -416,17 +416,17 @@ pub fn refusal_wait(headers: &LimitHeaders) -> Duration {
         .retry_after
         .as_deref()
         .and_then(|seconds| seconds.trim().parse().ok())
-        .map_or(DEFAULT_RETRY_AFTER, seconds);
+        .map_or(DEFAULT_RETRY_AFTER, header_time);
     delay.max(longest_restriction(headers)) + MARGIN
 }
 
 /// A time read in a header, at most a day.
-fn seconds(seconds: u64) -> Duration {
+fn header_time(seconds: u64) -> Duration {
     Duration::from_secs(seconds).min(LONGEST_HEADER_TIME)
 }
 
 /// A number of hits read in a header.
-fn count(hits: u64) -> usize {
+fn hit_count(hits: u64) -> usize {
     usize::try_from(hits).unwrap_or(usize::MAX)
 }
 

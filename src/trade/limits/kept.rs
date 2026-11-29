@@ -72,7 +72,7 @@ impl Kept<Known> {
             let requests = known
                 .policies
                 .iter_mut()
-                .flat_map(|policy| &mut policy.sent);
+                .flat_map(|policy| &mut policy.requests);
             for request in requests {
                 request.counted = false;
             }
@@ -137,12 +137,12 @@ impl Reading {
     /// file tells, without those no window counts any more.
     fn policy(&mut self, policy: PolicyLimits) -> PolicyLimits {
         let PolicyLimits {
-            sent,
+            requests,
             windows,
             blocked_until,
         } = policy;
-        let mut sent: Vec<Hit<Time>> = sent.into_iter().map(|hit| self.hit(hit)).collect();
-        sent.sort_by_key(|hit| hit.answered);
+        let mut requests: Vec<Hit<Time>> = requests.into_iter().map(|hit| self.hit(hit)).collect();
+        requests.sort_by_key(|hit| hit.answered);
         let windows = windows
             .into_iter()
             .map(|window| Window {
@@ -155,7 +155,7 @@ impl Reading {
         let blocked_until = blocked_until
             .and_then(|until| restriction_end(until + self.behind_system, self.launch));
         let mut policy = PolicyLimits {
-            sent,
+            requests,
             windows,
             blocked_until,
         };
@@ -184,7 +184,7 @@ fn restriction_end(until: Time, launch: Time) -> Option<Time> {
 pub(super) struct LimitsFile {
     directory: PathBuf,
     /// The log already says that the limits can't be kept, until they are again.
-    told_unkept: bool,
+    has_logged_unkept: bool,
 }
 
 impl LimitsFile {
@@ -192,7 +192,7 @@ impl LimitsFile {
     pub fn in_directory(directory: PathBuf) -> Self {
         Self {
             directory,
-            told_unkept: false,
+            has_logged_unkept: false,
         }
     }
 
@@ -222,7 +222,7 @@ impl LimitsFile {
             .known
             .policies
             .iter()
-            .map(|policy| policy.sent.len())
+            .map(|policy| policy.requests.len())
             .sum();
         log::info!("Trade site: the limits kept in {KEPT_FILE}, {requests} requests counted");
         if behind_system > MARGIN {
@@ -250,14 +250,14 @@ impl LimitsFile {
             known,
         };
         match files::write_versioned_json(&self.directory, KEPT_FILE, VERSION, &kept) {
-            Ok(()) => self.told_unkept = false,
+            Ok(()) => self.has_logged_unkept = false,
             // Once: every answer would say the same.
-            Err(error) if !self.told_unkept => {
+            Err(error) if !self.has_logged_unkept => {
                 log::warn!(
                     "The limits of the trade site couldn't be kept in {}: {error}",
                     logging::without_home(&self.path()).display()
                 );
-                self.told_unkept = true;
+                self.has_logged_unkept = true;
             }
             Err(_) => {}
         }

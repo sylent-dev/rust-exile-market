@@ -92,7 +92,7 @@ pub struct TradeClient<T = Network> {
     /// The limits of the trade site, and when the last search left.
     limits: Limits,
     /// The log already says that an answer told no limits.
-    told_no_limits: bool,
+    has_logged_no_limits: bool,
 }
 
 impl TradeClient {
@@ -116,7 +116,7 @@ impl<T: Transport> TradeClient<T> {
         Self {
             transport,
             limits,
-            told_no_limits: false,
+            has_logged_no_limits: false,
         }
     }
 
@@ -240,7 +240,7 @@ impl<T: Transport> TradeClient<T> {
         if ready > now {
             return Err(TradeError::Wait(ready));
         }
-        self.limits.searched(now);
+        self.limits.count_search(now);
         // Before the search leaves: closed before its answer, the application still counts
         // its 10 seconds at the next launch.
         self.limits.keep();
@@ -287,12 +287,12 @@ impl<T: Transport> TradeClient<T> {
             // Exile Market, whose wait the guard just read in its file.
             Attempt::Waiting(until) => return Err(TradeError::Wait(until)),
             Attempt::Unanswered(error) => {
-                self.limits.sent(policy, hit(false));
+                self.limits.count_request(policy, hit(false));
                 return Err(HttpError::Request(error).into());
             }
             Attempt::Refused { status, limits, .. } => {
-                self.limits.sent(policy, hit(false));
-                self.limits.answered(policy, &limits, now);
+                self.limits.count_request(policy, hit(false));
+                self.limits.read_answer(policy, &limits, now);
                 return Err(TradeError::Refused {
                     // When a request of this policy may leave again: after the wait the
                     // refusal started for every request, counted once by the guard, and
@@ -305,14 +305,14 @@ impl<T: Transport> TradeClient<T> {
         };
         let tells_limits = !answer.limits.rules.is_empty();
         let counted = answer.is_success() && tells_limits;
-        self.limits.sent(policy, hit(counted));
-        if answer.is_success() && !tells_limits && !self.told_no_limits {
+        self.limits.count_request(policy, hit(counted));
+        if answer.is_success() && !tells_limits && !self.has_logged_no_limits {
             // Its headers renamed, maybe: only the 10 seconds between two searches and the
             // wait of a refusal hold then. Once: every answer would say the same.
             log::warn!("Trade site: an answer told no limits, the known ones are kept");
-            self.told_no_limits = true;
+            self.has_logged_no_limits = true;
         }
-        self.limits.answered(policy, &answer.limits, now);
+        self.limits.read_answer(policy, &answer.limits, now);
         Ok(answer)
     }
 }

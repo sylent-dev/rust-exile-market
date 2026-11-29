@@ -238,7 +238,7 @@ fn a_refusal_waits_for_its_delay_when_longer_than_the_retry() {
 
 /// The wait of a refused download as a launch with the cache `directory` reads it.
 fn kept_wait(directory: &TestDirectory) -> KeptWait {
-    KeptWait::read_from(Some(directory.0.clone()), WAIT_FILE)
+    KeptWait::kept_in(Some(directory.0.clone()), WAIT_FILE)
 }
 
 /// The end of the wait a refused download keeps in `directory`, once written, a moment

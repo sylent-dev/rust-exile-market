@@ -34,7 +34,7 @@ impl Refusal {
                  the application"
             );
         }
-        let wait = KeptWait::read_from(directory, KEPT_FILE);
+        let wait = KeptWait::kept_in(directory, KEPT_FILE);
         Self(Arc::new(Mutex::new(wait)))
     }
 

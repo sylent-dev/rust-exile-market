@@ -30,7 +30,7 @@ pub(super) struct KeptWait {
     /// Where its end is kept; without a cache directory, the wait ends with the application.
     file: Option<WaitFile>,
     /// The log already says that the file can't be read, until it reads again.
-    told_unreadable: bool,
+    has_logged_unreadable: bool,
 }
 
 /// The file `name` of the cache directory `directory`, which keeps the end of a wait.
@@ -50,12 +50,12 @@ struct KeptEnd {
 impl KeptWait {
     /// The wait kept in the file `name` of `directory`, when it isn't over, and every wait
     /// to come kept there in turn. Without a directory, a wait ends with the application.
-    pub fn read_from(directory: Option<PathBuf>, name: &'static str) -> Self {
+    pub fn kept_in(directory: Option<PathBuf>, name: &'static str) -> Self {
         let mut wait = Self {
             until: None,
             end_in_file: None,
             file: directory.map(|directory| WaitFile { directory, name }),
-            told_unreadable: false,
+            has_logged_unreadable: false,
         };
         // Read at the launch, so that the log tells a wait under way from its first lines.
         wait.read_again();
@@ -94,17 +94,17 @@ impl KeptWait {
         let Some(file) = &self.file else { return };
         let kept = match file.read() {
             Ok(kept) => {
-                self.told_unreadable = false;
+                self.has_logged_unreadable = false;
                 kept
             }
             Err(error) => {
                 // Once: every request would say the same, until a wait is written again.
-                if !self.told_unreadable {
+                if !self.has_logged_unreadable {
                     log::warn!(
                         "{} can't be read, the wait it may keep is ignored: {error}",
                         logging::without_home(&file.path()).display()
                     );
-                    self.told_unreadable = true;
+                    self.has_logged_unreadable = true;
                 }
                 return;
             }
