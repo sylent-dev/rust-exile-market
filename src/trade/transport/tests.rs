@@ -1,5 +1,7 @@
 use super::*;
-use crate::trade::fixtures::{FakeSite, SEARCH, assert_about, policy_headers, retry_after};
+use crate::trade::fixtures::{
+    FakeSite, SEARCH, assert_about, policy_headers, refusal_launched_with, retry_after,
+};
 use crate::trade::limits::{Limits, Policy};
 
 /// The network review of 2026-11-10: after a change of the game, the log only said "http
@@ -229,18 +231,17 @@ fn a_refusal_stops_the_requests_that_follow() {
 #[test]
 fn a_refusal_stops_the_requests_of_the_next_launch_too() {
     use crate::files::TestDirectory;
-    use crate::trade::refusal::tests::launched_with;
 
     let directory = TestDirectory::new("refusal-next-launch");
     let site = FakeSite::default();
     site.answer(429, retry_after("600"), "");
-    let refused = Guarded::new(site, launched_with(&directory)).send(&get());
+    let refused = Guarded::new(site, refusal_launched_with(&directory)).send(&get());
     let Attempt::Refused { until, .. } = refused else {
         panic!("a refusal: {refused:?}");
     };
 
     let site = FakeSite::default();
-    let mut next_launch = Guarded::new(site.clone(), launched_with(&directory));
+    let mut next_launch = Guarded::new(site.clone(), refusal_launched_with(&directory));
     let attempt = next_launch.send(&get());
 
     let Attempt::Waiting(wait) = attempt else {
@@ -255,14 +256,13 @@ fn a_refusal_stops_the_requests_of_the_next_launch_too() {
 #[test]
 fn a_refusal_stops_the_requests_of_another_exile_market_too() {
     use crate::files::TestDirectory;
-    use crate::trade::refusal::tests::launched_with;
 
     let directory = TestDirectory::new("refusal-other-exile-market");
     let site = FakeSite::default();
-    let mut other = Guarded::new(site.clone(), launched_with(&directory));
+    let mut other = Guarded::new(site.clone(), refusal_launched_with(&directory));
     let refusing = FakeSite::default();
     refusing.answer(429, retry_after("600"), "");
-    let refused = Guarded::new(refusing, launched_with(&directory)).send(&get());
+    let refused = Guarded::new(refusing, refusal_launched_with(&directory)).send(&get());
     let Attempt::Refused { until, .. } = refused else {
         panic!("a refusal: {refused:?}");
     };

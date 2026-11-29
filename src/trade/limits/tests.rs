@@ -1,5 +1,5 @@
 use super::*;
-use crate::trade::fixtures::{policy_headers, rule};
+use crate::trade::fixtures::{policy_headers, rule_headers};
 
 pub(super) const SECOND: Duration = Duration::from_secs(1);
 
@@ -243,7 +243,9 @@ fn a_restriction_applies_even_beside_a_rule_that_cant_be_read() {
     let mut limits = Limits::default();
     let now = Instant::now();
     let mut headers = search_headers("6:10:60,6:60:0,6:300:0,6:21600:0");
-    headers.rules.push(rule("Account", "2:30:60", "two"));
+    headers
+        .rules
+        .push(rule_headers("Account", "2:30:60", "two"));
 
     limits.answered(Policy::Search, &headers, now);
 
@@ -276,7 +278,9 @@ fn every_rule_of_an_answer_counts() {
     let mut limits = Limits::default();
     let now = Instant::now();
     let mut headers = search_headers("1:10:0,1:60:0,1:300:0,1:21600:0");
-    headers.rules.push(rule("Account", "2:30:60", "2:30:0"));
+    headers
+        .rules
+        .push(rule_headers("Account", "2:30:60", "2:30:0"));
 
     limits.answered(Policy::Search, &headers, now);
 
@@ -329,7 +333,9 @@ fn the_wait_of_a_refusal_is_its_delay_or_a_longer_restriction() {
     assert_eq!(asked(Some("600"), restricted), 600 * SECOND + MARGIN);
     // The restriction of a second rule.
     let mut two_rules = search_headers(unrestricted);
-    two_rules.rules.push(rule("Account", "2:30:60", "3:30:600"));
+    two_rules
+        .rules
+        .push(rule_headers("Account", "2:30:60", "3:30:600"));
     assert_eq!(refusal_wait(&two_rules), 600 * SECOND + MARGIN);
     // A day at most (`specs.md`, Local files), whichever header asks more.
     assert_eq!(LONGEST_REFUSAL_WAIT, Duration::from_hours(24) + MARGIN);

@@ -8,6 +8,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use super::limits::{LimitHeaders, RuleHeaders};
 use super::query::{ItemQuery, RarityFilter, SearchedBase, Sellers, StateFilters};
+use super::refusal::Refusal;
 use super::transport::{Answer, Request, Transport};
 use crate::files::TestDirectory;
 
@@ -48,13 +49,13 @@ impl Transport for FakeSite {
 pub fn policy_headers(policy: &str, limits: &str, state: &str) -> LimitHeaders {
     LimitHeaders {
         policy: Some(policy.to_owned()),
-        rules: vec![rule("Ip", limits, state)],
+        rules: vec![rule_headers("Ip", limits, state)],
         retry_after: None,
     }
 }
 
 /// The headers of the rule `name`.
-pub fn rule(name: &str, limits: &str, state: &str) -> RuleHeaders {
+pub fn rule_headers(name: &str, limits: &str, state: &str) -> RuleHeaders {
     RuleHeaders {
         name: name.to_owned(),
         limits: limits.to_owned(),
@@ -74,7 +75,7 @@ pub fn retry_after(seconds: &str) -> LimitHeaders {
 pub const SEARCH: &str = r#"{"id": "Q1", "complexity": 4, "total": 13,
     "result": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"]}"#;
 /// One offer of `/fetch`, shortened.
-pub fn listed(id: &str) -> String {
+fn listed(id: &str) -> String {
     format!(
         r#"{{"id": "{id}", "listing": {{"price": {{"amount": 1, "currency": "divine"}},
         "account": {{"online": {{}}}}, "whisper": "@seller Hi"}},
@@ -100,6 +101,11 @@ pub fn ring() -> ItemQuery {
         sellers: Sellers::default(),
         seller_account: None,
     }
+}
+
+/// The refusal of an application launched with the cache directory `directory`.
+pub fn refusal_launched_with(directory: &TestDirectory) -> Refusal {
+    Refusal::kept_in(Some(directory.0.clone()))
 }
 
 /// `until` is `expected`, but for the moment between two readings of the clocks.
