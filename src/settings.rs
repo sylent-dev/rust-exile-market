@@ -457,7 +457,8 @@ fn read(path: &Path) -> io::Result<Option<Settings>> {
     toml::from_str(&text).map(Some).map_err(invalid)
 }
 
-/// The error of a file that isn't the TOML of the settings: the one that sets it aside.
+/// The error of a file that isn't the TOML of the settings: one of the two kinds that set it
+/// aside ([`SettingsFile::load`]).
 fn invalid(error: impl Into<Box<dyn Error + Send + Sync>>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, error)
 }

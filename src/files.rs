@@ -273,6 +273,11 @@ mod tests {
         let second = number_of(new_file_name_of_this_write("a.txt"));
 
         assert!(process_mark().starts_with(&format!("{}-", process::id())));
+        assert_ne!(
+            process_mark(),
+            process_mark_of(process::id(), Duration::ZERO),
+            "without the time of its first write"
+        );
         assert!(first < second, "{first} {second}");
     }
 

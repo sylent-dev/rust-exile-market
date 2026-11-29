@@ -426,6 +426,19 @@ fn a_file_that_isnt_utf_8_gives_the_default_settings_and_is_kept_aside() {
     );
 }
 
+/// What can't be read for another reason (here a folder in its place) may still be the
+/// settings of the player: it stays where it is.
+#[test]
+fn a_file_that_cant_be_read_gives_the_default_settings_and_stays_in_place() {
+    let directory = TestDirectory::new("cant-be-read");
+    fs::create_dir_all(directory.0.join(FILE_NAME)).unwrap();
+
+    assert_eq!(directory.file().load(), Settings::default());
+
+    assert!(directory.0.join(FILE_NAME).is_dir());
+    assert!(!directory.0.join(INVALID_FILE_NAME).exists());
+}
+
 #[test]
 fn without_a_configuration_directory_nothing_is_written() {
     let file = SettingsFile { directory: None };
