@@ -126,6 +126,7 @@ fn error_message(body: &str) -> Option<String> {
 
 /// How the requests are sent: over the network, or to a fake trade site in the tests.
 pub(super) trait Transport {
+    /// Sends `request`, and gives its answer whatever its status; an error when none came.
     fn send(&mut self, request: &Request) -> Result<Answer, ureq::Error>;
 }
 
@@ -261,6 +262,7 @@ fn refusal_log(answer: &Answer, wait: Duration) -> String {
 pub(super) struct Network(ureq::Agent);
 
 impl Network {
+    /// The network, reached with the agent of the application ([`http::agent`]).
     fn new() -> Self {
         Self(http::agent())
     }

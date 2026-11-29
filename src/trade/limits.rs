@@ -43,13 +43,15 @@ const LONGEST_HEADER_TIME: Duration = Duration::from_hours(24);
 pub enum Policy {
     /// A search of items, which gives the ids of the offers.
     Search,
-    /// The offers of a search, 10 at most per request.
+    /// The offers of a search, a few per request
+    /// ([`FETCH_SIZE`](super::client::FETCH_SIZE)).
     Fetch,
     /// A search of the currency exchange, which gives its offers.
     Exchange,
 }
 
 impl Policy {
+    /// Every policy, in the order of [`Self::index`]: as many limits are kept.
     const ALL: [Self; 3] = [Self::Search, Self::Fetch, Self::Exchange];
 
     /// The policy named in `X-Rate-Limit-Policy`.
@@ -62,6 +64,8 @@ impl Policy {
         }
     }
 
+    /// The place of its limits among those of every policy, in memory and in the file that
+    /// keeps them: a change of this order is a change of the version of the file ([`kept`]).
     fn index(self) -> usize {
         match self {
             Self::Search => 0,
@@ -167,6 +171,8 @@ struct PolicyLimits {
 }
 
 impl PolicyLimits {
+    /// When the policy allows one more request, `now` at the earliest: once each of its
+    /// windows does, and after the restriction the trade site told.
     fn ready_at(&self, now: Time) -> Time {
         self.windows
             .iter()
@@ -174,6 +180,8 @@ impl PolicyLimits {
             .fold(now.max(self.blocked_until.unwrap_or(now)), Time::max)
     }
 
+    /// Counts a request of the application, the last one answered, and forgets those no
+    /// window counts any more.
     fn count_request(&mut self, hit: Hit<Time>) {
         self.forget_before(hit.answered);
         self.requests.push(hit);
@@ -193,6 +201,9 @@ impl PolicyLimits {
         }
     }
 
+    /// Reads the windows and the restriction the `headers` of an answer received at `now`
+    /// tell: in each window, the hits the trade site counted beyond the requests of the
+    /// application are those of other tools.
     fn read_answer(&mut self, headers: &LimitHeaders, now: Time) {
         let mut windows = Vec::new();
         let mut unreadable = false;
@@ -408,9 +419,9 @@ impl Limits {
 /// the margin.
 pub const LONGEST_REFUSAL_WAIT: Duration = LONGEST_HEADER_TIME.saturating_add(MARGIN);
 
-/// How long a refusal (HTTP 429 or 403) asks every request to wait: the delay of
-/// `Retry-After`, or a minute when it gives none, or the restriction its limits tell when
-/// longer, a day at most, and the margin.
+/// How long a refusal ([`RefusalStatus`](super::transport::RefusalStatus)) asks every
+/// request to wait: the delay of `Retry-After`, or a minute when it gives none, or the
+/// restriction its limits tell when longer, a day at most, and the margin.
 pub fn refusal_wait(headers: &LimitHeaders) -> Duration {
     let delay = headers
         .retry_after

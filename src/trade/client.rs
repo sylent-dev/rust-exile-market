@@ -1,11 +1,11 @@
 //! The client of the trade site API: the searches of items and their offers, and the searches
 //! of the currency exchange, within the limits the trade site announces.
 //!
-//! It never sends a request its limits don't allow, and lets 10 seconds pass at least between
-//! two searches, whatever the item: what the limits know and the time of the last search are
-//! kept in the cache directory when a search leaves and after each answer, so that a new
-//! launch still counts them. It sends no session cookie: the searches work without an
-//! account. The rules of its use are in `docs/trade-site-usage.md`.
+//! It never sends a request its limits don't allow, and lets [`SEARCH_INTERVAL`] pass at
+//! least between two searches, whatever the item: what the limits know and the time of the
+//! last search are kept in the cache directory when a search leaves and after each answer,
+//! so that a new launch still counts them. It sends no session cookie: the searches work
+//! without an account. The rules of its use are in `docs/trade-site-usage.md`.
 
 use std::fmt;
 use std::path::PathBuf;
@@ -70,7 +70,8 @@ impl From<HttpError> for TradeError {
     }
 }
 
-/// A search of items: the ids of its offers, the cheapest first, to fetch 10 at a time.
+/// A search of items: the ids of its offers, the cheapest first, to fetch [`FETCH_SIZE`]
+/// at a time.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ItemSearch {
     pub id: String,
@@ -120,9 +121,9 @@ impl<T: Transport> TradeClient<T> {
         }
     }
 
-    /// When a search of `kind` may be sent, `now` at the earliest: 10 s after the last
-    /// search, of the last launch too, once its limits allow it; for items, once they also
-    /// allow the fetch of its first offers.
+    /// When a search of `kind` may be sent, `now` at the earliest: [`SEARCH_INTERVAL`] after
+    /// the last search, of the last launch too, once its limits allow it; for items, once
+    /// they also allow the fetch of its first offers.
     #[must_use]
     pub fn next_search(&self, kind: SearchKind, now: Instant) -> Instant {
         let interval = self
@@ -178,8 +179,8 @@ impl<T: Transport> TradeClient<T> {
         })
     }
 
-    /// The offers `ids` of the search `search`, 10 at most, in their order: never more offers
-    /// than the ids asked, whatever the answer holds.
+    /// The offers `ids` of the search `search`, [`FETCH_SIZE`] at most, in their order: never
+    /// more offers than the ids asked, whatever the answer holds.
     pub fn fetch(
         &mut self,
         language: Language,
@@ -233,7 +234,9 @@ impl<T: Transport> TradeClient<T> {
         })
     }
 
-    /// Counts a search of `kind`, unless it must wait.
+    /// Counts a search of `kind`, unless its limits make it wait. It is counted, and kept in
+    /// the file of the limits, before it leaves: a search the guard then holds back, for the
+    /// refusal another Exile Market just met, still counts its interval, on the safe side.
     fn check_search(&mut self, kind: SearchKind) -> Result<(), TradeError> {
         let now = Instant::now();
         let ready = self.next_search(kind, now);
@@ -242,7 +245,7 @@ impl<T: Transport> TradeClient<T> {
         }
         self.limits.count_search(now);
         // Before the search leaves: closed before its answer, the application still counts
-        // its 10 seconds at the next launch.
+        // its interval at the next launch.
         self.limits.keep();
         Ok(())
     }
@@ -307,7 +310,7 @@ impl<T: Transport> TradeClient<T> {
         let counted = answer.is_success() && tells_limits;
         self.limits.count_request(policy, hit(counted));
         if answer.is_success() && !tells_limits && !self.has_logged_no_limits {
-            // Its headers renamed, maybe: only the 10 seconds between two searches and the
+            // Its headers renamed, maybe: only the interval between two searches and the
             // wait of a refusal hold then. Once: every answer would say the same.
             log::warn!("Trade site: an answer told no limits, the known ones are kept");
             self.has_logged_no_limits = true;

@@ -1,8 +1,8 @@
 //! The searches of offers on the trade site, made on their own thread when the player asks:
-//! a search of items and the fetch of its first 10 offers, or a search of the currency
-//! exchange; then 10 more offers of a search of items, when asked: the offers left to fetch go
-//! with its answer, so that each list of offers fetches the rest of its own search. Nothing
-//! runs in the background, and nothing is tried again by itself.
+//! a search of items and the fetch of its first offers ([`FETCH_SIZE`] at most), or a search
+//! of the currency exchange; then as many more offers of a search of items, when asked: the
+//! offers left to fetch go with its answer, so that each list of offers fetches the rest of
+//! its own search. Nothing runs in the background, and nothing is tried again by itself.
 
 use std::path::PathBuf;
 use std::thread;
@@ -35,7 +35,7 @@ pub struct Search {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Order {
     Search(Search),
-    /// 10 more offers among the offers left of a search of items.
+    /// [`FETCH_SIZE`] more offers among the offers left of a search of items.
     More(Rest),
 }
 
@@ -320,7 +320,7 @@ impl<T: Transport> Searches<T> {
         }
     }
 
-    /// The next 10 offers of `rest`, and those left after them.
+    /// The next [`FETCH_SIZE`] offers of `rest`, and those left after them.
     fn fetch_next(&mut self, mut rest: Rest) -> Result<(Vec<ItemOffer>, Rest), TradeError> {
         if rest.is_empty() {
             return Ok((Vec::new(), rest));

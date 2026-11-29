@@ -111,6 +111,7 @@ enum Scheme {
     AlsoHttp,
 }
 
+/// The agent of the application ([`agent`]), which speaks over `scheme`.
 fn agent_over(scheme: Scheme) -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .https_only(scheme == Scheme::HttpsOnly)
@@ -167,6 +168,8 @@ pub fn read_text(body: &mut ureq::Body) -> Result<String, ureq::Error> {
     read_text_up_to(body, MAX_BODY)
 }
 
+/// The text of `body`, refused past `limit` bytes once decompressed: one byte more is read
+/// at most.
 fn read_text_up_to(body: &mut ureq::Body, limit: u64) -> Result<String, ureq::Error> {
     let mut bytes = Vec::new();
     body.as_reader()
@@ -284,6 +287,8 @@ pub struct Backoff {
 }
 
 impl Backoff {
+    /// The wait of a service that hasn't failed yet: `first` after its first failure,
+    /// `longest` at most.
     #[must_use]
     pub fn new(first: Duration, longest: Duration) -> Self {
         Self {
