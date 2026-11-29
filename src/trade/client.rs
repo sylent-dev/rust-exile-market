@@ -503,15 +503,16 @@ pub(super) mod tests {
     }
 
     /// Closed before the answer of a search, the application still counts its 10 seconds.
+    /// Both clients built by `TradeClient::new`, as `OfferSearch::start` builds its own: nothing
+    /// is sent.
     #[test]
     fn a_search_that_left_makes_the_next_launch_wait_before_its_answer_comes() {
         let directory = TestDirectory::new("client-search-left");
+        let launch = || TradeClient::new(Refusal::default(), Some(directory.0.clone()));
         let searched = Instant::now();
-        launched_with(&directory, FakeSite::default())
-            .check_search(SearchKind::Items)
-            .expect("allowed");
+        launch().check_search(SearchKind::Items).expect("allowed");
 
-        let next_launch = launched_with(&directory, FakeSite::default());
+        let next_launch = launch();
 
         let next = next_launch.next_search(SearchKind::Items, Instant::now());
         assert_about(Some(next), searched + SEARCH_INTERVAL);
@@ -800,5 +801,23 @@ pub(super) mod tests {
         assert!(!client.told_no_limits, "an error status isn't a success");
         client.fetch(Language::English, "Q1", &ids).expect("offers");
         assert!(client.told_no_limits);
+    }
+
+    /// A success that tells no limits may not have been counted by the trade site: it isn't
+    /// taken from the counts of the next answer, which then stand for a hit of another tool.
+    #[test]
+    fn a_success_without_limits_isnt_taken_from_the_counts_of_the_next_answer() {
+        let site = FakeSite::default();
+        site.answer(200, LimitHeaders::default(), r#"{"result": []}"#);
+        let told = limits("trade-fetch-request-limit", "3:300:10", "2:300:0");
+        site.answer(200, told, r#"{"result": []}"#);
+        let mut client = TradeClient::with_transport(site, Refusal::default());
+        let ids = ["a".to_owned()];
+        client.fetch(Language::English, "Q1", &ids).expect("offers");
+        client.fetch(Language::English, "Q1", &ids).expect("offers");
+
+        // 3 per 300 s: both requests, and the hit counted beyond the one counted for sure.
+        let now = Instant::now();
+        assert!(client.next_fetch(now) > now + Duration::from_secs(290));
     }
 }
