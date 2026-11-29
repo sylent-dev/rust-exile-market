@@ -255,6 +255,35 @@ fn a_restriction_applies_even_beside_a_rule_that_cant_be_read() {
     );
 }
 
+/// One rule that can't be read puts the whole answer in doubt: the windows of the rule
+/// beside it, which can be read, don't replace the ones known, whichever comes first.
+#[test]
+fn a_rule_that_cant_be_read_keeps_the_windows_known_beside_one_that_can() {
+    let now = Instant::now();
+    let full = policy_headers("trade-search-request-limit", "5:10:60", "5:10:0");
+    let readable = rule_headers("Ip", "5:10:60", "0:10:0");
+    let unreadable = rule_headers("Account", "2:30:60", "two");
+    for rules in [
+        vec![readable.clone(), unreadable.clone()],
+        vec![unreadable, readable],
+    ] {
+        let mut limits = Limits::default();
+        limits.read_answer(Policy::Search, &full, now);
+
+        let partly = LimitHeaders {
+            rules,
+            ..full.clone()
+        };
+        limits.read_answer(Policy::Search, &partly, now);
+
+        assert_eq!(
+            limits.ready_at(Policy::Search, now),
+            now + 10 * SECOND + MARGIN,
+            "{partly:?}"
+        );
+    }
+}
+
 #[test]
 fn the_restriction_of_a_rule_that_cant_be_read_applies() {
     let mut limits = Limits::default();
