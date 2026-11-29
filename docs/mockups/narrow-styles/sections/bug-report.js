@@ -95,8 +95,8 @@ const RP_MOTIONS = {
 // (the report stays in English, the language of the issues). `choice` draws the choice of the log (16b2):
 // "segmented", two pills joined on the right of its label, the chosen one white (chosen on 2026-11-04); "tabs" on
 // the top of its box, or "radios" on the right of its label (16a), rejected. `motion` the slide of the white pill
-// at a click, a key of RP_MOTIONS.
-const rpPreview = ({ first = false, previous = false, panic = false, item = "Headhunter", unreadable = false, itemOn = true, copied = false, copyFailed = null, fr = false, choice = "segmented", motion = "smooth" } = {}) => {
+// at a click, a key of RP_MOTIONS. `summary` what the box "Sent with the report" holds, the summary of 16 by default.
+const rpPreview = ({ first = false, previous = false, panic = false, item = "Headhunter", unreadable = false, itemOn = true, copied = false, copyFailed = null, fr = false, choice = "segmented", motion = "smooth", summary = RP_SUMMARY } = {}) => {
   const tx = (en, french) => (fr ? french : en);
   const names = [[!previous, tx("This session", "Cette session")], [previous, tx("The previous one", "La précédente")]];
   const sessions = first || choice === "tabs" ? "" : choice === "segmented"
@@ -125,7 +125,7 @@ const rpPreview = ({ first = false, previous = false, panic = false, item = "Hea
       "The report opens on GitHub with the text below. Describe what happened there, then send it.",
       "Le rapport s'ouvre sur GitHub avec le texte ci-dessous. Décrivez-y ce qui s'est passé, puis envoyez-le.")}</div>
     <div class="app-report-label"><span class="label">${tx("Sent with the report", "Envoyé avec le rapport")}</span></div>
-    ${rpBox(RP_SUMMARY)}
+    ${rpBox(summary)}
     <div class="app-report-label"><span class="label">${tx("Log", "Journal")}</span>${sessions}</div>
     ${tabs}${rpBox(log, true)}
     <div class="app-report-note" style="margin-top: 6px">${tabs ? tx(
