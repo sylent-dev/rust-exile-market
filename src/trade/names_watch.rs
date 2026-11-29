@@ -25,6 +25,8 @@ use crate::worker::{OnDrop, Outbox, Worker};
 const CACHE_FILE: &str = "item-names.json";
 /// Changed with the shape of [`ItemNames`]: a file of another version is downloaded again.
 const CACHE_VERSION: u32 = 2;
+/// The longest file of the names read: they weighed 1.7 MB on 2026-11-21.
+const CACHE_MAX_BYTES: u64 = 16 * 1024 * 1024;
 /// The file of the end of the wait of a refused download, in the cache directory. A file of
 /// its own: in the wait every request shares (`trade-refusal.json`), its hour at least would
 /// stop the searches too, which a refusal of the names makes wait for its own delay only.
@@ -235,7 +237,7 @@ fn watch(
 /// The names of the cache in `directory`, if it has them.
 fn load(directory: &Path) -> Option<ItemNames> {
     let path = directory.join(CACHE_FILE);
-    files::read_versioned_json(&path, CACHE_VERSION).unwrap_or_else(|error| {
+    files::read_versioned_json(&path, CACHE_VERSION, CACHE_MAX_BYTES).unwrap_or_else(|error| {
         log::info!(
             "{} can't be read, the item names will be downloaded again: {error}",
             logging::without_home(&path).display()

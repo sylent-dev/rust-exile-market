@@ -15,6 +15,8 @@ use crate::logging;
 
 /// Changed with the shape of [`KeptEnd`]: a file of another version is ignored.
 const VERSION: u32 = 1;
+/// The longest file read: the end of a wait weighs about a hundred bytes.
+const MAX_BYTES: u64 = 64 * 1024;
 
 /// A wait as this Exile Market knows it, and the file that keeps its end.
 #[derive(Debug)]
@@ -146,7 +148,7 @@ impl WaitFile {
     /// The end of the wait the file keeps, if there is a file of this version; an error when
     /// it can't be read.
     fn read(&self) -> io::Result<Option<SystemTime>> {
-        let kept: Option<KeptEnd> = files::read_versioned_json(&self.path(), VERSION)?;
+        let kept: Option<KeptEnd> = files::read_versioned_json(&self.path(), VERSION, MAX_BYTES)?;
         Ok(kept.map(|kept| kept.until))
     }
 

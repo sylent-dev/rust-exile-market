@@ -5,14 +5,20 @@
 //!
 //! A file in doubt (a clock of the system set back since, a file written by hand) is read on
 //! the safe side: a time of the past that would come after the launch is read as the launch,
-//! and a window lasts a day at most. Later is the safe side in a window, and the wrong one in
-//! the counts of the trade site, from which the requests it counted for sure are taken to
-//! find the hits of another tool. The clock is the one of the whole file: once it shows that
-//! the times are read later than they were (one of them after the launch, or a file written
-//! by a clock behind the clock of the system), no request of the file is taken from those
-//! counts any more. Only the end of a restriction more than a day ahead, which no answer can
-//! ask, is ignored, as the wait of a refusal is (`kept_wait`): it would stop the searches for
-//! as long as the clock was set back.
+//! a request is sent at its answer at the latest, and a window lasts a day at most. Later is
+//! the safe side in a window, and the wrong one in the counts of the trade site, from which
+//! the requests it counted for sure are taken to find the hits of another tool. The clock is
+//! the one of the whole file: once it shows that the times are read later than they were (one
+//! of them after the launch, or a file written by a clock behind the clock of the system), no
+//! request of the file is taken from those counts any more. Only the end of a restriction
+//! more than a day ahead, which no answer can ask, is ignored, as the wait of a refusal is
+//! (`kept_wait`): it would stop the searches for as long as the clock was set back.
+//!
+//! Not on the safe side: the requests themselves are believed. A file written by hand whose
+//! times hold together can tell requests that were never sent, counted for sure: taken from
+//! the counts of the trade site, they stand for as many hits of another tool, and leave the
+//! window sooner than those hits do. From then to the next answer, the window counts that
+//! many hits fewer than the trade site.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -29,6 +35,9 @@ use crate::logging;
 const VERSION: u32 = 1;
 /// The file of the limits in the cache directory.
 const KEPT_FILE: &str = "trade-limits.json";
+/// The longest file read: a request weighs about 110 bytes, and those of the longest windows
+/// measured (600 searches and 1,000 fetches in 6 h, `docs/trade-site-usage.md`) about 180 KB.
+const MAX_BYTES: u64 = 8 * 1024 * 1024;
 
 /// What the file keeps: what the limits know (`K`), borrowed to be written, owned once read.
 #[derive(Debug, Serialize, Deserialize)]
@@ -111,11 +120,15 @@ impl Reading {
         self.behind_system > MARGIN || self.after_launch > 0
     }
 
-    /// A request, at the times read.
+    /// A request, at the times read, sent at its answer at the latest, as every request the
+    /// application writes: one told sent after its answer (a file written by hand) would be
+    /// taken from the counts of the trade site by its departure, while its answer has already
+    /// left the window.
     fn hit(&mut self, hit: Hit<Time>) -> Hit<Time> {
+        let answered = self.past(hit.answered);
         Hit {
-            sent: self.past(hit.sent),
-            answered: self.past(hit.answered),
+            sent: self.past(hit.sent).min(answered),
+            answered,
             counted: hit.counted,
         }
     }
@@ -192,7 +205,7 @@ impl LimitsFile {
     /// version, nor from a file that can't be read, which the log tells, as it tells a file
     /// whose times are read later than they were.
     pub fn read(&self, launch: Time) -> Option<AtLaunch> {
-        let kept: Kept<Known> = match files::read_versioned_json(&self.path(), VERSION) {
+        let kept: Kept<Known> = match files::read_versioned_json(&self.path(), VERSION, MAX_BYTES) {
             Ok(kept) => kept?,
             Err(error) => {
                 log::warn!(

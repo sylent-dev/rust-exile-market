@@ -4,6 +4,7 @@
 //! they change. The size and the position of the window are kept by eframe, in `window.ron`
 //! next to it.
 
+use std::error::Error;
 use std::fs;
 use std::io;
 use std::mem;
@@ -22,9 +23,12 @@ use crate::update::{ClosedUpdate, LeagueOfTheMoment, Release};
 
 /// The file of the settings, in the configuration directory.
 const FILE_NAME: &str = "settings.toml";
+/// The longest file of the settings read: they weighed 239 bytes on 2026-11-21.
+const MAX_BYTES: u64 = 64 * 1024;
 /// The file of the size and the position of the window, written by eframe next to the settings.
 const WINDOW_FILE_NAME: &str = "window.ron";
-/// Where a settings file that isn't TOML is moved before the default settings replace it.
+/// Where a settings file that isn't TOML, or longer than the settings can be, is moved before
+/// the default settings replace it.
 const INVALID_FILE_NAME: &str = "settings.invalid.toml";
 
 /// The language chosen for the interface.
@@ -372,9 +376,10 @@ impl SettingsFile {
     }
 
     /// The settings of the file, or the default ones when it is missing or can't be read:
-    /// the next change then writes it again. A file that isn't TOML is first moved aside
-    /// (`settings.invalid.toml`): the default league is saved a few seconds after the launch,
-    /// which replaced it before the player could see what was wrong in it.
+    /// the next change then writes it again. A file that isn't TOML, or longer than the
+    /// settings can be, is first moved aside (`settings.invalid.toml`): the default league is
+    /// saved a few seconds after the launch, which replaced it before the player could see
+    /// what was wrong in it.
     #[must_use]
     pub fn load(&self) -> Settings {
         let Some(directory) = &self.directory else {
@@ -397,7 +402,11 @@ impl SettingsFile {
                     "{} can't be read, the default settings are used: {error}",
                     logging::without_home(&path).display()
                 );
-                if error.kind() == io::ErrorKind::InvalidData {
+                let isnt_settings = matches!(
+                    error.kind(),
+                    io::ErrorKind::InvalidData | io::ErrorKind::FileTooLarge
+                );
+                if isnt_settings {
                     set_aside(directory, &path);
                 }
                 Settings::default()
@@ -438,19 +447,23 @@ fn config_directory() -> Option<PathBuf> {
     files::project_directories().map(|directories| directories.config_dir().to_path_buf())
 }
 
-/// The settings of the file at `path`; `None` when there is no file.
+/// The settings of the file at `path`; `None` when there is no file. Read as the files of
+/// the cache are ([`files::read_bounded`]): what has taken its place can't hold the launch.
 fn read(path: &Path) -> io::Result<Option<Settings>> {
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
+    let Some(bytes) = files::read_bounded(path, MAX_BYTES)? else {
+        return Ok(None);
     };
-    toml::from_str(&text)
-        .map(Some)
-        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+    let text = String::from_utf8(bytes).map_err(invalid)?;
+    toml::from_str(&text).map(Some).map_err(invalid)
 }
 
-/// Moves the file at `path`, which isn't TOML, next to itself, in place of the one moved
+/// The error of a file that isn't the TOML of the settings: one of the two kinds that set it
+/// aside ([`SettingsFile::load`]).
+fn invalid(error: impl Into<Box<dyn Error + Send + Sync>>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, error)
+}
+
+/// Moves the file at `path`, which isn't the settings, next to itself, in place of the one moved
 /// there before; a failure is logged, and the file is then replaced at the next change.
 fn set_aside(directory: &Path, path: &Path) {
     let aside = directory.join(INVALID_FILE_NAME);

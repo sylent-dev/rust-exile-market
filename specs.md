@@ -568,4 +568,4 @@ None of these files are in the Git repository.
 
 | Situation | Behavior |
 |---|---|
-| Settings file unreadable | A value the application can't read (written by another version, or by hand) takes its default alone, the other settings are kept, and a value it doesn't know is ignored. A file that isn't TOML at all is moved aside as `settings.invalid.toml`, next to it, and the default settings are used; the file is rewritten at the next change. |
+| Settings file unreadable | A value the application can't read (written by another version, or by hand) takes its default alone, the other settings are kept, and a value it doesn't know is ignored. A file that isn't TOML at all, or longer than the settings can be (64 KiB), is moved aside as `settings.invalid.toml`, next to it, and the default settings are used; the file is rewritten at the next change. |
