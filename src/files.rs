@@ -41,8 +41,9 @@ struct VersionOnly {
 }
 
 /// The value of the JSON file at `path`, written with `version`; `None` when there is no
-/// file, or a file of another version: the shape of the value changed, and the file is
-/// downloaded again rather than migrated. The file is read once, `max_bytes` at most
+/// file, or a file of another version: the shape of the value changed, and the file is taken
+/// as missing rather than migrated (the names and the prices are downloaded again, a wait or
+/// the limits kept are forgotten). The file is read once, `max_bytes` at most
 /// ([`read_bounded`]); its version alone only when its value doesn't read.
 pub fn read_versioned_json<T: DeserializeOwned>(
     path: &Path,

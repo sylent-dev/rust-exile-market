@@ -44,7 +44,8 @@ fn an_answer_that_isnt_utf8_is_read_with_the_replacement_character() {
     assert_eq!(answer.expect("a text"), "[\"\u{fffd}\"]");
 }
 
-/// The security audit of 2026-11-10: the limit of ureq counts the compressed bytes.
+/// The security audit of 2026-11-10: the limit of ureq counted the compressed bytes then (up
+/// to 3.5.1).
 #[test]
 fn an_answer_is_refused_past_the_limit_once_decompressed() {
     const LIMIT: u64 = 64 * 1024;

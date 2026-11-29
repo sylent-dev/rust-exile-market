@@ -158,9 +158,11 @@ pub fn read_error_text(body: &mut ureq::Body) -> Result<String, ureq::Error> {
     read_text_up_to(body, MAX_ERROR_BODY)
 }
 
-/// The text of an answer, refused past `MAX_BODY`. The limit of `Body::read_to_string` counts
-/// the bytes received, before they are decompressed: a few megabytes of gzip could fill the
-/// memory. As there, a byte that isn't UTF-8 is read as the replacement character.
+/// The text of an answer, refused past `MAX_BODY` once decompressed. The limit is the
+/// application's own, counted on the bytes read after decoding whatever the version of ureq:
+/// up to 3.5.1, which `Cargo.toml` still accepts, the limit of `Body::read_to_string` counted
+/// the bytes received, before they are decompressed, and a few megabytes of gzip could fill
+/// the memory. As there, a byte that isn't UTF-8 is read as the replacement character.
 pub fn read_text(body: &mut ureq::Body) -> Result<String, ureq::Error> {
     read_text_up_to(body, MAX_BODY)
 }
