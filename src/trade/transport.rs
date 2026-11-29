@@ -38,7 +38,7 @@ impl RefusalStatus {
     }
 
     /// Its number, as the log writes it.
-    pub fn code(self) -> u16 {
+    fn code(self) -> u16 {
         match self {
             Self::Forbidden => FORBIDDEN,
             Self::TooManyRequests => TOO_MANY_REQUESTS,
@@ -136,6 +136,27 @@ pub(super) enum Attempt {
     },
     /// An answer that isn't a refusal, of any other status.
     Answered(Answer),
+}
+
+/// How an error tells a request not sent, nothing being sent before `until`: one text for the
+/// searches of offers and for the download of the item names.
+pub(super) fn not_sent_text(until: Instant) -> String {
+    format!("not sent, {} s to wait", seconds_left(until))
+}
+
+/// How an error tells a request refused with `status`, nothing being sent before `until`: one
+/// text for the searches of offers and for the download of the item names.
+pub(super) fn refused_text(status: RefusalStatus, until: Instant) -> String {
+    format!(
+        "refused with the status {}, {} s to wait",
+        status.code(),
+        seconds_left(until)
+    )
+}
+
+/// The whole seconds left before `until`.
+fn seconds_left(until: Instant) -> u64 {
+    until.saturating_duration_since(Instant::now()).as_secs()
 }
 
 impl Guarded<Network> {

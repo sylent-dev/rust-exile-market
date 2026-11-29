@@ -11,7 +11,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::refusal::Refusal;
-use super::transport::{Attempt, Guarded, Network, RefusalStatus, Request, Transport};
+use super::transport::{self, Attempt, Guarded, Network, RefusalStatus, Request, Transport};
 use crate::game_data::TradeGroup;
 use crate::http::{self, HttpError, Pace};
 use crate::item_names::{ItemNames, Names, StatTemplate, UniqueName, UniqueNames};
@@ -96,17 +96,10 @@ impl fmt::Display for NamesError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Http { path, error, .. } => write!(formatter, "{error} ({path})"),
-            Self::Refused { until, status } => write!(
-                formatter,
-                "refused with the status {}, {} s to wait",
-                status.code(),
-                until.saturating_duration_since(Instant::now()).as_secs()
-            ),
-            Self::Wait(until) => write!(
-                formatter,
-                "not sent, {} s to wait",
-                until.saturating_duration_since(Instant::now()).as_secs()
-            ),
+            Self::Refused { until, status } => {
+                formatter.write_str(&transport::refused_text(*status, *until))
+            }
+            Self::Wait(until) => formatter.write_str(&transport::not_sent_text(*until)),
             Self::Missing(kind, language) => write!(formatter, "no {kind} in {language:?}"),
             Self::TooManyStatTemplates(count, language) => write!(
                 formatter,

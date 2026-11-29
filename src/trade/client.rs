@@ -17,7 +17,9 @@ use super::limits::{Hit, Limits, Policy};
 use super::offers::{ApiExchange, ApiFetch, ApiSearch, ExchangeOffer, ItemOffer};
 use super::query::{self, ItemQuery, SearchKind};
 use super::refusal::Refusal;
-use super::transport::{Answer, Attempt, Guarded, Network, RefusalStatus, Request, Transport};
+use super::transport::{
+    self, Answer, Attempt, Guarded, Network, RefusalStatus, Request, Transport,
+};
 use crate::http::{self, HttpError};
 use crate::language::Language;
 use crate::league::League;
@@ -43,15 +45,11 @@ pub enum TradeError {
 
 impl fmt::Display for TradeError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let seconds = |until: &Instant| until.saturating_duration_since(Instant::now()).as_secs();
         match self {
-            Self::Wait(until) => write!(formatter, "not sent, {} s to wait", seconds(until)),
-            Self::Refused { until, status } => write!(
-                formatter,
-                "refused with the status {}, {} s to wait",
-                status.code(),
-                seconds(until)
-            ),
+            Self::Wait(until) => formatter.write_str(&transport::not_sent_text(*until)),
+            Self::Refused { until, status } => {
+                formatter.write_str(&transport::refused_text(*status, *until))
+            }
             Self::Http(error) => error.fmt(formatter),
         }
     }
