@@ -27,6 +27,7 @@ body:
     attributes:
       label: Version and settings
       description: Filled in by the application. Opened from elsewhere, write the version (Settings, at the bottom) and your system.
+      render: text
     validations:
       required: true
   - type: textarea
