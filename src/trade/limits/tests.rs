@@ -1,4 +1,5 @@
 use super::*;
+use crate::trade::fixtures::{policy_headers, rule};
 
 pub(super) const SECOND: Duration = Duration::from_secs(1);
 
@@ -11,26 +12,9 @@ pub(super) fn hit(time: Instant) -> Hit {
     }
 }
 
-/// The headers of a policy with the rule `Ip`.
-pub(super) fn headers(policy: &str, limits: &str, state: &str) -> LimitHeaders {
-    LimitHeaders {
-        policy: Some(policy.to_owned()),
-        rules: vec![rule("Ip", limits, state)],
-        retry_after: None,
-    }
-}
-
-fn rule(name: &str, limits: &str, state: &str) -> RuleHeaders {
-    RuleHeaders {
-        name: name.to_owned(),
-        limits: limits.to_owned(),
-        state: state.to_owned(),
-    }
-}
-
 /// The headers of a search answer, measured on 2026-10-26, with the hits `state`.
 pub(super) fn search_headers(state: &str) -> LimitHeaders {
-    headers(
+    policy_headers(
         "trade-search-request-limit",
         "5:10:60,15:60:300,30:300:1800,600:21600:3600",
         state,
@@ -96,7 +80,7 @@ fn the_hits_counted_before_ours_leave_the_window_first() {
     let start = Instant::now();
     limits.answered(
         Policy::Fetch,
-        &headers("trade-fetch-request-limit", "3:10:10", "1:10:0"),
+        &policy_headers("trade-fetch-request-limit", "3:10:10", "1:10:0"),
         start,
     );
     limits.sent(Policy::Fetch, hit(start + SECOND));
@@ -118,7 +102,7 @@ fn the_requests_sent_since_the_limits_were_told_leave_after_the_hits_of_another_
     limits.sent(Policy::Fetch, hit(start));
     limits.answered(
         Policy::Fetch,
-        &headers("trade-fetch-request-limit", "3:10:10", "3:10:0"),
+        &policy_headers("trade-fetch-request-limit", "3:10:10", "3:10:0"),
         start + SECOND,
     );
     for second in 2..=4 {
@@ -146,7 +130,7 @@ fn a_huge_count_of_hits_waits_without_failing() {
 
     limits.answered(
         Policy::Search,
-        &headers(
+        &policy_headers(
             "trade-search-request-limit",
             "5:10:60",
             "18446744073709551615:10:0",
@@ -167,7 +151,7 @@ fn a_window_of_no_request_allows_none_during_its_period() {
 
     limits.answered(
         Policy::Search,
-        &headers("trade-search-request-limit", "0:10:60", "0:10:0"),
+        &policy_headers("trade-search-request-limit", "0:10:60", "0:10:0"),
         now,
     );
 
@@ -185,7 +169,7 @@ fn a_request_the_trade_site_no_longer_counts_doesnt_hide_the_hits_of_another_too
     let mut limits = Limits::default();
     let start = Instant::now();
     let tenth = Duration::from_millis(100);
-    let fetch = |state| headers("trade-fetch-request-limit", "5:10:10", state);
+    let fetch = |state| policy_headers("trade-fetch-request-limit", "5:10:10", state);
     // Ours, received at 0 s, answered at 0.5 s.
     limits.sent(
         Policy::Fetch,
@@ -216,7 +200,7 @@ fn a_request_the_trade_site_no_longer_counts_doesnt_hide_the_hits_of_another_too
 fn a_request_that_didnt_reach_the_trade_site_doesnt_hide_the_hits_of_another_tool() {
     let mut limits = Limits::default();
     let start = Instant::now();
-    let fetch = |state| headers("trade-fetch-request-limit", "5:10:10", state);
+    let fetch = |state| policy_headers("trade-fetch-request-limit", "5:10:10", state);
     // A request that failed without an answer, at 0 s.
     limits.sent(
         Policy::Fetch,
@@ -277,7 +261,7 @@ fn the_restriction_of_a_rule_that_cant_be_read_applies() {
     // Its limits can't be read, its state can.
     limits.answered(
         Policy::Search,
-        &headers("trade-search-request-limit", "five", "6:10:60"),
+        &policy_headers("trade-search-request-limit", "five", "6:10:60"),
         now,
     );
 
@@ -355,7 +339,7 @@ fn the_wait_of_a_refusal_is_its_delay_or_a_longer_restriction() {
         LONGEST_REFUSAL_WAIT
     );
     // The restriction of a rule whose windows can't be read.
-    let mut unreadable = headers("trade-search-request-limit", "five", "6:10:300");
+    let mut unreadable = policy_headers("trade-search-request-limit", "five", "6:10:300");
     unreadable.retry_after = Some("60".to_owned());
     assert_eq!(refusal_wait(&unreadable), 300 * SECOND + MARGIN);
 }
@@ -366,7 +350,7 @@ fn the_policy_named_by_the_answer_is_the_one_updated() {
     let now = Instant::now();
 
     // A full exchange window, in an answer to what was thought a search.
-    let headers = headers("trade-exchange-request-limit", "5:15:60", "5:15:0");
+    let headers = policy_headers("trade-exchange-request-limit", "5:15:60", "5:15:0");
     limits.answered(Policy::Search, &headers, now);
 
     assert_eq!(limits.ready_at(Policy::Search, now), now);
@@ -380,7 +364,7 @@ fn the_policy_named_by_the_answer_is_the_one_updated() {
 /// was sent, here a fetch, neither the first policy nor the one of the name.
 #[test]
 fn the_limits_of_a_policy_the_application_doesnt_know_count_for_the_request_sent() {
-    let renamed = headers("trade2-search-request-limit", "5:10:60", "5:10:0");
+    let renamed = policy_headers("trade2-search-request-limit", "5:10:60", "5:10:0");
     let unnamed = LimitHeaders {
         policy: None,
         ..renamed.clone()
@@ -406,7 +390,7 @@ fn the_limits_of_a_policy_the_application_doesnt_know_count_for_the_request_sent
 fn an_answer_without_limits_keeps_the_ones_known() {
     let mut limits = Limits::default();
     let now = Instant::now();
-    let told = headers("trade-search-request-limit", "5:10:60", "5:10:0");
+    let told = policy_headers("trade-search-request-limit", "5:10:60", "5:10:0");
     limits.answered(Policy::Search, &told, now);
 
     limits.answered(Policy::Search, &LimitHeaders::default(), now);

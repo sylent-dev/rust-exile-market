@@ -346,9 +346,8 @@ impl<T: Transport> Searches<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::trade::client::tests::{SEARCH, fetch_answer, ring};
+    use crate::trade::fixtures::{FakeSite, SEARCH, fetch_answer, policy_headers, ring};
     use crate::trade::limits::LimitHeaders;
-    use crate::trade::transport::tests::{FakeSite, limits};
     use std::sync::mpsc::{self, Receiver};
 
     fn start(site: &FakeSite) -> (OfferSearch, Receiver<()>) {
@@ -441,7 +440,7 @@ mod tests {
     #[test]
     fn a_refused_search_tells_when_to_search_again() {
         let site = FakeSite::default();
-        let mut headers = limits("trade-search-request-limit", "5:10:60", "6:10:60");
+        let mut headers = policy_headers("trade-search-request-limit", "5:10:60", "6:10:60");
         headers.retry_after = Some("60".to_owned());
         site.answer(429, headers, "");
         let (mut search, wakes) = start(&site);

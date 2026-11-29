@@ -256,7 +256,7 @@ fn release_page(repository: &str, tag: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::http::tests::{local_agent, server};
+    use crate::http::fixtures::{local_agent, server};
     use std::sync::atomic::Ordering;
 
     const LATEST: &[u8] = br#"{"tag_name": "v0.2.0"}"#;

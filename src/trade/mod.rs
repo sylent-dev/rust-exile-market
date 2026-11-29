@@ -4,6 +4,8 @@
 //! copied in French, with the templates of its stats.
 
 mod client;
+#[cfg(test)]
+mod fixtures;
 mod kept_wait;
 mod limits;
 pub mod link;

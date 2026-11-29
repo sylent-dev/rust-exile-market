@@ -316,44 +316,13 @@ impl<T: Transport> TradeClient<T> {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+mod tests {
     use super::*;
     use crate::files::TestDirectory;
-    use crate::trade::kept_wait::tests::assert_about;
+    use crate::trade::fixtures::{
+        FakeSite, SEARCH, assert_about, fetch_answer, policy_headers, retry_after, ring,
+    };
     use crate::trade::limits::LimitHeaders;
-    use crate::trade::query::{RarityFilter, SearchedBase, Sellers, StateFilters};
-    use crate::trade::transport::tests::{FakeSite, limits};
-
-    pub const SEARCH: &str = r#"{"id": "Q1", "complexity": 4, "total": 13,
-        "result": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"]}"#;
-
-    /// One offer of `/fetch`, shortened.
-    pub fn listed(id: &str) -> String {
-        format!(
-            r#"{{"id": "{id}", "listing": {{"price": {{"amount": 1, "currency": "divine"}},
-            "account": {{"online": {{}}}}, "whisper": "@seller Hi"}},
-            "item": {{"name": "Andvarius", "typeLine": "Gold Ring"}}}}"#
-        )
-    }
-
-    /// The answer of `/fetch` with the offers `ids`.
-    pub fn fetch_answer(ids: &[&str]) -> String {
-        let listed: Vec<String> = ids.iter().map(|id| listed(id)).collect();
-        format!(r#"{{"result": [{}]}}"#, listed.join(","))
-    }
-
-    pub fn ring() -> ItemQuery {
-        ItemQuery {
-            name: Some("Andvarius".to_owned()),
-            base: SearchedBase::Type("Gold Ring".to_owned()),
-            properties: Vec::new(),
-            rarity: Some(RarityFilter::Unique),
-            states: StateFilters::default(),
-            stats: Vec::new(),
-            sellers: Sellers::default(),
-            seller_account: None,
-        }
-    }
 
     #[test]
     fn a_search_is_posted_to_the_trade_site_of_the_language_of_the_item() {
@@ -521,7 +490,7 @@ pub(super) mod tests {
     /// Each one written to the file: a request without an answer, an answer, an error status.
     #[test]
     fn every_request_is_counted_by_the_next_launch() {
-        let fetch_limits = |state| limits("trade-fetch-request-limit", "4:300:10", state);
+        let fetch_limits = |state| policy_headers("trade-fetch-request-limit", "4:300:10", state);
         let directory = TestDirectory::new("client-requests-kept");
         let ids = ["a".to_owned()];
         // Nothing to answer the first request: the connection fails.
@@ -546,7 +515,7 @@ pub(super) mod tests {
         let site = FakeSite::default();
         site.answer(
             200,
-            limits("trade-fetch-request-limit", "1:4:10", "1:4:0"),
+            policy_headers("trade-fetch-request-limit", "1:4:10", "1:4:0"),
             r#"{"result": []}"#,
         );
         let mut client = TradeClient::with_transport(site.clone(), Refusal::default());
@@ -568,7 +537,7 @@ pub(super) mod tests {
     #[test]
     fn a_refusal_waits_for_its_delay_without_retrying() {
         let site = FakeSite::default();
-        let mut headers = limits("trade-search-request-limit", "5:10:60", "6:10:60");
+        let mut headers = policy_headers("trade-search-request-limit", "5:10:60", "6:10:60");
         headers.retry_after = Some("60".to_owned());
         site.answer(429, headers, "");
         let mut client = TradeClient::with_transport(site.clone(), Refusal::default());
@@ -587,10 +556,8 @@ pub(super) mod tests {
     /// every request shares, which ended with the delay when the restriction was longer.
     #[test]
     fn the_wait_a_refusal_shows_is_the_one_every_request_shares() {
-        use crate::trade::kept_wait::tests::assert_about;
-
         let site = FakeSite::default();
-        let mut headers = limits("trade-search-request-limit", "5:10:60", "6:10:300");
+        let mut headers = policy_headers("trade-search-request-limit", "5:10:60", "6:10:300");
         headers.retry_after = Some("60".to_owned());
         site.answer(429, headers, "");
         let refusal = Refusal::default();
@@ -611,7 +578,7 @@ pub(super) mod tests {
     #[test]
     fn a_refusal_without_limits_shows_the_wait_every_request_shares() {
         let site = FakeSite::default();
-        site.answer(403, crate::trade::transport::tests::retry_after("600"), "");
+        site.answer(403, retry_after("600"), "");
         let refusal = Refusal::default();
         let mut client = TradeClient::with_transport(site, refusal.clone());
         let start = Instant::now();
@@ -631,7 +598,7 @@ pub(super) mod tests {
     #[test]
     fn the_windows_a_refusal_tells_still_count_after_its_wait() {
         let site = FakeSite::default();
-        let mut headers = limits(
+        let mut headers = policy_headers(
             "trade-search-request-limit",
             "600:21600:3600",
             "601:21600:3600",
@@ -660,7 +627,7 @@ pub(super) mod tests {
     fn a_refusal_makes_every_request_to_the_trade_site_wait() {
         for status in [429, 403] {
             let site = FakeSite::default();
-            let mut headers = limits("trade-search-request-limit", "5:10:60", "6:10:60");
+            let mut headers = policy_headers("trade-search-request-limit", "5:10:60", "6:10:60");
             headers.retry_after = Some("1800".to_owned());
             site.answer(status, headers, "");
             let refusal = Refusal::default();
@@ -725,7 +692,7 @@ pub(super) mod tests {
     #[test]
     fn a_refusal_whose_body_cant_be_read_waits_all_the_same() {
         let site = FakeSite::default();
-        let mut headers = limits("trade-search-request-limit", "5:10:60", "6:10:60");
+        let mut headers = policy_headers("trade-search-request-limit", "5:10:60", "6:10:60");
         headers.retry_after = Some("120".to_owned());
         site.answers.lock().unwrap().push_back(Answer {
             status: 429,
@@ -747,7 +714,7 @@ pub(super) mod tests {
         let site = FakeSite::default();
         site.answers.lock().unwrap().push_back(Answer {
             status: 200,
-            limits: limits("trade-fetch-request-limit", "1:4:10", "1:4:0"),
+            limits: policy_headers("trade-fetch-request-limit", "1:4:10", "1:4:0"),
             body: Err(ureq::Error::ConnectionFailed),
         });
         let mut client = TradeClient::with_transport(site, Refusal::default());
@@ -787,7 +754,7 @@ pub(super) mod tests {
         let site = FakeSite::default();
         site.answer(
             200,
-            limits("trade-fetch-request-limit", "12:4:10", "1:4:0"),
+            policy_headers("trade-fetch-request-limit", "12:4:10", "1:4:0"),
             r#"{"result": []}"#,
         );
         site.answer(400, LimitHeaders::default(), "{}");
@@ -809,7 +776,7 @@ pub(super) mod tests {
     fn a_success_without_limits_isnt_taken_from_the_counts_of_the_next_answer() {
         let site = FakeSite::default();
         site.answer(200, LimitHeaders::default(), r#"{"result": []}"#);
-        let told = limits("trade-fetch-request-limit", "3:300:10", "2:300:0");
+        let told = policy_headers("trade-fetch-request-limit", "3:300:10", "2:300:0");
         site.answer(200, told, r#"{"result": []}"#);
         let mut client = TradeClient::with_transport(site, Refusal::default());
         let ids = ["a".to_owned()];

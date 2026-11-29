@@ -197,11 +197,12 @@ fn wait_left(until: SystemTime, clock: SystemTime) -> WaitLeft {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+mod tests {
     use std::fs;
 
     use super::*;
     use crate::files::TestDirectory;
+    use crate::trade::fixtures::{assert_about, leave_file};
 
     /// The file of the waits of these tests.
     const FILE: &str = "wait.json";
@@ -209,15 +210,6 @@ pub(super) mod tests {
     /// The wait of an Exile Market launched with the cache directory `directory`.
     fn launched_with(directory: &TestDirectory) -> KeptWait {
         KeptWait::read_from(Some(directory.0.clone()), FILE)
-    }
-
-    /// `until` is `expected`, but for the moment between two readings of the clocks.
-    pub fn assert_about(until: Option<Instant>, expected: Instant) {
-        let moment = Duration::from_secs(1);
-        assert!(
-            until.is_some_and(|until| until + moment > expected && until < expected + moment),
-            "{until:?}, expected about {expected:?}"
-        );
     }
 
     #[test]
@@ -400,21 +392,6 @@ pub(super) mod tests {
         assert_eq!(wait.until_read_again(now), None);
         overwrite_file(&directory, Duration::from_mins(30));
         assert_about(wait.until_read_again(now), now + Duration::from_mins(30));
-    }
-
-    /// Writes the file `name` of `version` a launch left in `directory`, as the version 1
-    /// writes it, with a wait that ends in 30 minutes.
-    pub fn leave_file(directory: &TestDirectory, name: &str, version: u32) {
-        let until = (SystemTime::now() + Duration::from_mins(30))
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .expect("after 1970");
-        let json = format!(
-            r#"{{"version":{version},"value":{{"until":{{"secs_since_epoch":{},"nanos_since_epoch":{}}}}}}}"#,
-            until.as_secs(),
-            until.subsec_nanos()
-        );
-        fs::create_dir_all(&directory.0).expect("a directory");
-        fs::write(directory.0.join(name), json).expect("a file");
     }
 
     /// A change of the shape of the file without a new version would lose the wait under way

@@ -73,7 +73,7 @@ pub(super) mod tests {
 
     use super::*;
     use crate::files::TestDirectory;
-    use crate::trade::kept_wait::tests::{assert_about, leave_file};
+    use crate::trade::fixtures::{assert_about, leave_file};
 
     /// The refusal of an application launched with the cache directory `directory`.
     pub fn launched_with(directory: &TestDirectory) -> Refusal {

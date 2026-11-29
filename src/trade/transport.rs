@@ -264,59 +264,10 @@ fn limit_headers(headers: &ureq::http::HeaderMap) -> LimitHeaders {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
-    use std::collections::VecDeque;
-    use std::sync::{Arc, Mutex};
-
+mod tests {
     use super::*;
-    use crate::trade::client::tests::SEARCH;
+    use crate::trade::fixtures::{FakeSite, SEARCH, assert_about, policy_headers, retry_after};
     use crate::trade::limits::{Limits, Policy};
-
-    /// A trade site that gives the answers it was given, in their order, and keeps the
-    /// requests it got.
-    #[derive(Default, Clone)]
-    pub struct FakeSite {
-        pub answers: Arc<Mutex<VecDeque<Answer>>>,
-        pub requests: Arc<Mutex<Vec<Request>>>,
-    }
-
-    impl FakeSite {
-        pub fn answer(&self, status: u16, limits: LimitHeaders, body: &str) {
-            self.answers.lock().unwrap().push_back(Answer {
-                status,
-                limits,
-                body: Ok(body.to_owned()),
-            });
-        }
-
-        pub fn requests(&self) -> Vec<Request> {
-            self.requests.lock().unwrap().clone()
-        }
-    }
-
-    impl Transport for FakeSite {
-        fn send(&mut self, request: &Request) -> Result<Answer, ureq::Error> {
-            self.requests.lock().unwrap().push(request.clone());
-            self.answers
-                .lock()
-                .unwrap()
-                .pop_front()
-                .ok_or(ureq::Error::ConnectionFailed)
-        }
-    }
-
-    /// The headers of a policy with the rule `Ip`.
-    pub fn limits(policy: &str, rule: &str, state: &str) -> LimitHeaders {
-        LimitHeaders {
-            policy: Some(policy.to_owned()),
-            rules: vec![RuleHeaders {
-                name: "Ip".to_owned(),
-                limits: rule.to_owned(),
-                state: state.to_owned(),
-            }],
-            retry_after: None,
-        }
-    }
 
     /// The network review of 2026-11-10: after a change of the game, the log only said "http
     /// status: 400".
@@ -366,7 +317,7 @@ pub(super) mod tests {
 
         assert_eq!(
             read,
-            limits(
+            policy_headers(
                 "trade-search-request-limit",
                 "5:10:60,15:60:300,30:300:1800,600:21600:3600",
                 "1:10:0,1:60:0,1:300:0,1:21600:0"
@@ -433,7 +384,7 @@ pub(super) mod tests {
     /// What stays on the network side of [`Transport`], through a real answer.
     #[test]
     fn a_request_over_the_network_reads_the_limits_and_sends_no_cookie_back() {
-        use crate::http::tests::{header, local_agent, recording_server};
+        use crate::http::fixtures::{header, local_agent, recording_server};
 
         let (url, _, heads) = recording_server(search_head("200 OK"), SEARCH.into());
         let mut network = Network(local_agent());
@@ -465,7 +416,7 @@ pub(super) mod tests {
 
     #[test]
     fn a_refusal_over_the_network_is_an_answer_with_its_delay_and_its_message() {
-        use crate::http::tests::{local_agent, recording_server};
+        use crate::http::fixtures::{local_agent, recording_server};
 
         let body = r#"{"error": {"code": 3, "message": "Rate limit exceeded"}}"#;
         let head = format!(
@@ -486,7 +437,7 @@ pub(super) mod tests {
 
     #[test]
     fn a_redirection_over_the_network_is_an_answer_and_isnt_followed() {
-        use crate::http::tests::{local_agent, server};
+        use crate::http::fixtures::{local_agent, server};
         use std::sync::atomic::Ordering;
 
         let (elsewhere, followed) = server("200 OK", SEARCH.into());
@@ -510,14 +461,6 @@ pub(super) mod tests {
         Request {
             url: "https://www.pathofexile.com/api/trade2/data/items".to_owned(),
             body: None,
-        }
-    }
-
-    /// The headers of a refusal that asks to wait `seconds`.
-    pub fn retry_after(seconds: &str) -> LimitHeaders {
-        LimitHeaders {
-            retry_after: Some(seconds.to_owned()),
-            ..LimitHeaders::default()
         }
     }
 
@@ -553,7 +496,6 @@ pub(super) mod tests {
     #[test]
     fn a_refusal_stops_the_requests_of_the_next_launch_too() {
         use crate::files::TestDirectory;
-        use crate::trade::kept_wait::tests::assert_about;
         use crate::trade::refusal::tests::launched_with;
 
         let directory = TestDirectory::new("refusal-next-launch");
@@ -580,7 +522,6 @@ pub(super) mod tests {
     #[test]
     fn a_refusal_stops_the_requests_of_another_exile_market_too() {
         use crate::files::TestDirectory;
-        use crate::trade::kept_wait::tests::assert_about;
         use crate::trade::refusal::tests::launched_with;
 
         let directory = TestDirectory::new("refusal-other-exile-market");
@@ -608,7 +549,7 @@ pub(super) mod tests {
         let site = FakeSite::default();
         let headers = LimitHeaders {
             retry_after: Some("60".to_owned()),
-            ..limits("trade-search-request-limit", "5:10:60", "6:10:300")
+            ..policy_headers("trade-search-request-limit", "5:10:60", "6:10:300")
         };
         site.answer(429, headers, "");
         let refusal = Refusal::default();
@@ -634,7 +575,7 @@ pub(super) mod tests {
             limits,
             body: Ok(String::new()),
         };
-        let mut told = limits("trade-search-request-limit", "5:10:60", "6:10:300");
+        let mut told = policy_headers("trade-search-request-limit", "5:10:60", "6:10:300");
         told.retry_after = Some("60".to_owned());
 
         assert_eq!(

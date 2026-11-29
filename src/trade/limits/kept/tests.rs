@@ -3,9 +3,9 @@ use std::time::{Instant, UNIX_EPOCH};
 
 use super::*;
 use crate::files::TestDirectory;
-use crate::trade::kept_wait::tests::assert_about;
+use crate::trade::fixtures::{assert_about, policy_headers};
 use crate::trade::limits::clock::Clock;
-use crate::trade::limits::tests::{SECOND, headers, hit, search_headers};
+use crate::trade::limits::tests::{SECOND, hit, search_headers};
 use crate::trade::limits::{Limits, MARGIN, Policy};
 
 /// When the first launch of these tests starts, in seconds of the clock of the system.
@@ -526,7 +526,7 @@ fn the_file_keeps_the_shape_of_its_version() {
     limits.sent(Policy::Search, request(0, 1));
     limits.answered(
         Policy::Search,
-        &headers("trade-search-request-limit", "5:60:60", "6:60:60"),
+        &policy_headers("trade-search-request-limit", "5:60:60", "6:60:60"),
         start + SECOND,
     );
     limits.sent(Policy::Fetch, request(10, 11));
