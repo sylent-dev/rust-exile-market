@@ -11,7 +11,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::refusal::Refusal;
-use super::transport::{Attempt, Guarded, Network, Request, Transport};
+use super::transport::{Attempt, Guarded, Network, RefusalStatus, Request, Transport};
 use crate::game_data::TradeGroup;
 use crate::http::{self, HttpError, Pace};
 use crate::item_names::{ItemNames, Names, StatTemplate, UniqueName, UniqueNames};
@@ -39,9 +39,12 @@ pub enum NamesError {
         error: HttpError,
         after_answers: bool,
     },
-    /// The trade site refused the request (403, 429): nothing is sent to it before this
-    /// time.
-    Refused(u16, Instant),
+    /// The trade site refused the request with this status: nothing is sent to it before
+    /// `until`.
+    Refused {
+        until: Instant,
+        status: RefusalStatus,
+    },
     /// The trade site refused a request a moment ago: this one wasn't sent, and none is
     /// before this time.
     Wait(Instant),
@@ -61,7 +64,7 @@ impl NamesError {
     #[must_use]
     pub fn refused_until(&self) -> Option<Instant> {
         match self {
-            Self::Refused(_, until) => Some(*until),
+            Self::Refused { until, .. } => Some(*until),
             Self::Http { .. }
             | Self::Wait(_)
             | Self::Missing(..)
@@ -80,7 +83,7 @@ impl NamesError {
                 after_answers,
                 ..
             } => error.answered() || *after_answers,
-            Self::Refused(..)
+            Self::Refused { .. }
             | Self::Wait(_)
             | Self::Missing(..)
             | Self::TooManyStatTemplates(..)
@@ -93,9 +96,10 @@ impl fmt::Display for NamesError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Http { path, error, .. } => write!(formatter, "{error} ({path})"),
-            Self::Refused(status, until) => write!(
+            Self::Refused { until, status } => write!(
                 formatter,
-                "refused with the status {status}, {} s to wait",
+                "refused with the status {}, {} s to wait",
+                status.code(),
                 until.saturating_duration_since(Instant::now()).as_secs()
             ),
             Self::Wait(until) => write!(
@@ -117,7 +121,7 @@ impl std::error::Error for NamesError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Http { error, .. } => Some(error),
-            Self::Refused(..)
+            Self::Refused { .. }
             | Self::Wait(_)
             | Self::Missing(..)
             | Self::TooManyStatTemplates(..)
@@ -263,8 +267,8 @@ impl<T: Transport> TradeSite<T> {
         let answer = match self.transport.send(&request) {
             Attempt::Waiting(until) => return Err(NamesError::Wait(until)),
             Attempt::Unanswered(error) => return Err(failed(HttpError::Request(error))),
-            Attempt::Refused { answer, until } => {
-                return Err(NamesError::Refused(answer.status, until));
+            Attempt::Refused { status, until, .. } => {
+                return Err(NamesError::Refused { until, status });
             }
             Attempt::Answered(answer) => answer,
         };

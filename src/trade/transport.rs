@@ -12,10 +12,44 @@ use super::refusal::Refusal;
 use crate::http::{self, HttpError};
 use crate::logging;
 
-/// The status of a refusal that names no limit, for a cause not known yet.
-pub(super) const FORBIDDEN: u16 = 403;
-/// The status of a refusal for the limits of the trade site.
-pub(super) const TOO_MANY_REQUESTS: u16 = 429;
+/// The number of [`RefusalStatus::Forbidden`].
+const FORBIDDEN: u16 = 403;
+/// The number of [`RefusalStatus::TooManyRequests`].
+const TOO_MANY_REQUESTS: u16 = 429;
+
+/// The statuses by which the trade site refuses a request: nothing is sent for a while.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum RefusalStatus {
+    /// The trade site turns the address away without naming a limit, for a cause not known
+    /// yet.
+    Forbidden,
+    /// The trade site refuses the request for its limits.
+    TooManyRequests,
+}
+
+impl RefusalStatus {
+    /// The refusal the `status` of an answer tells, if it is one.
+    fn of(status: u16) -> Option<Self> {
+        match status {
+            FORBIDDEN => Some(Self::Forbidden),
+            TOO_MANY_REQUESTS => Some(Self::TooManyRequests),
+            _ => None,
+        }
+    }
+
+    /// Its number, as the log writes it.
+    pub fn code(self) -> u16 {
+        match self {
+            Self::Forbidden => FORBIDDEN,
+            Self::TooManyRequests => TOO_MANY_REQUESTS,
+        }
+    }
+}
+
+/// `status` is a success (2xx).
+fn is_success(status: u16) -> bool {
+    (200..300).contains(&status)
+}
 
 /// A request to the trade site: a `GET`, or a `POST` of a JSON body.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,7 +71,7 @@ pub(super) struct Answer {
 impl Answer {
     /// The status is a success (2xx).
     pub fn is_success(&self) -> bool {
-        (200..300).contains(&self.status)
+        is_success(self.status)
     }
 
     /// The JSON of a success. An error status is an error, whose message is logged.
@@ -92,9 +126,14 @@ pub(super) enum Attempt {
     Waiting(Instant),
     /// Sent, but no answer came.
     Unanswered(ureq::Error),
-    /// The trade site refused it (403, 429): nothing is sent before `until`, nor after it
-    /// while another refusal asks a longer wait.
-    Refused { answer: Answer, until: Instant },
+    /// The trade site refused it: nothing is sent before `until`, nor after it while another
+    /// refusal asks a longer wait.
+    Refused {
+        status: RefusalStatus,
+        /// The limits its answer told.
+        limits: LimitHeaders,
+        until: Instant,
+    },
     /// An answer that isn't a refusal, of any other status.
     Answered(Answer),
 }
@@ -133,14 +172,17 @@ impl<T: Transport> Guarded<T> {
             Ok(answer) => answer,
             Err(error) => return Attempt::Unanswered(error),
         };
-        // A 403 too: the trade site turns the address away.
-        if matches!(answer.status, FORBIDDEN | TOO_MANY_REQUESTS) {
+        if let Some(status) = RefusalStatus::of(answer.status) {
             let wait = limits::refusal_wait(&answer.limits);
             log::warn!("{}", refusal_log(&answer, wait));
             answer.log_error_message();
             let until = Instant::now() + wait;
             self.refusal.extend(until);
-            return Attempt::Refused { answer, until };
+            return Attempt::Refused {
+                status,
+                limits: answer.limits,
+                until,
+            };
         }
         Attempt::Answered(answer)
     }
@@ -213,7 +255,7 @@ impl Transport for Network {
         let limits = limit_headers(response.headers());
         let status = response.status().as_u16();
         // Of an error too, a short one: see `Answer::log_error_message`.
-        let body = if (200..300).contains(&status) {
+        let body = if is_success(status) {
             http::read_text(response.body_mut())
         } else {
             http::read_error_text(response.body_mut())

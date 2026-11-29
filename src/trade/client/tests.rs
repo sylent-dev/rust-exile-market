@@ -420,7 +420,8 @@ fn the_error_of_a_wait_or_of_a_refusal_tells_the_seconds_left_and_the_status() {
         "not sent, 90 s to wait"
     );
     assert_eq!(
-        [429, 403].map(|status| TradeError::Refused { until, status }.to_string()),
+        [RefusalStatus::TooManyRequests, RefusalStatus::Forbidden]
+            .map(|status| TradeError::Refused { until, status }.to_string()),
         [
             "refused with the status 429, 90 s to wait",
             "refused with the status 403, 90 s to wait"

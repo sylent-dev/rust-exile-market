@@ -211,10 +211,15 @@ fn a_refusal_stops_the_requests_that_follow() {
         let refused = guarded.send(&get());
         let next = guarded.send(&get());
 
-        let Attempt::Refused { answer, until } = refused else {
+        let Attempt::Refused {
+            status: refused_with,
+            until,
+            ..
+        } = refused
+        else {
             panic!("a refusal: {refused:?}");
         };
-        assert_eq!(answer.status, status);
+        assert_eq!(refused_with.code(), status);
         assert!(until >= start + Duration::from_mins(10), "{status}");
         assert!(until < start + Duration::from_mins(11), "{status}");
         assert_eq!(refusal.until(start), Some(until), "{status}");

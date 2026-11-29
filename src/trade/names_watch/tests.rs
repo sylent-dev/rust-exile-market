@@ -2,6 +2,7 @@ use super::*;
 use crate::files::TestDirectory;
 use crate::http::HttpError;
 use crate::item_names::Names;
+use crate::trade::transport::RefusalStatus;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
@@ -28,7 +29,10 @@ impl NameSource for FakeSite {
     fn item_names(&mut self) -> Result<ItemNames, NamesError> {
         self.requests.fetch_add(1, Ordering::SeqCst);
         if let Some(wait) = self.refused_for {
-            return Err(NamesError::Refused(429, Instant::now() + wait));
+            return Err(NamesError::Refused {
+                until: Instant::now() + wait,
+                status: RefusalStatus::TooManyRequests,
+            });
         }
         if let Some(status) = self.failure {
             return Err(status_error(status));

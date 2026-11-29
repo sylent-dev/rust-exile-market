@@ -12,7 +12,7 @@ use super::client::{FETCH_SIZE, TradeClient, TradeError};
 use super::offers::{ExchangeOffer, ItemOffer};
 use super::query::{Query, SearchKind};
 use super::refusal::Refusal;
-use super::transport::{self, Transport};
+use super::transport::{RefusalStatus, Transport};
 use crate::http::HttpError;
 use crate::language::Language;
 use crate::league::League;
@@ -104,12 +104,10 @@ pub enum WaitCause {
 
 impl WaitCause {
     /// The cause of the wait of a refusal of the trade site with `status`.
-    #[must_use]
-    pub fn of_refusal(status: u16) -> Self {
-        if status == transport::TOO_MANY_REQUESTS {
-            Self::TooManyRequests
-        } else {
-            Self::Forbidden
+    fn of_refusal(status: RefusalStatus) -> Self {
+        match status {
+            RefusalStatus::TooManyRequests => Self::TooManyRequests,
+            RefusalStatus::Forbidden => Self::Forbidden,
         }
     }
 }
