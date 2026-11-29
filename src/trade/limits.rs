@@ -203,19 +203,14 @@ impl PolicyLimits {
 
     /// Reads the windows and the restriction the `headers` of an answer received at `now`
     /// tell: in each window, the hits the trade site counted beyond the requests of the
-    /// application are those of other tools.
-    fn read_answer(&mut self, headers: &LimitHeaders, now: Time) {
+    /// application are those of other tools. Gives the first rule that can't be read, if
+    /// any: the windows known are then kept.
+    fn read_answer<'h>(&mut self, headers: &'h LimitHeaders, now: Time) -> Option<&'h RuleHeaders> {
         let mut windows = Vec::new();
-        let mut unreadable = false;
+        let mut unreadable = None;
         for rule in &headers.rules {
             let Some(read) = read_rule(rule) else {
-                log::warn!(
-                    "Unexpected limits of the trade site, the known ones are kept: {} {} / {}",
-                    logging::plain(&rule.name),
-                    logging::plain(&rule.limits),
-                    logging::plain(&rule.state)
-                );
-                unreadable = true;
+                unreadable = unreadable.or(Some(rule));
                 continue;
             };
             for window in read {
@@ -238,7 +233,7 @@ impl PolicyLimits {
         }
         // An answer without limits, or with limits that can't all be read, keeps the ones
         // known; the longest restriction read applies all the same.
-        if !unreadable && !windows.is_empty() {
+        if unreadable.is_none() && !windows.is_empty() {
             self.windows = windows;
         }
         let restricted = longest_restriction(headers);
@@ -246,6 +241,7 @@ impl PolicyLimits {
             let until = now + restricted + MARGIN;
             self.blocked_until = Some(self.blocked_until.map_or(until, |known| known.max(until)));
         }
+        unreadable
     }
 }
 
@@ -313,6 +309,11 @@ pub struct Limits {
     clock: Clock,
     /// Where what they know is kept; without a cache directory, it ends with the application.
     file: Option<LimitsFile>,
+    /// The log already says that an answer names a policy the application doesn't know…
+    has_logged_unknown_policy: bool,
+    /// …and that a rule of the limits can't be read. Once each: headers that changed would
+    /// say the same at every answer, and fill the last lines of the log a bug report sends.
+    has_logged_unreadable_rule: bool,
 }
 
 #[cfg(test)]
@@ -340,6 +341,8 @@ impl Limits {
             known: Known::default(),
             clock,
             file,
+            has_logged_unknown_policy: false,
+            has_logged_unreadable_rule: false,
         };
         if let Some(read) = read {
             limits.known = read.known;
@@ -402,16 +405,32 @@ impl Limits {
 
     /// Reads the limits of an answer received `now` to a request of `expected`, which the
     /// answer names itself when it can: of a refusal too, whose own wait every request shares
-    /// ([`refusal_wait`]).
+    /// ([`refusal_wait`]). A policy the application doesn't know and a rule it can't read are
+    /// logged, the first of each alone.
     pub fn read_answer(&mut self, expected: Policy, headers: &LimitHeaders, now: Instant) {
         let policy = match headers.policy.as_deref() {
             None => expected,
             Some(name) => Policy::named(name).unwrap_or_else(|| {
-                log::warn!("Unknown policy of the trade site: {}", logging::plain(name));
+                if !self.has_logged_unknown_policy {
+                    log::warn!("Unknown policy of the trade site: {}", logging::plain(name));
+                    self.has_logged_unknown_policy = true;
+                }
                 expected
             }),
         };
-        self.known.policies[policy.index()].read_answer(headers, self.clock.time_of(now));
+        let unreadable =
+            self.known.policies[policy.index()].read_answer(headers, self.clock.time_of(now));
+        if let Some(rule) = unreadable
+            && !self.has_logged_unreadable_rule
+        {
+            log::warn!(
+                "Unexpected limits of the trade site, the known ones are kept: {} {} / {}",
+                logging::plain(&rule.name),
+                logging::plain(&rule.limits),
+                logging::plain(&rule.state)
+            );
+            self.has_logged_unreadable_rule = true;
+        }
     }
 }
 

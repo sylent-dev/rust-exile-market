@@ -430,6 +430,47 @@ fn limits_partly_unreadable_keep_the_ones_known() {
     }
 }
 
+/// Headers that changed their form would write the same line at every answer, and fill the
+/// last lines of the log a bug report sends: the log says each once.
+#[test]
+fn an_unknown_policy_and_a_rule_that_cant_be_read_are_each_noticed_once() {
+    let mut limits = Limits::default();
+    let now = Instant::now();
+    let noticed = |limits: &Limits| {
+        (
+            limits.has_logged_unknown_policy,
+            limits.has_logged_unreadable_rule,
+        )
+    };
+
+    limits.read_answer(
+        Policy::Search,
+        &search_headers("1:10:0,1:60:0,1:300:0,1:21600:0"),
+        now,
+    );
+    limits.read_answer(Policy::Search, &LimitHeaders::default(), now);
+    assert_eq!(
+        noticed(&limits),
+        (false, false),
+        "limits read, then none told"
+    );
+
+    let renamed = policy_headers("trade2-search-request-limit", "5:10:60", "1:10:0");
+    limits.read_answer(Policy::Search, &renamed, now);
+    assert_eq!(
+        noticed(&limits),
+        (true, false),
+        "a policy renamed, its rule read"
+    );
+
+    limits.read_answer(Policy::Search, &search_headers("1:10:0"), now);
+    assert_eq!(
+        noticed(&limits),
+        (true, true),
+        "a state without three of its windows"
+    );
+}
+
 #[test]
 fn the_numbers_of_a_rule_are_read() {
     assert_eq!(triple("5:10:60"), Some((5, 10, 60)));
