@@ -299,6 +299,33 @@ fn a_search_refused_between_two_requests_stops_the_next_ones() {
     assert_eq!(site.requests().len(), 1);
 }
 
+/// A refusal is logged with its text: "The item names can't be downloaded: refused…". The
+/// text of a request not sent is logged nowhere today: `names_watch` writes a line of its own
+/// for it.
+#[test]
+fn the_error_of_a_wait_or_of_a_refusal_tells_the_seconds_left_and_the_status() {
+    // The text reads the clock again: 0.9 s of margin.
+    let until = Instant::now() + Duration::from_millis(90_900);
+
+    assert_eq!(
+        NamesError::Wait(until).to_string(),
+        "not sent, 90 s to wait"
+    );
+    assert_eq!(
+        [RefusalStatus::TooManyRequests, RefusalStatus::Forbidden]
+            .map(|status| NamesError::Refused { until, status }.to_string()),
+        [
+            "refused with the status 429, 90 s to wait",
+            "refused with the status 403, 90 s to wait"
+        ]
+    );
+    // A wait already over.
+    assert_eq!(
+        NamesError::Wait(Instant::now()).to_string(),
+        "not sent, 0 s to wait"
+    );
+}
+
 #[test]
 fn an_error_status_isnt_a_refusal_and_a_redirection_is_one_request() {
     for status in [302, 503] {

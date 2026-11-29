@@ -17,7 +17,9 @@ use super::limits::{Hit, Limits, Policy};
 use super::offers::{ApiExchange, ApiFetch, ApiSearch, ExchangeOffer, ItemOffer};
 use super::query::{self, ItemQuery, SearchKind};
 use super::refusal::Refusal;
-use super::transport::{Answer, Attempt, Guarded, Network, Request, Transport};
+use super::transport::{
+    self, Answer, Attempt, Guarded, Network, RefusalStatus, Request, Transport,
+};
 use crate::http::{self, HttpError};
 use crate::language::Language;
 use crate::league::League;
@@ -32,23 +34,22 @@ pub const FETCH_SIZE: usize = 10;
 pub enum TradeError {
     /// The limits don't allow the request before this time: it wasn't sent.
     Wait(Instant),
-    /// The trade site refused the request with this status (HTTP 429, or 403): nothing is sent
-    /// before `until`.
-    Refused { until: Instant, status: u16 },
+    /// The trade site refused the request with this status: nothing is sent before `until`.
+    Refused {
+        until: Instant,
+        status: RefusalStatus,
+    },
     /// No answer, an error status, or an answer that isn't the expected one.
     Http(HttpError),
 }
 
 impl fmt::Display for TradeError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let seconds = |until: &Instant| until.saturating_duration_since(Instant::now()).as_secs();
         match self {
-            Self::Wait(until) => write!(formatter, "not sent, {} s to wait", seconds(until)),
-            Self::Refused { until, status } => write!(
-                formatter,
-                "refused with the status {status}, {} s to wait",
-                seconds(until)
-            ),
+            Self::Wait(until) => formatter.write_str(&transport::not_sent_text(*until)),
+            Self::Refused { until, status } => {
+                formatter.write_str(&transport::refused_text(*status, *until))
+            }
             Self::Http(error) => error.fmt(formatter),
         }
     }
@@ -289,22 +290,23 @@ impl<T: Transport> TradeClient<T> {
                 self.limits.sent(policy, hit(false));
                 return Err(HttpError::Request(error).into());
             }
-            Attempt::Refused { answer, .. } => {
+            Attempt::Refused { status, limits, .. } => {
                 self.limits.sent(policy, hit(false));
-                self.limits.answered(policy, &answer.limits, now);
+                self.limits.answered(policy, &limits, now);
                 return Err(TradeError::Refused {
                     // When a request of this policy may leave again: after the wait the
                     // refusal started for every request, counted once by the guard, and
                     // after what the limits it told still ask of this policy.
                     until: self.ready_at(policy, now),
-                    status: answer.status,
+                    status,
                 });
             }
             Attempt::Answered(answer) => answer,
         };
-        let counted = answer.is_success() && !answer.limits.rules.is_empty();
+        let tells_limits = !answer.limits.rules.is_empty();
+        let counted = answer.is_success() && tells_limits;
         self.limits.sent(policy, hit(counted));
-        if answer.is_success() && !counted && !self.told_no_limits {
+        if answer.is_success() && !tells_limits && !self.told_no_limits {
             // Its headers renamed, maybe: only the 10 seconds between two searches and the
             // wait of a refusal hold then. Once: every answer would say the same.
             log::warn!("Trade site: an answer told no limits, the known ones are kept");
