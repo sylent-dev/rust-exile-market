@@ -109,6 +109,36 @@ fn the_hits_counted_before_ours_leave_the_window_first() {
     );
 }
 
+/// Ours of 0 s, two hits of another tool told at 1 s, then three of ours the trade site never
+/// answered: 6 hits for 3, the fourth to leave is ours of 2 s.
+#[test]
+fn the_requests_sent_since_the_limits_were_told_leave_after_the_hits_of_another_tool() {
+    let mut limits = Limits::default();
+    let start = Instant::now();
+    limits.sent(Policy::Fetch, hit(start));
+    limits.answered(
+        Policy::Fetch,
+        &headers("trade-fetch-request-limit", "3:10:10", "3:10:0"),
+        start + SECOND,
+    );
+    for second in 2..=4 {
+        let failed = start + second * SECOND;
+        limits.sent(
+            Policy::Fetch,
+            Hit {
+                sent: failed,
+                answered: failed,
+                counted: false,
+            },
+        );
+    }
+
+    assert_eq!(
+        limits.ready_at(Policy::Fetch, start + 5 * SECOND),
+        start + 12 * SECOND + MARGIN
+    );
+}
+
 #[test]
 fn a_huge_count_of_hits_waits_without_failing() {
     let mut limits = Limits::default();
@@ -343,6 +373,47 @@ fn the_policy_named_by_the_answer_is_the_one_updated() {
     assert_eq!(
         limits.ready_at(Policy::Exchange, now),
         now + 15 * SECOND + MARGIN
+    );
+}
+
+/// A policy renamed by the trade site, or none named: its limits count for the request that
+/// was sent, here a fetch, neither the first policy nor the one of the name.
+#[test]
+fn the_limits_of_a_policy_the_application_doesnt_know_count_for_the_request_sent() {
+    let renamed = headers("trade2-search-request-limit", "5:10:60", "5:10:0");
+    let unnamed = LimitHeaders {
+        policy: None,
+        ..renamed.clone()
+    };
+    for told in [renamed, unnamed] {
+        let mut limits = Limits::default();
+        let now = Instant::now();
+
+        limits.answered(Policy::Fetch, &told, now);
+
+        assert_eq!(
+            limits.ready_at(Policy::Fetch, now),
+            now + 10 * SECOND + MARGIN,
+            "{told:?}"
+        );
+        assert_eq!(limits.ready_at(Policy::Search, now), now, "{told:?}");
+        assert_eq!(limits.ready_at(Policy::Exchange, now), now, "{told:?}");
+    }
+}
+
+/// An error page tells no limit at all: neither a policy nor a rule.
+#[test]
+fn an_answer_without_limits_keeps_the_ones_known() {
+    let mut limits = Limits::default();
+    let now = Instant::now();
+    let told = headers("trade-search-request-limit", "5:10:60", "5:10:0");
+    limits.answered(Policy::Search, &told, now);
+
+    limits.answered(Policy::Search, &LimitHeaders::default(), now);
+
+    assert_eq!(
+        limits.ready_at(Policy::Search, now),
+        now + 10 * SECOND + MARGIN
     );
 }
 
