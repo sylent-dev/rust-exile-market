@@ -183,6 +183,8 @@ pub struct TestDirectory(pub std::path::PathBuf);
 
 #[cfg(test)]
 impl TestDirectory {
+    /// The folder `name` of this run of the tests, in the temporary folder of the system:
+    /// what an earlier run left there is removed, and the folder itself isn't created.
     pub fn new(name: &str) -> Self {
         let path =
             std::env::temp_dir().join(format!("exile-market-test-{}-{name}", std::process::id()));

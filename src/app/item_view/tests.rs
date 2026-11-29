@@ -171,6 +171,7 @@ fn answer(
             items: now,
             exchange: now,
         },
+        unread_limits: crate::trade::UnreadLimits::default(),
     }
 }
 
@@ -221,6 +222,7 @@ fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price
                 items: now,
                 exchange: now,
             },
+            unread_limits: crate::trade::UnreadLimits::default(),
         },
         SystemTime::now(),
     );

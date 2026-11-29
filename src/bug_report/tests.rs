@@ -1,6 +1,13 @@
 use super::*;
 use crate::hotkey::Shortcut;
 
+/// The limits of the trade site all read: the summary of every session so far.
+const ALL_READ: &UnreadLimits = &UnreadLimits {
+    unknown_policy: None,
+    unreadable_rule: None,
+    has_answer_without_limits: false,
+};
+
 fn facts(league: Option<&League>) -> Facts<'_> {
     Facts {
         interface: Language::French,
@@ -16,6 +23,7 @@ fn facts(league: Option<&League>) -> Facts<'_> {
         }),
         pseudo_totals: PseudoTotals::Hidden,
         sellers: Sellers::InstantBuyout,
+        unread_limits: ALL_READ,
     }
 }
 
@@ -99,6 +107,60 @@ fn the_summary_before_the_first_item_and_the_leagues() {
     assert!(
         summary.ends_with("\nAlways on top: on · Pseudo totals: shown · Sellers: in person"),
         "{summary}"
+    );
+}
+
+/// The sixth line of the summary, as its mock-up writes it (section "Limits not read, in the
+/// bug report"): only when a case was met, and only the cases met.
+#[test]
+fn the_limits_that_couldnt_be_read_are_told_with_what_the_trade_site_wrote() {
+    let policy = Some("trade2-search-request-limit".to_owned());
+    let rule = Some("Ip 5:10:60,15:60:300 / 1:10".to_owned());
+    let sixth_line = |unread: UnreadLimits| {
+        let facts = Facts {
+            unread_limits: &unread,
+            ..facts(None)
+        };
+        let summary = summary(&facts, "Linux");
+        summary.lines().nth(5).map(str::to_owned)
+    };
+
+    assert_eq!(sixth_line(ALL_READ.clone()), None);
+    assert_eq!(
+        sixth_line(UnreadLimits {
+            unknown_policy: policy.clone(),
+            ..ALL_READ.clone()
+        })
+        .as_deref(),
+        Some("Trade site limits not read: policy trade2-search-request-limit")
+    );
+    assert_eq!(
+        sixth_line(UnreadLimits {
+            unreadable_rule: rule.clone(),
+            ..ALL_READ.clone()
+        })
+        .as_deref(),
+        Some("Trade site limits not read: rule Ip 5:10:60,15:60:300 / 1:10")
+    );
+    assert_eq!(
+        sixth_line(UnreadLimits {
+            has_answer_without_limits: true,
+            ..ALL_READ.clone()
+        })
+        .as_deref(),
+        Some("Trade site limits not read: an answer without limits")
+    );
+    assert_eq!(
+        sixth_line(UnreadLimits {
+            unknown_policy: policy,
+            unreadable_rule: rule,
+            has_answer_without_limits: true,
+        })
+        .as_deref(),
+        Some(
+            "Trade site limits not read: policy trade2-search-request-limit · \
+             rule Ip 5:10:60,15:60:300 / 1:10 · an answer without limits"
+        )
     );
 }
 

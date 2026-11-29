@@ -52,6 +52,7 @@ pub(crate) fn answer(outcome: Outcome, next_search: NextSearch) -> Answer {
     Answer {
         outcome,
         next_search,
+        unread_limits: UnreadLimits::default(),
     }
 }
 
@@ -377,6 +378,33 @@ fn the_answer_to_a_previous_item_changes_only_the_waiting_time() {
         Duration::from_secs(10),
         "the waiting time applies to every item"
     );
+}
+
+/// For the bug report: what the last answer told, whichever item it was searched for, and
+/// whatever is shown since.
+#[test]
+fn what_the_limits_couldnt_read_is_kept_from_the_last_answer() {
+    let now = Instant::now();
+    let mut offers = Offers::default();
+    assert_eq!(offers.unread_limits(), &UnreadLimits::default());
+    let unread = UnreadLimits {
+        unknown_policy: Some("trade2-search-request-limit".to_owned()),
+        ..UnreadLimits::default()
+    };
+    let _ = offers.search(item_search(), now);
+    offers.clear();
+
+    offers.apply(
+        Answer {
+            unread_limits: unread.clone(),
+            // A failure tells it too.
+            ..answer(Outcome::Failed(Failure::Unreachable), after(now, 10))
+        },
+        SystemTime::UNIX_EPOCH,
+    );
+    offers.clear();
+
+    assert_eq!(offers.unread_limits(), &unread);
 }
 
 #[test]

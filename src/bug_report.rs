@@ -1,8 +1,8 @@
 //! The bug report (`specs.md`, Bug report): what the application knows (the version, the system,
-//! the languages, the league and the settings), the item shown and the last lines of the log of
-//! this session or of the previous one, seen by the player in a preview, then opened in the issue
-//! form of the repository through its address. Nothing is sent from the application: the player
-//! signs in to GitHub and sends it.
+//! the languages, the league and the settings, and the limits of the trade site that couldn't be
+//! read, if any), the item shown and the last lines of the log of this session or of the previous
+//! one, seen by the player in a preview, then opened in the issue form of the repository through
+//! its address. Nothing is sent from the application: the player signs in to GitHub and sends it.
 //!
 //! The report is written in English, the language of the issues, whatever the language of the
 //! interface.
@@ -24,6 +24,7 @@ pub use self::short_log::{AroundAnotherWindow, Level, LogLine};
 use crate::language::Language;
 use crate::league::{League, LeagueMode};
 use crate::settings::{HotkeySetting, PseudoTotals};
+use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 
 /// The issue form of the repository, `.github/ISSUE_TEMPLATE/bug-report.yml`, whose fields
@@ -65,6 +66,8 @@ pub struct Facts<'a> {
     pub game: Option<GameOnlySettings>,
     pub pseudo_totals: PseudoTotals,
     pub sellers: Sellers,
+    /// What the trade site told of its limits that couldn't be read, since the launch.
+    pub unread_limits: &'a UnreadLimits,
 }
 
 /// The settings that only a system where the game runs has.
@@ -198,7 +201,8 @@ impl Report {
         self
     }
 
-    /// The version, the system, the languages, the league and the settings, on five lines.
+    /// The version, the system, the languages, the league and the settings, on five lines; a
+    /// sixth for the limits of the trade site that couldn't be read, if any.
     #[must_use]
     pub fn summary(&self) -> &str {
         &self.summary
@@ -373,7 +377,7 @@ fn log_text(lines: &[LogLine]) -> String {
 }
 
 /// The summary of the report: the version, the system (`system`), the languages, the league and
-/// the settings.
+/// the settings, then the limits of the trade site that couldn't be read, if any.
 fn summary(facts: &Facts<'_>, system: &str) -> String {
     let languages = match facts.items {
         Some(items) => format!(
@@ -422,14 +426,38 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
         settings,
         " · Pseudo totals: {pseudo_totals} · Sellers: {sellers}"
     );
-    [
+    let mut lines = vec![
         format!("{} {}", crate::APP_NAME, crate::VERSION),
         system.to_owned(),
         languages,
         league,
         settings,
+    ];
+    lines.extend(unread_limits_line(facts.unread_limits));
+    lines.join("\n")
+}
+
+/// The line of the summary for the limits of the trade site that couldn't be read, with what
+/// the trade site wrote, so that the reading is fixed from the report alone: the log tells
+/// each case once per launch, and its last lines soon no longer hold it. None when all was
+/// read.
+fn unread_limits_line(unread: &UnreadLimits) -> Option<String> {
+    let UnreadLimits {
+        unknown_policy,
+        unreadable_rule,
+        has_answer_without_limits,
+    } = unread;
+    let cases: Vec<String> = [
+        unknown_policy
+            .as_ref()
+            .map(|policy| format!("policy {policy}")),
+        unreadable_rule.as_ref().map(|rule| format!("rule {rule}")),
+        has_answer_without_limits.then(|| "an answer without limits".to_owned()),
     ]
-    .join("\n")
+    .into_iter()
+    .flatten()
+    .collect();
+    (!cases.is_empty()).then(|| format!("Trade site limits not read: {}", cases.join(" · ")))
 }
 
 /// The name of `language` in English, the language of the report.

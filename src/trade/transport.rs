@@ -126,6 +126,7 @@ fn error_message(body: &str) -> Option<String> {
 
 /// How the requests are sent: over the network, or to a fake trade site in the tests.
 pub(super) trait Transport {
+    /// Sends `request`, and gives its answer whatever its status; an error when none came.
     fn send(&mut self, request: &Request) -> Result<Answer, ureq::Error>;
 }
 
@@ -219,24 +220,16 @@ const LOGGED_RULES: usize = 4;
 /// read yet on 2026-11-20, see `docs/trade-site-usage.md`).
 fn refusal_log(answer: &Answer, wait: Duration) -> String {
     let limits = &answer.limits;
-    let told = |header: &Option<String>| {
+    let text_or_none = |header: &Option<String>| {
         header
             .as_deref()
             .map_or_else(|| "none".to_owned(), logging::plain)
     };
-    // As the limits that can't be read are logged: the limits of a rule, then its state.
     let mut rules: Vec<String> = limits
         .rules
         .iter()
         .take(LOGGED_RULES)
-        .map(|rule| {
-            format!(
-                "{} {} / {}",
-                logging::plain(&rule.name),
-                logging::plain(&rule.limits),
-                logging::plain(&rule.state)
-            )
-        })
+        .map(RuleHeaders::to_log_text)
         .collect();
     if limits.rules.len() > LOGGED_RULES {
         rules.push(format!("… {} rules in all", limits.rules.len()));
@@ -249,8 +242,8 @@ fn refusal_log(answer: &Answer, wait: Duration) -> String {
          Retry-After: {}; rules: {})",
         answer.status,
         wait.as_secs(),
-        told(&limits.policy),
-        told(&limits.retry_after),
+        text_or_none(&limits.policy),
+        text_or_none(&limits.retry_after),
         rules.join(", ")
     )
 }
@@ -261,6 +254,7 @@ fn refusal_log(answer: &Answer, wait: Duration) -> String {
 pub(super) struct Network(ureq::Agent);
 
 impl Network {
+    /// The network, reached with the agent of the application ([`http::agent`]).
     fn new() -> Self {
         Self(http::agent())
     }

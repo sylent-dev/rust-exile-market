@@ -160,7 +160,7 @@ fn watch(
     }
     let mut failing = false;
     let mut backoff = intervals.backoff();
-    let mut names_wait = KeptWait::read_from(cache.map(Path::to_path_buf), WAIT_FILE);
+    let mut names_wait = KeptWait::kept_in(cache.map(Path::to_path_buf), WAIT_FILE);
     loop {
         // Read again before each download: the last launch, or another Exile Market, may
         // have had its download refused.

@@ -21,6 +21,7 @@ pub struct FakeSite {
 }
 
 impl FakeSite {
+    /// Queues the answer to the next request not answered yet.
     pub fn answer(&self, status: u16, limits: LimitHeaders, body: &str) {
         self.answers.lock().unwrap().push_back(Answer {
             status,
@@ -29,6 +30,7 @@ impl FakeSite {
         });
     }
 
+    /// The requests received so far, in their order.
     pub fn requests(&self) -> Vec<Request> {
         self.requests.lock().unwrap().clone()
     }

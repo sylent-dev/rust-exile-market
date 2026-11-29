@@ -18,6 +18,7 @@ use crate::offers_state::LONG_WAIT;
 use crate::recent_items::{RecentItems, ShownSearch};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::PseudoTotals;
+use crate::trade::UnreadLimits;
 use crate::trade::query::{SearchKind, Sellers};
 use crate::trade::search::{Answer, Order, Search};
 use crate::ui::{self, ItemBlockAction, OffersAction, TradeStatus, UnreadableItem};
@@ -176,6 +177,12 @@ impl Desk {
     /// Takes in the answer of a search of the trade site, at `clock`.
     pub(super) fn apply_answer(&mut self, answer: Answer, clock: SystemTime) {
         self.search.offers.apply(answer, clock);
+    }
+
+    /// What the trade site told of its limits that the searches couldn't read, since the
+    /// launch.
+    pub(super) fn unread_limits(&self) -> &UnreadLimits {
+        self.search.offers.unread_limits()
     }
 
     /// The thread of the searches ended: a search waiting for its answer never gets it.

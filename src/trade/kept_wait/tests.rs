@@ -9,7 +9,7 @@ const FILE: &str = "wait.json";
 
 /// The wait of an Exile Market launched with the cache directory `directory`.
 fn launched_with(directory: &TestDirectory) -> KeptWait {
-    KeptWait::read_from(Some(directory.0.clone()), FILE)
+    KeptWait::kept_in(Some(directory.0.clone()), FILE)
 }
 
 #[test]
@@ -64,8 +64,8 @@ fn a_wait_that_cant_be_kept_still_holds_until_the_application_closes() {
     let now = Instant::now();
 
     for mut wait in [
-        KeptWait::read_from(Some(blocked.clone()), FILE),
-        KeptWait::read_from(None, FILE),
+        KeptWait::kept_in(Some(blocked.clone()), FILE),
+        KeptWait::kept_in(None, FILE),
     ] {
         assert_eq!(wait.until(now), None);
 
@@ -278,23 +278,29 @@ fn a_file_that_cant_be_read_keeps_no_wait_and_is_written_again() {
 /// A file that can't be read stays so until a refusal writes it again: without the
 /// mark, each request would write the same line to the log.
 #[test]
-fn a_file_that_cant_be_read_is_told_once_and_again_after_it_was_read() {
-    let directory = TestDirectory::new("wait-unreadable-told");
+fn a_file_that_cant_be_read_is_logged_once_and_again_after_it_was_read() {
+    let directory = TestDirectory::new("wait-unreadable-logged");
     fs::create_dir_all(&directory.0).expect("a directory");
     fs::write(directory.0.join(FILE), "not JSON").expect("a file");
     let now = Instant::now();
 
     let mut wait = launched_with(&directory);
-    assert!(wait.told_unreadable);
+    assert!(wait.has_logged_unreadable);
     assert_eq!(wait.until_read_again(now), None);
-    assert!(wait.told_unreadable, "still unreadable, already told");
+    assert!(
+        wait.has_logged_unreadable,
+        "still unreadable, already logged"
+    );
 
     wait.extend(now + Duration::from_mins(30));
     assert_eq!(
         wait.until_read_again(now),
         Some(now + Duration::from_mins(30))
     );
-    assert!(!wait.told_unreadable, "read again: the next time is told");
+    assert!(
+        !wait.has_logged_unreadable,
+        "read again: the next time is logged"
+    );
 
     let break_file = || fs::write(directory.0.join(FILE), "not JSON").expect("a file");
     break_file();
@@ -302,7 +308,7 @@ fn a_file_that_cant_be_read_is_told_once_and_again_after_it_was_read() {
         wait.until_read_again(now),
         Some(now + Duration::from_mins(30))
     );
-    assert!(wait.told_unreadable);
+    assert!(wait.has_logged_unreadable);
 
     // A file gone is read too: one that can't be read after it is a new event.
     fs::remove_file(directory.0.join(FILE)).expect("a file to remove");
@@ -310,13 +316,16 @@ fn a_file_that_cant_be_read_is_told_once_and_again_after_it_was_read() {
         wait.until_read_again(now),
         Some(now + Duration::from_mins(30))
     );
-    assert!(!wait.told_unreadable, "no file: the next time is told");
+    assert!(
+        !wait.has_logged_unreadable,
+        "no file: the next time is logged"
+    );
     break_file();
     assert_eq!(
         wait.until_read_again(now),
         Some(now + Duration::from_mins(30))
     );
-    assert!(wait.told_unreadable);
+    assert!(wait.has_logged_unreadable);
 }
 
 #[test]

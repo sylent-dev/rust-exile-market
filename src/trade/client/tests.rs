@@ -454,9 +454,9 @@ fn an_error_status_or_an_unexpected_answer_is_an_error() {
     ));
 }
 
-/// Told once: every answer would say the same.
+/// Noted for the bug report, and logged once ([`Limits::note_answer_without_limits`]).
 #[test]
-fn a_success_without_limits_is_noticed_and_one_with_limits_isnt() {
+fn a_success_without_limits_is_noted_and_one_with_limits_isnt() {
     let site = FakeSite::default();
     site.answer(
         200,
@@ -468,12 +468,19 @@ fn a_success_without_limits_is_noticed_and_one_with_limits_isnt() {
     let mut client = TradeClient::with_transport(site, Refusal::default());
     let ids = ["a".to_owned()];
 
+    let nothing = UnreadLimits::default();
     client.fetch(Language::English, "Q1", &ids).expect("offers");
-    assert!(!client.told_no_limits, "its limits were told");
+    assert_eq!(client.unread_limits(), &nothing, "its limits were told");
     let _ = client.fetch(Language::English, "Q1", &ids);
-    assert!(!client.told_no_limits, "an error status isn't a success");
+    assert_eq!(client.unread_limits(), &nothing, "an error status");
     client.fetch(Language::English, "Q1", &ids).expect("offers");
-    assert!(client.told_no_limits);
+    assert_eq!(
+        client.unread_limits(),
+        &UnreadLimits {
+            has_answer_without_limits: true,
+            ..nothing
+        }
+    );
 }
 
 /// A success that tells no limits may not have been counted by the trade site: it isn't

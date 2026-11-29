@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 use std::time::{Instant, UNIX_EPOCH};
 
 use super::*;
@@ -22,9 +23,9 @@ fn launched(directory: &TestDirectory, start: Instant, seconds: u64) -> Limits {
 fn search_five_times(limits: &mut Limits, start: Instant) {
     for second in 0..5 {
         let now = start + second * SECOND;
-        limits.sent(Policy::Search, hit(now));
+        limits.count_request(Policy::Search, hit(now));
         let state = format!("{}:10:0,{0}:60:0,{0}:300:0,{0}:21600:0", second + 1);
-        limits.answered(Policy::Search, &search_headers(&state), now);
+        limits.read_answer(Policy::Search, &search_headers(&state), now);
     }
 }
 
@@ -107,7 +108,7 @@ fn the_last_search_is_kept_for_the_next_launch() {
     let start = Instant::now();
     let mut limits = launched(&directory, start, 0);
     assert_eq!(limits.since_last_search(start), None);
-    limits.searched(start + 2 * SECOND);
+    limits.count_search(start + 2 * SECOND);
     assert_eq!(limits.since_last_search(start + 3 * SECOND), Some(SECOND));
     limits.keep_behind(Duration::ZERO);
 
@@ -121,7 +122,7 @@ fn a_restriction_is_kept_for_the_next_launch() {
     let directory = TestDirectory::new("limits-kept-restriction");
     let start = Instant::now();
     let mut limits = launched(&directory, start, 0);
-    limits.answered(
+    limits.read_answer(
         Policy::Search,
         &search_headers("6:10:60,6:60:0,6:300:0,6:21600:0"),
         start,
@@ -165,7 +166,7 @@ fn a_time_of_the_past_after_the_launch_is_read_as_the_launch() {
             policies: [
                 PolicyLimits {
                     // The launch at 100 s: before it, answered after it, sent after it.
-                    sent: vec![kept_hit(70, 71), kept_hit(99, 105), kept_hit(101, 102)],
+                    requests: vec![kept_hit(70, 71), kept_hit(99, 105), kept_hit(101, 102)],
                     windows: vec![window(minute, 95), window(minute, 140)],
                     blocked_until: None,
                 },
@@ -186,7 +187,7 @@ fn a_time_of_the_past_after_the_launch_is_read_as_the_launch() {
                     PolicyLimits {
                         // The clock set back under every time of the file: no request is
                         // counted for sure any more, the one read before the launch either.
-                        sent: vec![
+                        requests: vec![
                             uncounted_hit(70, 71),
                             uncounted_hit(99, 100),
                             uncounted_hit(100, 100)
@@ -214,7 +215,7 @@ fn the_times_of_a_clock_behind_the_system_are_no_longer_counted_for_sure() {
             known: Known {
                 policies: [
                     PolicyLimits {
-                        sent: vec![kept_hit(70, 71), uncounted_hit(80, 81)],
+                        requests: vec![kept_hit(70, 71), uncounted_hit(80, 81)],
                         windows: vec![window(60 * SECOND, 82)],
                         blocked_until: Some(time(90)),
                     },
@@ -234,7 +235,7 @@ fn the_times_of_a_clock_behind_the_system_are_no_longer_counted_for_sure() {
         read_behind(MARGIN),
         (
             PolicyLimits {
-                sent: vec![kept_hit(71, 72), uncounted_hit(81, 82)],
+                requests: vec![kept_hit(71, 72), uncounted_hit(81, 82)],
                 windows: vec![window(60 * SECOND, 83)],
                 blocked_until: Some(time(91)),
             },
@@ -245,7 +246,7 @@ fn the_times_of_a_clock_behind_the_system_are_no_longer_counted_for_sure() {
         read_behind(MARGIN + SECOND),
         (
             PolicyLimits {
-                sent: vec![uncounted_hit(72, 73), uncounted_hit(82, 83)],
+                requests: vec![uncounted_hit(72, 73), uncounted_hit(82, 83)],
                 windows: vec![window(60 * SECOND, 84)],
                 blocked_until: Some(time(92)),
             },
@@ -259,8 +260,8 @@ fn the_times_of_a_clock_behind_the_system_are_no_longer_counted_for_sure() {
 /// When a search may leave then.
 fn ready_after_the_searches_of_a_browser(limits: &mut Limits, start: Instant) -> Instant {
     let now = start + 5 * SECOND;
-    limits.sent(Policy::Search, hit(now));
-    limits.answered(
+    limits.count_request(Policy::Search, hit(now));
+    limits.read_answer(
         Policy::Search,
         &search_headers("5:10:0,5:60:0,5:300:0,5:21600:0"),
         now,
@@ -277,7 +278,7 @@ fn requests_read_as_the_launch_dont_hide_the_hits_of_another_tool() {
     let start = Instant::now();
     let mut limits = launched(&directory, start, 1000);
     for _ in 0..4 {
-        limits.sent(Policy::Search, hit(start));
+        limits.count_request(Policy::Search, hit(start));
     }
     limits.keep_behind(Duration::ZERO);
 
@@ -296,7 +297,7 @@ fn requests_read_later_after_a_sleep_dont_hide_the_hits_of_another_tool() {
     let start = Instant::now();
     let mut limits = launched(&directory, start, 0);
     for _ in 0..4 {
-        limits.sent(Policy::Search, hit(start));
+        limits.count_request(Policy::Search, hit(start));
     }
     // Sent before a sleep of 8 hours, which the clock of the limits didn't count.
     let sleep = Duration::from_hours(8);
@@ -319,7 +320,7 @@ fn a_request_told_sent_after_its_answer_doesnt_hide_the_hits_of_another_tool() {
     let start = Instant::now();
     // Written by hand: no request of the application leaves after its answer.
     let search = PolicyLimits {
-        sent: vec![kept_hit(999, 900); 4],
+        requests: vec![kept_hit(999, 900); 4],
         ..PolicyLimits::default()
     };
     let kept = Kept {
@@ -347,9 +348,9 @@ fn a_time_after_the_launch_puts_every_request_of_the_file_in_doubt() {
     let start = Instant::now();
     let mut limits = launched(&directory, start, 1000);
     for _ in 0..4 {
-        limits.sent(Policy::Search, hit(start));
+        limits.count_request(Policy::Search, hit(start));
     }
-    limits.searched(start + 100 * SECOND);
+    limits.count_search(start + 100 * SECOND);
     limits.keep_behind(Duration::ZERO);
 
     // The clock set back since: launched 3 s after these requests, 97 s before the last
@@ -455,14 +456,14 @@ fn the_end_of_a_restriction_more_than_a_day_ahead_is_ignored() {
 #[test]
 fn the_requests_of_the_file_are_read_in_the_order_of_their_answers() {
     let kept = PolicyLimits {
-        sent: vec![kept_hit(10, 50), kept_hit(20, 30), kept_hit(5, 40)],
+        requests: vec![kept_hit(10, 50), kept_hit(20, 30), kept_hit(5, 40)],
         ..PolicyLimits::default()
     };
 
     let read = read_at(kept, 100);
 
     assert_eq!(
-        read.sent,
+        read.requests,
         [kept_hit(20, 30), kept_hit(5, 40), kept_hit(10, 50)]
     );
 }
@@ -472,21 +473,21 @@ fn the_requests_no_window_counts_any_more_are_forgotten_at_the_launch() {
     let requests = || vec![kept_hit(0, 99), kept_hit(0, 100)];
     // While no window is known: 6 hours, and the margin.
     let kept = PolicyLimits {
-        sent: requests(),
+        requests: requests(),
         ..PolicyLimits::default()
     };
-    assert_eq!(read_at(kept, 100 + 6 * 3600).sent, [kept_hit(0, 100)]);
+    assert_eq!(read_at(kept, 100 + 6 * 3600).requests, [kept_hit(0, 100)]);
     // Its longest window, once known.
     let windows = vec![window(10 * SECOND, 0), window(60 * SECOND, 0)];
     let kept = PolicyLimits {
-        sent: requests(),
+        requests: requests(),
         windows: windows.clone(),
         blocked_until: None,
     };
     assert_eq!(
         read_at(kept, 160),
         PolicyLimits {
-            sent: vec![kept_hit(0, 100)],
+            requests: vec![kept_hit(0, 100)],
             windows,
             blocked_until: None,
         }
@@ -522,15 +523,15 @@ fn the_file_keeps_the_shape_of_its_version() {
     let mut limits = launched(&directory, start, 0);
     // A search, refused by a window of 5 per 60 s for 60 s; a fetch; a search of the currency
     // exchange.
-    limits.searched(start);
-    limits.sent(Policy::Search, request(0, 1));
-    limits.answered(
+    limits.count_search(start);
+    limits.count_request(Policy::Search, request(0, 1));
+    limits.read_answer(
         Policy::Search,
         &policy_headers("trade-search-request-limit", "5:60:60", "6:60:60"),
         start + SECOND,
     );
-    limits.sent(Policy::Fetch, request(10, 11));
-    limits.sent(Policy::Exchange, request(20, 21));
+    limits.count_request(Policy::Fetch, request(10, 11));
+    limits.count_request(Policy::Exchange, request(20, 21));
 
     limits.keep_behind(3 * SECOND);
 
@@ -539,7 +540,7 @@ fn the_file_keeps_the_shape_of_its_version() {
     // Read 3 s later, as the clock of the system tells them, at a launch 30 s after the
     // first one.
     let requests = |sent, answered| PolicyLimits {
-        sent: vec![uncounted_hit(sent, answered)],
+        requests: vec![uncounted_hit(sent, answered)],
         ..PolicyLimits::default()
     };
     assert_eq!(
@@ -549,7 +550,7 @@ fn the_file_keeps_the_shape_of_its_version() {
         Some(Known {
             policies: [
                 PolicyLimits {
-                    sent: vec![uncounted_hit(3, 4)],
+                    requests: vec![uncounted_hit(3, 4)],
                     windows: vec![Window {
                         hits: 5,
                         period: 60 * SECOND,
@@ -572,7 +573,7 @@ fn a_file_that_cant_be_read_or_of_another_version_knows_nothing() {
     let start = Instant::now();
     let mut limits = launched(&directory, start, 0);
     search_five_times(&mut limits, start);
-    limits.searched(start);
+    limits.count_search(start);
     limits.keep_behind(Duration::ZERO);
     let path = directory.0.join(KEPT_FILE);
     let written = fs::read_to_string(&path).expect("a file");
@@ -631,7 +632,7 @@ fn the_limits_kept_by_a_launch_are_those_of_the_next_one() {
     let mut limits = Limits::kept_in(Some(directory.0.clone()));
     let start = Instant::now();
     search_five_times(&mut limits, start);
-    limits.searched(start);
+    limits.count_search(start);
     limits.keep();
 
     let next_launch = Limits::kept_in(Some(directory.0.clone()));
@@ -643,4 +644,21 @@ fn the_limits_kept_by_a_launch_are_those_of_the_next_one() {
     );
     let since = next_launch.since_last_search(now).expect("a search");
     assert!(3 * SECOND < since && since < 5 * SECOND, "{since:?}");
+}
+
+/// Every answer would say the same: the log tells the first failure, and the first one after
+/// the limits were kept again.
+#[test]
+fn limits_that_cant_be_kept_are_logged_once_and_again_after_they_were_kept() {
+    let mut file = LimitsFile::in_directory(PathBuf::from("cache"));
+    let failed = || Err(io::Error::other("the disk is full"));
+    let line = Some(format!(
+        "The limits of the trade site couldn't be kept in {}: the disk is full",
+        Path::new("cache").join("trade-limits.json").display()
+    ));
+
+    assert_eq!(file.unkept_line(&failed()), line);
+    assert_eq!(file.unkept_line(&failed()), None);
+    assert_eq!(file.unkept_line(&Ok(())), None);
+    assert_eq!(file.unkept_line(&failed()), line);
 }

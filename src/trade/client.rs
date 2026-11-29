@@ -1,11 +1,11 @@
 //! The client of the trade site API: the searches of items and their offers, and the searches
 //! of the currency exchange, within the limits the trade site announces.
 //!
-//! It never sends a request its limits don't allow, and lets 10 seconds pass at least between
-//! two searches, whatever the item: what the limits know and the time of the last search are
-//! kept in the cache directory when a search leaves and after each answer, so that a new
-//! launch still counts them. It sends no session cookie: the searches work without an
-//! account. The rules of its use are in `docs/trade-site-usage.md`.
+//! It never sends a request its limits don't allow, and lets [`SEARCH_INTERVAL`] pass at
+//! least between two searches, whatever the item: what the limits know and the time of the
+//! last search are kept in the cache directory when a search leaves and after each answer,
+//! so that a new launch still counts them. It sends no session cookie: the searches work
+//! without an account. The rules of its use are in `docs/trade-site-usage.md`.
 
 use std::fmt;
 use std::path::PathBuf;
@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 
-use super::limits::{Hit, Limits, Policy};
+use super::limits::{Hit, Limits, Policy, UnreadLimits};
 use super::offers::{ApiExchange, ApiFetch, ApiSearch, ExchangeOffer, ItemOffer};
 use super::query::{self, ItemQuery, SearchKind};
 use super::refusal::Refusal;
@@ -25,7 +25,7 @@ use crate::language::Language;
 use crate::league::League;
 
 /// The time between two searches, at least.
-pub const SEARCH_INTERVAL: Duration = Duration::from_secs(10);
+const SEARCH_INTERVAL: Duration = Duration::from_secs(10);
 /// The offers one fetch gives at most.
 pub const FETCH_SIZE: usize = 10;
 
@@ -70,7 +70,8 @@ impl From<HttpError> for TradeError {
     }
 }
 
-/// A search of items: the ids of its offers, the cheapest first, to fetch 10 at a time.
+/// A search of items: the ids of its offers, the cheapest first, to fetch [`FETCH_SIZE`]
+/// at a time.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ItemSearch {
     pub id: String,
@@ -91,8 +92,6 @@ pub struct TradeClient<T = Network> {
     transport: Guarded<T>,
     /// The limits of the trade site, and when the last search left.
     limits: Limits,
-    /// The log already says that an answer told no limits.
-    told_no_limits: bool,
 }
 
 impl TradeClient {
@@ -113,16 +112,18 @@ impl<T: Transport> TradeClient<T> {
 
     /// The client of the trade site behind `transport`, which knows `limits` of it.
     fn with_guarded(transport: Guarded<T>, limits: Limits) -> Self {
-        Self {
-            transport,
-            limits,
-            told_no_limits: false,
-        }
+        Self { transport, limits }
     }
 
-    /// When a search of `kind` may be sent, `now` at the earliest: 10 s after the last
-    /// search, of the last launch too, once its limits allow it; for items, once they also
-    /// allow the fetch of its first offers.
+    /// What the trade site told of its limits that couldn't be read, since the launch.
+    #[must_use]
+    pub fn unread_limits(&self) -> &UnreadLimits {
+        self.limits.unread()
+    }
+
+    /// When a search of `kind` may be sent, `now` at the earliest: [`SEARCH_INTERVAL`] after
+    /// the last search, of the last launch too, once its limits allow it; for items, once
+    /// they also allow the fetch of its first offers.
     #[must_use]
     pub fn next_search(&self, kind: SearchKind, now: Instant) -> Instant {
         let interval = self
@@ -178,8 +179,8 @@ impl<T: Transport> TradeClient<T> {
         })
     }
 
-    /// The offers `ids` of the search `search`, 10 at most, in their order: never more offers
-    /// than the ids asked, whatever the answer holds.
+    /// The offers `ids` of the search `search`, [`FETCH_SIZE`] at most, in their order: never
+    /// more offers than the ids asked, whatever the answer holds.
     pub fn fetch(
         &mut self,
         language: Language,
@@ -233,16 +234,18 @@ impl<T: Transport> TradeClient<T> {
         })
     }
 
-    /// Counts a search of `kind`, unless it must wait.
+    /// Counts a search of `kind`, unless it must wait ([`Self::next_search`]). It is counted,
+    /// and kept in the file of the limits, before it leaves: a search the guard then holds
+    /// back, for a refusal met meanwhile, still counts its interval, on the safe side.
     fn check_search(&mut self, kind: SearchKind) -> Result<(), TradeError> {
         let now = Instant::now();
         let ready = self.next_search(kind, now);
         if ready > now {
             return Err(TradeError::Wait(ready));
         }
-        self.limits.searched(now);
+        self.limits.count_search(now);
         // Before the search leaves: closed before its answer, the application still counts
-        // its 10 seconds at the next launch.
+        // its interval at the next launch.
         self.limits.keep();
         Ok(())
     }
@@ -287,12 +290,12 @@ impl<T: Transport> TradeClient<T> {
             // Exile Market, whose wait the guard just read in its file.
             Attempt::Waiting(until) => return Err(TradeError::Wait(until)),
             Attempt::Unanswered(error) => {
-                self.limits.sent(policy, hit(false));
+                self.limits.count_request(policy, hit(false));
                 return Err(HttpError::Request(error).into());
             }
             Attempt::Refused { status, limits, .. } => {
-                self.limits.sent(policy, hit(false));
-                self.limits.answered(policy, &limits, now);
+                self.limits.count_request(policy, hit(false));
+                self.limits.read_answer(policy, &limits, now);
                 return Err(TradeError::Refused {
                     // When a request of this policy may leave again: after the wait the
                     // refusal started for every request, counted once by the guard, and
@@ -305,14 +308,14 @@ impl<T: Transport> TradeClient<T> {
         };
         let tells_limits = !answer.limits.rules.is_empty();
         let counted = answer.is_success() && tells_limits;
-        self.limits.sent(policy, hit(counted));
-        if answer.is_success() && !tells_limits && !self.told_no_limits {
-            // Its headers renamed, maybe: only the 10 seconds between two searches and the
-            // wait of a refusal hold then. Once: every answer would say the same.
-            log::warn!("Trade site: an answer told no limits, the known ones are kept");
-            self.told_no_limits = true;
+        self.limits.count_request(policy, hit(counted));
+        if answer.is_success()
+            && !tells_limits
+            && let Some(line) = self.limits.note_answer_without_limits()
+        {
+            log::warn!("{line}");
         }
-        self.limits.answered(policy, &answer.limits, now);
+        self.limits.read_answer(policy, &answer.limits, now);
         Ok(answer)
     }
 }

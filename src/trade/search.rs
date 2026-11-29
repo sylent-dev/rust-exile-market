@@ -1,14 +1,15 @@
 //! The searches of offers on the trade site, made on their own thread when the player asks:
-//! a search of items and the fetch of its first 10 offers, or a search of the currency
-//! exchange; then 10 more offers of a search of items, when asked: the offers left to fetch go
-//! with its answer, so that each list of offers fetches the rest of its own search. Nothing
-//! runs in the background, and nothing is tried again by itself.
+//! a search of items and the fetch of its first offers ([`FETCH_SIZE`] at most), or a search
+//! of the currency exchange; then as many more offers of a search of items, when asked: the
+//! offers left to fetch go with its answer, so that each list of offers fetches the rest of
+//! its own search. Nothing runs in the background, and nothing is tried again by itself.
 
 use std::path::PathBuf;
 use std::thread;
 use std::time::{Duration, Instant};
 
 use super::client::{FETCH_SIZE, TradeClient, TradeError};
+use super::limits::UnreadLimits;
 use super::offers::{ExchangeOffer, ItemOffer};
 use super::query::{Query, SearchKind};
 use super::refusal::Refusal;
@@ -35,7 +36,7 @@ pub struct Search {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Order {
     Search(Search),
-    /// 10 more offers among the offers left of a search of items.
+    /// [`FETCH_SIZE`] more offers among the offers left of a search of items.
     More(Rest),
 }
 
@@ -166,6 +167,9 @@ impl NextSearch {
 pub struct Answer {
     pub outcome: Outcome,
     pub next_search: NextSearch,
+    /// What the trade site told of its limits that couldn't be read, since the launch: for
+    /// the bug report.
+    pub unread_limits: UnreadLimits,
 }
 
 /// The searches of offers, on their own thread for as long as this value lives.
@@ -190,6 +194,8 @@ impl OfferSearch {
         Self::spawn(move || TradeClient::new(refusal, cache_directory), wake)
     }
 
+    /// Starts the thread, with the client `open` builds on it: the one of the trade site
+    /// ([`Self::start`]), or of a fake one in the tests.
     fn spawn<T: Transport + 'static>(
         open: impl FnOnce() -> TradeClient<T> + Send + 'static,
         wake: impl Fn() + Send + 'static,
@@ -250,6 +256,8 @@ struct Searches<T> {
 }
 
 impl<T: Transport> Searches<T> {
+    /// The answer to `order`: its outcome, a failure too, which the log tells, when the next
+    /// search of each kind may leave, and what couldn't be read of the limits so far.
     fn answer(&mut self, order: Order) -> Answer {
         let outcome = self.outcome(order).unwrap_or_else(|error| {
             log::warn!("Trade site: {error}");
@@ -273,9 +281,12 @@ impl<T: Transport> Searches<T> {
         Answer {
             outcome,
             next_search,
+            unread_limits: self.client.unread_limits().clone(),
         }
     }
 
+    /// What `order` gives: a search of items with its first offers, a search of the currency
+    /// exchange, or the next offers of a search of items.
     fn outcome(&mut self, order: Order) -> Result<Outcome, TradeError> {
         match order {
             Order::Search(Search {
@@ -320,7 +331,7 @@ impl<T: Transport> Searches<T> {
         }
     }
 
-    /// The next 10 offers of `rest`, and those left after them.
+    /// The next [`FETCH_SIZE`] offers of `rest`, and those left after them.
     fn fetch_next(&mut self, mut rest: Rest) -> Result<(Vec<ItemOffer>, Rest), TradeError> {
         if rest.is_empty() {
             return Ok((Vec::new(), rest));

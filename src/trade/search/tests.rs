@@ -295,3 +295,24 @@ fn a_search_answered_in_another_form_is_told_unreadable() {
         Outcome::Failed(Failure::Unreadable)
     );
 }
+
+/// For the bug report: each answer tells what the limits couldn't read so far, a failure too.
+#[test]
+fn an_answer_tells_what_couldnt_be_read_of_the_limits() {
+    let site = FakeSite::default();
+    let renamed = policy_headers("trade2-search-request-limit", "5:10:60", "1:10:0");
+    site.answer(500, renamed, "{}");
+    let (mut search, wakes) = start(&site);
+
+    search.order(search_ring());
+    let answer = answer(&mut search, &wakes);
+
+    assert!(matches!(answer.outcome, Outcome::Failed(_)), "{answer:?}");
+    assert_eq!(
+        answer.unread_limits,
+        UnreadLimits {
+            unknown_policy: Some("trade2-search-request-limit".to_owned()),
+            ..UnreadLimits::default()
+        }
+    );
+}
