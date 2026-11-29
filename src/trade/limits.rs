@@ -202,46 +202,44 @@ impl PolicyLimits {
     }
 
     /// Reads the windows and the restriction the `headers` of an answer received at `now`
-    /// tell: in each window, the hits the trade site counted beyond the requests of the
-    /// application are those of other tools. Gives the first rule that can't be read, if
-    /// any: the windows known are then kept.
+    /// tell. Gives the first rule that can't be read, if any: the windows known are then
+    /// kept, as they are when the answer tells none.
     fn read_answer<'h>(&mut self, headers: &'h LimitHeaders, now: Time) -> Option<&'h RuleHeaders> {
-        let mut windows = Vec::new();
-        let mut unreadable = None;
-        for rule in &headers.rules {
-            let Some(read) = read_rule(rule) else {
-                unreadable = unreadable.or(Some(rule));
-                continue;
-            };
-            for window in read {
-                // Only the requests the trade site counts for sure: counted, and left within
-                // the window, less the margin. Fewer of ours leave more hits to the other
-                // tools.
-                let start = now.checked_sub(window.period.saturating_sub(MARGIN));
-                let ours = self
-                    .requests
-                    .iter()
-                    .filter(|hit| hit.counted && start.is_none_or(|start| hit.sent > start))
-                    .count();
-                windows.push(Window {
-                    hits: window.hits,
-                    period: window.period,
-                    others: window.counted_hits.saturating_sub(ours),
-                    told: now,
-                });
-            }
+        let read = read_rules(headers);
+        if let Ok(read) = &read
+            && !read.is_empty()
+        {
+            self.windows = read
+                .iter()
+                .map(|window| self.window_told(window, now))
+                .collect();
         }
-        // An answer without limits, or with limits that can't all be read, keeps the ones
-        // known; the longest restriction read applies all the same.
-        if unreadable.is_none() && !windows.is_empty() {
-            self.windows = windows;
-        }
+        // The longest restriction read applies, whatever the windows.
         let restricted = longest_restriction(headers);
         if !restricted.is_zero() {
             let until = now + restricted + MARGIN;
             self.blocked_until = Some(self.blocked_until.map_or(until, |known| known.max(until)));
         }
-        unreadable
+        read.err()
+    }
+
+    /// The window `read` in an answer received at `now`: the hits the trade site counted in
+    /// it beyond the requests of the application are those of other tools.
+    fn window_told(&self, read: &ReadWindow, now: Time) -> Window {
+        // Only the requests the trade site counts for sure: counted, and left within the
+        // window, less the margin. Fewer of ours leave more hits to the other tools.
+        let start = now.checked_sub(read.period.saturating_sub(MARGIN));
+        let ours = self
+            .requests
+            .iter()
+            .filter(|request| request.counted && start.is_none_or(|start| request.sent > start))
+            .count();
+        Window {
+            hits: read.hits,
+            period: read.period,
+            others: read.counted_hits.saturating_sub(ours),
+            told: now,
+        }
     }
 }
 
@@ -251,6 +249,17 @@ struct ReadWindow {
     period: Duration,
     /// The hits the trade site counted in it.
     counted_hits: usize,
+}
+
+/// The windows of every rule of `headers`, or the first rule that can't be read: one puts
+/// the whole answer in doubt, so that no window is read from the rules beside it.
+fn read_rules(headers: &LimitHeaders) -> Result<Vec<ReadWindow>, &RuleHeaders> {
+    let rules: Result<Vec<_>, _> = headers
+        .rules
+        .iter()
+        .map(|rule| read_rule(rule).ok_or(rule))
+        .collect();
+    Ok(rules?.into_iter().flatten().collect())
 }
 
 /// The windows of a rule; `None` when a window can't be read, or when the limits and the
