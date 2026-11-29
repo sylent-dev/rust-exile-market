@@ -846,3 +846,35 @@ pub(crate) fn every_exchange_offer() -> Vec<ExchangeOffer> {
         .expect("read")
         .offers()
 }
+
+/// The security audit of 2026-11-29: the player pastes the whisper into the chat of the game,
+/// where a line break could end the message and start another.
+#[test]
+fn a_whisper_is_read_on_one_line_without_control_characters() {
+    let fetch = FETCH.replace(
+        "@other Hi",
+        r"@other Hi\r\n/exit\t\u0007now\u2028or\u2029never",
+    );
+    let fetch: ApiFetch = serde_json::from_str(&fetch).expect("read");
+    let exchange = EXCHANGE
+        .replace("{0} Divine Orb", r"{0} Divine\nOrb")
+        .replace("for my {1} in Forbidden Rites", r"for my {1}\n/exit");
+    let exchange: ApiExchange = serde_json::from_str(&exchange).expect("read");
+
+    assert_eq!(
+        fetch.offers(Language::English)[1].whisper,
+        "@other Hi  /exit  now or never"
+    );
+    let whispers: Vec<String> = exchange
+        .offers()
+        .into_iter()
+        .map(|offer| offer.whisper)
+        .collect();
+    assert_eq!(
+        whispers,
+        [
+            "@Neyge Hi, I'd like to buy your 1 Divine Orb for my 600 Exalted Orb /exit",
+            "@Other Hi, I'd like to buy your 2 Divine Orb for my 1250 Exalted Orb /exit",
+        ]
+    );
+}

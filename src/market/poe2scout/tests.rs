@@ -307,6 +307,34 @@ fn a_price_is_read_without_its_history() {
     assert_eq!(price.history, [None; 0]);
 }
 
+/// The security audit of 2026-11-29: seven daily prices are given (measured on 2026-11-29),
+/// and an answer with far more would be kept whole, for each item.
+#[test]
+fn the_daily_prices_of_an_item_are_read_up_to_a_bound() {
+    let days = u32::try_from(MAX_PRICE_LOGS).expect("a small bound");
+    let logs: Vec<String> = (1..=days + 1)
+        .map(|day| format!(r#"{{"Price": {day}, "Time": "2026-10-25T00:00:00Z", "Quantity": 1}}"#))
+        .collect();
+    let page = CURRENCIES.replace(
+        r#"[{"Price": 4207102, "Time": "2026-10-25T00:00:00Z", "Quantity": 125}]"#,
+        &format!("[{}]", logs.join(",")),
+    );
+    let page: ApiPage<ApiCurrency> = serde_json::from_str(&page).expect("the answer parses");
+    let conversion = Conversion {
+        exalted: 1.0,
+        ..conversion()
+    };
+
+    let price = page.items.into_iter().next().map(|item| item.price);
+
+    let history = conversion
+        .price(price.expect("an item"))
+        .expect("a price")
+        .history;
+    let kept: Vec<Option<f64>> = (1..=days).map(|day| Some(f64::from(day))).collect();
+    assert_eq!(history, kept, "the most recent first");
+}
+
 /// Whatever the other currencies of the answer: only the three rates are needed.
 #[test]
 fn the_reference_currencies_that_cant_be_read_are_left_out_however_many() {
@@ -399,8 +427,11 @@ struct FakeApi {
 }
 
 impl FakeApi {
+    /// `answer` to `request`, in place of the one known for it if any.
     fn with(mut self, request: impl Into<String>, answer: &str) -> Self {
-        self.answers.push((request.into(), answer.to_owned()));
+        let request = request.into();
+        self.answers.retain(|(known, _)| *known != request);
+        self.answers.push((request, answer.to_owned()));
         self
     }
 
@@ -551,11 +582,6 @@ fn every_page_of_a_category_is_read() {
         api().with(page_request("Uniques", "accessory", 1), &page(1)),
         |api, number| api.with(page_request("Uniques", "accessory", number), &page(number)),
     );
-    // The first answer known for a request is the one given: the pages of three first.
-    let api = FakeApi {
-        answers: api.answers.into_iter().rev().collect(),
-        ..FakeApi::default()
-    };
     let mut scout = scout(api);
 
     let prices = scout
@@ -577,6 +603,35 @@ fn every_page_of_a_category_is_read() {
         names,
         ["Bursting Decay 1", "Bursting Decay 2", "Bursting Decay 3"]
     );
+}
+
+/// The security audit of 2026-11-29: a page is asked for 250 items, and gives 5 when asked
+/// for 5 (measured on 2026-11-29); one with more is wrong, and would be kept whole.
+#[test]
+fn a_page_with_more_items_than_asked_is_refused() {
+    let page = |count: usize| {
+        let item = r#"{"ApiId": "mirror", "Text": "Mirror of Kalandra", "CurrentPrice": 1, "CurrentQuantity": 1}"#;
+        format!(
+            r#"{{"CurrentPage": 1, "Pages": 1, "Total": {count}, "Items": [{}]}}"#,
+            vec![item; count].join(",")
+        )
+    };
+    let download = |count: usize| {
+        let api = api().with(page_request("Currencies", "currency", 1), &page(count));
+        scout(api).prices(&league(), &mut Download::default())
+    };
+
+    let whole = download(PER_PAGE)
+        .expect("a whole page")
+        .expect("not interrupted");
+    assert_eq!(whole.currencies.len(), PER_PAGE);
+    let refused = download(PER_PAGE + 1).expect_err("a page too long");
+    assert!(matches!(
+        &refused,
+        FetchError::TooManyItems { category, count }
+            if category == "currency" && *count == PER_PAGE + 1
+    ));
+    assert_eq!(refused.to_string(), "251 items in a page of currency");
 }
 
 /// A wrong count of pages must not send requests without end.

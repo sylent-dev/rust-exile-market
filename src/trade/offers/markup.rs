@@ -1,8 +1,19 @@
 //! The markup of the texts of the trade site: the links of its words,
 //! `[ItemRarity|Rarity of Items]`, and the grammar of the names it builds in each language,
-//! `<<set:FS>> Longe<if:MS>{ orageux}<elif:FS>{ orageuse}`.
+//! `<<set:FS>> Longe<if:MS>{ orageux}<elif:FS>{ orageuse}`; and the control characters a
+//! whisper must not carry into the chat of the game.
 
 use std::collections::HashSet;
+
+use crate::logging;
+
+/// A whisper as the player pastes it into the chat of the game: on one line, a line break or
+/// another control character of the trade site replaced by a space, so that it stays one
+/// message and nothing else. What the chat does of a line break pasted isn't known (the
+/// security audit of 2026-11-29).
+pub(super) fn chat_line(whisper: &str) -> String {
+    whisper.chars().map(logging::on_one_line).collect()
+}
 
 /// A text as the game shows it, without the markup of the trade site: `[ItemRarity|Rarity of
 /// Items]` becomes `Rarity of Items`, `[Resistances]` becomes `Resistances`, and the grammar of

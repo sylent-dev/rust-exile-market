@@ -346,24 +346,10 @@ impl<T: Transport> Searches<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::trade::client::tests::{SEARCH, ring};
+    use crate::trade::client::tests::{SEARCH, fetch_answer, ring};
     use crate::trade::limits::LimitHeaders;
     use crate::trade::transport::tests::{FakeSite, limits};
     use std::sync::mpsc::{self, Receiver};
-
-    /// One offer of `/fetch`, shortened.
-    fn listed(id: &str) -> String {
-        format!(
-            r#"{{"id": "{id}", "listing": {{"price": {{"amount": 1, "currency": "divine"}},
-            "account": {{"online": {{}}}}, "whisper": "@seller Hi"}},
-            "item": {{"name": "Andvarius", "typeLine": "Gold Ring"}}}}"#
-        )
-    }
-
-    fn fetch(ids: &[&str]) -> String {
-        let listed: Vec<String> = ids.iter().map(|id| listed(id)).collect();
-        format!(r#"{{"result": [{}]}}"#, listed.join(","))
-    }
 
     fn start(site: &FakeSite) -> (OfferSearch, Receiver<()>) {
         let (woken, wakes) = mpsc::channel();
@@ -405,9 +391,13 @@ mod tests {
         site.answer(
             200,
             LimitHeaders::default(),
-            &fetch(&["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]),
+            &fetch_answer(&["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]),
         );
-        site.answer(200, LimitHeaders::default(), &fetch(&["k", "l", "m"]));
+        site.answer(
+            200,
+            LimitHeaders::default(),
+            &fetch_answer(&["k", "l", "m"]),
+        );
         let (mut search, wakes) = start(&site);
 
         search.order(search_ring());
@@ -517,7 +507,7 @@ mod tests {
     fn the_orders_given_during_a_search_leave_only_the_last_search() {
         let site = FakeSite::default();
         site.answer(200, LimitHeaders::default(), SEARCH);
-        site.answer(200, LimitHeaders::default(), &fetch(&["a"]));
+        site.answer(200, LimitHeaders::default(), &fetch_answer(&["a"]));
         let (mut search, wakes) = start(&site);
         // The first search is blocked in its request while the player clicks.
         let blocked = site.answers.lock().unwrap();
@@ -565,8 +555,8 @@ mod tests {
     fn more_offers_of_a_search_come_after_another_search() {
         let site = FakeSite::default();
         site.answer(200, LimitHeaders::default(), SEARCH);
-        site.answer(200, LimitHeaders::default(), &fetch(&["a"]));
-        site.answer(200, LimitHeaders::default(), &fetch(&["x", "y"]));
+        site.answer(200, LimitHeaders::default(), &fetch_answer(&["a"]));
+        site.answer(200, LimitHeaders::default(), &fetch_answer(&["x", "y"]));
         let (mut search, wakes) = start(&site);
         search.order(search_ring());
         answer(&mut search, &wakes);

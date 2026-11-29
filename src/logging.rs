@@ -212,21 +212,23 @@ const PLAIN_LENGTH: usize = 200;
 /// log nor fill it.
 #[must_use]
 pub fn plain(text: &str) -> String {
-    let mut plain: String = text
-        .chars()
-        .take(PLAIN_LENGTH)
-        .map(|character| {
-            if character.is_control() {
-                ' '
-            } else {
-                character
-            }
-        })
-        .collect();
+    let mut plain: String = text.chars().take(PLAIN_LENGTH).map(on_one_line).collect();
     if text.chars().nth(PLAIN_LENGTH).is_some() {
         plain.push('…');
     }
     plain
+}
+
+/// `character` as a text kept on one line holds it: a space in place of a control character (a
+/// line break, a tab, an escape) or of a line separator of Unicode, which isn't one for
+/// `char::is_control`, in a line of the log as in a message of the chat of the game.
+#[must_use]
+pub fn on_one_line(character: char) -> char {
+    if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
+        ' '
+    } else {
+        character
+    }
 }
 
 /// The path with `~` for the home directory, so that the log doesn't show the account name.
@@ -248,8 +250,8 @@ mod tests {
     fn a_text_of_another_program_is_logged_on_one_short_line() {
         assert_eq!(plain("steam_app_2694490"), "steam_app_2694490");
         assert_eq!(
-            plain("a\n12:00:00 [INFO] fake\r\u{1b}[2J\0b"),
-            "a 12:00:00 [INFO] fake  [2J b"
+            plain("a\n12:00:00 [INFO] fake\r\u{1b}[2J\0b\u{2028}c\u{2029}d"),
+            "a 12:00:00 [INFO] fake  [2J b c d"
         );
         assert_eq!(plain(&"é".repeat(PLAIN_LENGTH)), "é".repeat(PLAIN_LENGTH));
         assert_eq!(

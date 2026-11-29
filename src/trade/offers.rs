@@ -19,7 +19,7 @@ use crate::logging;
 
 mod markup;
 
-use markup::{plain_text, with_grammar_resolved};
+use markup::{chat_line, plain_text, with_grammar_resolved};
 
 /// The stat of `+#% to Maximum Quality` (the Essence of the Breach, the implicit of a Breach
 /// Ring), whatever its kind (`explicit.`, `implicit.`…).
@@ -484,6 +484,14 @@ struct ApiExchangeSide {
 }
 
 impl ApiFetch {
+    /// The answer cut to its first `count` offers: the list of the offers draws a row for each
+    /// one kept, at each frame, and the size of an answer is bounded in bytes only.
+    #[must_use]
+    pub fn at_most(mut self, count: usize) -> Self {
+        self.result.truncate(count);
+        self
+    }
+
     /// The offers, in the order of the ids asked, from the trade site of `language`; an offer
     /// gone since the search is left out, and so is an offer priced in a currency whose
     /// offers aren't shown, the waystones or one the application doesn't know.
@@ -633,7 +641,7 @@ impl ApiListed {
             sale,
             seller_account: self.listing.account.name.filter(|name| !name.is_empty()),
             listed: self.listing.indexed.as_deref().and_then(parse_time),
-            whisper: with_grammar_resolved(&self.listing.whisper),
+            whisper: chat_line(&with_grammar_resolved(&self.listing.whisper)),
             item: OfferItem {
                 rarity: rarity(item.rarity.as_deref(), item.frame_type),
                 name: Some(plain_text(&item.name)).filter(|name| !name.is_empty()),
@@ -754,9 +762,10 @@ fn exchange_whisper(listing: &str, offer: &ApiExchangeOffer) -> String {
     {
         return String::new();
     }
-    listing
+    let whisper = listing
         .replacen("{0}", &side_text(&offer.item), 1)
-        .replacen("{1}", &side_text(&offer.exchange), 1)
+        .replacen("{1}", &side_text(&offer.exchange), 1);
+    chat_line(&whisper)
 }
 
 /// `1 Divine Orb`, from `{0} Divine Orb`.
