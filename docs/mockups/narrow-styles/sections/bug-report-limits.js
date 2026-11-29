@@ -1,4 +1,4 @@
-// Section Limits not read, in the bug report (R4, code review): the limits of the trade site are read from the
+// Section Limits not read, in the bug report (22u, from the code review of R4): the limits of the trade site are read from the
 // headers of each of its answers. If those headers change, with Path of Exile 2 1.0 maybe, the application keeps
 // the limits it knows and writes one line to the log, once per launch, so that the same line doesn't fill the
 // log. The price: the report sends only the last lines of the log that fit in its address, so that after a few
@@ -8,7 +8,7 @@
 // answered without any limit.
 // Two leads: 1, the line tells what the trade site wrote, so that the fix can be written from the issue alone;
 // 2, the line names the cases only, shorter, and what the trade site wrote is asked for in the issue (the whole
-// log, with Copy the log).
+// log, with Copy the log). Lead 1 chosen by the owner on 2026-11-29, with its words "Trade site limits not read:".
 
 // The summary as the application writes it today (0.3.0): five lines, the settings on one line that wraps.
 const RL_SUMMARY = `Exile Market 0.3.1
@@ -28,10 +28,10 @@ const rlWin = (lead, cases = []) => rpPreviewWin({
   summary: lead ? `${RL_SUMMARY}\nTrade site limits not read: ${cases.map(key => RL_LINES[lead][key]).join(" · ")}` : RL_SUMMARY,
 });
 
-SECTIONS.unshift(["Limits not read, in the bug report (R4): a sixth line of the summary, only when the headers of the trade site changed", [
-  ["Today, and whenever the limits are read · five lines, nothing more", rlWin()],
-  ["Lead 1 · what the trade site wrote · a policy renamed", rlWin(1, ["policy"])],
-  ["Lead 1 · the three cases at once, the longest line", rlWin(1, ["policy", "rule", "none"])],
-  ["Lead 2 · the cases named only · a policy renamed", rlWin(2, ["policy"])],
-  ["Lead 2 · the three cases at once", rlWin(2, ["policy", "rule", "none"])],
+SECTIONS.unshift(["Limits not read, in the bug report (22u): lead 1 chosen, a sixth line of the summary with what the trade site wrote, only when its headers changed", [
+  ["Unchanged · whenever the limits are read · five lines, nothing more", rlWin()],
+  ["Chosen · Lead 1 · what the trade site wrote · a policy renamed", rlWin(1, ["policy"])],
+  ["Chosen · Lead 1 · the three cases at once, the longest line", rlWin(1, ["policy", "rule", "none"])],
+  ["Rejected · Lead 2 · the cases named only · a policy renamed", rlWin(2, ["policy"])],
+  ["Rejected · Lead 2 · the three cases at once", rlWin(2, ["policy", "rule", "none"])],
 ]]);
