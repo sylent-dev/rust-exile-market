@@ -120,7 +120,7 @@ One entry per item: what it is, its kind (the section it sits in), what it depen
 
 - The three builders of `src/ui/offer_tooltip/tests.rs` (`amulet`, `waystone`, `comet`) write a whole `ItemOffer` and its `OfferItem` each: an `offer_item(base_type)` in `trade::offers::fixtures`, next to `item_offer`, would let them change only what they need (a struct update reaches only the first level). Depends on nothing; cost: one small commit of tests (code review of 17e3d7b, 2026-11-13).
 
-- The threads send an event and then wake the application up, a rule written in each of them: `Listener::give` in `src/trade/names_watch.rs`, `send_and_wake` in `src/market/mod.rs`, and a `wake()` after each send in the four others (`update`, `clipboard`, `trade/search`, `overlay/clicks`). One `Listener` in `src/worker.rs`, given by `Worker::spawn` to its closure in place of the pair `(outbox, wake)`, would write it once. Depends on nothing; cost: one refactoring commit over the six threads, their tests as they are. Code review of 17e3d11e, 2026-11-13.
+- The threads send an event and then wake the application up, a rule written in each of them: `Listener::give` in `src/trade/names_watch.rs`, `send_and_wake` in `src/market/mod.rs`, and a `wake()` after each send in the others (`update`, `clipboard`, `trade/search`, `overlay/clicks`, `hotkey`, and `ReadingSender::send` in `src/game_window.rs`, which doesn't use `Worker`). One `Listener` in `src/worker.rs`, given by `Worker::spawn` to its closure in place of the pair `(outbox, wake)`, would write it once. Depends on nothing; cost: one refactoring commit over about eight threads, their tests as they are. Code review of 17e3d11e, 2026-11-13; left out of the refactoring pass before 1.0 (2026-11-29): a change of every thread just before 1.0, for a gain of reading.
 
 - The modifiers poe2scout writes for Soul Tether are written twice in the tests, in `src/game_data/unique_rolls/tests.rs` (`soul_tether`) and in `src/ui/item_stats/fixtures.rs` (`with_soul_tether_rolls`): one fixture would serve both. Depends on nothing; cost: one small test commit. Code review of 17e3d11e, 2026-11-13.
 
@@ -129,6 +129,24 @@ One entry per item: what it is, its kind (the section it sits in), what it depen
 - The stats of the item shown built twice a frame (code review of 20b, 2026-11-17): `ItemBlock::show` builds `Stats::new` for the rows it draws (`src/ui/item_block.rs`), then `every_filter` builds it again for the search, the Check on trade link and the checks of the price block (`src/app/item_view.rs`), each from the same item, line facts, base type and pseudo totals. The two agree only because both callers are given the same values: a value passed to one and forgotten in the other (as the setting of the pseudo totals could have been) would show one set of filters and search another. Built once in `ItemView::show` and handed to `ItemBlock` (which would then draw a `Stats` it is given, and no longer need the line facts nor the base type), the search and the display would read one value, and the frame would build it once. Depends on nothing; cost: one refactoring commit across `src/app/item_view.rs`, `src/ui/item_block.rs` and their tests (the `ItemBlock` builders of `src/ui/item_block/tests.rs`), no visible change, checked with screenshots of the item block before and after; to do with the refactoring pass after Path of Exile 2 1.0.
 
 - The generator (`tools/game-data`) still names the type of a modifier `kind` in its own structs (`tools/game-data/src/modifiers.rs`), where the application says `modifier_type` since step 22l (first code review of 22l, 2026-11-21: one notion, one word). A rename the compiler drives, with the generator run again after it and its files compared byte for byte (`docs/code-quality.md`, Refactoring). Kind: code. Depends on nothing; with the next change of the generator.
+
+- `LineStats::new` (`src/trade/stat_filters.rs`) runs over a hundred lines and four levels (each modifier, each stat found, the affixes allowed, each line), working out together the line of the filter, its `TradeStat` and its reach: named steps would read better. Depends on nothing; cost: one commit. Full read of the refactoring pass before 1.0, 2026-11-29: left out, the file changed by four lines since the pass before, which read it.
+
+- `Search::walk` (`src/game_data/modifiers/best_reading.rs`) clones `starting` at each node, `self.starting` being borrowed during the `&mut self` call: `Search` split in two would let its fields be borrowed apart (`docs/code-quality.md`, Ownership). One allocation a node, 4,096 readings at most: timed before and after, since it is the hot path of the reading of a copy. Depends on nothing; cost: one commit and a measure. Full read of 2026-11-29.
+
+- Four modules put together the same versioned cache file by hand (`kept_wait.rs`, `limits/kept.rs`, `names_watch.rs`, `market/cache.rs`): the name, the version and the bound passed at each call, and a `path()` written twice. A `VersionedFile { directory, name, version, max_bytes }` in `src/files.rs`, with `read` and `write`; the reading and the atomic writing are already in one place, hence low. Depends on nothing; with the next change of these calls. Guardrails review of 2026-11-29.
+
+- `error.answered() || after_answers` decides the backoff of a failure in `src/trade/site.rs` and in `src/market/poe2scout.rs`: shared at its third place, when a third client comes. Full read of 2026-11-29.
+
+- The pairs "copied" and "copy failed" kept side by side by hand in `src/bug_report.rs` and `src/ui/offer_tooltip.rs`, where the type lets both be written: a shared type at the third place. Full read of 2026-11-29.
+
+- The cut of the offers at `FETCH_SIZE` is made in `src/trade/search.rs` and made again, silently, in `TradeClient::fetch`; both hold by the same constant. Depends on nothing; cost: one small commit of the guardrails (Fable 5.2). Guardrails review of 2026-11-29.
+
+- `ItemNamesWatch::start` reads `files::cache_directory()` itself, where `OfferSearch::start` and `Refusal::kept_in` are given it by `src/app.rs`: two ways to the same folder. Depends on nothing; with the next change of `names_watch.rs`. Guardrails review of 2026-11-29.
+
+- No test runs `ExileMarketApp::new` (called by `src/main.rs` alone): the refusal shared by the two threads of the trade site holds by its lines alone. A test would need an egui context of its own; to weigh with the next change of these lines. Guardrails review of 2026-11-29.
+
+- `read_log` (`src/bug_report.rs`) opens the log with `File::open`, without the check of a plain file that `files` makes (`open_plain_file`, private): read only, not tried; to look at with the next security audit. Guardrails review of 2026-11-29.
 
 ## Process
 
