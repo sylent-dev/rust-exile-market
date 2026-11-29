@@ -20,6 +20,7 @@
 //! window sooner than those hits do. From then to the next answer, the window counts that
 //! many hits fewer than the trade site.
 
+use std::io;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -249,18 +250,29 @@ impl LimitsFile {
             behind_system,
             known,
         };
-        match files::write_versioned_json(&self.directory, KEPT_FILE, VERSION, &kept) {
-            Ok(()) => self.has_logged_unkept = false,
-            // Once: every answer would say the same.
-            Err(error) if !self.has_logged_unkept => {
-                log::warn!(
-                    "The limits of the trade site couldn't be kept in {}: {error}",
-                    logging::without_home(&self.path()).display()
-                );
-                self.has_logged_unkept = true;
-            }
-            Err(_) => {}
+        let written = files::write_versioned_json(&self.directory, KEPT_FILE, VERSION, &kept);
+        if let Some(line) = self.unkept_line(&written) {
+            log::warn!("{line}");
         }
+    }
+
+    /// The line of the log for the limits that couldn't be kept, as `written` tells: for
+    /// the first failure alone, every answer would say the same, and for the first one
+    /// after they were kept again.
+    fn unkept_line(&mut self, written: &io::Result<()>) -> Option<String> {
+        let error = match written {
+            Ok(()) => {
+                self.has_logged_unkept = false;
+                return None;
+            }
+            Err(_) if self.has_logged_unkept => return None,
+            Err(error) => error,
+        };
+        self.has_logged_unkept = true;
+        Some(format!(
+            "The limits of the trade site couldn't be kept in {}: {error}",
+            logging::without_home(&self.path()).display()
+        ))
     }
 }
 

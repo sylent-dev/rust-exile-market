@@ -454,7 +454,7 @@ fn an_error_status_or_an_unexpected_answer_is_an_error() {
     ));
 }
 
-/// Told once: every answer would say the same.
+/// Logged once: every answer would say the same.
 #[test]
 fn a_success_without_limits_is_noticed_and_one_with_limits_isnt() {
     let site = FakeSite::default();

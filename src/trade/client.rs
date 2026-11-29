@@ -25,7 +25,7 @@ use crate::language::Language;
 use crate::league::League;
 
 /// The time between two searches, at least.
-pub const SEARCH_INTERVAL: Duration = Duration::from_secs(10);
+const SEARCH_INTERVAL: Duration = Duration::from_secs(10);
 /// The offers one fetch gives at most.
 pub const FETCH_SIZE: usize = 10;
 
@@ -234,9 +234,9 @@ impl<T: Transport> TradeClient<T> {
         })
     }
 
-    /// Counts a search of `kind`, unless its limits make it wait. It is counted, and kept in
-    /// the file of the limits, before it leaves: a search the guard then holds back, for the
-    /// refusal another Exile Market just met, still counts its interval, on the safe side.
+    /// Counts a search of `kind`, unless it must wait ([`Self::next_search`]). It is counted,
+    /// and kept in the file of the limits, before it leaves: a search the guard then holds
+    /// back, for a refusal met meanwhile, still counts its interval, on the safe side.
     fn check_search(&mut self, kind: SearchKind) -> Result<(), TradeError> {
         let now = Instant::now();
         let ready = self.next_search(kind, now);

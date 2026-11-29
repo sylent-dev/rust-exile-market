@@ -220,7 +220,7 @@ const LOGGED_RULES: usize = 4;
 /// read yet on 2026-11-20, see `docs/trade-site-usage.md`).
 fn refusal_log(answer: &Answer, wait: Duration) -> String {
     let limits = &answer.limits;
-    let told = |header: &Option<String>| {
+    let text_or_none = |header: &Option<String>| {
         header
             .as_deref()
             .map_or_else(|| "none".to_owned(), logging::plain)
@@ -250,8 +250,8 @@ fn refusal_log(answer: &Answer, wait: Duration) -> String {
          Retry-After: {}; rules: {})",
         answer.status,
         wait.as_secs(),
-        told(&limits.policy),
-        told(&limits.retry_after),
+        text_or_none(&limits.policy),
+        text_or_none(&limits.retry_after),
         rules.join(", ")
     )
 }

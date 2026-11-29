@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 use std::time::{Instant, UNIX_EPOCH};
 
 use super::*;
@@ -643,4 +644,21 @@ fn the_limits_kept_by_a_launch_are_those_of_the_next_one() {
     );
     let since = next_launch.since_last_search(now).expect("a search");
     assert!(3 * SECOND < since && since < 5 * SECOND, "{since:?}");
+}
+
+/// Every answer would say the same: the log tells the first failure, and the first one after
+/// the limits were kept again.
+#[test]
+fn limits_that_cant_be_kept_are_logged_once_and_again_after_they_were_kept() {
+    let mut file = LimitsFile::in_directory(PathBuf::from("cache"));
+    let failed = || Err(io::Error::other("the disk is full"));
+    let line = Some(format!(
+        "The limits of the trade site couldn't be kept in {}: the disk is full",
+        Path::new("cache").join("trade-limits.json").display()
+    ));
+
+    assert_eq!(file.unkept_line(&failed()), line);
+    assert_eq!(file.unkept_line(&failed()), None);
+    assert_eq!(file.unkept_line(&Ok(())), None);
+    assert_eq!(file.unkept_line(&failed()), line);
 }

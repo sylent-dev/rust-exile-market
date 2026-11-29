@@ -190,6 +190,8 @@ impl OfferSearch {
         Self::spawn(move || TradeClient::new(refusal, cache_directory), wake)
     }
 
+    /// Starts the thread, with the client `open` builds on it: the one of the trade site
+    /// ([`Self::start`]), or of a fake one in the tests.
     fn spawn<T: Transport + 'static>(
         open: impl FnOnce() -> TradeClient<T> + Send + 'static,
         wake: impl Fn() + Send + 'static,
@@ -250,6 +252,8 @@ struct Searches<T> {
 }
 
 impl<T: Transport> Searches<T> {
+    /// The answer to `order`: its outcome, a failure too, which the log tells, and when the
+    /// next search of each kind may leave.
     fn answer(&mut self, order: Order) -> Answer {
         let outcome = self.outcome(order).unwrap_or_else(|error| {
             log::warn!("Trade site: {error}");
@@ -276,6 +280,8 @@ impl<T: Transport> Searches<T> {
         }
     }
 
+    /// What `order` gives: a search of items with its first offers, a search of the currency
+    /// exchange, or the next offers of a search of items.
     fn outcome(&mut self, order: Order) -> Result<Outcome, TradeError> {
         match order {
             Order::Search(Search {

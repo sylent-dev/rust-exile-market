@@ -132,9 +132,9 @@ impl Window {
             return (self.told + self.period + MARGIN).max(now);
         }
         let start = now.checked_sub(self.period + MARGIN);
-        let inside = |hit: Time| start.is_none_or(|start| hit > start);
+        let inside = |time: Time| start.is_none_or(|start| time > start);
         // The requests of the application in the window, oldest first.
-        let first = requests.partition_point(|hit| !inside(hit.answered));
+        let first = requests.partition_point(|request| !inside(request.answered));
         let ours = requests.get(first..).unwrap_or_default();
         let others = if inside(self.told) { self.others } else { 0 };
         let count = ours.len().saturating_add(others);
@@ -145,13 +145,13 @@ impl Window {
         // of index `count - hits` among all of them, oldest first, found without listing
         // them.
         let index = count - self.hits;
-        let before_told = ours.partition_point(|hit| hit.answered <= self.told);
+        let before_told = ours.partition_point(|request| request.answered <= self.told);
         let leaving = if index < before_told {
-            ours.get(index).map(|hit| hit.answered)
+            ours.get(index).map(|request| request.answered)
         } else if index - before_told < others {
             Some(self.told)
         } else {
-            ours.get(index - others).map(|hit| hit.answered)
+            ours.get(index - others).map(|request| request.answered)
         };
         // Always found: the index is below the count.
         leaving.map_or(now, |leaving| leaving + self.period + MARGIN)
@@ -320,8 +320,9 @@ pub struct Limits {
     file: Option<LimitsFile>,
     /// The log already says that an answer names a policy the application doesn't know…
     has_logged_unknown_policy: bool,
-    /// …and that a rule of the limits can't be read. Once each: headers that changed would
-    /// say the same at every answer, and fill the last lines of the log a bug report sends.
+    /// …and that a rule of the limits can't be read. Once each, never again in the launch:
+    /// headers that changed would say the same at every answer, and fill the last lines of
+    /// the log a bug report sends.
     has_logged_unreadable_rule: bool,
 }
 
@@ -420,26 +421,45 @@ impl Limits {
         let policy = match headers.policy.as_deref() {
             None => expected,
             Some(name) => Policy::named(name).unwrap_or_else(|| {
-                if !self.has_logged_unknown_policy {
-                    log::warn!("Unknown policy of the trade site: {}", logging::plain(name));
-                    self.has_logged_unknown_policy = true;
+                if let Some(line) = self.unknown_policy_line(name) {
+                    log::warn!("{line}");
                 }
                 expected
             }),
         };
         let unreadable =
             self.known.policies[policy.index()].read_answer(headers, self.clock.time_of(now));
-        if let Some(rule) = unreadable
-            && !self.has_logged_unreadable_rule
-        {
-            log::warn!(
-                "Unexpected limits of the trade site, the known ones are kept: {} {} / {}",
-                logging::plain(&rule.name),
-                logging::plain(&rule.limits),
-                logging::plain(&rule.state)
-            );
-            self.has_logged_unreadable_rule = true;
+        if let Some(line) = unreadable.and_then(|rule| self.unreadable_rule_line(rule)) {
+            log::warn!("{line}");
         }
+    }
+
+    /// The line of the log for the policy `name`, which the application doesn't know: for
+    /// the first one of the launch alone.
+    fn unknown_policy_line(&mut self, name: &str) -> Option<String> {
+        if self.has_logged_unknown_policy {
+            return None;
+        }
+        self.has_logged_unknown_policy = true;
+        Some(format!(
+            "Unknown policy of the trade site: {}",
+            logging::plain(name)
+        ))
+    }
+
+    /// The line of the log for `rule`, which can't be read: for the first one of the launch
+    /// alone.
+    fn unreadable_rule_line(&mut self, rule: &RuleHeaders) -> Option<String> {
+        if self.has_logged_unreadable_rule {
+            return None;
+        }
+        self.has_logged_unreadable_rule = true;
+        Some(format!(
+            "Unexpected limits of the trade site, the known ones are kept: {} {} / {}",
+            logging::plain(&rule.name),
+            logging::plain(&rule.limits),
+            logging::plain(&rule.state)
+        ))
     }
 }
 
