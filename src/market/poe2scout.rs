@@ -22,7 +22,10 @@ const BASE_URL: &str = "https://api.poe2scout.com/poe2";
 /// not fit 61 requests in a minute.
 const PACE: Duration = Duration::from_millis(1100);
 /// The most items per page the API gives: most categories fit in one page.
-const PER_PAGE: &str = "250";
+const PER_PAGE: usize = 250;
+/// The daily prices of an item read at most: seven are given (measured on 2026-11-29), and an
+/// answer with far more is wrong.
+const MAX_PRICE_LOGS: usize = 30;
 /// The most pages read in a category, in case the API gave a wrong count.
 const MAX_PAGES: u32 = 10;
 /// The categories read at most, each being a request at least: about 25 are known, and an
@@ -61,6 +64,9 @@ pub enum FetchError {
     MissingRate(&'static str),
     /// This many categories in the answer: reading them all would send as many requests.
     TooManyCategories(usize),
+    /// This many items in a page of this category, more than the [`PER_PAGE`] asked: the
+    /// answer is wrong, and the prices known are kept.
+    TooManyItems { category: String, count: usize },
     /// This many current leagues in the answer: the database is wrong for a moment, and the
     /// leagues known are kept.
     TooManyLeagues(usize),
@@ -80,6 +86,7 @@ impl FetchError {
             Self::NoCurrentLeague
             | Self::MissingRate(_)
             | Self::TooManyCategories(_)
+            | Self::TooManyItems { .. }
             | Self::TooManyLeagues(_) => true,
         }
     }
@@ -94,6 +101,7 @@ impl FetchError {
             Self::NoCurrentLeague
             | Self::MissingRate(_)
             | Self::TooManyCategories(_)
+            | Self::TooManyItems { .. }
             | Self::TooManyLeagues(_) => Failure::Unreadable,
         }
     }
@@ -111,6 +119,14 @@ impl fmt::Display for FetchError {
             Self::TooManyCategories(count) => {
                 write!(formatter, "{count} categories in the answer")
             }
+            // The id of a category is read from the database.
+            Self::TooManyItems { category, count } => {
+                write!(
+                    formatter,
+                    "{count} items in a page of {}",
+                    logging::plain(category)
+                )
+            }
             Self::TooManyLeagues(count) => {
                 write!(formatter, "{count} current leagues in the answer")
             }
@@ -125,6 +141,7 @@ impl std::error::Error for FetchError {
             Self::NoCurrentLeague
             | Self::MissingRate(_)
             | Self::TooManyCategories(_)
+            | Self::TooManyItems { .. }
             | Self::TooManyLeagues(_) => None,
         }
     }
@@ -388,15 +405,23 @@ impl<A: Api> Poe2Scout<A> {
         let mut items = Vec::new();
         for page in 1..=MAX_PAGES {
             let page_text = page.to_string();
+            let per_page = PER_PAGE.to_string();
             let query = [
                 ("category", category),
-                ("perPage", PER_PAGE),
+                ("perPage", per_page.as_str()),
                 ("page", page_text.as_str()),
             ];
             let Some(answer) = self.get_unless_interrupted::<ApiPage<T>>(path, &query, download)?
             else {
                 return Ok(None);
             };
+            let count = answer.items.len();
+            if count > PER_PAGE {
+                return Err(FetchError::TooManyItems {
+                    category: category.to_owned(),
+                    count,
+                });
+            }
             items.extend(answer.items);
             if page >= answer.pages {
                 return Ok(Some(items));
@@ -548,6 +573,7 @@ impl Conversion {
             history: price
                 .price_logs
                 .into_iter()
+                .take(MAX_PRICE_LOGS)
                 .map(|log| log.map(|log| log.price / self.exalted))
                 .collect(),
         })
