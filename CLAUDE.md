@@ -73,7 +73,7 @@
 
 - The claude.ai connectors (Claude Docs and the others) are turned off for this project in `.claude/settings.json` (`disableClaudeAiConnectors`): their instructions and tools would be sent with every message. Remove the setting only if the project needs one of them.
 - The skills a project doesn't use (documents, slides, spreadsheets, browsers, charts, Claude API…) are hidden from the model in the same file (`skillOverrides`, `user-invocable-only`): their descriptions would be sent with every message. The owner can still run them with `/<name>`; to give one back to the model, remove its line or use `/skills`.
-- The skills of the project live in `.claude/skills/`, copied from the template of a Rust desktop application (`sylent-dev/rust-desktop-template`), never shared from `~/.claude/skills`: each project has one source of truth. A lesson that improves a skill goes back to the template too.
+- The shared skills (`html-mockups`, `excalidraw-wireframes` and the others) come from [sylent-dev/claude-skills](https://github.com/sylent-dev/claude-skills), linked into `~/.claude/skills/` on each computer (see its README): one source of truth for every project, never copied into `.claude/skills/`. A lesson that improves one of them goes back to that repository; a rule of this project only stays in this file or in `docs/`.
 - Claude Code's attribution is turned off in the same file (`attribution`: `commit` and `pr` empty, `sessionUrl` false), so that no commit or pull request carries it (Commit messages).
 
 ## Working folders
@@ -84,6 +84,7 @@ Two folders are the exchange area between the owner and Claude Code. They are ig
 - `outputs/`: what Claude Code produces for the owner: reports, code review notes, screenshots to compare styles. Name them `<YYYY-MM-DD>-<subject>.<ext>` when they are meant to be kept for a while. Claude Code's own checks (wireframe previews, test screenshots) stay in its scratchpad, never in `outputs/`, so that the owner doesn't take them for the deliverable. At the end of a numbered step (not of a sub-step), propose to tidy both folders (`tidy-io-folders` skill), and run it on the owner's word.
 - Anything meant to last goes elsewhere and is committed: documentation in `docs/`, images used by the application in `assets/`, test data next to the tests.
 - The guides of the tests by hand (step by step, a blank results table, a free test last) go in `docs/tests/linux/` or `docs/tests/windows/`, named by feature (e.g. `docs/tests/linux/hotkey-game-only.md`) and listed in `docs/tests/README.md`, in the pull request of the step they test: they are run again before a release and after a change of the game. They stay blank templates: their results come back in the conversation or the pull request. Write them with the `hand-test-guides` skill.
+- No guide for macOS while Path of Exile 2 has no macOS client. The part in the game is the owner's: a step of a guide says what to copy or click in the game, never a key or a pointer sent to it by a script (a risk for the account).
 
 ## Git workflow
 
