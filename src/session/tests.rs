@@ -629,6 +629,27 @@ fn a_unique_copied_from_the_in_game_trade_gets_its_rolls_once_its_prices_arrive(
     );
 }
 
+/// The prices of a league left stay known, to show again if the player comes back to it, but
+/// an item copied in another league doesn't read its ranges in them.
+#[test]
+fn a_unique_copied_in_another_league_doesnt_read_the_prices_of_the_league_left() {
+    let belt = include_str!("../item/test-items/en-owner-trade-unique-belt-mutated.txt");
+    let mut session = session();
+    session.apply_market(MarketEvent::Prices(soul_tether_prices()), &[]);
+
+    session.choose_league(League::new("HC Forbidden Rites"));
+    copy(&mut session, belt);
+    assert_eq!(shown_range(&session, "+51 to maximum Energy Shield"), None);
+
+    session.choose_league(League::new("Forbidden Rites"));
+    copy(&mut session, belt);
+    assert_eq!(
+        shown_range(&session, "+51 to maximum Energy Shield"),
+        Some((40.0, 60.0)),
+        "its league again"
+    );
+}
+
 #[test]
 fn a_french_unique_copied_from_the_in_game_trade_gets_its_rolls_once_the_names_arrive() {
     use crate::item_names::{ItemNames, Names, UniqueName, UniqueNames};
