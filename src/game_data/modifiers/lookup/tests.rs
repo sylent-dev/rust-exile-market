@@ -318,30 +318,79 @@ fn a_line_an_essence_and_an_alloy_hold_as_well_names_no_currency() {
     assert_eq!(currency(&both), Some(None));
 }
 
+/// The line of the file of the table of the life of `lord`, a lord of the Abyss, on the
+/// helmets: one tier, from `min` to `max`.
+fn lord_life(lord: &str, (min, max): (f64, f64)) -> String {
+    format!(
+        r#"{{"type": "Life{lord}", "affix": "prefix", "domain": "desecrated", "lines": [{{"template": "{LIFE}"}}], "spawn": [["helmet", 1]], "lord": "{lord}", "tiers": [{{"level": 65, "ranges": [[[{min}, {max}]]]}}]}}"#
+    )
+}
+
+/// The lord named for a desecrated life of `value` on a helmet, which a modifier of `tables`
+/// holds.
+fn lord_named(tables: &[String], value: f64) -> Option<Lord> {
+    let tables = read_tables(tables);
+    let found = find_tiers(
+        &any_level(&tables, &equipment(&["helmet"])),
+        TableAffix::Prefix,
+        &marked(ModifierOrigin::Desecrated, LIFE, value),
+        Tie::Best,
+    );
+    found.expect("a modifier holds the life").lord
+}
+
 #[test]
 fn a_line_two_lords_hold_as_well_names_no_lord() {
-    // The life of a lord of the Abyss on a helmet, from 10 to `max`.
-    let table = |lord: &str, max: u32| {
-        format!(
-            r#"{{"type": "Life{lord}", "affix": "prefix", "domain": "desecrated", "lines": [{{"template": "{LIFE}"}}], "spawn": [["helmet", 1]], "lord": "{lord}", "tiers": [{{"level": 65, "ranges": [[[10, {max}]]]}}]}}"#
-        )
-    };
-    let kurgal = read_tables(&[table("Kurgal", 15)]);
-    let both = read_tables(&[table("Kurgal", 15), table("Ulaman", 18)]);
-    let lord = |tables: &[Table], value: f64| {
-        find_tiers(
-            &any_level(tables, &equipment(&["helmet"])),
-            TableAffix::Prefix,
-            &marked(ModifierOrigin::Desecrated, LIFE, value),
-            Tie::Best,
-        )
-        .map(|tiers| tiers.lord)
-    };
+    let kurgal = lord_life("Kurgal", (10.0, 15.0));
+    let both = [kurgal.clone(), lord_life("Ulaman", (10.0, 18.0))];
 
-    assert_eq!(lord(&kurgal, 12.0), Some(Some(Lord::Kurgal)));
+    assert_eq!(lord_named(&[kurgal], 12.0), Some(Lord::Kurgal));
     // 12 is Kurgal's or Ulaman's, 17 Ulaman's alone.
-    assert_eq!(lord(&both, 12.0), Some(None));
-    assert_eq!(lord(&both, 17.0), Some(Some(Lord::Ulaman)));
+    assert_eq!(lord_named(&both, 12.0), None);
+    assert_eq!(lord_named(&both, 17.0), Some(Lord::Ulaman));
+}
+
+#[test]
+fn a_name_two_modifiers_that_hold_a_line_as_well_share_is_kept() {
+    // One lord twice over the same range, as the cost efficiency of Kurgal on the maces: two
+    // modifiers, both his.
+    let kurgal = lord_life("Kurgal", (10.0, 15.0));
+    assert_eq!(
+        lord_named(&[kurgal.clone(), kurgal], 12.0),
+        Some(Lord::Kurgal)
+    );
+
+    // The life of an essence, of two types: two modifiers, both of an essence.
+    let essence = |modifier_type: &str| {
+        format!(
+            r#"{{"type": "{modifier_type}", "affix": "prefix", "source": "essence", "lines": [{{"template": "{LIFE}"}}], "spawn": [["helmet", 1]], "tiers": [{{"level": 1, "ranges": [[[10, 15]]]}}]}}"#
+        )
+    };
+    let essences = read_tables(&[essence("Life"), essence("OtherLife")]);
+    let found = find_tiers(
+        &any_level(&essences, &equipment(&["helmet"])),
+        TableAffix::Prefix,
+        &copied(&[(LIFE, 12.0)]),
+        Tie::Best,
+    );
+    assert_eq!(
+        found.map(|tiers| tiers.currency),
+        Some(Some(Currency::Essence))
+    );
+}
+
+#[test]
+fn a_modifier_that_holds_a_line_less_well_takes_no_name_from_the_one_found() {
+    // A life of 20 is within the `10–20` of Kurgal and, give or take the rounding of the
+    // game, in the `20.05–30` of Ulaman: Kurgal's, whichever comes first in the file.
+    let kurgal = lord_life("Kurgal", (10.0, 20.0));
+    let ulaman = lord_life("Ulaman", (20.05, 30.0));
+
+    assert_eq!(
+        lord_named(&[kurgal.clone(), ulaman.clone()], 20.0),
+        Some(Lord::Kurgal)
+    );
+    assert_eq!(lord_named(&[ulaman, kurgal], 20.0), Some(Lord::Kurgal));
 }
 
 #[test]
@@ -395,4 +444,12 @@ fn the_type_of_a_copied_modifier_is_told_when_modifiers_of_one_type_alone_hold_i
         essence.to_owned(),
     ];
     assert_eq!(modifier_type(&three, None), Some(None));
+    // A modifier of another type that holds it give or take the rounding of the game only
+    // (`25.05–40`) is one of them: the tier could be its own.
+    let rounded = concat!(
+        r##"{"type": "OtherLife", "affix": "prefix", "lines": [{"template": "# to maximum Life"}], "##,
+        r#""spawn": [["helmet", 1]], "tiers": [{"level": 1, "ranges": [[[25.05, 40]]]}]}"#
+    );
+    let held_less_well = [life("Life", 1, (21, 30)), rounded.to_owned()];
+    assert_eq!(modifier_type(&held_less_well, None), Some(None));
 }
