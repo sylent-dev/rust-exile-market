@@ -132,6 +132,8 @@ One entry per item: what it is, its kind (the section it sits in), what it depen
 
 - The pairs "copied" and "copy failed" kept side by side by hand in `src/bug_report.rs` and `src/ui/offer_tooltip.rs`, where the type lets both be written: a shared type at the third place. Full read of 2026-11-29.
 
+- `Outcome` (`src/trade/search.rs`) holds the answers of both orders, a search (`Items`, `Exchange`) and more offers (`More`), with `Failed` and `Limited` for both: `Offers::apply` must handle the pairs the thread of the searches never sends (offers of a search to an order of more offers, logged and the offers shown kept since R8; more offers to a search, logged and the search left as it is). An answer of its own for each order would make `OffersState::after_search` and `ItemOffers::take_next` total; the pair of the order pending and of the kind of the answer stays writable in `Offers::apply` unless the answer carries the order it answers. `after_search` also takes, without a log, the offers of items given for a search of the exchange, and the reverse. Depends on nothing; cost: one refactoring commit over `search.rs`, `offers_state.rs` and their tests. Plan of R8, 2026-12-05.
+
 - The cut of the offers at `FETCH_SIZE` is made in `src/trade/search.rs` and made again, silently, in `TradeClient::fetch`; both hold by the same constant. Depends on nothing; cost: one small commit of the guardrails (Fable 5.2). Guardrails review of 2026-11-29.
 
 - `ItemNamesWatch::start` reads `files::cache_directory()` itself, where `OfferSearch::start` and `Refusal::kept_in` are given it by `src/app.rs`: two ways to the same folder. Depends on nothing; with the next change of `names_watch.rs`. Guardrails review of 2026-11-29.
