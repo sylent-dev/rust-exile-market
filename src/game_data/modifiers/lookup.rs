@@ -4,7 +4,7 @@
 //! `lacks_table`).
 
 use super::copied::{Copied, CopiedTier, Fit};
-use super::item_tables::{ItemBase, ItemTables};
+use super::item_tables::{Held, ItemBase, ItemTables};
 use super::split_lines::split_tiers;
 use super::tables::{Table, TableAffix};
 use super::{ModifierTiers, Tier};
@@ -116,69 +116,103 @@ pub(super) fn find<'a>(
     copied: &Copied<'_>,
     tie: Tie,
 ) -> Option<FoundModifier<'a>> {
-    // Whether a tier of `table` isn't the one the advanced copy wrote.
-    let other_number = |table: &Table, tier: &Tier| match copied.tier {
-        CopiedTier::Written(number) => tier.number != number,
-        CopiedTier::Unwritten => !table.tier_unwritten(),
-        CopiedTier::Unknown => false,
-    };
-    let mut best: Option<((Fit, bool), ModifierTiers)> = None;
+    let mut best: Option<(TierRank, ModifierTiers)> = None;
     let mut modifier_type: Option<&str> = None;
     let mut is_of_one_type = true;
     for held in tables.holding_as(copied, affix) {
+        let Some((rank, found)) = best_tier(tables, &held, copied, tie) else {
+            continue;
+        };
         let table = held.table;
-        let found = held
-            .tiers
-            .iter()
-            .enumerate()
-            .filter(|(_, tier)| match tie {
-                Tie::Best => true,
-                Tie::Worst => tables.allows(tier),
-            })
-            .filter_map(|(index, tier)| {
-                Some((
-                    (copied.fit(&held.values, tier)?, other_number(table, tier)),
-                    index,
-                ))
-            })
-            .min_by(|&(fit, index), &(other_fit, other)| {
-                let tier = match tie {
-                    Tie::Best => index.cmp(&other),
-                    Tie::Worst => other.cmp(&index),
-                };
-                fit.cmp(&other_fit).then(tier)
-            });
-        if found.is_some() {
-            is_of_one_type &= modifier_type.is_none_or(|earlier| earlier == table.modifier_type);
-            modifier_type = Some(&table.modifier_type);
-        }
-        if let Some((fit, found)) = found
-            && best.as_ref().is_none_or(|(best, _)| fit < *best)
+        is_of_one_type &= modifier_type.is_none_or(|earlier| earlier == table.modifier_type);
+        modifier_type = Some(&table.modifier_type);
+        if best.as_ref().is_none_or(|(best_rank, _)| rank < *best_rank) {
+            best = Some((rank, held.into_tiers(found, copied)));
+        } else if let Some((best_rank, best_tiers)) = &mut best
+            && rank == *best_rank
         {
-            best = Some((fit, held.into_tiers(found, copied)));
-        } else if let Some(((fit, _), (best_fit, best_tiers))) = found.zip(best.as_mut())
-            && fit == *best_fit
-        {
-            // The modifiers of two lords hold it as well: neither is named (the flask charges
-            // of Kurgal, `10–15`, and of Ulaman, `10–18`, on the belts). An ordinary table comes
-            // before them, so a lord never takes its place; the desecrated tables of the Genesis
-            // tree come after them, but share no line and base with a lord's in a range of both
-            // (the exposure of the rings, `10–15` of Kurgal, `25–35` of the tree).
-            if best_tiers.lord != table.lord.map(Lord::from) {
-                best_tiers.lord = None;
-            }
-            // A modifier of a currency and another one hold it as well: the currency isn't
-            // named. An ordinary table comes first, so a tie with a tier written keeps none (the
-            // `+5 to Level of all Spell Skills` of a staff written T1, the essence's as well).
-            if best_tiers.currency != table.currency() {
-                best_tiers.currency = None;
-            }
+            forget_tied_names(best_tiers, table);
         }
     }
     best.map(|(_, tiers)| FoundModifier {
         tiers,
         modifier_type: modifier_type.filter(|_| is_of_one_type),
     })
+}
+
+/// The tier of the modifier `held` that holds `copied` best, as its rank and its index among
+/// the tiers of the modifier; none when no tier holds it. Of two tiers of one rank, the one
+/// `tie` takes; with [`Tie::Worst`], only a tier the level of the item allows is looked at.
+///
+/// Run for each modifier at each lookup, and left to the compiler to inline, as
+/// [`TierRank::of`] and [`forget_tied_names`]: with `#[inline]` on the three, the draw of
+/// `random_items.rs` takes 13.90 s in place of 13.81 (2026-12-05).
+fn best_tier(
+    tables: &ItemTables<'_>,
+    held: &Held<'_>,
+    copied: &Copied<'_>,
+    tie: Tie,
+) -> Option<(TierRank, usize)> {
+    let tiers = held.tiers.iter().enumerate();
+    tiers
+        .filter(|(_, tier)| match tie {
+            Tie::Best => true,
+            Tie::Worst => tables.allows(tier),
+        })
+        .filter_map(|(index, tier)| Some((TierRank::of(copied, held, tier)?, index)))
+        .min_by(|&(rank, index), &(other_rank, other_index)| {
+            let by_tie = match tie {
+                Tie::Best => index.cmp(&other_index),
+                Tie::Worst => other_index.cmp(&index),
+            };
+            rank.cmp(&other_rank).then(by_tie)
+        })
+}
+
+/// How well a tier holds a copied modifier, the best first; its fields in the order they are
+/// compared.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct TierRank {
+    /// How well the tier holds the copied values.
+    fit: Fit,
+    /// Whether the tier isn't the one the header of the copy tells ([`CopiedTier`]): of two
+    /// tiers that hold the values as well, the one that is comes first.
+    differs_from_copied_tier: bool,
+}
+
+impl TierRank {
+    /// The rank of `tier`, a tier of the modifier `held`, for `copied`; none when it doesn't
+    /// hold it ([`Copied::fit`]).
+    fn of(copied: &Copied<'_>, held: &Held<'_>, tier: &Tier) -> Option<Self> {
+        Some(Self {
+            fit: copied.fit(&held.values, tier)?,
+            differs_from_copied_tier: match copied.tier {
+                CopiedTier::Written(number) => tier.number != number,
+                CopiedTier::Unwritten => !held.table.tier_unwritten(),
+                CopiedTier::Unknown => false,
+            },
+        })
+    }
+}
+
+/// Forgets the names of `best`, the tiers of the modifier found, that `table` doesn't share:
+/// the modifier of `table` holds the copied one as well, and nothing tells which of both
+/// rolled.
+fn forget_tied_names(best: &mut ModifierTiers, table: &Table) {
+    // The modifiers of two lords: neither is named (the flask charges of Kurgal, `10–15`,
+    // and of Ulaman, `10–18`, on the belts). An ordinary table comes before them, so a lord
+    // never takes its place; the desecrated tables of the Genesis tree come after them, but
+    // share no line and base with a lord's in a range of both (the exposure of the rings,
+    // `10–15` of Kurgal, `25–35` of the tree).
+    if best.lord != table.lord.map(Lord::from) {
+        best.lord = None;
+    }
+    // A modifier of a currency and another one: the currency isn't named. An ordinary table
+    // comes first, so a tie with a tier written keeps none (the `+5 to Level of all Spell
+    // Skills` of a staff written T1, the essence's as well).
+    if best.currency != table.currency() {
+        best.currency = None;
+    }
 }
 
 #[cfg(test)]
