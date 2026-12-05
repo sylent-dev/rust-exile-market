@@ -8,7 +8,7 @@ use serde::de::{self, Deserializer};
 use serde_json::Value;
 
 use super::dates::parse_time;
-use super::item_properties::{ApiProperty, UnreadProperty, requirements};
+use super::item_properties::{self, ApiProperty, UnreadProperty};
 use super::markup::{chat_line, plain_text, with_grammar_resolved};
 use super::{ItemOffer, ModifierKind, OfferItem, OfferModifier, Price, Sale, SellerStatus};
 use crate::exchange_currencies;
@@ -52,6 +52,7 @@ fn listed<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<ApiListed>, 
     http::read_each(offers).map_err(de::Error::custom)
 }
 
+/// An offer of `/fetch`: its id, how it is listed, and its item.
 #[derive(Debug, Deserialize)]
 struct ApiListed {
     id: String,
@@ -59,6 +60,7 @@ struct ApiListed {
     item: ApiItem,
 }
 
+/// How an item is listed: when, at what price, by whom, and the whisper to buy it.
 #[derive(Debug, Deserialize)]
 struct ApiListing {
     indexed: Option<String>,
@@ -71,23 +73,27 @@ struct ApiListing {
     whisper: String,
 }
 
+/// The price asked for an item: an amount of a currency, by its id on the trade site.
 #[derive(Debug, Deserialize)]
 struct ApiPrice {
     amount: f64,
     currency: String,
 }
 
+/// The account of a seller, in `/fetch` and in `/exchange`.
 #[derive(Debug, Deserialize)]
 pub(super) struct ApiAccount {
     name: Option<String>,
     online: Option<ApiOnline>,
 }
 
+/// Where a seller is online, `null` when offline: its status, `afk` when away.
 #[derive(Debug, Deserialize)]
 struct ApiOnline {
     status: Option<String>,
 }
 
+/// A listed item, as `/fetch` gives it.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ApiItem {
@@ -238,46 +244,15 @@ impl ApiListed {
     /// The offer, and its lines that can't be read.
     fn offer(self, language: Language) -> (ItemOffer, Unreadable) {
         let item = self.item;
-        let (quality, unreadable_quality) = match item
-            .properties
-            .iter()
-            .find_map(|property| property.quality(language))
-        {
-            Some(Ok(quality)) => (Some(quality), None),
-            Some(Err(line)) => (None, Some(line)),
-            None => (None, None),
-        };
-        let base_type = plain_text(&item.base_type.unwrap_or(item.type_line));
-        let gem_level = item.properties.iter().find_map(ApiProperty::gem_level);
-        let gem_sockets = item
-            .gem_sockets
-            .as_ref()
-            .and_then(|sockets| u32::try_from(sockets.len()).ok());
-        let mut waystone_properties = Vec::new();
-        let mut unreadable_waystone = Vec::new();
-        if without_tier(language, &base_type).is_some() {
-            for property in &item.properties {
-                match property.waystone(language) {
-                    Ok(found) => waystone_properties.push(found),
-                    Err(unread) => unreadable_waystone.push(unread),
-                }
-            }
-        }
-        let modifiers = [
-            (ModifierKind::Enchant, item.enchant_mods),
-            (ModifierKind::Rune, item.rune_mods),
-            (ModifierKind::Implicit, item.implicit_mods),
-            (ModifierKind::Explicit, item.fractured_mods),
-            (ModifierKind::Explicit, item.explicit_mods),
-            (ModifierKind::Explicit, item.desecrated_mods),
-        ]
-        .into_iter()
-        .flat_map(|(kind, modifiers)| {
-            modifiers
-                .into_iter()
-                .map(move |modifier| modifier.offer_modifier(kind))
-        })
-        .collect();
+        let (quality, unreadable_quality) = item_properties::quality(&item.properties, language);
+        let base_type = plain_text(item.base_type.as_deref().unwrap_or(&item.type_line));
+        // A waystone, whose base type holds its tier.
+        let (waystone_properties, unreadable_waystone) =
+            if without_tier(language, &base_type).is_some() {
+                item_properties::waystone_properties(&item.properties, language)
+            } else {
+                (Vec::new(), Vec::new())
+            };
         let sale = self.listing.sale();
         let offer = ItemOffer {
             id: self.id,
@@ -296,12 +271,15 @@ impl ApiListed {
                 item_level: item.ilvl.filter(|&level| level > 0),
                 corrupted: item.corrupted,
                 quality,
-                gem_level,
-                gem_sockets,
-                requirements: requirements(&item.requirements),
+                gem_level: item.properties.iter().find_map(ApiProperty::gem_level),
+                gem_sockets: item
+                    .gem_sockets
+                    .as_ref()
+                    .and_then(|sockets| u32::try_from(sockets.len()).ok()),
+                requirements: item_properties::requirements(&item.requirements),
                 waystone_properties,
                 waystone_unread: !unreadable_waystone.is_empty(),
-                modifiers,
+                modifiers: item.modifiers(),
             },
         };
         let unreadable = Unreadable {
@@ -323,20 +301,39 @@ fn rarity(name: Option<&str>, frame_type: Option<u32>) -> Option<Rarity> {
     }
 }
 
+impl ApiItem {
+    /// Its modifiers, by kind: the fractured and the desecrated lines among the explicit ones.
+    fn modifiers(&self) -> Vec<OfferModifier> {
+        [
+            (ModifierKind::Enchant, &self.enchant_mods),
+            (ModifierKind::Rune, &self.rune_mods),
+            (ModifierKind::Implicit, &self.implicit_mods),
+            (ModifierKind::Explicit, &self.fractured_mods),
+            (ModifierKind::Explicit, &self.explicit_mods),
+            (ModifierKind::Explicit, &self.desecrated_mods),
+        ]
+        .into_iter()
+        .flat_map(|(kind, modifiers)| {
+            modifiers
+                .iter()
+                .map(move |modifier| modifier.offer_modifier(kind))
+        })
+        .collect()
+    }
+}
+
 impl ApiModifier {
-    fn offer_modifier(self, kind: ModifierKind) -> OfferModifier {
+    /// The line of an offer, of the kind `kind`, without the markup of the trade site.
+    fn offer_modifier(&self, kind: ModifierKind) -> OfferModifier {
         let (text, stat) = match self {
-            Self::Detailed { description, hash } => (description, hash),
+            Self::Detailed { description, hash } => (description, hash.as_deref()),
             Self::Text(text) => (text, None),
         };
         OfferModifier {
             kind,
-            text: plain_text(&text),
+            text: plain_text(text),
             // `stat.explicit.stat_3917489142`, as the queries write it.
-            stat: stat.map(|hash| match hash.strip_prefix("stat.") {
-                Some(id) => id.to_owned(),
-                None => hash,
-            }),
+            stat: stat.map(|hash| hash.strip_prefix("stat.").unwrap_or(hash).to_owned()),
         }
     }
 }
@@ -353,6 +350,8 @@ impl ApiListing {
 }
 
 impl ApiAccount {
+    /// The status of the seller: offline without `online`, away when its status is `afk`,
+    /// online otherwise.
     pub(super) fn status(&self) -> SellerStatus {
         match &self.online {
             None => SellerStatus::Offline,

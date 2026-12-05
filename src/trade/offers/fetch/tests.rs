@@ -263,26 +263,26 @@ fn the_quality_of_an_offer_is_read_with_its_kind_and_its_maximum() {
 #[test]
 fn a_quality_that_cant_be_read_fails_neither_the_answer_nor_its_offer() {
     let property = |json: &str| -> ApiProperty { serde_json::from_str(json).expect("read") };
-    let quality = |json: &str| property(json).quality(Language::English);
+    let read = |json: &str| item_properties::quality(&[property(json)], Language::English);
 
     // A type written as a text, and a name the application doesn't know.
     assert_eq!(
-        quality(r#"{"name": "Kwality (Mana Modifiers)", "values": [["+20%", 1]], "type": "6"}"#),
-        Some(Err("Kwality (Mana Modifiers): +20%".to_owned()))
+        read(r#"{"name": "Kwality (Mana Modifiers)", "values": [["+20%", 1]], "type": "6"}"#),
+        (None, Some("Kwality (Mana Modifiers): +20%".to_owned()))
     );
     // A name read, without type, and a value that isn't a whole percentage.
     assert_eq!(
-        quality(r#"{"name": "Quality (Mana Modifiers)", "values": [["+12.5%", 1]]}"#),
-        Some(Err("Quality (Mana Modifiers): +12.5%".to_owned()))
+        read(r#"{"name": "Quality (Mana Modifiers)", "values": [["+12.5%", 1]]}"#),
+        (None, Some("Quality (Mana Modifiers): +12.5%".to_owned()))
     );
     // Another property, of another type or without type.
     assert_eq!(
-        quality(r#"{"name": "[Amulet]", "values": [], "displayMode": 0}"#),
-        None
+        read(r#"{"name": "[Amulet]", "values": [], "displayMode": 0}"#),
+        (None, None)
     );
     assert_eq!(
-        quality(r#"{"name": "Spirit", "values": [["100", 1]], "type": 26}"#),
-        None
+        read(r#"{"name": "Spirit", "values": [["100", 1]], "type": 26}"#),
+        (None, None)
     );
     // The offer is read, without quality.
     let fetch: ApiFetch = serde_json::from_str(

@@ -8,7 +8,8 @@ use serde_json::Value;
 use super::OfferQuality;
 use super::markup::plain_text;
 use crate::item::{
-    ParseWarning, Requirements, WaystoneValue, read_gem_level, read_quality, waystone_property,
+    Requirements, WaystonePropertyError, WaystoneValue, read_gem_level, read_quality,
+    waystone_property,
 };
 use crate::language::Language;
 
@@ -46,11 +47,11 @@ pub(super) struct ApiProperty {
 impl ApiProperty {
     /// The property of a waystone, named as the game writes it in `language`:
     /// `[ItemRarity|Item Rarity]`, `+11%`; what can't be read of another one.
-    pub(super) fn waystone(&self, language: Language) -> Result<WaystoneValue, UnreadProperty> {
+    fn waystone(&self, language: Language) -> Result<WaystoneValue, UnreadProperty> {
         let name = plain_text(&self.name);
-        waystone_property(language, &name, self.first_value()).map_err(|warning| match warning {
-            ParseWarning::UnknownWaystoneProperty => UnreadProperty::Name(name),
-            _ => UnreadProperty::Value(self.line()),
+        waystone_property(language, &name, self.first_value()).map_err(|error| match error {
+            WaystonePropertyError::UnknownName => UnreadProperty::Name(name),
+            WaystonePropertyError::InvalidValue => UnreadProperty::Value(self.line()),
         })
     }
 
@@ -71,7 +72,7 @@ impl ApiProperty {
     /// The quality, read as the game writes it in `language`: `Quality (Attack Modifiers):
     /// +20%`; the line of a quality that can't be read, its value or its name, as an error;
     /// `None` for another property.
-    pub(super) fn quality(&self, language: Language) -> Option<Result<OfferQuality, String>> {
+    fn quality(&self, language: Language) -> Option<Result<OfferQuality, String>> {
         let line = self.line();
         match read_quality(&line, language) {
             Some((kind, Some(value))) => Some(Ok(OfferQuality { value, kind })),
@@ -103,6 +104,40 @@ impl ApiProperty {
     fn number(&self) -> Option<u32> {
         self.first_value().trim().parse().ok()
     }
+}
+
+/// The quality among the `properties` of an item, read as the game writes it in `language`,
+/// and the line of a quality that can't be read, its value or its name, to log; at most one
+/// of the two.
+pub(super) fn quality(
+    properties: &[ApiProperty],
+    language: Language,
+) -> (Option<OfferQuality>, Option<String>) {
+    match properties
+        .iter()
+        .find_map(|property| property.quality(language))
+    {
+        Some(Ok(quality)) => (Some(quality), None),
+        Some(Err(line)) => (None, Some(line)),
+        None => (None, None),
+    }
+}
+
+/// The properties of a waystone among its `properties`, named as the game writes them in
+/// `language`, and those that can't be read, to log.
+pub(super) fn waystone_properties(
+    properties: &[ApiProperty],
+    language: Language,
+) -> (Vec<WaystoneValue>, Vec<UnreadProperty>) {
+    let mut read = Vec::new();
+    let mut unread = Vec::new();
+    for property in properties {
+        match property.waystone(language) {
+            Ok(value) => read.push(value),
+            Err(error) => unread.push(error),
+        }
+    }
+    (read, unread)
 }
 
 /// The level and the attributes of the `requirements` of `/fetch`, by their types, or by the

@@ -35,11 +35,13 @@ fn listings<'de, D: Deserializer<'de>>(
     Ok(listings.map_err(de::Error::custom)?.into_iter().collect())
 }
 
+/// A listing of `/exchange`.
 #[derive(Debug, Deserialize)]
 struct ApiExchangeListed {
     listing: ApiExchangeListing,
 }
 
+/// A listing of the exchange: when, by whom, its offers, and the sentence of their whispers.
 #[derive(Debug, Deserialize)]
 struct ApiExchangeListing {
     indexed: Option<String>,
@@ -51,16 +53,20 @@ struct ApiExchangeListing {
     whisper: String,
 }
 
+/// One offer of a listing of the exchange: what the buyer pays, `exchange`, for what they
+/// get, `item`.
 #[derive(Debug, Deserialize)]
 struct ApiExchangeOffer {
     exchange: ApiExchangeSide,
     item: ApiExchangeSide,
 }
 
+/// One side of an offer of the exchange: an amount of a currency, by its id on the trade site.
 #[derive(Debug, Deserialize)]
 struct ApiExchangeSide {
     currency: String,
     amount: f64,
+    /// How many of the currency the seller has, on the side of the item.
     stock: Option<u64>,
     /// `{0} Divine Orb`.
     #[serde(default)]
@@ -97,6 +103,7 @@ impl ApiExchange {
 }
 
 impl ApiExchangeSide {
+    /// Its amount of its currency, as the application shows a price.
     fn price(&self) -> Price {
         Price {
             amount: self.amount,

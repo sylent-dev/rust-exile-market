@@ -160,6 +160,7 @@ pub struct OfferModifier {
     pub stat: Option<String>,
 }
 
+/// The kind of a modifier line of an offer, as the tooltip of the game sorts them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModifierKind {
     Enchant,
