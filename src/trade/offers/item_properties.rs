@@ -1,0 +1,136 @@
+//! The properties of an offered item as `/fetch` gives them: its quality, the level of a gem,
+//! the properties of a waystone and the requirements. Tested through the answers of `/fetch`,
+//! in `fetch/tests.rs`.
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use super::OfferQuality;
+use super::markup::plain_text;
+use crate::item::{
+    ParseWarning, Requirements, WaystoneValue, read_gem_level, read_quality, waystone_property,
+};
+use crate::language::Language;
+
+/// The type of the quality among the properties of `/fetch`, whatever its kind or its language
+/// (seen on 2026-10-31, as in the API of Path of Exile 1).
+const QUALITY_PROPERTY: u64 = 6;
+/// The type of the level of a gem among the properties of `/fetch`, `Level` (French `Niveau`),
+/// seen on 2026-11-01.
+const GEM_LEVEL_PROPERTY: u64 = 5;
+// The types of the requirements of `/fetch`, the same in English and in French.
+/// The required level, seen on 2026-11-01.
+const REQUIRED_LEVEL: u64 = 62;
+/// The required strength, not seen yet: between the level and the dexterity, as in the API of
+/// Path of Exile 1, also told by its name (`[Strength|Str]`).
+const REQUIRED_STRENGTH: u64 = 63;
+/// The required dexterity, seen on 2026-11-01.
+const REQUIRED_DEXTERITY: u64 = 64;
+/// The required intelligence, seen on 2026-11-01.
+const REQUIRED_INTELLIGENCE: u64 = 65;
+
+/// A property as `/fetch` gives it: its values are pairs of a text and a display mode, only
+/// the text is read.
+#[derive(Debug, Deserialize)]
+pub(super) struct ApiProperty {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    values: Vec<Value>,
+    /// 6 for the quality, 5 for the level of a gem, 62 to 65 for the requirements; none for
+    /// most of the others. Read loosely: a type of another form mustn't fail the whole answer.
+    #[serde(rename = "type", default)]
+    kind: Value,
+}
+
+impl ApiProperty {
+    /// The property of a waystone, named as the game writes it in `language`:
+    /// `[ItemRarity|Item Rarity]`, `+11%`; what can't be read of another one.
+    pub(super) fn waystone(&self, language: Language) -> Result<WaystoneValue, UnreadProperty> {
+        let name = plain_text(&self.name);
+        waystone_property(language, &name, self.first_value()).map_err(|warning| match warning {
+            ParseWarning::UnknownWaystoneProperty => UnreadProperty::Name(name),
+            _ => UnreadProperty::Value(self.line()),
+        })
+    }
+
+    /// Its name without the markup of the trade site and its first value: `Item Rarity: +11%`.
+    fn line(&self) -> String {
+        format!("{}: {}", plain_text(&self.name), self.first_value())
+    }
+
+    /// The text of its first value: `+11%`; empty without value.
+    fn first_value(&self) -> &str {
+        self.values
+            .first()
+            .and_then(|value| value.get(0))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+    }
+
+    /// The quality, read as the game writes it in `language`: `Quality (Attack Modifiers):
+    /// +20%`; the line of a quality that can't be read, its value or its name, as an error;
+    /// `None` for another property.
+    pub(super) fn quality(&self, language: Language) -> Option<Result<OfferQuality, String>> {
+        let line = self.line();
+        match read_quality(&line, language) {
+            Some((kind, Some(value))) => Some(Ok(OfferQuality { value, kind })),
+            Some((_, None)) => Some(Err(line)),
+            None => self.is_quality().then_some(Err(line)),
+        }
+    }
+
+    /// Whether its type is that of the quality, `6` or `"6"`.
+    fn is_quality(&self) -> bool {
+        self.kind() == Some(QUALITY_PROPERTY)
+    }
+
+    /// Its type, a number or a text: `6`, `"6"`.
+    fn kind(&self) -> Option<u64> {
+        self.kind
+            .as_u64()
+            .or_else(|| self.kind.as_str()?.parse().ok())
+    }
+
+    /// The level of a gem: `Level`, `21`; `None` for another property.
+    pub(super) fn gem_level(&self) -> Option<u32> {
+        (self.kind() == Some(GEM_LEVEL_PROPERTY))
+            .then(|| read_gem_level(self.first_value()))
+            .flatten()
+    }
+
+    /// Its first value as a whole number: `90`.
+    fn number(&self) -> Option<u32> {
+        self.first_value().trim().parse().ok()
+    }
+}
+
+/// The level and the attributes of the `requirements` of `/fetch`, by their types, or by the
+/// name of the attribute in their markup, the same in every language (`[Dexterity|Dex]`).
+pub(super) fn requirements(requirements: &[ApiProperty]) -> Requirements {
+    let mut read = Requirements::default();
+    for requirement in requirements {
+        let key = requirement
+            .name
+            .strip_prefix('[')
+            .and_then(|name| name.split(['|', ']']).next());
+        let slot = match (requirement.kind(), key) {
+            (Some(REQUIRED_LEVEL), _) => &mut read.level,
+            (Some(REQUIRED_STRENGTH), _) | (_, Some("Strength")) => &mut read.strength,
+            (Some(REQUIRED_DEXTERITY), _) | (_, Some("Dexterity")) => &mut read.dexterity,
+            (Some(REQUIRED_INTELLIGENCE), _) | (_, Some("Intelligence")) => &mut read.intelligence,
+            _ => continue,
+        };
+        *slot = requirement.number();
+    }
+    read
+}
+
+/// A property of an offer of waystone that can't be read.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum UnreadProperty {
+    /// A name the application doesn't know: `Monster Quantity`.
+    Name(String),
+    /// A value that can't be read, with its name: `Item Rarity: +1.5%`.
+    Value(String),
+}

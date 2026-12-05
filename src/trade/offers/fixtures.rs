@@ -1,11 +1,18 @@
 //! The offers the tests build: an offer of an item with its price, and one of the currency
 //! exchange, the rest plain, which a test changes with the syntax of a struct update
-//! (`ItemOffer { sale, ..item_offer(1.0, "divine") }`).
+//! (`ItemOffer { sale, ..item_offer(1.0, "divine") }`); and every offer read from the answers
+//! of the tests of `/fetch` and `/exchange`, which stay beside the tests that read them, for
+//! the tests that draw offers.
 
 use std::time::SystemTime;
 
-use super::{ExchangeOffer, ItemOffer, OfferItem, Price, Sale, SellerStatus};
+use super::exchange::tests::EXCHANGE;
+use super::fetch::tests::{FETCH, FRENCH_QUALITY, GEMS_AND_ARMOURS, QUALITIES, WAYSTONES};
+use super::{
+    ApiExchange, ApiFetch, ExchangeOffer, ItemOffer, OfferItem, Price, Sale, SellerStatus,
+};
 use crate::item::Requirements;
+use crate::language::Language;
 
 /// An offer of a plain Gold Ring for `amount` of the currency `currency`, by a seller online,
 /// listed at the start of the Unix time.
@@ -54,4 +61,30 @@ pub fn exchange_offer() -> ExchangeOffer {
         stock: 3,
         whisper: String::new(),
     }
+}
+
+/// The offers of items of every answer of the tests of `/fetch`, as read on the trade site of
+/// `language`: rings, qualities, waystones, gems and armours, for the tests that draw offers.
+pub fn every_item_offer(language: Language) -> Vec<ItemOffer> {
+    [
+        FETCH,
+        QUALITIES,
+        FRENCH_QUALITY,
+        WAYSTONES,
+        GEMS_AND_ARMOURS,
+    ]
+    .into_iter()
+    .flat_map(|answer| {
+        serde_json::from_str::<ApiFetch>(answer)
+            .expect("read")
+            .offers(language)
+    })
+    .collect()
+}
+
+/// The offers of the currency exchange of the answer of the tests of `/exchange`.
+pub fn every_exchange_offer() -> Vec<ExchangeOffer> {
+    serde_json::from_str::<ApiExchange>(EXCHANGE)
+        .expect("read")
+        .offers()
 }
