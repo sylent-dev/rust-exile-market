@@ -212,8 +212,8 @@ pub fn searched_tier(item: &Item, base_type: &str) -> Option<u32> {
 /// The link of the search `query` in `league`, on the trade site of `language`.
 #[must_use]
 pub fn url(language: Language, league: &League, query: &Query) -> String {
-    let (page, query) = match query.clone() {
-        Query::Exchange(id) => ("exchange", json!({ "exchange": query::exchange(&id) })),
+    let (page, query) = match query {
+        Query::Exchange(id) => ("exchange", json!({ "exchange": query::exchange(id) })),
         Query::Items(items) => ("search", items.to_json()),
     };
     format!(

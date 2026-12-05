@@ -214,7 +214,7 @@ fn base_dps(item: &Item, lines: &[Line]) -> Option<BaseDps> {
 struct ImplicitRolls {
     /// The item was read from the advanced copy, where a number written without range is a
     /// fixed value; a copy from the in-game trade writes no range, its rolls unknown.
-    headed: bool,
+    is_headed: bool,
     /// What the quality of a catalyst may multiply an implicit by: the usual quality, or that
     /// of the item when higher, on a ring, an amulet or a jewel, whose quality raises the
     /// modifiers of its kind, an implicit too (the advanced copy writes the range of the
@@ -231,18 +231,43 @@ impl ImplicitRolls {
             0
         };
         Self {
-            headed: item.is_headed(),
+            is_headed: item.is_headed(),
             catalyst: 1.0 + f64::from(quality) / 100.0,
         }
     }
 
     /// The most `searched`, a line of an implicit, gives on the trade site to any item of the
-    /// base: its best roll ([`best_roll`]) under a catalyst, infinite when its rolls are
+    /// base: its best roll ([`Self::best_roll`]) under a catalyst, infinite when its rolls are
     /// unknown. `value` is its value there.
     fn best(self, value: TradeValue, searched: SearchedLine<'_>) -> f64 {
         // A catalyst raises it away from zero: no higher when it counts against a total.
-        best_roll(value, searched, self.headed)
+        self.best_roll(value, searched)
             .map_or(f64::INFINITY, |best| best.max(best * self.catalyst))
+    }
+
+    /// The value on the trade site of `searched`, of the trade `value`, at its best roll: the
+    /// end of the ranges of its numbers that gives the most. A number written without range is
+    /// a fixed value in the advanced copy ([`Self::is_headed`]); in a copy from the in-game
+    /// trade, which writes no range, its best roll is unknown: none.
+    fn best_roll(self, value: TradeValue, searched: SearchedLine<'_>) -> Option<f64> {
+        let SearchedLine { line, numbers } = searched;
+        let field = |end: fn(&Range) -> f64| -> Option<f64> {
+            let ends: Vec<f64> = numbers
+                .iter()
+                .map(|&number| {
+                    let roll = line.rolls.get(number)?;
+                    match &roll.range {
+                        Some(range) => Some(end(range)),
+                        None => self.is_headed.then_some(roll.value),
+                    }
+                })
+                .collect::<Option<_>>()?;
+            #[expect(clippy::cast_precision_loss, reason = "a few numbers in a line")]
+            let count = ends.len() as f64;
+            Some(ends.iter().sum::<f64>() / count)
+        };
+        let (highest, lowest) = (field(|range| range.max)?, field(|range| range.min)?);
+        Some(value.of(highest).max(value.of(lowest)))
     }
 }
 
@@ -259,31 +284,6 @@ fn line_reach(
         Source::Added => value.trade,
         Source::Implicit => implicits.best(value, searched),
     }
-}
-
-/// The value on the trade site of `searched`, of the trade `value`, at its best roll: the end
-/// of the ranges of its numbers that gives the most. A number written without range is a fixed
-/// value in the advanced copy (`headed`); in a copy from the in-game trade, which writes no
-/// range, its best roll is unknown: none.
-fn best_roll(value: TradeValue, searched: SearchedLine<'_>, headed: bool) -> Option<f64> {
-    let SearchedLine { line, numbers } = searched;
-    let field = |end: fn(&Range) -> f64| -> Option<f64> {
-        let ends: Vec<f64> = numbers
-            .iter()
-            .map(|&number| {
-                let roll = line.rolls.get(number)?;
-                match &roll.range {
-                    Some(range) => Some(end(range)),
-                    None => headed.then_some(roll.value),
-                }
-            })
-            .collect::<Option<_>>()?;
-        #[expect(clippy::cast_precision_loss, reason = "a few numbers in a line")]
-        let count = ends.len() as f64;
-        Some(ends.iter().sum::<f64>() / count)
-    };
-    let (highest, lowest) = (field(|range| range.max)?, field(|range| range.min)?);
-    Some(value.of(highest).max(value.of(lowest)))
 }
 
 /// A number of affixes added up from the values of lines, rounded.

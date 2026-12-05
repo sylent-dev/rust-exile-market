@@ -18,7 +18,7 @@ use crate::i18n::{Message, Translator};
 use crate::item::Catalyst;
 use crate::language::Language;
 use crate::price::Orb;
-use crate::price::estimate::{Counted, Reference, Worth};
+use crate::price::estimate::{OfferWorth, Reference, Worth};
 use crate::trade::link;
 use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale};
 use crate::trade::query::SearchKind;
@@ -142,7 +142,7 @@ enum NotCounted {
     /// The kind of the quality of a catalyst of the offer, when it isn't the kind searched.
     OtherQuality(Catalyst),
     /// Its currency has no price, or one on too few trades.
-    Currency,
+    UnpricedCurrency,
 }
 
 /// How the offers of a search of items count.
@@ -181,7 +181,7 @@ fn listed_since(listed: Option<SystemTime>, now: SystemTime) -> Option<Duration>
 
 impl Counting<'_> {
     /// Why the estimate doesn't count `offer`, as its row marks it: as the estimate counts it
-    /// ([`Worth::counted`]) for an item priced by its offers; otherwise, another kind of
+    /// ([`OfferWorth::of`]) for an item priced by its offers; otherwise, another kind of
     /// quality only.
     fn not_counted(self, offer: &ItemOffer) -> Option<NotCounted> {
         let Some(worth) = self.estimate_worth else {
@@ -189,10 +189,10 @@ impl Counting<'_> {
                 .other_quality(self.searched_catalyst)
                 .map(NotCounted::OtherQuality);
         };
-        match worth.counted(offer, self.searched_catalyst) {
-            Counted::OtherQuality(kind) => Some(NotCounted::OtherQuality(kind)),
-            Counted::Currency => Some(NotCounted::Currency),
-            Counted::Exalted(_) | Counted::Unpriced => None,
+        match OfferWorth::of(offer, worth, self.searched_catalyst) {
+            OfferWorth::OtherQuality(kind) => Some(NotCounted::OtherQuality(kind)),
+            OfferWorth::UnpricedCurrency => Some(NotCounted::UnpricedCurrency),
+            OfferWorth::Exalted(_) | OfferWorth::Unpriced => None,
         }
     }
 }
@@ -634,7 +634,7 @@ impl OffersBlock<'_> {
         if let Some(not_counted) = row.not_counted {
             let reason = match not_counted {
                 NotCounted::OtherQuality(catalyst) => self.i18n.offer_quality_kind(catalyst),
-                NotCounted::Currency => self.i18n.text(Message::OfferNotCounted),
+                NotCounted::UnpricedCurrency => self.i18n.text(Message::OfferNotCounted),
             };
             let mut job = LayoutJob::default();
             job.append(

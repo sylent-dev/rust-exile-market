@@ -21,7 +21,7 @@ use crate::item::Item;
 use crate::language::Language;
 use crate::market::Failure;
 use crate::price::Orb;
-use crate::price::estimate::{COUNTED, Estimate, NoEstimate};
+use crate::price::estimate::{Estimate, MOST_COUNTED, NoEstimate};
 use crate::price::fixed::{Candidate, FixedPrice, NoFixedPrice};
 use crate::price::{Direction, Price, Rates};
 use crate::session::PricesState;
@@ -97,7 +97,7 @@ enum LowReliability {
     Offers(u32),
     /// An item of the currency exchange on fewer than [`crate::price::MIN_TRADES`] trades.
     Trades(u32),
-    /// An estimate from fewer than [`COUNTED`] offers, the suspicious ones left out.
+    /// An estimate from fewer than [`MOST_COUNTED`] offers, the suspicious ones left out.
     SimilarOffers(usize),
 }
 
@@ -109,9 +109,8 @@ fn low_reliability(view: &PriceView) -> Option<LowReliability> {
             Fixed::Exchange { is_thin: true } => Some(LowReliability::Trades(price.quantity)),
             Fixed::Unique { is_thin: false } | Fixed::Exchange { is_thin: false } => None,
         },
-        PriceView::Estimated(estimate) => {
-            (estimate.counted < COUNTED).then_some(LowReliability::SimilarOffers(estimate.counted))
-        }
+        PriceView::Estimated(estimate) => (estimate.counted < MOST_COUNTED)
+            .then_some(LowReliability::SimilarOffers(estimate.counted)),
         PriceView::ToEstimate | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
     }
 }
@@ -178,8 +177,8 @@ enum EstimateHint {
     Search,
     /// Check a stat that sets the item apart first.
     CheckStat,
-    /// No offer found is paid in a currency the estimate counts.
-    NoCountedCurrency,
+    /// No offer found is paid in a currency with a price on enough trades.
+    UnpricedCurrencies,
 }
 
 impl EstimateHint {
@@ -187,7 +186,7 @@ impl EstimateHint {
         match self {
             Self::Search => Message::SearchToEstimate,
             Self::CheckStat => Message::CheckToEstimate,
-            Self::NoCountedCurrency => Message::NoOfferCountedToEstimate,
+            Self::UnpricedCurrencies => Message::NoOfferCountedToEstimate,
         }
     }
 }
@@ -212,7 +211,7 @@ fn estimate_hint(
     match no_estimate {
         NoEstimate::NotSearched => Some(EstimateHint::Search),
         NoEstimate::NothingCounted => None,
-        NoEstimate::CurrenciesNotCounted => Some(EstimateHint::NoCountedCurrency),
+        NoEstimate::UnpricedCurrencies => Some(EstimateHint::UnpricedCurrencies),
     }
 }
 
@@ -442,7 +441,7 @@ impl PriceBlock<'_> {
         );
         let counted = estimate.counted;
         let range = written_range(&estimate);
-        let note = if counted == COUNTED {
+        let note = if counted == MOST_COUNTED {
             self.i18n
                 .estimate_median_cheapest(counted, estimate.searched_catalyst, range.as_ref())
         } else {

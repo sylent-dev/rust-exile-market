@@ -74,13 +74,13 @@ fn a_rare_or_magic_item_asks_for_a_stat_to_estimate_it_and_says_nothing_when_non
 
 #[test]
 fn after_a_search_without_estimate_the_hint_says_why_or_leaves_it_to_the_offers() {
-    use NoEstimate::{CurrenciesNotCounted, NothingCounted};
+    use NoEstimate::{NothingCounted, UnpricedCurrencies};
     use StatChecks::{Checked, Unchecked};
 
     for is_priced_by_stats in [true, false] {
         assert_eq!(
-            estimate_hint(is_priced_by_stats, Checked, CurrenciesNotCounted),
-            Some(EstimateHint::NoCountedCurrency)
+            estimate_hint(is_priced_by_stats, Checked, UnpricedCurrencies),
+            Some(EstimateHint::UnpricedCurrencies)
         );
         assert_eq!(
             estimate_hint(is_priced_by_stats, Checked, NothingCounted),
@@ -89,7 +89,7 @@ fn after_a_search_without_estimate_the_hint_says_why_or_leaves_it_to_the_offers(
     }
     // Its stats unchecked since: what to do first.
     assert_eq!(
-        estimate_hint(true, Unchecked, CurrenciesNotCounted),
+        estimate_hint(true, Unchecked, UnpricedCurrencies),
         Some(EstimateHint::CheckStat)
     );
 }
@@ -102,7 +102,7 @@ fn item_of(text: &str) -> Item {
 
 #[test]
 fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
-    use NoEstimate::{CurrenciesNotCounted, NotSearched};
+    use NoEstimate::{NotSearched, UnpricedCurrencies};
     use StatChecks::{Checked, Unchecked};
 
     let i18n = Translator::new(Language::English);
@@ -136,7 +136,7 @@ fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
     // A skill gem is priced by its level and its quality: nothing to check.
     assert!(asks(&gem, to_estimate(), NotSearched, Unchecked));
     // Searched, no offer counted.
-    assert!(!asks(&rare, to_estimate(), CurrenciesNotCounted, Checked));
+    assert!(!asks(&rare, to_estimate(), UnpricedCurrencies, Checked));
     // A fixed price.
     let fixed = Ok((FixedPrice::Currency(&rune), RATES));
     assert!(!asks(&rare, fixed, NotSearched, Checked));

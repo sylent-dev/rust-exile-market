@@ -21,8 +21,8 @@ use crate::trade::offers::ItemOffer;
 
 /// An offer under this share of the reference price is suspicious.
 const SUSPICIOUS_SHARE: f64 = 0.25;
-/// The cheapest offers counted in an estimate; fewer make it uncertain.
-pub const COUNTED: usize = 5;
+/// The cheapest offers counted in an estimate, at most; fewer make it uncertain.
+pub const MOST_COUNTED: usize = 5;
 
 /// What the currencies an offer may be priced in are worth, from the prices of a league.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -42,22 +42,6 @@ impl<'a> Worth<'a> {
             rates: prices.rates,
             currencies: &prices.currencies,
         }
-    }
-
-    /// How an estimate counts `offer`, searched with the quality of `searched_catalyst`: the
-    /// kind of its quality first, whose market isn't the item's, then its price.
-    #[must_use]
-    pub fn counted(self, offer: &ItemOffer, searched_catalyst: Option<Catalyst>) -> Counted {
-        if let Some(kind) = offer.other_quality(searched_catalyst) {
-            return Counted::OtherQuality(kind);
-        }
-        let Some(price) = &offer.price else {
-            return Counted::Unpriced;
-        };
-        let Some(unit) = self.unit_worth(&price.currency) else {
-            return Counted::Currency;
-        };
-        amount_worth(price.amount, unit).map_or(Counted::Unpriced, Counted::Exalted)
     }
 
     /// `amount` of the currency `id` of the trade site, in Exalted Orbs; `None` for a
@@ -88,27 +72,45 @@ fn amount_worth(amount: f64, unit: f64) -> Option<f64> {
     (amount > 0.0 && exalted.is_finite()).then_some(exalted)
 }
 
-/// How an estimate counts an offer of its search.
+/// What an offer of its search is worth to an estimate: so many Exalted Orbs, or why it isn't
+/// counted.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Counted {
+pub enum OfferWorth {
     /// Counted, worth this many Exalted Orbs.
     Exalted(f64),
     /// Of this other kind of quality than the one searched: its market isn't the item's.
     OtherQuality(Catalyst),
     /// Paid in a currency without price, or whose price stands on too few trades.
-    Currency,
+    UnpricedCurrency,
     /// Listed without a price, or for an amount that is no price (nothing, or beyond every
     /// price).
     Unpriced,
 }
 
-impl Counted {
+impl OfferWorth {
+    /// What `offer`, searched with the quality of `searched_catalyst`, is worth to an estimate,
+    /// with the `worth` of the currencies: the kind of its quality first, whose market isn't the
+    /// item's, then its price.
+    #[must_use]
+    pub fn of(offer: &ItemOffer, worth: Worth, searched_catalyst: Option<Catalyst>) -> Self {
+        if let Some(kind) = offer.other_quality(searched_catalyst) {
+            return Self::OtherQuality(kind);
+        }
+        let Some(price) = &offer.price else {
+            return Self::Unpriced;
+        };
+        let Some(unit) = worth.unit_worth(&price.currency) else {
+            return Self::UnpricedCurrency;
+        };
+        amount_worth(price.amount, unit).map_or(Self::Unpriced, Self::Exalted)
+    }
+
     /// What the offer is worth to the estimate, when it counts.
     #[must_use]
     pub fn exalted(self) -> Option<f64> {
         match self {
             Self::Exalted(exalted) => Some(exalted),
-            Self::OtherQuality(_) | Self::Currency | Self::Unpriced => None,
+            Self::OtherQuality(_) | Self::UnpricedCurrency | Self::Unpriced => None,
         }
     }
 }
@@ -123,8 +125,9 @@ pub enum NoEstimate {
     /// Searched, its offers, if any, not counted for another reason than their currency: none,
     /// all of another kind of quality, or without a price.
     NothingCounted,
-    /// Searched, some of its offers paid in a currency the estimate doesn't count.
-    CurrenciesNotCounted,
+    /// Searched, some of its offers paid in a currency without price, or whose price stands on
+    /// too few trades ([`OfferWorth::UnpricedCurrency`]).
+    UnpricedCurrencies,
 }
 
 /// Why the `first_page` of offers of a search, counted with the `worth` of the currencies and
@@ -135,11 +138,11 @@ pub fn no_estimate_reason(
     worth: Worth,
     searched_catalyst: Option<Catalyst>,
 ) -> NoEstimate {
-    let in_uncounted_currency = first_page
-        .iter()
-        .any(|offer| worth.counted(offer, searched_catalyst) == Counted::Currency);
-    if in_uncounted_currency {
-        NoEstimate::CurrenciesNotCounted
+    let in_unpriced_currency = first_page.iter().any(|offer| {
+        OfferWorth::of(offer, worth, searched_catalyst) == OfferWorth::UnpricedCurrency
+    });
+    if in_unpriced_currency {
+        NoEstimate::UnpricedCurrencies
     } else {
         NoEstimate::NothingCounted
     }
@@ -174,7 +177,7 @@ impl Reference<'_> {
 pub struct Estimate<'a> {
     /// The median of the cheapest offers counted, in Exalted Orbs.
     pub exalted: f64,
-    /// The offers counted: [`COUNTED`], or fewer when there are fewer.
+    /// The offers counted: [`MOST_COUNTED`], or fewer when there are fewer.
     pub counted: usize,
     /// The cheapest of the offers counted, in Exalted Orbs: how far it is from the dearest
     /// tells how sure the estimate is.
@@ -204,7 +207,7 @@ impl<'a> Estimate<'a> {
     ) -> Option<Self> {
         let mut prices: Vec<f64> = first_page
             .iter()
-            .filter_map(|offer| worth.counted(offer, searched_catalyst).exalted())
+            .filter_map(|offer| OfferWorth::of(offer, worth, searched_catalyst).exalted())
             .collect();
         // The trade site sorts them with its own rates.
         prices.sort_by(f64::total_cmp);
@@ -215,7 +218,7 @@ impl<'a> Estimate<'a> {
         let counted: Vec<f64> = prices
             .into_iter()
             .filter(|&exalted| !reference.below(exalted))
-            .take(COUNTED)
+            .take(MOST_COUNTED)
             .collect();
         Some(Self {
             exalted: median(&counted)?,

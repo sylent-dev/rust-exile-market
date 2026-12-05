@@ -44,7 +44,8 @@ pub enum Order {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rest {
     language: Language,
-    search: String,
+    /// The id the trade site gave the search, which the next offers are fetched with.
+    search_id: String,
     offers: Vec<String>,
 }
 
@@ -58,11 +59,11 @@ impl Rest {
 
 #[cfg(test)]
 impl Rest {
-    /// The offers `offers` left of the search `search`, on the trade site of `language`.
-    pub fn new(language: Language, search: &str, offers: &[&str]) -> Self {
+    /// The offers `offers` left of the search `search_id`, on the trade site of `language`.
+    pub fn new(language: Language, search_id: &str, offers: &[&str]) -> Self {
         Self {
             language,
-            search: search.to_owned(),
+            search_id: search_id.to_owned(),
             offers: offers.iter().map(|&id| id.to_owned()).collect(),
         }
     }
@@ -299,7 +300,7 @@ impl<T: Transport> Searches<T> {
                 // The player never sees a search whose first offers can't be fetched.
                 let (offers, rest) = self.fetch_next(Rest {
                     language,
-                    search: search.id,
+                    search_id: search.id,
                     offers: search.offers,
                 })?;
                 Ok(Outcome::Items {
@@ -346,7 +347,7 @@ impl<T: Transport> Searches<T> {
         thread::sleep(wait);
         let count = rest.offers.len().min(FETCH_SIZE);
         let ids = rest.offers.get(..count).unwrap_or_default();
-        let offers = self.client.fetch(rest.language, &rest.search, ids)?;
+        let offers = self.client.fetch(rest.language, &rest.search_id, ids)?;
         rest.offers.drain(..count);
         Ok((offers, rest))
     }
