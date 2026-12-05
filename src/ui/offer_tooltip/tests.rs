@@ -1,5 +1,6 @@
 use super::*;
-use crate::trade::offers::{Sale, SellerStatus};
+use crate::trade::offers::fixtures::{item_offer, offer_item};
+use crate::trade::offers::{OfferItem, Sale, SellerStatus};
 
 const OFFERS: [&str; 3] = ["a", "b", "c"];
 
@@ -21,21 +22,12 @@ fn hovering(id: &'static str, time: f64) -> Pointer<'static> {
 /// `modifiers` (`+20% to Maximum Quality`).
 fn amulet(value: u32, catalyst: Catalyst, words: &str, modifiers: &[&str]) -> ItemOffer {
     use crate::item::QualityKind;
-    use crate::trade::offers::{OfferItem, OfferModifier, OfferQuality};
+    use crate::trade::offers::{OfferModifier, OfferQuality};
 
     ItemOffer {
         id: "a".to_owned(),
         price: None,
-        sale: Sale::InPerson(SellerStatus::Online),
-        seller_account: None,
-        listed: None,
-        whisper: String::new(),
         item: OfferItem {
-            rarity: None,
-            name: None,
-            base_type: "Solar Amulet".to_owned(),
-            item_level: None,
-            corrupted: false,
             quality: Some(OfferQuality {
                 value,
                 kind: Some(QualityKind {
@@ -43,11 +35,6 @@ fn amulet(value: u32, catalyst: Catalyst, words: &str, modifiers: &[&str]) -> It
                     words: words.to_owned(),
                 }),
             }),
-            gem_level: None,
-            gem_sockets: None,
-            requirements: crate::item::Requirements::default(),
-            waystone_properties: Vec::new(),
-            waystone_unread: false,
             modifiers: modifiers
                 .iter()
                 .map(|text| OfferModifier {
@@ -56,7 +43,9 @@ fn amulet(value: u32, catalyst: Catalyst, words: &str, modifiers: &[&str]) -> It
                     stat: Some("explicit.stat_2039822488".to_owned()),
                 })
                 .collect(),
+            ..offer_item("Solar Amulet")
         },
+        ..item_offer(1.0, "divine")
     }
 }
 
@@ -210,32 +199,18 @@ fn owners_waystone() -> Item {
 
 /// A waystone of `base_type` and of item level 81 offered with its `properties`.
 fn waystone(base_type: &str, properties: &[(WaystoneProperty, i32)]) -> ItemOffer {
-    use crate::trade::offers::OfferItem;
-
     ItemOffer {
         id: "w".to_owned(),
         price: None,
-        sale: Sale::InPerson(SellerStatus::Online),
-        seller_account: None,
-        listed: None,
-        whisper: String::new(),
         item: OfferItem {
-            rarity: None,
-            name: None,
-            base_type: base_type.to_owned(),
             item_level: Some(81),
-            corrupted: false,
-            quality: None,
-            gem_level: None,
-            gem_sockets: None,
-            requirements: crate::item::Requirements::default(),
             waystone_properties: properties
                 .iter()
                 .map(|&(property, value)| WaystoneValue { property, value })
                 .collect(),
-            waystone_unread: false,
-            modifiers: Vec::new(),
+            ..offer_item(base_type)
         },
+        ..item_offer(1.0, "divine")
     }
 }
 
@@ -713,21 +688,12 @@ fn copied_comet() -> Item {
 
 /// A Comet offered at `level`, with its `quality` and its `sockets`.
 fn comet(level: u32, quality: Option<u32>, sockets: Option<u32>) -> ItemOffer {
-    use crate::trade::offers::{OfferItem, OfferQuality};
+    use crate::trade::offers::OfferQuality;
 
     ItemOffer {
         id: "g".to_owned(),
         price: None,
-        sale: Sale::InPerson(SellerStatus::Online),
-        seller_account: None,
-        listed: None,
-        whisper: String::new(),
         item: OfferItem {
-            rarity: None,
-            name: None,
-            base_type: "Comet".to_owned(),
-            item_level: None,
-            corrupted: false,
             quality: quality.map(|value| OfferQuality { value, kind: None }),
             gem_level: Some(level),
             gem_sockets: sockets,
@@ -736,10 +702,9 @@ fn comet(level: u32, quality: Option<u32>, sockets: Option<u32>) -> ItemOffer {
                 intelligence: Some(116),
                 ..crate::item::Requirements::default()
             },
-            waystone_properties: Vec::new(),
-            waystone_unread: false,
-            modifiers: Vec::new(),
+            ..offer_item("Comet")
         },
+        ..item_offer(1.0, "divine")
     }
 }
 

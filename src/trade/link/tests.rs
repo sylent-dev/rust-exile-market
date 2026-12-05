@@ -5,7 +5,7 @@
 use super::*;
 use crate::filters::Property;
 use crate::item::CopiedItem;
-use crate::item_names::tests::item_names;
+use crate::item_names::fixtures::item_names;
 use crate::trade::query::{PropertyFilter, RulesOut, SearchedBase, Sellers, StatFilter};
 use serde_json::Value;
 

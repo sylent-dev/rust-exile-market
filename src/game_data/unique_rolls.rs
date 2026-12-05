@@ -251,4 +251,6 @@ fn first_bound(inside: &str) -> Option<&str> {
 }
 
 #[cfg(test)]
+pub(super) mod fixtures;
+#[cfg(test)]
 mod tests;

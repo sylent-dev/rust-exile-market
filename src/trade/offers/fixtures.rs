@@ -1,8 +1,10 @@
-//! The offers the tests build: an offer of an item with its price, and one of the currency
-//! exchange, the rest plain, which a test changes with the syntax of a struct update
-//! (`ItemOffer { sale, ..item_offer(1.0, "divine") }`); and every offer read from the answers
-//! of the tests of `/fetch` and `/exchange`, which stay beside the tests that read them, for
-//! the tests that draw offers.
+//! The offers the tests build, plain, which a test changes with the syntax of a struct update: an
+//! offer of an item with its price (`ItemOffer { sale, ..item_offer(1.0, "divine") }`), its item
+//! (`OfferItem { gem_level, ..offer_item("Comet") }`, since a struct update reaches the first level
+//! only), and an offer of the currency exchange; and every offer read from the answers of the tests
+//! of `/fetch` and `/exchange`, for the tests that draw offers. The answers stay beside the tests
+//! that read them: `fetch::tests` and `exchange::tests` are `pub(super)` so that this file reads
+//! them.
 
 use std::time::SystemTime;
 
@@ -27,20 +29,26 @@ pub fn item_offer(amount: f64, currency: &str) -> ItemOffer {
         seller_account: None,
         listed: Some(SystemTime::UNIX_EPOCH),
         whisper: String::new(),
-        item: OfferItem {
-            rarity: None,
-            name: None,
-            base_type: "Gold Ring".to_owned(),
-            item_level: None,
-            corrupted: false,
-            quality: None,
-            gem_level: None,
-            gem_sockets: None,
-            requirements: Requirements::default(),
-            waystone_properties: Vec::new(),
-            waystone_unread: false,
-            modifiers: Vec::new(),
-        },
+        item: offer_item("Gold Ring"),
+    }
+}
+
+/// An item of `base_type` without rarity, name, item level, quality, requirement, property nor
+/// modifier, and not corrupted.
+pub fn offer_item(base_type: &str) -> OfferItem {
+    OfferItem {
+        rarity: None,
+        name: None,
+        base_type: base_type.to_owned(),
+        item_level: None,
+        corrupted: false,
+        quality: None,
+        gem_level: None,
+        gem_sockets: None,
+        requirements: Requirements::default(),
+        waystone_properties: Vec::new(),
+        waystone_unread: false,
+        modifiers: Vec::new(),
     }
 }
 

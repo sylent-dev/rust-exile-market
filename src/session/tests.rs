@@ -461,7 +461,7 @@ fn the_base_type_among_the_filters_of_a_magic_item_comes_with_the_names() {
 
     copy(&mut session, MACE);
     assert_eq!(base_type(&session), None, "the names aren't known yet");
-    assert!(!session.apply_item_names(crate::item_names::tests::item_names()));
+    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
     assert_eq!(base_type(&session).as_deref(), Some("Temple Maul"));
     copy(&mut session, RING);
     assert_eq!(base_type(&session).as_deref(), Some("Ruby Ring"));
@@ -489,7 +489,7 @@ fn a_magic_item_gets_the_rolls_of_every_tier_once_the_names_tell_its_base() {
 
     copy(&mut session, MACE);
     assert_eq!(strength(&session), None, "the names aren't known yet");
-    assert!(!session.apply_item_names(crate::item_names::tests::item_names()));
+    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
     assert!(strength(&session).is_some_and(|rolls| rolls.tiers.is_some()));
     // Copied once the names are known: at once.
     copy(&mut session, MACE);
@@ -554,8 +554,8 @@ fn an_item_copied_from_the_in_game_trade_is_read_again_from_its_copy() {
     let read = modifiers(&session);
 
     // Read again from the copy as the parser read it, not from its tiers found: the same.
-    assert!(!session.apply_item_names(crate::item_names::tests::item_names()));
-    assert!(!session.apply_item_names(crate::item_names::tests::item_names()));
+    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
+    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
 
     assert!(read.as_ref().is_some_and(|read| read.len() == 11));
     assert_eq!(modifiers(&session), read);
@@ -681,7 +681,7 @@ fn a_magic_hybrid_joined_once_the_names_arrive_reshapes_the_modifiers() {
     );
 
     // The filters the player changed on its lines no longer fall on the same lines.
-    assert!(session.apply_item_names(crate::item_names::tests::item_names()));
+    assert!(session.apply_item_names(crate::item_names::fixtures::item_names()));
 
     assert_eq!(shape(&session), Some(vec![2, 1]));
     let hybrid = session
@@ -731,7 +731,7 @@ fn a_magic_item_copied_from_the_in_game_trade_gets_its_tiers_once_the_names_tell
         Some((ModifierKind::Explicit(None), false)),
         "the names aren't known yet"
     );
-    assert!(!session.apply_item_names(crate::item_names::tests::item_names()));
+    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
     assert_eq!(
         strength(&session),
         Some((ModifierKind::Explicit(Some(Affix::Suffix)), true))
