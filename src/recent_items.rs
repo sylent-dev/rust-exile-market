@@ -105,7 +105,7 @@ mod tests {
     use super::*;
     use crate::filters::{Filter, FilterKey, Half, Property};
     use crate::language::Language;
-    use crate::offers_state::tests::{after, answer, exchange_search, item_search};
+    use crate::offers_state::fixtures::{after, answer, exchange_search, item_search};
     use crate::offers_state::{ItemOffers, NextOffers};
     use crate::trade::search::{Order, Outcome, Rest};
 

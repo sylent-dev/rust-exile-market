@@ -118,7 +118,7 @@ mod tests {
     use super::*;
     use crate::game_data::UniqueModifiers;
     use crate::item::CopiedItem;
-    use crate::item_names::tests::item_names;
+    use crate::item_names::fixtures::item_names;
     use crate::league::League;
     use crate::price::{Price, Rates};
     use std::time::SystemTime;

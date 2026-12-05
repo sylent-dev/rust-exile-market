@@ -1,8 +1,9 @@
 //! The offers the tests build: an offer of an item with its price, and one of the currency
 //! exchange, the rest plain, which a test changes with the syntax of a struct update
 //! (`ItemOffer { sale, ..item_offer(1.0, "divine") }`); and every offer read from the answers
-//! of the tests of `/fetch` and `/exchange`, which stay beside the tests that read them, for
-//! the tests that draw offers.
+//! of the tests of `/fetch` and `/exchange`, for the tests that draw offers. The answers stay
+//! beside the tests that read them: `fetch::tests` and `exchange::tests` are open to this file
+//! for them alone.
 
 use std::time::SystemTime;
 

@@ -1,58 +1,14 @@
+use super::fixtures::{after, answer, exchange_search, item_search};
 use super::*;
 use crate::language::Language;
-use crate::league::League;
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
-use crate::trade::query::{ItemQuery, Query, RulesOut, SearchedBase, Sellers, StateFilters};
-
-pub(crate) fn item_search() -> Search {
-    Search {
-        language: Language::English,
-        league: League::new("Standard"),
-        query: Query::Items(ItemQuery {
-            name: Some("Andvarius".to_owned()),
-            base: SearchedBase::Type("Gold Ring".to_owned()),
-            properties: Vec::new(),
-            rarity: None,
-            states: StateFilters {
-                corrupted: Some(false),
-                ..StateFilters::default()
-            },
-            stats: Vec::new(),
-            sellers: Sellers::default(),
-            seller_account: None,
-        }),
-    }
-}
-
-pub(crate) fn exchange_search() -> Search {
-    Search {
-        language: Language::English,
-        league: League::new("Standard"),
-        query: Query::Exchange("divine".to_owned()),
-    }
-}
+use crate::trade::query::{Query, RulesOut, Sellers};
 
 /// An offer of the item `id` for one Divine Orb.
 fn offer(id: &str) -> ItemOffer {
     ItemOffer {
         id: id.to_owned(),
         ..item_offer(1.0, "divine")
-    }
-}
-
-pub(crate) fn after(now: Instant, seconds: u64) -> NextSearch {
-    let next = now + Duration::from_secs(seconds);
-    NextSearch {
-        items: next,
-        exchange: next,
-    }
-}
-
-pub(crate) fn answer(outcome: Outcome, next_search: NextSearch) -> Answer {
-    Answer {
-        outcome,
-        next_search,
-        unread_limits: UnreadLimits::default(),
     }
 }
 

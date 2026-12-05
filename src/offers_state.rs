@@ -414,4 +414,6 @@ impl Offers {
 }
 
 #[cfg(test)]
-pub(crate) mod tests;
+pub mod fixtures;
+#[cfg(test)]
+mod tests;
