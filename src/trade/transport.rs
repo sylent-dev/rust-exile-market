@@ -64,7 +64,7 @@ pub(super) fn refused_text(status: RefusalStatus, until: Instant) -> String {
 }
 
 /// The whole seconds left before `until`.
-fn seconds_left(until: Instant) -> u64 {
+pub(super) fn seconds_left(until: Instant) -> u64 {
     until.saturating_duration_since(Instant::now()).as_secs()
 }
 

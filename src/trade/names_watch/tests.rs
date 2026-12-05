@@ -155,9 +155,10 @@ fn the_names_of_the_cache_stay_while_the_trade_site_cant_be_reached() {
 /// request sent six requests a minute to the trade site.
 #[test]
 fn without_names_a_failure_the_trade_site_answered_waits_longer_and_longer() {
-    let mut backoff = INTERVALS.backoff();
-    let mut minutes = |error: &NamesError, known: bool| {
-        INTERVALS.retry_after(error, known, &mut backoff).as_secs() / 60
+    let mut schedule = Schedule::new(INTERVALS, Instant::now());
+    let mut minutes = |error: &NamesError, has_names: bool| {
+        schedule.has_names = has_names;
+        schedule.retry_after(error).as_secs() / 60
     };
     let missing = NamesError::Missing("base types", crate::language::Language::French);
 
@@ -211,6 +212,28 @@ fn a_refusal_of_the_trade_site_isnt_tried_again_soon() {
 
     wait_for_a_request(&requests);
     assert_eq!(requests_after(&requests, Duration::from_millis(100)), 1);
+}
+
+#[test]
+fn a_refused_download_waits_an_hour_at_least_and_its_delay_when_longer() {
+    let now = Instant::now();
+    for (delay, wait) in [
+        (Duration::ZERO, Duration::from_hours(1)),
+        (Duration::from_hours(2), Duration::from_hours(2)),
+    ] {
+        let refused = NamesError::Refused {
+            until: now + delay,
+            status: RefusalStatus::TooManyRequests,
+        };
+        let mut schedule = Schedule::new(INTERVALS, now);
+
+        assert_eq!(
+            schedule.after_failure(&refused, now),
+            Some(now + wait),
+            "kept: {delay:?}"
+        );
+        assert_eq!(schedule.due, now + wait, "{delay:?}");
+    }
 }
 
 #[test]
