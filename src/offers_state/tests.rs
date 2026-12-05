@@ -1,4 +1,4 @@
-use super::fixtures::{after, answer, exchange_search, item_search};
+use super::fixtures::{after, answer, exchange_search, item_search, item_search_among};
 use super::*;
 use crate::language::Language;
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
@@ -310,6 +310,36 @@ fn more_offers_that_cant_come_keep_the_list_to_ask_them_again() {
     );
 }
 
+/// The thread of the searches answers more offers with more offers, a failure or a refusal:
+/// the offers of a search would be a mistake, which must not replace the offers shown.
+#[test]
+fn the_offers_of_a_search_given_for_more_offers_leave_the_list_shown() {
+    let now = Instant::now();
+    let at = SystemTime::UNIX_EPOCH;
+    for outcome in [
+        items(&["b"], false),
+        Outcome::Exchange {
+            offers: vec![exchange_offer()],
+            total: 1,
+        },
+    ] {
+        let mut offers = Offers::default();
+        let _ = offers.search(item_search(), now);
+        offers.apply(answer(items(&["a"], true), after(now, 0)), at);
+        let shown = offers.state().clone();
+        let _ = offers.more();
+
+        offers.apply(answer(outcome.clone(), after(now, 0)), SystemTime::now());
+
+        assert_eq!(offers.state(), &shown, "{outcome:?}");
+        assert_eq!(
+            offers.more(),
+            Some(Order::More(rest(true))),
+            "asked again: {outcome:?}"
+        );
+    }
+}
+
 #[test]
 fn the_answer_to_a_previous_item_changes_only_the_waiting_time() {
     let now = Instant::now();
@@ -611,16 +641,12 @@ fn the_offers_keep_the_sellers_their_search_asked_for() {
     let now = Instant::now();
     let at = SystemTime::UNIX_EPOCH;
     let sellers = |offers: &Offers| match offers.state() {
-        OffersState::Items(items) => Some(items.searched_by.sellers()),
+        OffersState::Items(items) => Some(items.search.query.sellers()),
         _ => None,
     };
-    let mut in_person = item_search();
-    if let Query::Items(query) = &mut in_person.query {
-        query.sellers = Sellers::InPerson;
-    }
     let mut offers = Offers::default();
 
-    let _ = offers.search(in_person, now);
+    let _ = offers.search(item_search_among(Sellers::InPerson), now);
     offers.apply(answer(items(&["a"], true), after(now, 0)), at);
     assert_eq!(sellers(&offers), Some(Sellers::InPerson));
     // The next offers keep them.

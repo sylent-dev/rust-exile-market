@@ -265,7 +265,8 @@ struct List<'a> {
     more_failed: Option<Failure>,
     /// When the search was sent.
     searched: SystemTime,
-    /// The sellers whose offers the search asked for.
+    /// The sellers whose offers the search asked for, which the count and the sentence of no
+    /// offer tell when they are all online.
     sellers: Sellers,
 }
 
@@ -279,7 +280,7 @@ impl<'a> List<'a> {
             more: More::of_items(items),
             more_failed: items.next.failure(),
             searched: items.searched,
-            sellers: items.searched_by.sellers(),
+            sellers: items.search.query.sellers(),
         }
     }
 

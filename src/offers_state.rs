@@ -13,7 +13,7 @@ use crate::filters::Property;
 use crate::item::{Catalyst, Item};
 use crate::trade::UnreadLimits;
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
-use crate::trade::query::{Query, SearchKind, Sellers};
+use crate::trade::query::SearchKind;
 use crate::trade::search::{Answer, Failure, NextSearch, Order, Outcome, Rest, Search, WaitCause};
 
 /// The offers shown at once, and added by each click on the double chevron.
@@ -43,6 +43,40 @@ pub enum OffersState {
     Limited(WaitCause),
 }
 
+impl OffersState {
+    /// What the block shows after `outcome`, the answer at `now` to `search`; nothing new for
+    /// next offers, which don't answer a search.
+    fn after_search(search: Search, outcome: Outcome, now: SystemTime) -> Option<Self> {
+        Some(match outcome {
+            Outcome::Items {
+                offers,
+                total,
+                rest,
+            } => Self::Items(ItemOffers {
+                first_page: offers.len(),
+                offers,
+                total,
+                rest,
+                next: NextOffers::NotAwaited,
+                search: Box::new(search),
+                searched: now,
+            }),
+            Outcome::Exchange { offers, total } => Self::Exchange {
+                shown: offers.len().min(PAGE),
+                offers,
+                total,
+                searched: now,
+            },
+            Outcome::Failed(failure) => Self::Failed(failure),
+            Outcome::Limited { cause, .. } => Self::Limited(cause),
+            Outcome::More { .. } => {
+                log::warn!("Trade site: next offers answered a search");
+                return None;
+            }
+        })
+    }
+}
+
 /// The offers of a search of items, the cheapest first.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ItemOffers {
@@ -54,13 +88,32 @@ pub struct ItemOffers {
     /// The offers left to fetch, of this search.
     pub rest: Rest,
     pub next: NextOffers,
-    /// What the search filtered.
-    pub searched_by: SearchedBy,
     /// The search that found the offers, which Check on trade of the tooltip of an offer opens
-    /// narrowed to its seller, whatever the player changed since; none for offers that no
-    /// search of this session found. Boxed: the state of the offers stays small.
-    pub search: Option<Box<Search>>,
+    /// narrowed to its seller, whatever the player changed since. Boxed: the state of the
+    /// offers stays small.
+    pub search: Box<Search>,
     pub searched: SystemTime,
+}
+
+impl ItemOffers {
+    /// Takes in `outcome`, the answer to the next offers asked: the offers shown stay
+    /// whatever it is, to ask the next ones again.
+    fn take_next(&mut self, outcome: Outcome) {
+        self.next = match outcome {
+            Outcome::More { offers, rest } => {
+                self.offers.extend(offers);
+                self.rest = rest;
+                NextOffers::NotAwaited
+            }
+            Outcome::Failed(failure) => NextOffers::Failed(failure),
+            // Refused by the limits of the trade site, which the waiting block tells.
+            Outcome::Limited { .. } => NextOffers::NotAwaited,
+            Outcome::Items { .. } | Outcome::Exchange { .. } => {
+                log::warn!("Trade site: the offers of a search answered the next offers");
+                NextOffers::NotAwaited
+            }
+        };
+    }
 }
 
 /// What became of the next offers of a search of items.
@@ -82,46 +135,6 @@ impl NextOffers {
         match self {
             Self::Failed(failure) => Some(failure),
             Self::NotAwaited | Self::Loading => None,
-        }
-    }
-}
-
-/// What a search of items filtered, which its offers keep.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct SearchedBy {
-    /// The quality, which the trade site searches of any kind: the offers of a catalyst of
-    /// another kind than the item's aren't counted.
-    quality: bool,
-    /// The stats of the item: without, its offers are any items of its base, and give no
-    /// estimate of a rare or magic item.
-    stats: bool,
-    /// The sellers whose offers it asked for, which the count and the sentence of no offer
-    /// tell when they are all online.
-    sellers: Sellers,
-}
-
-impl SearchedBy {
-    fn of(query: &Query) -> Self {
-        Self {
-            quality: query.searches(Property::Quality),
-            stats: query.compares_stats(),
-            sellers: query.sellers(),
-        }
-    }
-
-    /// The sellers whose offers the search asked for.
-    #[must_use]
-    pub fn sellers(self) -> Sellers {
-        self.sellers
-    }
-
-    /// A search among `sellers` that filtered neither the quality nor the stats.
-    #[cfg(test)]
-    #[must_use]
-    pub fn among(sellers: Sellers) -> Self {
-        Self {
-            sellers,
-            ..Self::default()
         }
     }
 }
@@ -176,29 +189,35 @@ impl Offers {
     #[must_use]
     pub fn found_by(&self) -> Option<&Search> {
         match &self.state {
-            OffersState::Items(items) => items.search.as_deref(),
-            _ => None,
+            OffersState::Items(items) => Some(&items.search),
+            OffersState::Idle
+            | OffersState::Searching
+            | OffersState::Exchange { .. }
+            | OffersState::Failed(_)
+            | OffersState::Limited(_) => None,
         }
     }
 
     /// The kind of the quality of a catalyst of `item`, the item shown, when its offers shown
-    /// were searched with its quality: the offers of another kind aren't counted.
+    /// were searched with its quality: the trade site searches a quality of any kind, so the
+    /// offers of another kind aren't counted.
     #[must_use]
     pub fn searched_catalyst(&self, item: &Item) -> Option<Catalyst> {
         let OffersState::Items(items) = &self.state else {
             return None;
         };
-        if !items.searched_by.quality {
+        if !items.search.query.searches(Property::Quality) {
             return None;
         }
         item.quality_kind()?.catalyst
     }
 
     /// The offers shown are those of a search of items that compared the stats of the item, not
-    /// only its base.
+    /// only its base: without, they are any items of its base, and give no estimate of a rare
+    /// or magic item.
     #[must_use]
     pub fn compared_stats(&self) -> bool {
-        matches!(&self.state, OffersState::Items(items) if items.searched_by.stats)
+        matches!(&self.state, OffersState::Items(items) if items.search.query.compares_stats())
     }
 
     /// When the last search was answered with its offers, for any item.
@@ -355,61 +374,23 @@ impl Offers {
         if !pending.shown {
             return;
         }
-        let (is_more, search) = match pending.order {
-            PendingOrder::Search(search) => (false, Some(Box::new(search))),
-            PendingOrder::More => (true, None),
-        };
-        let state = std::mem::replace(&mut self.state, OffersState::Idle);
-        self.state = match (answer.outcome, state) {
-            (
-                Outcome::Items {
-                    offers,
-                    total,
-                    rest,
-                },
-                _,
-            ) => OffersState::Items(ItemOffers {
-                first_page: offers.len(),
-                offers,
-                total,
-                rest,
-                next: NextOffers::NotAwaited,
-                searched_by: search
-                    .as_ref()
-                    .map(|search| SearchedBy::of(&search.query))
-                    .unwrap_or_default(),
-                search,
-                searched: now,
-            }),
-            (Outcome::Exchange { offers, total }, _) => OffersState::Exchange {
-                shown: offers.len().min(PAGE),
-                offers,
-                total,
-                searched: now,
-            },
-            (Outcome::More { offers: next, rest }, OffersState::Items(mut items)) => {
-                items.offers.extend(next);
-                items.rest = rest;
-                items.next = NextOffers::NotAwaited;
-                OffersState::Items(items)
+        match pending.order {
+            PendingOrder::Search(search) => {
+                if let Some(state) = OffersState::after_search(search, answer.outcome, now) {
+                    self.state = state;
+                }
             }
-            // More offers that couldn't come: the offers shown stay, to ask them again.
-            (Outcome::Failed(failure), OffersState::Items(items)) if is_more => {
-                OffersState::Items(ItemOffers {
-                    next: NextOffers::Failed(failure),
-                    ..items
-                })
+            PendingOrder::More => {
+                // The offers of items are shown while their next ones are asked.
+                let OffersState::Items(items) = &mut self.state else {
+                    log::warn!(
+                        "Trade site: next offers answered while no offers of items are shown"
+                    );
+                    return;
+                };
+                items.take_next(answer.outcome);
             }
-            (Outcome::Limited { .. }, OffersState::Items(items)) if is_more => {
-                OffersState::Items(ItemOffers {
-                    next: NextOffers::NotAwaited,
-                    ..items
-                })
-            }
-            (Outcome::Failed(failure), _) => OffersState::Failed(failure),
-            (Outcome::Limited { cause, .. }, _) => OffersState::Limited(cause),
-            (Outcome::More { .. }, state) => state,
-        };
+        }
     }
 }
 

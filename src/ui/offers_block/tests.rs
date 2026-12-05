@@ -1,6 +1,6 @@
 use super::*;
 use crate::language::Language;
-use crate::offers_state::SearchedBy;
+use crate::offers_state::fixtures::{item_search, item_search_among};
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
 use crate::trade::query::Sellers;
 use crate::trade::search::{Rest, WaitCause};
@@ -34,8 +34,7 @@ fn the_offers_of_items_show_the_chevron_while_some_are_left_and_the_spinner_whil
         first_page: 1,
         rest: Rest::new(Language::English, "Q2", &["x"]),
         next: NextOffers::NotAwaited,
-        searched_by: SearchedBy::default(),
-        search: None,
+        search: Box::new(item_search()),
         searched: SystemTime::UNIX_EPOCH,
     };
     assert_eq!(More::of_items(&items), More::Chevron);
@@ -113,8 +112,7 @@ fn found_among(sellers: Sellers, total: u64) -> ItemOffers {
         first_page: 0,
         rest: Rest::new(Language::English, "Q1", &[]),
         next: NextOffers::NotAwaited,
-        searched_by: SearchedBy::among(sellers),
-        search: None,
+        search: Box::new(item_search_among(sellers)),
         searched: SystemTime::UNIX_EPOCH,
     }
 }
