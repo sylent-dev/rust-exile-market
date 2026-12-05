@@ -120,7 +120,7 @@ The name comes first: a reader who sees only the name should know what the thing
 
 ## Refactoring
 
-The method of a refactoring pass is the `refactoring-pass` skill (`.claude/skills/refactoring-pass/SKILL.md`): its zone, its plan, the tests first, the moves then one commit per improvement, the reviews until the stop. Here, what this project checks during a pass, after each commit:
+The method of a refactoring pass is the `refactoring-pass` skill (`~/.claude/skills/refactoring-pass/SKILL.md`): its zone, its plan, the tests first, the moves then one commit per improvement, the reviews until the stop. Here, what this project checks during a pass, after each commit:
 
 - The tests, the counts of the draw (`RECORDED`) and the generated game data stay the same. Where a commit changes the generator (`tools/game-data`), run it after that commit at the commits the `NOTICE.md` of `main` names (without arguments, it reads `master`, which moves), and compare its files and what it prints, byte for byte. A tool that reads the trade site (`tools/exchange-icons`) isn't run for a refactoring: changed only by steps the compiler checks.
 - Where the code has a hot path (a loop run millions of times), time it before and after each commit, not only compare what it gives: a call the compiler no longer inlines slows it unseen. A proposal of a review on a hot path is measured like any other change, and the measure of what was tried and left is written next to the code (a doc comment), so that nobody tries again.
