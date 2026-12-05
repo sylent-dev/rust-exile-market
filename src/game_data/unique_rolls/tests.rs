@@ -1,18 +1,12 @@
 //! The rolls of the database on the lines of uniques copied without ranges, English and
 //! French, with the modifiers poe2scout writes for them (its answer of 2026-10-30).
 
+use super::fixtures::{soul_tether_modifiers, written};
 use super::*;
 use crate::item::{CopiedItem, Item};
 
 fn parse(text: &str) -> Item {
     Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read")
-}
-
-fn written(modifiers: &[&str]) -> Vec<String> {
-    modifiers
-        .iter()
-        .map(|&modifier| modifier.to_owned())
-        .collect()
 }
 
 /// Each line of `modifiers` with the range of each of its numbers.
@@ -33,21 +27,6 @@ fn ranges(modifiers: &[Modifier]) -> Ranges<'_> {
         .collect()
 }
 
-/// The modifiers of Soul Tether written by poe2scout.
-fn soul_tether() -> UniqueModifiers {
-    UniqueModifiers {
-        implicit: written(&[
-            "(15-20)% increased Charm Effect Duration",
-            "Has (1-3) Charm Slots",
-        ]),
-        explicit: written(&[
-            "+(40-60) to maximum Energy Shield",
-            "You lose (5-5)% of maximum Energy Shield per second",
-            "Excess Life Recovery from Leech is applied to Energy Shield",
-        ]),
-    }
-}
-
 fn with_rolls(item: &Item, poe2scout: &UniqueModifiers) -> Vec<Modifier> {
     with_unique_rolls(item.language(), item.modifiers(), poe2scout, None)
 }
@@ -58,7 +37,7 @@ fn an_english_copy_gets_the_ranges_of_its_lines_but_the_vaal_modifier() {
         "../../item/test-items/en-owner-trade-unique-belt-mutated.txt"
     ));
 
-    let modifiers = with_rolls(&item, &soul_tether());
+    let modifiers = with_rolls(&item, &soul_tether_modifiers());
 
     assert_eq!(
         ranges(&modifiers),
@@ -90,7 +69,7 @@ fn a_french_copy_gets_them_by_its_stats_and_a_line_poe2scout_doesnt_hold_none() 
         "../../item/test-items/fr-trade-unique-belt-mutated.txt"
     ));
 
-    let modifiers = with_rolls(&item, &soul_tether());
+    let modifiers = with_rolls(&item, &soul_tether_modifiers());
 
     assert_eq!(
         ranges(&modifiers),

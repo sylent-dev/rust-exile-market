@@ -8,7 +8,6 @@ use super::model::{
 use super::rolls::ranges_text;
 use super::{LineFacts, Stats};
 use crate::filters::{Filters, Half};
-use crate::game_data::UniqueModifiers;
 use crate::item::{Affix, CopiedItem, Item, PartTier, Range, Rarity, StatLine};
 use crate::roll_difference::CopiedLines;
 use crate::settings::PseudoTotals;
@@ -273,26 +272,10 @@ pub(super) fn read_again(mut item: Item) -> Item {
 /// `item`, a unique copied from the in-game trade, with the rolls poe2scout writes for Soul
 /// Tether.
 pub(super) fn with_soul_tether_rolls(mut item: Item) -> Item {
-    let written = |modifiers: &[&str]| -> Vec<String> {
-        modifiers
-            .iter()
-            .map(|&modifier| modifier.to_owned())
-            .collect()
-    };
     let modifiers = game_data::with_unique_rolls(
         item.language(),
         item.modifiers(),
-        &UniqueModifiers {
-            implicit: written(&[
-                "(15-20)% increased Charm Effect Duration",
-                "Has (1-3) Charm Slots",
-            ]),
-            explicit: written(&[
-                "+(40-60) to maximum Energy Shield",
-                "You lose (5-5)% of maximum Energy Shield per second",
-                "Excess Life Recovery from Leech is applied to Energy Shield",
-            ]),
-        },
+        &game_data::soul_tether_modifiers(),
         None,
     );
     item.set_modifiers(modifiers);

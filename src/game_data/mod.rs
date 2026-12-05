@@ -41,6 +41,8 @@ pub use stats::TradeGroup;
 pub use trade_site::TradeStats;
 #[cfg(test)]
 pub use trade_site::fixtures::trade_stats;
+#[cfg(test)]
+pub use unique_rolls::fixtures::soul_tether_modifiers;
 pub use unique_rolls::{UniqueModifiers, with_unique_rolls};
 
 /// Whether the stat of the game id `id` (`base_maximum_life`) in the game data of `language`
