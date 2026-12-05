@@ -13,6 +13,11 @@ use crate::trade::search::Outcome;
 /// A search of the unique Andvarius, a Gold Ring not corrupted, on the English trade site of
 /// Standard.
 pub fn item_search() -> Search {
+    item_search_among(Sellers::default())
+}
+
+/// The search of [`item_search`], among `sellers`.
+pub fn item_search_among(sellers: Sellers) -> Search {
     Search {
         language: Language::English,
         league: League::new("Standard"),
@@ -26,7 +31,7 @@ pub fn item_search() -> Search {
                 ..StateFilters::default()
             },
             stats: Vec::new(),
-            sellers: Sellers::default(),
+            sellers,
             seller_account: None,
         }),
     }

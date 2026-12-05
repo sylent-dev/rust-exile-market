@@ -15,6 +15,7 @@ use std::time::{Duration, Instant, SystemTime};
 use super::Refusal;
 use super::kept_wait::KeptWait;
 use super::site::{NamesError, TradeSite};
+use super::transport;
 use crate::files;
 use crate::http::Backoff;
 use crate::item_names::ItemNames;
@@ -48,19 +49,79 @@ const INTERVALS: Intervals = Intervals {
     retry_without_names: Duration::from_mins(1),
 };
 
-impl Intervals {
-    fn backoff(self) -> Backoff {
-        Backoff::new(self.retry_without_names, self.retry)
+/// When the next download is due, and what the downloads so far make of the wait after a
+/// failure.
+struct Schedule {
+    intervals: Intervals,
+    /// When the next download may be sent.
+    due: Instant,
+    /// Names are known, from the cache or a download: a failure then waits `retry`.
+    has_names: bool,
+    /// The last download failed: the next failure is logged quietly.
+    is_failing: bool,
+    /// The wait after a failure the trade site answered while no name is known.
+    backoff: Backoff,
+}
+
+impl Schedule {
+    /// A first download due at `now`, no name known.
+    fn new(intervals: Intervals, now: Instant) -> Self {
+        Self {
+            intervals,
+            due: now,
+            has_names: false,
+            is_failing: false,
+            backoff: Backoff::new(intervals.retry_without_names, intervals.retry),
+        }
     }
 
-    /// The wait before the next attempt after `error`, with names `known` or not.
-    fn retry_after(self, error: &NamesError, known: bool, backoff: &mut Backoff) -> Duration {
-        if known {
-            self.retry
+    /// A download is due at `now`.
+    fn is_due(&self, now: Instant) -> bool {
+        now >= self.due
+    }
+
+    /// Names `age` old were read from the cache: downloaded again a `refresh` after they were.
+    fn after_cache(&mut self, age: Duration) {
+        self.due += self.intervals.refresh.saturating_sub(age);
+        self.has_names = true;
+    }
+
+    /// Nothing is sent before `until`.
+    fn wait_until(&mut self, until: Instant) {
+        self.due = until;
+    }
+
+    /// The names were downloaded at `now`: the next download is a `refresh` later.
+    fn after_names(&mut self, now: Instant) {
+        self.is_failing = false;
+        self.backoff.succeeded();
+        self.has_names = true;
+        self.due = now + self.intervals.refresh;
+    }
+
+    /// The download failed at `now` with `error`: the end of the wait of a refusal, to keep
+    /// for the next launches.
+    #[must_use = "the end of the wait of a refusal is kept for the next launches"]
+    fn after_failure(&mut self, error: &NamesError, now: Instant) -> Option<Instant> {
+        self.is_failing = true;
+        // A refusal waits as long as a failure with names, and for the delay it gives when
+        // longer: the trade site must not be asked again soon, nor at the next launch.
+        if let Some(until) = error.refused_until() {
+            self.due = until.max(now + self.intervals.retry);
+            return Some(self.due);
+        }
+        self.due = now + self.retry_after(error);
+        None
+    }
+
+    /// The wait before the next attempt after `error`, which isn't a refusal.
+    fn retry_after(&mut self, error: &NamesError) -> Duration {
+        if self.has_names {
+            self.intervals.retry
         } else if error.answered() {
-            backoff.failed()
+            self.backoff.failed()
         } else {
-            self.retry_without_names
+            self.intervals.retry_without_names
         }
     }
 }
@@ -147,91 +208,78 @@ fn watch(
     intervals: Intervals,
     listener: &Listener<'_>,
 ) {
-    let mut due = Instant::now();
-    let mut known = false;
+    let mut schedule = Schedule::new(intervals, Instant::now());
     if let Some(names) = cache.and_then(load) {
         let age = names.age(SystemTime::now());
         log::info!("Item names from the cache, {} h old", age.as_secs() / 3600);
-        due += intervals.refresh.saturating_sub(age);
-        known = true;
+        schedule.after_cache(age);
         if !listener.give(names) {
             return;
         }
     }
-    let mut failing = false;
-    let mut backoff = intervals.backoff();
     let mut names_wait = KeptWait::kept_in(cache.map(Path::to_path_buf), WAIT_FILE);
     loop {
         // Read again before each download: the last launch, or another Exile Market, may
         // have had its download refused.
-        if Instant::now() >= due
+        if schedule.is_due(Instant::now())
             && let Some(until) = names_wait.until_read_again(Instant::now())
         {
             log::info!(
                 "The item names wait for the end of the wait of a refused download, {} s",
-                until.saturating_duration_since(Instant::now()).as_secs()
+                transport::seconds_left(until)
             );
-            due = until;
+            schedule.wait_until(until);
         }
-        if Instant::now() >= due {
+        if schedule.is_due(Instant::now()) {
             match source.item_names() {
                 Ok(names) => {
-                    let counts = names.counts();
-                    log::info!(
-                        "Item names: {} of the currency exchange, {} base types, {} uniques, \
-                         {} stat templates",
-                        counts.exchange,
-                        counts.base_types,
-                        counts.uniques,
-                        counts.stats
-                    );
-                    failing = false;
-                    backoff.succeeded();
-                    known = true;
+                    log_counts(&names);
                     if let Some(directory) = cache {
                         save(directory, &names);
                     }
                     if !listener.give(names) {
                         return;
                     }
-                    due = Instant::now() + intervals.refresh;
+                    schedule.after_names(Instant::now());
                 }
                 // Not sent: the wait of a refusal of a search or of the names holds, of
                 // this Exile Market, of its last launch or of another one.
                 Err(NamesError::Wait(until)) => {
                     log::info!(
                         "The item names wait for the end of a refusal of the trade site, {} s",
-                        until.saturating_duration_since(Instant::now()).as_secs()
+                        transport::seconds_left(until)
                     );
-                    due = until;
+                    schedule.wait_until(until);
                 }
                 Err(error) => {
                     // Once, then quietly.
-                    if failing {
+                    if schedule.is_failing {
                         log::debug!("The item names still can't be downloaded: {error}");
                     } else {
                         log::warn!("The item names can't be downloaded: {error}");
                     }
-                    failing = true;
-                    // A refusal waits as long as a failure with names, and for the delay it
-                    // gives when longer: the trade site must not be asked again soon, nor at
-                    // the next launch.
-                    let now = Instant::now();
-                    due = match error.refused_until() {
-                        Some(until) => {
-                            let until = until.max(now + intervals.retry);
-                            names_wait.extend(until);
-                            until
-                        }
-                        None => now + intervals.retry_after(&error, known, &mut backoff),
-                    };
+                    if let Some(until) = schedule.after_failure(&error, Instant::now()) {
+                        names_wait.extend(until);
+                    }
                 }
             }
         }
-        if !listener.wait(due.saturating_duration_since(Instant::now())) {
+        if !listener.wait(schedule.due.saturating_duration_since(Instant::now())) {
             return;
         }
     }
+}
+
+/// Logs how many names of each kind `names` holds.
+fn log_counts(names: &ItemNames) {
+    let counts = names.counts();
+    log::info!(
+        "Item names: {} of the currency exchange, {} base types, {} uniques, {} stat templates",
+        counts.exchange,
+        counts.base_types,
+        counts.uniques,
+        counts.stats
+    );
 }
 
 /// The names of the cache in `directory`, if it has them.

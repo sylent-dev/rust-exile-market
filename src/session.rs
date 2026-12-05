@@ -74,6 +74,23 @@ struct ServiceData<'a> {
     prices: Option<&'a PriceList>,
 }
 
+impl<'a> ServiceData<'a> {
+    /// What the services gave so far, with `prices` only if they are those of `league`, the
+    /// league shown.
+    fn new(
+        trade_stats: Option<&'a TradeStats>,
+        names: Option<&'a ItemNames>,
+        prices: Option<&'a LeaguePrices>,
+        league: Option<&League>,
+    ) -> Self {
+        Self {
+            trade_stats,
+            names,
+            prices: shown_prices(prices, league).map(|prices| &prices.list),
+        }
+    }
+}
+
 impl ShownItem {
     /// The item `copied`, read with what the services gave so far.
     fn new(copied: &CopiedItem, service_data: ServiceData) -> Self {
@@ -214,13 +231,18 @@ fn unique_rolls(item: &Item, copied: &[Modifier], service_data: ServiceData) -> 
     }
 }
 
+/// `prices` are those of `league`, the league shown.
+fn is_of_league(prices: &PriceList, league: Option<&League>) -> bool {
+    league == Some(&prices.league)
+}
+
 /// `prices` if they are those of `league`, the league shown: the borrows of the fields of the
 /// session, apart, let it read them while it changes the item shown.
 fn shown_prices<'a>(
     prices: Option<&'a LeaguePrices>,
     league: Option<&League>,
 ) -> Option<&'a LeaguePrices> {
-    prices.filter(|prices| league == Some(&prices.list.league))
+    prices.filter(|prices| is_of_league(&prices.list, league))
 }
 
 /// The number of lines of each modifier: the filter of a line is kept by its place.
@@ -365,15 +387,10 @@ impl Session {
         }
     }
 
-    /// `prices` are those of the league shown.
-    fn shows(&self, prices: &PriceList) -> bool {
-        self.league.as_ref() == Some(&prices.league)
-    }
-
     /// Keeps `prices` if they are those of the league shown, `downloading` while they are
     /// partial: the prices of a league left meanwhile are dropped.
     fn keep_prices(&mut self, list: PriceList, downloading: Option<f32>) {
-        if !self.shows(&list) {
+        if !is_of_league(&list, self.league.as_ref()) {
             return;
         }
         self.prices = Some(LeaguePrices { list, downloading });
@@ -382,12 +399,12 @@ impl Session {
         if let Some(shown) = &mut self.item
             && shown.parsed().is_ok_and(Item::has_rolls_from_prices)
         {
-            // Those of the league shown, checked above.
-            shown.read_lines(ServiceData {
-                trade_stats: self.trade_stats.as_ref(),
-                names: self.item_names.as_ref(),
-                prices: self.prices.as_ref().map(|prices| &prices.list),
-            });
+            shown.read_lines(ServiceData::new(
+                self.trade_stats.as_ref(),
+                self.item_names.as_ref(),
+                self.prices.as_ref(),
+                self.league.as_ref(),
+            ));
         }
     }
 
@@ -409,22 +426,19 @@ impl Session {
     pub fn apply_item_names(&mut self, mut names: ItemNames) -> bool {
         // The names are already in the cache, with their templates.
         let PerLanguage { english, french } = names.take_stat_templates();
-        let trade = TradeStats::new(&english, &french);
+        self.trade_stats = Some(TradeStats::new(&english, &french));
         self.item_names = Some(names);
         // An item copied before them may have a line only the trade site knows, or be a
         // magic item whose base type they tell.
-        let service_data = ServiceData {
-            trade_stats: Some(&trade),
-            names: self.item_names.as_ref(),
-            prices: shown_prices(self.prices.as_ref(), self.league.as_ref())
-                .map(|prices| &prices.list),
-        };
-        let reshaped = self
-            .item
+        let service_data = ServiceData::new(
+            self.trade_stats.as_ref(),
+            self.item_names.as_ref(),
+            self.prices.as_ref(),
+            self.league.as_ref(),
+        );
+        self.item
             .as_mut()
-            .is_some_and(|shown| shown.read_lines(service_data));
-        self.trade_stats = Some(trade);
-        reshaped
+            .is_some_and(|shown| shown.read_lines(service_data))
     }
 
     /// Takes in what the clipboard watcher sent: the item copied, read with what the services
@@ -432,11 +446,12 @@ impl Session {
     pub fn apply(&mut self, event: ClipboardEvent) {
         match event {
             ClipboardEvent::Copied { item: copied, .. } => {
-                let service_data = ServiceData {
-                    trade_stats: self.trade_stats.as_ref(),
-                    names: self.item_names.as_ref(),
-                    prices: self.league_prices().map(|prices| &prices.list),
-                };
+                let service_data = ServiceData::new(
+                    self.trade_stats.as_ref(),
+                    self.item_names.as_ref(),
+                    self.prices.as_ref(),
+                    self.league.as_ref(),
+                );
                 let shown = ShownItem::new(&copied, service_data);
                 if let Ok(item) = shown.parsed() {
                     self.log_price(item);
