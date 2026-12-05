@@ -73,7 +73,10 @@ pub fn with_unique_rolls(
                 ModifierKind::Explicit(_) if modifier.origin != Some(ModifierOrigin::Vaal) => {
                     &mut explicit
                 }
-                _ => return modifier.clone(),
+                ModifierKind::Explicit(_)
+                | ModifierKind::Enchant
+                | ModifierKind::Rune
+                | ModifierKind::Corruption => return modifier.clone(),
             };
             let mut modifier = modifier.clone();
             for line_match in modifier_stats(language, &modifier, trade) {

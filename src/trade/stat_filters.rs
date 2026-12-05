@@ -554,9 +554,15 @@ impl LineStats {
             item.rarity() == Rarity::Rare && item.is_corrupted() && item.is_waystone();
         let usual = match item.rarity() {
             Rarity::Magic => 1,
-            _ if item.is_jewel() || category == Some(game_data::Category::Tablet) => 2,
-            _ if corrupted_waystone => 6,
-            _ => 3,
+            Rarity::Normal | Rarity::Rare | Rarity::Unique | Rarity::Currency | Rarity::Gem => {
+                if item.is_jewel() || category == Some(game_data::Category::Tablet) {
+                    2
+                } else if corrupted_waystone {
+                    6
+                } else {
+                    3
+                }
+            }
         };
         let limit = |affix| u32::saturating_add_signed(usual, self.affixes_allowed(affix));
         AffixLimits {

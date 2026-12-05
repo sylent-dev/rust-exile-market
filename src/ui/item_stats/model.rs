@@ -99,7 +99,12 @@ impl Origin {
                     .filter(|&origin| Some(origin) != crafted)
                     .map(Self::Written)
             }
-            _ => Self::of_affix(modifier.origin, currency),
+            Some(
+                TierFromValues::Split { .. }
+                | TierFromValues::EitherAffix { .. }
+                | TierFromValues::NoTier(_),
+            )
+            | None => Self::of_affix(modifier.origin, currency),
         }
     }
 }
@@ -500,7 +505,13 @@ impl<'a> StatText<'a> {
     pub(super) fn radius_skills(self) -> Option<RadiusSkills> {
         match self {
             Self::RadiusLine { skills, .. } => Some(skills),
-            _ => None,
+            Self::Line(_)
+            | Self::Lines(_)
+            | Self::BaseType { .. }
+            | Self::Property(..)
+            | Self::CatalystQuality(..)
+            | Self::Pseudo(..)
+            | Self::Unrevealed(_) => None,
         }
     }
 
@@ -509,7 +520,13 @@ impl<'a> StatText<'a> {
     pub(super) fn label(self, i18n: &Translator) -> Cow<'a, str> {
         match self {
             Self::RadiusLine { whole, .. } => Cow::Borrowed(whole),
-            _ => self.text(i18n),
+            Self::Line(_)
+            | Self::Lines(_)
+            | Self::BaseType { .. }
+            | Self::Property(..)
+            | Self::CatalystQuality(..)
+            | Self::Pseudo(..)
+            | Self::Unrevealed(_) => self.text(i18n),
         }
     }
 

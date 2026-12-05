@@ -286,7 +286,14 @@ fn tier_rows_from_values(modifier: &Modifier, line_index: usize) -> Option<Vec<T
                 .collect();
             Some(split_tier_rows(whole, added, &others))
         }
-        _ => None,
+        // The tiers go under one line of the modifier; one without tier says why in its own
+        // tier row (`modifier_tier_row`).
+        Some(
+            TierFromValues::EitherAffix { .. }
+            | TierFromValues::Split { .. }
+            | TierFromValues::NoTier(_),
+        )
+        | None => None,
     }
 }
 

@@ -127,12 +127,15 @@ impl<'a> Stats<'a> {
         self.rows
             .iter()
             .filter_map(|row| match row {
-                Row::Stat(Stat {
-                    key,
-                    filter: Some(filter),
-                    ..
-                }) => Some((*key, filters.get(*key, || filter.default_choice()))),
-                _ => None,
+                Row::Stat(Stat { key, filter, .. }) => filter
+                    .as_ref()
+                    .map(|filter| (*key, filters.get(*key, || filter.default_choice()))),
+                Row::Group(_)
+                | Row::UnrevealedNote
+                | Row::TradeCopyNote
+                | Row::UncertainTierNote
+                | Row::SanctifiedNote
+                | Row::UniqueRollsNote => None,
             })
             .collect()
     }
