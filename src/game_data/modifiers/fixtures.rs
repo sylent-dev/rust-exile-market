@@ -1,7 +1,7 @@
-//! What the tests of the modifier tables share, in three parts: the modifiers, the bases and
-//! the tables written by hand; the readers of what the search found; then what reads the test items and
-//! the tables of the game, for the `game_tests.rs` only: a `tests.rs` takes none of it, so
-//! that it passes whatever the patch of the game.
+//! What the tests of the modifier tables share, in three parts: the modifiers, the bases, an
+//! item and the tables written by hand; the readers of what the search found; then what reads
+//! the test items and the tables of the game, for the `game_tests.rs` only: a `tests.rs` takes
+//! none of it, so that it passes whatever the patch of the game.
 
 use crate::game_data::bases::{BaseSpawn, Domain};
 use crate::game_data::lines::modifier_stats;

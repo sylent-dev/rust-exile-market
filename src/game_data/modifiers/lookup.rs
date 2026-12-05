@@ -24,13 +24,13 @@ use crate::item::{Affix, Lord, Modifier, ModifierKind, TierDoubt};
 /// With the ranges of the advanced copy, only a tier with those ranges: the tier that holds the
 /// copied values first, then the one that holds them give or take the rounding of the game, then
 /// the one whose values left it (any value out of its tier, e.g. on a sanctified item). Without
-/// them (a line without number has no range), only a tier that holds the values. When several
-/// tiers fit as well, the one of the number the advanced copy wrote is taken, or, for a header
-/// written without tier, one of a modifier whose tier the game doesn't write (the Genesis tree,
-/// an essence, an alloy: the `+3 to Level of all Spell Skills` of an essence on a wand, not the
-/// ordinary T2); then the best one; when several modifiers do, the first of the file, an
-/// ordinary one before one of the Genesis tree, of an essence or of an alloy, before a
-/// desecrated one.
+/// them (a line without number has no range), only a tier that holds the values, within its
+/// ranges first, then give or take the rounding of the game. When several tiers fit as well,
+/// the one of the number the advanced copy wrote is taken, or, for a header written without
+/// tier, one of a modifier whose tier the game doesn't write (the Genesis tree, an essence, an
+/// alloy: the `+3 to Level of all Spell Skills` of an essence on a wand, not the ordinary T2);
+/// then the best one; when several modifiers do, the first of the file, an ordinary one before
+/// one of the Genesis tree, of an essence or of an alloy, before a desecrated one.
 #[must_use]
 pub fn modifier_tiers(
     base: ItemBase<'_>,
@@ -120,7 +120,7 @@ pub(super) fn find<'a>(
     let mut modifier_type: Option<&str> = None;
     let mut is_of_one_type = true;
     for held in tables.holding_as(copied, affix) {
-        let Some((rank, found)) = best_tier(tables, &held, copied, tie) else {
+        let Some((rank, found)) = taken_tier(tables, &held, copied, tie) else {
             continue;
         };
         let table = held.table;
@@ -140,14 +140,17 @@ pub(super) fn find<'a>(
     })
 }
 
-/// The tier of the modifier `held` that holds `copied` best, as its rank and its index among
-/// the tiers of the modifier; none when no tier holds it. Of two tiers of one rank, the one
-/// `tie` takes; with [`Tie::Worst`], only a tier the level of the item allows is looked at.
+/// The tier taken among those of the modifier `held`, the one that holds `copied` best, as
+/// its rank and its index among the tiers of the modifier; none when no tier holds it. Of two
+/// tiers of one rank, the one `tie` takes; with [`Tie::Worst`], only a tier the level of the
+/// item allows is looked at.
 ///
 /// Run for each modifier at each lookup, and left to the compiler to inline, as
-/// [`TierRank::of`] and [`forget_tied_names`]: with `#[inline]` on the three, the draw of
-/// `random_items.rs` takes 13.90 s in place of 13.81 (2026-12-05).
-fn best_tier(
+/// [`TierRank::of`] and [`forget_tied_names`]: the draw of `random_items.rs` takes 13.81 s,
+/// for 13.72 s while `find` held the code of the three; 13.90 s with `#[inline]` on the
+/// three, and 13.89 s with `#[inline(always)]` on this one alone (the medians of six runs,
+/// the binaries of each run in turn, 2026-12-05).
+fn taken_tier(
     tables: &ItemTables<'_>,
     held: &Held<'_>,
     copied: &Copied<'_>,
@@ -169,8 +172,9 @@ fn best_tier(
         })
 }
 
-/// How well a tier holds a copied modifier, the best first; its fields in the order they are
-/// compared.
+/// The place of a tier among those that hold a copied modifier, the first one taken: by how
+/// well it holds the values ([`Fit`]), then by whether it is the tier the header of the copy
+/// tells. Its fields are in the order they are compared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct TierRank {
     /// How well the tier holds the copied values.

@@ -54,7 +54,7 @@ fn searched(
         item_level: Some(item_level),
     };
     let item = english_item(HELMET, item_level, AffixLimits::new(prefixes, suffixes));
-    trade_tiers_of(&tables, &item, modifiers).expect("an item that isn't sanctified is searched")
+    trade_tiers_in(&tables, &item, modifiers).expect("an item that isn't sanctified is searched")
 }
 
 /// The lines `texts` of an item of level 60 left without tier among `tables`, each with why,
@@ -98,7 +98,7 @@ fn a_sanctified_item_gets_no_tier_from_its_values() {
             is_sanctified,
             ..english_item(HELMET, 60, AffixLimits::new(3, 3))
         };
-        trade_tiers_of(&tables, &item, &modifiers).map(|(tiers, _)| tiers)
+        trade_tiers_in(&tables, &item, &modifiers).map(|(tiers, _)| tiers)
     };
 
     assert_eq!(
@@ -129,7 +129,7 @@ fn the_base_and_the_level_of_an_item_are_those_of_its_tables() {
     // reads neither, its tables hold both.
     let item = english_item(HELMET, 10, AffixLimits::new(3, 3));
 
-    let found = trade_tiers_of(&tables, &item, &modifiers).map(|(tiers, _)| tiers.found);
+    let found = trade_tiers_in(&tables, &item, &modifiers).map(|(tiers, _)| tiers.found);
 
     assert_eq!(
         found.map(|found| summary(&modifiers, &found)),

@@ -947,7 +947,7 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
                 continue;
             };
             read += 1;
-            let (tiers, effort) = trade_tiers_of(&tables, &searched_item, &modifiers)
+            let (tiers, effort) = trade_tiers_in(&tables, &searched_item, &modifiers)
                 .expect("an item that isn't sanctified is searched");
             let TradeTiers {
                 found,

@@ -143,7 +143,7 @@ pub(super) struct TradeTiers {
 #[must_use]
 pub(super) fn trade_tiers(item: &TradeItem<'_>, modifiers: &[Modifier]) -> TradeTiers {
     let searched =
-        ItemTables::of_game(item.base).and_then(|tables| trade_tiers_of(&tables, item, modifiers));
+        ItemTables::of_game(item.base).and_then(|tables| trade_tiers_in(&tables, item, modifiers));
     let Some((tiers, effort)) = searched else {
         return TradeTiers::default();
     };
@@ -266,7 +266,7 @@ fn lines_without_tier(
 /// stops at a bound or doesn't meet its best reading; a line no candidate holds and no reading
 /// in the room of the item reads is held by no modifier, as far as the search tells: a hybrid
 /// whose lines are apart is no candidate, and no reading when the item has no room for it.
-fn trade_tiers_of(
+fn trade_tiers_in(
     tables: &ItemTables<'_>,
     item: &TradeItem<'_>,
     modifiers: &[Modifier],
