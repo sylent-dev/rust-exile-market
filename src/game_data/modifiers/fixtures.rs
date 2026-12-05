@@ -32,6 +32,20 @@ pub(super) fn equipment(tags: &[&str]) -> BaseSpawn {
     }
 }
 
+/// An item of `base_type` and `item_level` written in English, copied from the in-game trade
+/// with at most `limits`, not sanctified.
+pub(super) fn english_item(base_type: &str, item_level: u32, limits: AffixLimits) -> TradeItem<'_> {
+    TradeItem {
+        base: ItemBase {
+            language: Language::English,
+            base_type,
+            item_level: Some(item_level),
+        },
+        limits,
+        is_sanctified: false,
+    }
+}
+
 /// A modifier of `affix` with `lines`, without the ranges of the advanced copy: found by
 /// the values the stats read in the text.
 pub(super) fn modifier(affix: Option<Affix>, lines: &[&str]) -> Modifier {
@@ -406,20 +420,6 @@ pub(super) const ADVANCED_COPIES: [(&str, Option<&str>, AffixLimits); 16] = [
         JEWEL_LIMITS,
     ),
 ];
-
-/// An item of `base_type` and `item_level` written in English, copied from the in-game trade
-/// with at most `limits`, not sanctified.
-pub(super) fn english_item(base_type: &str, item_level: u32, limits: AffixLimits) -> TradeItem<'_> {
-    TradeItem {
-        base: ItemBase {
-            language: Language::English,
-            base_type,
-            item_level: Some(item_level),
-        },
-        limits,
-        is_sanctified: false,
-    }
-}
 
 /// The test item `item` as copied from the in-game trade, of `base_type` (its own, or the one
 /// the names of the trade site tell for a magic item), with at most `limits`.

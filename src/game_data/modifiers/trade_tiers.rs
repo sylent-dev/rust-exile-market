@@ -142,18 +142,12 @@ pub(super) struct TradeTiers {
 /// know: none of them is told without tier.
 #[must_use]
 pub(super) fn trade_tiers(item: &TradeItem<'_>, modifiers: &[Modifier]) -> TradeTiers {
-    if item.is_sanctified {
-        return TradeTiers::default();
-    }
-    let Some(tables) = ItemTables::of_game(item.base) else {
+    let searched =
+        ItemTables::of_game(item.base).and_then(|tables| trade_tiers_of(&tables, item, modifiers));
+    let Some((tiers, effort)) = searched else {
         return TradeTiers::default();
     };
-    let ItemBase {
-        language,
-        base_type,
-        ..
-    } = item.base;
-    let (tiers, effort) = trade_tiers_in(&tables, language, modifiers, item.limits);
+    let base_type = item.base.base_type;
     log::debug!(
         "Game data, {base_type} copied from the in-game trade: read in {} readings and {} steps",
         effort.readings,
@@ -262,24 +256,27 @@ fn lines_without_tier(
         .collect()
 }
 
-/// [`trade_tiers`] among `tables`, for lines written in `language`: those of the game, or
-/// those of a test, so that the search is tested on tables a patch of the game doesn't change;
-/// with what the search took.
+/// [`trade_tiers`] among `tables`, the tables as `item` sees them: those of the game, or those
+/// of a test, so that the search is tested on tables a patch of the game doesn't change; with
+/// what the search took. None for a sanctified item, whose lines aren't searched. Of the base
+/// of `item`, only the language of its lines is read: `tables` hold its base and its level.
 ///
 /// A line left without tier is in doubt when a candidate holds it, also one the room of the
 /// item rules out, or another reading leaves it so, and every line to read is when the search
 /// stops at a bound or doesn't meet its best reading; a line no candidate holds and no reading
 /// in the room of the item reads is held by no modifier, as far as the search tells: a hybrid
 /// whose lines are apart is no candidate, and no reading when the item has no room for it.
-fn trade_tiers_in(
+fn trade_tiers_of(
     tables: &ItemTables<'_>,
-    language: Language,
+    item: &TradeItem<'_>,
     modifiers: &[Modifier],
-    limits: AffixLimits,
-) -> (TradeTiers, Effort) {
-    let copied = lines_to_read(language, modifiers);
+) -> Option<(TradeTiers, Effort)> {
+    if item.is_sanctified {
+        return None;
+    }
+    let copied = lines_to_read(item.base.language, modifiers);
     let candidates = candidates(tables, &copied);
-    let room = room_left(limits, modifiers);
+    let room = room_left(item.limits, modifiers);
     let fractured = modifiers
         .iter()
         .filter(|modifier| modifier.origin == Some(ModifierOrigin::Fractured))
@@ -298,7 +295,7 @@ fn trade_tiers_in(
                 found: Vec::new(),
                 without_tier: lines_without_tier(modifiers, &copied, &[], |_| true),
             };
-            return (tiers, effort);
+            return Some((tiers, effort));
         }
     };
     let doubts = doubts::doubts(tables, &copied, &best);
@@ -319,7 +316,7 @@ fn trade_tiers_in(
         found,
         without_tier,
     };
-    (tiers, effort)
+    Some((tiers, effort))
 }
 
 /// The room `limits` leave to the lines read from their values: without those of `modifiers`

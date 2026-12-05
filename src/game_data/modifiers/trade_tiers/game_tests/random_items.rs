@@ -932,6 +932,8 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
             base,
             item_level: Some(way.item_level),
         };
+        // The same for every item drawn on the base: only their lines differ.
+        let searched_item = english_item(base_type, way.item_level, AffixLimits::new(most, most));
         let mut read = 0;
         while read < ITEMS_PER_BASE {
             let mut item = drawn(&mut draw, &pools, way, most);
@@ -945,8 +947,8 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
                 continue;
             };
             read += 1;
-            let limits = AffixLimits::new(most, most);
-            let (tiers, effort) = trade_tiers_in(&tables, Language::English, &modifiers, limits);
+            let (tiers, effort) = trade_tiers_of(&tables, &searched_item, &modifiers)
+                .expect("an item that isn't sanctified is searched");
             let TradeTiers {
                 found,
                 without_tier,
