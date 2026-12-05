@@ -41,7 +41,7 @@ pub(super) struct Split<'a> {
 /// only, whose values add up on that line, their tiers among those the level of the item
 /// allows. Only the ways that fit best, those of two neighbouring tiers of one modifier made
 /// one ([`neighbours_joined`]); none for a line without number. Of two pure modifiers, the
-/// prefix is the summed one, as [`crate::item::TierDoubt::EitherAffix`] reads a prefix first.
+/// prefix is the summed one, as [`crate::item::TierFromValues::EitherAffix`] reads a prefix first.
 pub(super) fn splits<'a>(
     tables: &ItemTables<'a>,
     copied: &Copied<'_>,

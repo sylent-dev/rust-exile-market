@@ -14,7 +14,7 @@ use super::rolls::{bar, copied_ranges, magnitudes, value_bounds, varying_share};
 use super::split_lines::{hybrid_tier_row, other_lines, split_tier_rows};
 use crate::filters::{FilterKey, StatKey};
 use crate::item::{
-    Affix, Item, Modifier, ModifierKind, ModifierOrigin, NoTier, Range, StatLine, TierDoubt,
+    Affix, Item, Modifier, ModifierKind, ModifierOrigin, NoTier, Range, StatLine, TierFromValues,
 };
 use crate::tier_rolls::LineRolls;
 
@@ -101,20 +101,23 @@ fn affix_fills(item: &Item, context: &LineContext<'_>) -> (AffixFill, AffixFill)
 /// adds up a prefix and a suffix, counted in both.
 fn takes_uncounted_place(modifier: &Modifier) -> bool {
     modifier.kind == ModifierKind::Explicit(None)
-        && !matches!(modifier.doubt, Some(TierDoubt::Split { .. }))
+        && !matches!(
+            modifier.tier_from_values,
+            Some(TierFromValues::Split { .. })
+        )
 }
 
 /// The prefixes or suffixes of `affix` that `modifier` counts in the room of its item: one of
 /// its affix, two for a line that adds up two modifiers of that affix, one for a line that adds
 /// up a prefix and a suffix; none for a modifier whose affix is unknown.
 fn affix_count(modifier: &Modifier, affix: Affix) -> u32 {
-    match &modifier.doubt {
-        Some(TierDoubt::Split { whole, added, .. }) => {
+    match &modifier.tier_from_values {
+        Some(TierFromValues::Split { whole, added, .. }) => {
             u32::from(whole.affix == affix) + u32::from(added.affix == affix)
         }
         // The affix its kind tells: none while it may be either affix, explicit without affix,
         // nor for a line without tier.
-        Some(TierDoubt::EitherAffix { .. } | TierDoubt::NoTier(_)) | None => {
+        Some(TierFromValues::EitherAffix { .. } | TierFromValues::NoTier(_)) | None => {
             u32::from(modifier.kind == ModifierKind::Explicit(Some(affix)))
         }
     }
@@ -181,14 +184,16 @@ fn stats_of_modifier<'a>(
     }
     let last = modifier.lines.len().saturating_sub(1);
     let origin = Origin::of_modifier(modifier, context.tier_rolls.currency(index));
-    let (origin_line, tier_line) = match &modifier.doubt {
-        Some(TierDoubt::Split { line, .. }) => (
+    let (origin_line, tier_line) = match &modifier.tier_from_values {
+        Some(TierFromValues::Split { line, .. }) => (
             *line,
             other_lines(modifier, *line)
                 .next_back()
                 .map(|(index, _)| index),
         ),
-        Some(TierDoubt::EitherAffix { .. } | TierDoubt::NoTier(_)) | None => (last, Some(last)),
+        Some(TierFromValues::EitherAffix { .. } | TierFromValues::NoTier(_)) | None => {
+            (last, Some(last))
+        }
     };
     modifier
         .lines
@@ -207,7 +212,7 @@ fn stats_of_modifier<'a>(
             };
             let origin = under.origin;
             let mut stat = affix_stat(key, line, under, context);
-            if let Some(rows) = doubt_tier_rows(modifier, line_index) {
+            if let Some(rows) = tier_rows_from_values(modifier, line_index) {
                 stat.roll = Some(StatRoll::Tiers { rows, origin });
             }
             stat
@@ -240,20 +245,20 @@ fn modifier_tier_row<'a>(
     modifier: &'a Modifier,
     context: &LineContext<'_>,
 ) -> Option<TierRow<'a>> {
-    match &modifier.doubt {
-        Some(TierDoubt::Split {
+    match &modifier.tier_from_values {
+        Some(TierFromValues::Split {
             line, whole, added, ..
         }) => return hybrid_tier_row(modifier, *line, whole, added),
         // The game data hold the crafts of the alloys only: under a crafted line no modifier
         // holds, its origin alone says why its tier isn't found.
-        Some(TierDoubt::NoTier(NoTier::NoModifier))
+        Some(TierFromValues::NoTier(NoTier::NoModifier))
             if modifier.origin == Some(ModifierOrigin::Crafted) =>
         {
             return None;
         }
-        Some(TierDoubt::NoTier(why)) => return Some(TierRow::no_tier(*why)),
+        Some(TierFromValues::NoTier(why)) => return Some(TierRow::no_tier(*why)),
         // The tier of each affix is under its last line, in place of its roll.
-        Some(TierDoubt::EitherAffix { .. }) | None => {}
+        Some(TierFromValues::EitherAffix { .. }) | None => {}
     }
     let hides_number = context.tier_rolls.hides_number(index);
     let number = modifier.tier.filter(|_| !hides_number);
@@ -262,17 +267,18 @@ fn modifier_tier_row<'a>(
         .then(|| TierRow::plain(ModifierTier { number, ranges }))
 }
 
-/// The tiers in place of the roll of the line `line_index` of `modifier`, when its tier is in
-/// doubt: the tier of each affix under the last line of a modifier copied from the in-game
-/// trade that can be either, the tier of each part under a line that adds up two modifiers.
-fn doubt_tier_rows(modifier: &Modifier, line_index: usize) -> Option<Vec<TierRow<'_>>> {
-    match &modifier.doubt {
-        Some(TierDoubt::EitherAffix { prefix, suffix })
+/// The tiers in place of the roll of the line `line_index` of `modifier`, when its values tell
+/// several ([`TierFromValues`]): the tier of each affix under the last line of a modifier
+/// copied from the in-game trade that can be either, the tier of each part under a line that
+/// adds up two modifiers.
+fn tier_rows_from_values(modifier: &Modifier, line_index: usize) -> Option<Vec<TierRow<'_>>> {
+    match &modifier.tier_from_values {
+        Some(TierFromValues::EitherAffix { prefix, suffix })
             if line_index + 1 == modifier.lines.len() =>
         {
             Some(vec![TierRow::affix(prefix), TierRow::affix(suffix)])
         }
-        Some(TierDoubt::Split {
+        Some(TierFromValues::Split {
             line, whole, added, ..
         }) if line_index == *line => {
             let others: Vec<&str> = other_lines(modifier, *line)
@@ -280,7 +286,14 @@ fn doubt_tier_rows(modifier: &Modifier, line_index: usize) -> Option<Vec<TierRow
                 .collect();
             Some(split_tier_rows(whole, added, &others))
         }
-        _ => None,
+        // The tiers go under one line of the modifier; one without tier says why in its own
+        // tier row (`modifier_tier_row`).
+        Some(
+            TierFromValues::EitherAffix { .. }
+            | TierFromValues::Split { .. }
+            | TierFromValues::NoTier(_),
+        )
+        | None => None,
     }
 }
 

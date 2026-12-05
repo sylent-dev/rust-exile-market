@@ -13,7 +13,7 @@ fn modifier(kind: ModifierKind, origin: Option<ModifierOrigin>, lines: &[&str]) 
         tags: Vec::new(),
         is_unrevealed: false,
         lines: lines.iter().map(|line| StatLine::parse(line)).collect(),
-        doubt: None,
+        tier_from_values: None,
     }
 }
 

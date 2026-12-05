@@ -50,7 +50,7 @@ use uniques::unique_rows;
 
 use crate::filters::{Filter, FilterKey, Filters, Property};
 use crate::format;
-use crate::item::{Item, ItemState, ModifierKind, NoTier, Rarity, TierDoubt};
+use crate::item::{Item, ItemState, ModifierKind, NoTier, Rarity, TierFromValues};
 use crate::roll_difference::CopiedLines;
 use crate::settings::PseudoTotals;
 use crate::tier_rolls::TierRolls;
@@ -127,12 +127,15 @@ impl<'a> Stats<'a> {
         self.rows
             .iter()
             .filter_map(|row| match row {
-                Row::Stat(Stat {
-                    key,
-                    filter: Some(filter),
-                    ..
-                }) => Some((*key, filters.get(*key, || filter.default_choice()))),
-                _ => None,
+                Row::Stat(Stat { key, filter, .. }) => filter
+                    .as_ref()
+                    .map(|filter| (*key, filters.get(*key, || filter.default_choice()))),
+                Row::Group(_)
+                | Row::UnrevealedNote
+                | Row::TradeCopyNote
+                | Row::UncertainTierNote
+                | Row::SanctifiedNote
+                | Row::UniqueRollsNote => None,
             })
             .collect()
     }
@@ -299,7 +302,7 @@ fn value_tier_notes(item: &Item) -> Vec<Row<'static>> {
 fn has_line_in_doubt(item: &Item) -> bool {
     item.modifiers()
         .iter()
-        .any(|modifier| modifier.doubt == Some(TierDoubt::NoTier(NoTier::InDoubt)))
+        .any(|modifier| modifier.tier_from_values == Some(TierFromValues::NoTier(NoTier::InDoubt)))
 }
 
 /// A tier is found on `item`, also for a line that can be a prefix or a suffix, or that adds up
@@ -316,9 +319,9 @@ fn has_tier_found(item: &Item) -> bool {
             .any(|roll| roll.range.is_some());
         let read = matches!(modifier.kind, ModifierKind::Explicit(Some(_)))
             && (modifier.tier.is_some() || ranged);
-        match &modifier.doubt {
-            Some(TierDoubt::EitherAffix { .. } | TierDoubt::Split { .. }) => true,
-            Some(TierDoubt::NoTier(_)) | None => read,
+        match &modifier.tier_from_values {
+            Some(TierFromValues::EitherAffix { .. } | TierFromValues::Split { .. }) => true,
+            Some(TierFromValues::NoTier(_)) | None => read,
         }
     })
 }

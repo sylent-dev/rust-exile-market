@@ -39,7 +39,7 @@ pub use gem::{
 pub use modifier::Roll;
 pub use modifier::{
     Affix, AffixTier, Currency, Lord, Modifier, ModifierKind, ModifierOrigin, NoTier, PartTier,
-    RadiusSkills, Range, StatLine, TierDoubt, radius_line,
+    RadiusSkills, Range, StatLine, TierFromValues, radius_line,
 };
 pub use parser::{ParseError, ParseWarning, read_quality, whole_percent};
 pub use waystone::{

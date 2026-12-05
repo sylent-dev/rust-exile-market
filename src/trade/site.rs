@@ -192,7 +192,7 @@ pub struct TradeSite<T = Network> {
     transport: Guarded<T>,
     pace: Pace,
     /// A request of the download under way was answered ([`NamesError::Http`]).
-    answered: bool,
+    has_answered: bool,
 }
 
 impl TradeSite {
@@ -214,14 +214,14 @@ impl<T: Transport> TradeSite<T> {
         Self {
             transport,
             pace: Pace::new(PACE),
-            answered: false,
+            has_answered: false,
         }
     }
 
     /// The names of the items and the templates of the stats in English and in French: six
     /// requests.
     pub fn item_names(&mut self) -> Result<ItemNames, NamesError> {
-        self.answered = false;
+        self.has_answered = false;
         let english = self.language_data(Language::English)?;
         let french = self.language_data(Language::French)?;
         item_names(SystemTime::now(), &english, &french)
@@ -251,7 +251,7 @@ impl<T: Transport> TradeSite<T> {
             body: None,
         };
         // Which of the six requests failed, and in which language.
-        let after_answers = self.answered;
+        let after_answers = self.has_answered;
         let failed = |error: HttpError| NamesError::Http {
             path: format!("{path}, {language:?}"),
             error,
@@ -266,7 +266,7 @@ impl<T: Transport> TradeSite<T> {
             Attempt::Answered(answer) => answer,
         };
         let result: ApiResult<A> = answer.into_json().map_err(failed)?;
-        self.answered = true;
+        self.has_answered = true;
         Ok(result.result)
     }
 }

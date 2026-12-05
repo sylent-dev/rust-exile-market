@@ -5,7 +5,7 @@
 use super::*;
 use crate::game_data::modifiers::fixtures::{
     ADVANCED_COPIES, BOW_EN, TIARA_EN, affix_tier, as_in_game_trade, desecrated, english_item,
-    first_doubt, modifier, parse, part, range, tiers, trade_item, trade_lines,
+    first_tier_from_values, modifier, parse, part, range, tiers, trade_item, trade_lines,
 };
 use crate::game_data::modifiers::trade_tiers::AffixLimits;
 use crate::item::{Lord, ModifierOrigin, StatLine};
@@ -65,7 +65,8 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
             let again = read.iter().find(|again| texts(again) == texts(modifier));
             // Read with its affix, not in doubt.
             let read = |again: &&Modifier| {
-                matches!(again.kind, ModifierKind::Explicit(Some(_))) && again.doubt.is_none()
+                matches!(again.kind, ModifierKind::Explicit(Some(_)))
+                    && again.tier_from_values.is_none()
             };
             let Some(again) = again.filter(read) else {
                 continue;
@@ -190,16 +191,16 @@ fn the_lines_of_a_tiara_read_again_keep_the_tiers_of_the_affix_in_doubt() {
     // left in doubt.
     let rarity = find(&full, "Rarity");
     assert_eq!(rarity.kind, ModifierKind::Explicit(Some(Affix::Suffix)));
-    assert_eq!(rarity.doubt, None);
+    assert_eq!(rarity.tier_from_values, None);
     assert_eq!(
         rarity_prefix.kind,
         ModifierKind::Explicit(Some(Affix::Prefix))
     );
-    assert_eq!(rarity_prefix.doubt, None);
+    assert_eq!(rarity_prefix.tier_from_values, None);
     // A prefix or a suffix: the tier of each, the line without range.
     assert_eq!(
-        open.doubt,
-        Some(TierDoubt::EitherAffix {
+        open.tier_from_values,
+        Some(TierFromValues::EitherAffix {
             prefix: tier(Affix::Prefix, 16.0, 19.0),
             suffix: tier(Affix::Suffix, 15.0, 18.0),
         })
@@ -222,7 +223,12 @@ fn read_again(
 /// The modifier of `read` with a split line.
 fn split_of(read: &[Modifier]) -> &Modifier {
     read.iter()
-        .find(|modifier| matches!(modifier.doubt, Some(TierDoubt::Split { .. })))
+        .find(|modifier| {
+            matches!(
+                modifier.tier_from_values,
+                Some(TierFromValues::Split { .. })
+            )
+        })
         .expect("a split line")
 }
 
@@ -248,8 +254,8 @@ fn a_split_line_is_read_with_the_other_lines_of_its_hybrid_and_the_tiers_of_each
     assert_eq!(split.tier, None);
     assert_eq!(written_ranges(split), [None, Some(range(175.0, 200.0))]);
     assert_eq!(
-        split.doubt,
-        Some(TierDoubt::Split {
+        split.tier_from_values,
+        Some(TierFromValues::Split {
             line: 0,
             whole: part(Affix::Prefix, &[1], &[(75.0, 79.0)]),
             added: part(Affix::Prefix, &[1], &[(170.0, 179.0)]),
@@ -274,8 +280,8 @@ fn a_split_line_after_the_other_line_of_its_hybrid_keeps_its_place() {
         ["+195 to Accuracy Rating", "258% increased Physical Damage"]
     );
     assert_eq!(
-        split.doubt,
-        Some(TierDoubt::Split {
+        split.tier_from_values,
+        Some(TierFromValues::Split {
             line: 1,
             whole: part(Affix::Prefix, &[1], &[(75.0, 79.0)]),
             added: part(Affix::Prefix, &[1], &[(170.0, 179.0)]),
@@ -291,8 +297,8 @@ fn a_part_of_a_split_line_in_two_neighbouring_tiers_is_read_over_the_range_of_bo
 
     // The pure T1 (170–179) or T2 (155–169), the best first, with the hybrid T1.
     assert_eq!(
-        split_of(&read).doubt,
-        Some(TierDoubt::Split {
+        split_of(&read).tier_from_values,
+        Some(TierFromValues::Split {
             line: 0,
             whole: part(Affix::Prefix, &[1], &[(75.0, 79.0)]),
             added: part(Affix::Prefix, &[1, 2], &[(155.0, 179.0)]),
@@ -304,8 +310,8 @@ fn a_part_of_a_split_line_in_two_neighbouring_tiers_is_read_over_the_range_of_bo
     let rarity = trade_lines(&["18% increased Rarity of Items found"]);
     let read = read_again("Ancestral Tiara", 35, &rarity, (3, 3));
     assert_eq!(
-        split_of(&read).doubt,
-        Some(TierDoubt::Split {
+        split_of(&read).tier_from_values,
+        Some(TierFromValues::Split {
             line: 0,
             whole: part(Affix::Prefix, &[2, 3], &[(8.0, 15.0)]),
             added: part(Affix::Suffix, &[3], &[(6.0, 10.0)]),
@@ -326,8 +332,8 @@ fn a_hybrid_prefix_added_up_with_a_pure_suffix_is_explicit_with_its_other_line()
     assert_eq!(split.kind, ModifierKind::Explicit(None));
     assert_eq!(written_ranges(split), [Some(range(33.0, 38.0)), None]);
     assert_eq!(
-        split.doubt,
-        Some(TierDoubt::Split {
+        split.tier_from_values,
+        Some(TierFromValues::Split {
             line: 1,
             whole: part(Affix::Prefix, &[2], &[(64.0, 94.0)]),
             added: part(Affix::Suffix, &[2], &[(207.0, 253.0)]),
@@ -356,8 +362,8 @@ fn a_line_that_adds_up_a_hybrid_of_three_lines_gives_both_other_lines_their_rang
         [Some(range(42.0, 52.0)), Some(range(40.0, 50.0)), None]
     );
     assert_eq!(
-        split.doubt,
-        Some(TierDoubt::Split {
+        split.tier_from_values,
+        Some(TierFromValues::Split {
             line: 2,
             whole: part(Affix::Prefix, &[1], &[(39.0, 42.0)]),
             added: part(Affix::Prefix, &[4], &[(68.0, 79.0)]),
@@ -377,8 +383,8 @@ fn a_line_that_adds_up_a_prefix_and_a_suffix_is_explicit_without_affix() {
     assert_eq!(split.kind, ModifierKind::Explicit(None));
     assert_eq!(split.origin, Some(ModifierOrigin::Desecrated));
     assert_eq!(
-        split.doubt,
-        Some(TierDoubt::Split {
+        split.tier_from_values,
+        Some(TierFromValues::Split {
             line: 0,
             whole: part(Affix::Prefix, &[1], &[(16.0, 19.0)]),
             added: part(Affix::Suffix, &[1], &[(15.0, 18.0)]),
@@ -404,16 +410,20 @@ fn a_desecrated_line_of_a_lord_and_of_an_ordinary_suffix_keeps_the_tier_of_each(
         ..affix_tier(Affix::Prefix, 1, &[])
     };
     assert_eq!(
-        first_doubt(&read),
-        Some(TierDoubt::EitherAffix {
+        first_tier_from_values(&read),
+        Some(TierFromValues::EitherAffix {
             prefix: of_amanamu,
             suffix: affix_tier(Affix::Suffix, 2, &[]),
         })
     );
     // Not marked, the line is no lord's: the T2 of the suffix.
-    let kind_and_tier = ordinary
-        .first()
-        .map(|modifier| (modifier.kind, modifier.tier, modifier.doubt.is_some()));
+    let kind_and_tier = ordinary.first().map(|modifier| {
+        (
+            modifier.kind,
+            modifier.tier,
+            modifier.tier_from_values.is_some(),
+        )
+    });
     assert_eq!(
         kind_and_tier,
         Some((ModifierKind::Explicit(Some(Affix::Suffix)), Some(2), false))

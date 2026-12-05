@@ -41,7 +41,7 @@ pub(super) struct ApiProperty {
     /// 6 for the quality, 5 for the level of a gem, 62 to 65 for the requirements; none for
     /// most of the others. Read loosely: a type of another form mustn't fail the whole answer.
     #[serde(rename = "type", default)]
-    kind: Value,
+    property_type: Value,
 }
 
 impl ApiProperty {
@@ -83,19 +83,19 @@ impl ApiProperty {
 
     /// Whether its type is that of the quality, `6` or `"6"`.
     fn is_quality(&self) -> bool {
-        self.kind() == Some(QUALITY_PROPERTY)
+        self.property_type() == Some(QUALITY_PROPERTY)
     }
 
     /// Its type, a number or a text: `6`, `"6"`.
-    fn kind(&self) -> Option<u64> {
-        self.kind
+    fn property_type(&self) -> Option<u64> {
+        self.property_type
             .as_u64()
-            .or_else(|| self.kind.as_str()?.parse().ok())
+            .or_else(|| self.property_type.as_str()?.parse().ok())
     }
 
     /// The level of a gem: `Level`, `21`; `None` for another property.
     pub(super) fn gem_level(&self) -> Option<u32> {
-        (self.kind() == Some(GEM_LEVEL_PROPERTY))
+        (self.property_type() == Some(GEM_LEVEL_PROPERTY))
             .then(|| read_gem_level(self.first_value()))
             .flatten()
     }
@@ -149,7 +149,7 @@ pub(super) fn requirements(requirements: &[ApiProperty]) -> Requirements {
             .name
             .strip_prefix('[')
             .and_then(|name| name.split(['|', ']']).next());
-        let slot = match (requirement.kind(), key) {
+        let slot = match (requirement.property_type(), key) {
             (Some(REQUIRED_LEVEL), _) => &mut read.level,
             (Some(REQUIRED_STRENGTH), _) | (_, Some("Strength")) => &mut read.strength,
             (Some(REQUIRED_DEXTERITY), _) | (_, Some("Dexterity")) => &mut read.dexterity,

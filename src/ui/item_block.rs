@@ -763,7 +763,7 @@ fn top_color(item: &Item, number: NumberTag, value: u32) -> Option<Color32> {
         NumberTag::Quality if value > TOP_GEM_QUALITY => Some(color::VAAL),
         NumberTag::Quality if value == TOP_GEM_QUALITY => Some(color::TIER_1),
         NumberTag::Sockets if value >= MAX_GEM_SOCKETS => Some(color::TIER_1),
-        _ => None,
+        NumberTag::Quality | NumberTag::Sockets | NumberTag::ItemLevel => None,
     }
 }
 

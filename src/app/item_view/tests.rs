@@ -455,7 +455,7 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
     );
     assert_eq!(
         no_estimate(&offers, Some(WORTH)),
-        Some(NoEstimate::CurrenciesNotCounted)
+        Some(NoEstimate::UnpricedCurrencies)
     );
     assert_eq!(
         no_estimate(&offers, None),

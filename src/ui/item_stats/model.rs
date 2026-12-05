@@ -9,7 +9,7 @@ use crate::format;
 use crate::i18n::{Message, Translator};
 use crate::item::{
     self, Affix, AffixTier, Currency, Lord, Modifier, ModifierOrigin, NoTier, PartTier,
-    QualityKind, RadiusSkills, Range, StatLine, TierDoubt,
+    QualityKind, RadiusSkills, Range, StatLine, TierFromValues,
 };
 use crate::tier_rolls::TierSpan;
 use crate::trade::pseudo::Pseudo;
@@ -89,8 +89,8 @@ impl Origin {
     /// for a line that adds up two modifiers, the currency of a part follows the tier of that
     /// part, in place of "Crafted" under the line.
     pub(super) fn of_modifier(modifier: &Modifier, currency: Option<Currency>) -> Option<Self> {
-        match &modifier.doubt {
-            Some(TierDoubt::Split { whole, added, .. })
+        match &modifier.tier_from_values {
+            Some(TierFromValues::Split { whole, added, .. })
                 if whole.currency.or(added.currency).is_some() =>
             {
                 let crafted = Some(ModifierOrigin::Crafted);
@@ -99,7 +99,12 @@ impl Origin {
                     .filter(|&origin| Some(origin) != crafted)
                     .map(Self::Written)
             }
-            _ => Self::of_affix(modifier.origin, currency),
+            Some(
+                TierFromValues::Split { .. }
+                | TierFromValues::EitherAffix { .. }
+                | TierFromValues::NoTier(_),
+            )
+            | None => Self::of_affix(modifier.origin, currency),
         }
     }
 }
@@ -500,7 +505,13 @@ impl<'a> StatText<'a> {
     pub(super) fn radius_skills(self) -> Option<RadiusSkills> {
         match self {
             Self::RadiusLine { skills, .. } => Some(skills),
-            _ => None,
+            Self::Line(_)
+            | Self::Lines(_)
+            | Self::BaseType { .. }
+            | Self::Property(..)
+            | Self::CatalystQuality(..)
+            | Self::Pseudo(..)
+            | Self::Unrevealed(_) => None,
         }
     }
 
@@ -509,7 +520,13 @@ impl<'a> StatText<'a> {
     pub(super) fn label(self, i18n: &Translator) -> Cow<'a, str> {
         match self {
             Self::RadiusLine { whole, .. } => Cow::Borrowed(whole),
-            _ => self.text(i18n),
+            Self::Line(_)
+            | Self::Lines(_)
+            | Self::BaseType { .. }
+            | Self::Property(..)
+            | Self::CatalystQuality(..)
+            | Self::Pseudo(..)
+            | Self::Unrevealed(_) => self.text(i18n),
         }
     }
 

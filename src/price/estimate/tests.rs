@@ -440,33 +440,38 @@ fn an_offer_is_counted_by_its_kind_of_quality_first_then_by_its_price() {
     let mana = Some(Catalyst::Mana);
 
     assert_eq!(
-        worth.counted(&item_offer(2.0, "divine"), mana),
-        Counted::Exalted(1400.0)
+        OfferWorth::of(&item_offer(2.0, "divine"), worth, mana),
+        OfferWorth::Exalted(1400.0)
     );
     assert_eq!(
-        worth.counted(
+        OfferWorth::of(
             &of_kind(item_offer(3.0, "banded-wombgift"), Catalyst::Attack),
+            worth,
             mana
         ),
-        Counted::OtherQuality(Catalyst::Attack),
+        OfferWorth::OtherQuality(Catalyst::Attack),
         "its quality before its currency"
     );
     assert_eq!(
-        worth.counted(
+        OfferWorth::of(
             &of_kind(item_offer(3.0, "banded-wombgift"), Catalyst::Attack),
+            worth,
             None
         ),
-        Counted::Currency,
+        OfferWorth::UnpricedCurrency,
         "any quality, when none is searched"
     );
     assert_eq!(
-        worth.counted(&item_offer(1.0, "lesser-charging-rune"), None),
-        Counted::Currency
+        OfferWorth::of(&item_offer(1.0, "lesser-charging-rune"), worth, None),
+        OfferWorth::UnpricedCurrency
     );
-    assert_eq!(worth.counted(&unpriced(), None), Counted::Unpriced);
     assert_eq!(
-        worth.counted(&item_offer(0.0, "divine"), None),
-        Counted::Unpriced,
+        OfferWorth::of(&unpriced(), worth, None),
+        OfferWorth::Unpriced
+    );
+    assert_eq!(
+        OfferWorth::of(&item_offer(0.0, "divine"), worth, None),
+        OfferWorth::Unpriced,
         "an amount of nothing isn't a reason of its currency"
     );
 }
@@ -482,7 +487,7 @@ fn a_search_without_estimate_tells_whether_some_offers_were_paid_in_a_currency_n
     // One of them is enough.
     assert_eq!(
         reason(&[unpriced(), wombgift()], None),
-        NoEstimate::CurrenciesNotCounted
+        NoEstimate::UnpricedCurrencies
     );
     // Of another kind of quality, the offers block says it.
     assert_eq!(
@@ -494,6 +499,6 @@ fn a_search_without_estimate_tells_whether_some_offers_were_paid_in_a_currency_n
     );
     assert_eq!(
         reason(&[of_kind(wombgift(), Catalyst::Attack)], None),
-        NoEstimate::CurrenciesNotCounted
+        NoEstimate::UnpricedCurrencies
     );
 }

@@ -276,8 +276,8 @@ fn an_offer_in_a_currency_the_estimate_doesnt_count_is_marked_for_an_item_priced
         marks(Some(worth)),
         [
             None,
-            Some(NotCounted::Currency),
-            Some(NotCounted::Currency),
+            Some(NotCounted::UnpricedCurrency),
+            Some(NotCounted::UnpricedCurrency),
             None
         ]
     );

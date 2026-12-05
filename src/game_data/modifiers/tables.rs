@@ -16,7 +16,8 @@ use crate::item::{Affix, Currency, Lord, ModifierOrigin};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Table {
-    /// The modifiers of one type can't be on the same item: its tiers.
+    /// The type of the modifier whose tiers the table holds: two modifiers of one type can't be
+    /// on the same item.
     #[serde(rename = "type")]
     pub(super) modifier_type: String,
     pub(super) affix: TableAffix,

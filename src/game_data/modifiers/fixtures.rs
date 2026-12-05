@@ -13,7 +13,7 @@ use crate::game_data::modifiers::trade_tiers::{AffixLimits, FoundTiers, TradeIte
 use crate::game_data::modifiers::{ModifierTiers, Tier};
 use crate::item::{
     Affix, AffixTier, CopiedItem, Item, ItemState, Modifier, ModifierKind, ModifierOrigin,
-    PartTier, Range, StatLine, TierDoubt,
+    PartTier, Range, StatLine, TierFromValues,
 };
 use crate::language::Language;
 
@@ -63,7 +63,7 @@ pub(super) fn modifier(affix: Option<Affix>, lines: &[&str]) -> Modifier {
                 rolls: Vec::new(),
             })
             .collect(),
-        doubt: None,
+        tier_from_values: None,
     }
 }
 
@@ -285,8 +285,8 @@ pub(super) fn added(modifiers: &[Modifier], found: &[FoundTiers]) -> Added {
 }
 
 /// The doubt on the tier of the first of `modifiers`, written again.
-pub(super) fn first_doubt(modifiers: &[Modifier]) -> Option<TierDoubt> {
-    modifiers.first()?.doubt.clone()
+pub(super) fn first_tier_from_values(modifiers: &[Modifier]) -> Option<TierFromValues> {
+    modifiers.first()?.tier_from_values.clone()
 }
 
 /// For each modifier read from its values, how many lines it has and the tier number of
@@ -484,7 +484,7 @@ pub(super) fn as_in_game_trade(item: &Item, base_type: &str) -> (Vec<Modifier>, 
                 tags: Vec::new(),
                 is_unrevealed: false,
                 lines,
-                doubt: None,
+                tier_from_values: None,
             });
         }
         written.push(Written {

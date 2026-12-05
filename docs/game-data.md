@@ -197,8 +197,8 @@ One copy agrees with the runs of neighbouring lines without proving them for a h
 Then the modifiers are read again as the advanced copy writes them (`with_trade_tiers`), so that the roll bars, the range fields and the tiers are shown as for the advanced copy:
 
 - the lines of a hybrid are one modifier, a prefix or a suffix, with its tier, and on each value its stat counts the range of that tier;
-- a line that can be a prefix or a suffix stays explicit, without affix nor tier, with the tier and ranges of each affix (`TierDoubt::EitherAffix`);
-- a line that adds up two modifiers is one modifier with the other lines of its hybrid, of their affix (explicit without affix for a prefix and a suffix), without tier, with the tiers of each part and their ranges on that line, a part in two neighbouring tiers over the range of both (`TierDoubt::Split`), the other lines of a hybrid with its ranges over its tiers and that line without range;
+- a line that can be a prefix or a suffix stays explicit, without affix nor tier, with the tier and ranges of each affix (`TierFromValues::EitherAffix`);
+- a line that adds up two modifiers is one modifier with the other lines of its hybrid, of their affix (explicit without affix for a prefix and a suffix), without tier, with the tiers of each part and their ranges on that line, a part in two neighbouring tiers over the range of both (`TierFromValues::Split`), the other lines of a hybrid with its ranges over its tiers and that line without range;
 - a line without tier stays as it was.
 
 For the other lines of the hybrid of a split, `modifier_tiers` (`lookup.rs`, by `split_tiers` of `split_lines.rs`) finds the table of that hybrid from the values of its other lines, the summed line taken at the lowest roll of its part, so that its other lines get their bars over its tiers; a table whose tiers of the part don't give the summed line the ranges of the part is another one, and the other lines then have no bar. A split whose ranges can't be written, its two tiers giving ranges to other values, stays without tier and counted in no affix, and the log says so.
