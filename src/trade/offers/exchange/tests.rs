@@ -75,19 +75,39 @@ fn an_exchange_none_of_whose_listings_can_be_read_is_an_error() {
 }
 
 #[test]
-fn the_offers_of_the_exchange_are_read_without_their_total_and_a_whisper_is_whole_or_empty() {
-    let answer = EXCHANGE.replacen(r#""total": 2, "#, "", 1).replacen(
-        r#", "whisper": "{0} Exalted Orb""#,
-        "",
-        1,
-    );
+fn an_exchange_without_its_total_is_read() {
+    let answer = EXCHANGE.replacen(r#""total": 2, "#, "", 1);
     let exchange: ApiExchange = serde_json::from_str(&answer).expect("read");
 
     assert_eq!(exchange.total, None);
-    let offers = exchange.offers();
-    assert_eq!(offers.len(), 2);
-    assert_eq!(offers[0].whisper, "", "no half sentence");
-    assert!(offers[1].whisper.starts_with("@Other Hi"));
+    assert_eq!(exchange.offers().len(), 2);
+}
+
+#[test]
+fn a_whisper_of_the_exchange_is_empty_when_a_side_has_no_text() {
+    // The first listing, the cheapest, loses the text of the Exalted Orbs it asks, then of the
+    // Divine Orbs it sells.
+    for side in [
+        r#", "whisper": "{0} Exalted Orb""#,
+        r#", "whisper": "{0} Divine Orb""#,
+    ] {
+        let answer = EXCHANGE.replacen(side, "", 1);
+        let exchange: ApiExchange = serde_json::from_str(&answer).expect("read");
+
+        let whispers: Vec<String> = exchange
+            .offers()
+            .into_iter()
+            .map(|offer| offer.whisper)
+            .collect();
+        assert_eq!(
+            whispers,
+            [
+                "", // no half sentence
+                "@Other Hi, I'd like to buy your 2 Divine Orb for my 1250 Exalted Orb in Forbidden Rites",
+            ],
+            "{side}"
+        );
+    }
 }
 
 /// The security audit of 2026-11-29: the player pastes the whisper into the chat of the game,
