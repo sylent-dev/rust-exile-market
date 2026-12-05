@@ -113,7 +113,7 @@ fn stats_of<'a>(text: &str, kind: ModifierKind, trade: Option<&'a TradeStats>) -
             .filter(|line| !line.is_empty())
             .map(|line| StatLine::parse(&with_values(line)))
             .collect(),
-        doubt: None,
+        tier_from_values: None,
     };
     modifier_stats(Language::English, &modifier, trade)
         .into_iter()

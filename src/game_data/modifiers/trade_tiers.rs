@@ -58,7 +58,7 @@ pub(super) struct FoundTiers {
     /// Each affix the modifier can be, with its tiers on the base, the copied one the worst
     /// that holds its values: a prefix or a suffix, or both when the item has room for either
     /// (the `18% increased Rarity of Items found` of a helmet), the prefix first, as
-    /// [`crate::item::TierDoubt::EitherAffix`] reads them. The ranges of a tier, and
+    /// [`crate::item::TierFromValues::EitherAffix`] reads them. The ranges of a tier, and
     /// `counts`, follow the line matches of [`modifier_stats`] for each of these modifiers in
     /// their order.
     pub(super) affixes: Vec<(Affix, ModifierTiers)>,

@@ -5,7 +5,9 @@ use super::split_lines::AddedTiers;
 use super::trade_tiers::{FoundTiers, TradeItem, TradeTiers, trade_tiers};
 use super::{ModifierTiers, Tier};
 use crate::game_data::lines::modifier_stats;
-use crate::item::{Affix, AffixTier, Modifier, ModifierKind, NoTier, PartTier, Range, TierDoubt};
+use crate::item::{
+    Affix, AffixTier, Modifier, ModifierKind, NoTier, PartTier, Range, TierFromValues,
+};
 use crate::language::Language;
 
 /// The `modifiers` of `item`, rare or magic, copied from the in-game trade, written again with
@@ -13,10 +15,10 @@ use crate::language::Language;
 /// lines of a hybrid made one modifier, a prefix or a suffix, its tier,
 /// and on each value its stat counts the range of that tier. A modifier that can be a prefix
 /// or a suffix stays explicit, without affix nor tier, with the tier of each
-/// ([`TierDoubt::EitherAffix`]); a line that adds up two modifiers is one modifier with the
+/// ([`TierFromValues::EitherAffix`]); a line that adds up two modifiers is one modifier with the
 /// other lines of its hybrid, without tier, with the tiers of each part
-/// ([`TierDoubt::Split`]); one searched and left without tier stays as it was, with why
-/// ([`TierDoubt::NoTier`]); any other one stays as it was.
+/// ([`TierFromValues::Split`]); one searched and left without tier stays as it was, with why
+/// ([`TierFromValues::NoTier`]); any other one stays as it was.
 #[must_use]
 pub fn with_trade_tiers(item: &TradeItem<'_>, modifiers: &[Modifier]) -> Vec<Modifier> {
     let tiers = trade_tiers(item, modifiers);
@@ -67,7 +69,7 @@ fn with_found_tiers(
         } else {
             written.push(match no_tier(next) {
                 Some(why) => Modifier {
-                    doubt: Some(TierDoubt::NoTier(why)),
+                    tier_from_values: Some(TierFromValues::NoTier(why)),
                     ..modifier.clone()
                 },
                 None => modifier.clone(),
@@ -115,7 +117,7 @@ impl Run<'_> {
         match found.affixes.as_slice() {
             [(affix, tiers)] => self.with_tier(*affix, tiers),
             [(Affix::Prefix, prefix), (Affix::Suffix, suffix)] => Some(Modifier {
-                doubt: Some(TierDoubt::EitherAffix {
+                tier_from_values: Some(TierFromValues::EitherAffix {
                     prefix: self.affix_tier(Affix::Prefix, prefix)?,
                     suffix: self.affix_tier(Affix::Suffix, suffix)?,
                 }),
@@ -164,7 +166,7 @@ impl Run<'_> {
         }
         Some(Modifier {
             kind: ModifierKind::Explicit((affix == added.affix).then_some(affix)),
-            doubt: Some(TierDoubt::Split {
+            tier_from_values: Some(TierFromValues::Split {
                 line,
                 whole: self.part_tier(affix, whole, line)?,
                 added: alone.part_tier(added.affix, &added.tiers, 0)?,

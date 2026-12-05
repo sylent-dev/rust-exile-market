@@ -19,7 +19,7 @@ use std::sync::{Mutex, PoisonError};
 
 use crate::filters::StatKey;
 use crate::game_data::{self, ItemBase, LineMatch, ModifierTiers, Tier};
-use crate::item::{Currency, Modifier, ModifierKind, Range, TierDoubt};
+use crate::item::{Currency, Modifier, ModifierKind, Range, TierFromValues};
 use crate::language::Language;
 use crate::logging;
 
@@ -138,17 +138,18 @@ enum Written {
 
 impl Written {
     /// How `modifier` is written; none for a modifier whose lines roll over no tier: an implicit,
-    /// a rune, an enchantment, a modifier of a unique, one left in doubt between two affixes, or
+    /// a rune, an enchantment, a modifier of a unique, one that may be a prefix or a suffix
+    /// ([`TierFromValues::EitherAffix`]) or left without tier ([`TierFromValues::NoTier`]), or
     /// one not revealed yet.
     fn of(modifier: &Modifier) -> Option<Self> {
-        if let Some(TierDoubt::Split { line, .. }) = &modifier.doubt {
+        if let Some(TierFromValues::Split { line, .. }) = &modifier.tier_from_values {
             return Some(Self::Split { line: *line });
         }
         if modifier.tier.is_some() {
             return Some(Self::Tier);
         }
         let is_affix = matches!(modifier.kind, ModifierKind::Explicit(Some(_)))
-            && modifier.doubt.is_none()
+            && modifier.tier_from_values.is_none()
             && !modifier.is_unrevealed;
         if !is_affix {
             return None;

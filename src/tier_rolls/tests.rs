@@ -317,7 +317,7 @@ fn the_other_line_of_a_hybrid_whose_part_a_line_adds_up_rolls_over_the_tiers_of_
     };
     // 258% is a pure T1 (170–179) and the hybrid T1 (75–79) with the accuracy.
     let split = Modifier {
-        doubt: Some(TierDoubt::Split {
+        tier_from_values: Some(TierFromValues::Split {
             line: 0,
             whole: part(vec![1], 75.0, 79.0),
             added: part(vec![1], 170.0, 179.0),
@@ -345,7 +345,7 @@ fn the_other_line_of_a_hybrid_whose_part_a_line_adds_up_rolls_over_the_tiers_of_
 
     // A part whose ranges the hybrid doesn't give the line: another table, no rolls.
     let mut other = split.clone();
-    other.doubt = Some(TierDoubt::Split {
+    other.tier_from_values = Some(TierFromValues::Split {
         line: 0,
         whole: part(vec![1], 76.0, 79.0),
         added: part(vec![1], 170.0, 179.0),
@@ -356,7 +356,7 @@ fn the_other_line_of_a_hybrid_whose_part_a_line_adds_up_rolls_over_the_tiers_of_
     // Two pure modifiers on one line: no rolls.
     let mut pure = split;
     pure.lines.truncate(1);
-    pure.doubt = Some(TierDoubt::Split {
+    pure.tier_from_values = Some(TierFromValues::Split {
         line: 0,
         whole: part(vec![1], 75.0, 79.0),
         added: part(vec![1], 170.0, 179.0),
@@ -380,7 +380,7 @@ fn the_other_line_of_a_hybrid_of_one_tier_only_whose_part_a_line_adds_up_tells_n
     // T1 (170–179) of a maul.
     let split = Modifier {
         origin: Some(ModifierOrigin::Desecrated),
-        doubt: Some(TierDoubt::Split {
+        tier_from_values: Some(TierFromValues::Split {
             line: 0,
             whole: part(110.0, 154.0),
             added: part(170.0, 179.0),
@@ -543,7 +543,7 @@ fn modifier(kind: ModifierKind, tier: Option<u32>, lines: &[&str]) -> Modifier {
         tags: Vec::new(),
         is_unrevealed: false,
         lines: lines.iter().map(|line| StatLine::parse(line)).collect(),
-        doubt: None,
+        tier_from_values: None,
     }
 }
 
@@ -606,16 +606,16 @@ fn how_a_modifier_is_written_tells_what_its_lines_roll_over() {
         ranges: Vec::new(),
         lord: None,
     };
-    let with_doubt = |mut modifier: Modifier, doubt| {
-        modifier.doubt = Some(doubt);
+    let with_tier_from_values = |mut modifier: Modifier, tier_from_values| {
+        modifier.tier_from_values = Some(tier_from_values);
         modifier
     };
-    let split = TierDoubt::Split {
+    let split = TierFromValues::Split {
         line: 1,
         whole: part.clone(),
         added: part,
     };
-    let either = TierDoubt::EitherAffix {
+    let either = TierFromValues::EitherAffix {
         prefix: affix_tier(Affix::Prefix),
         suffix: affix_tier(Affix::Suffix),
     };
@@ -637,11 +637,11 @@ fn how_a_modifier_is_written_tells_what_its_lines_roll_over() {
         ),
         // The split line first, whatever the tier.
         (
-            with_doubt(modifier(PREFIX, Some(2), &[fixed, fixed]), split.clone()),
+            with_tier_from_values(modifier(PREFIX, Some(2), &[fixed, fixed]), split.clone()),
             Some(Written::Split { line: 1 }),
         ),
         (
-            with_doubt(modifier(PREFIX, None, &[fixed, fixed]), split),
+            with_tier_from_values(modifier(PREFIX, None, &[fixed, fixed]), split),
             Some(Written::Split { line: 1 }),
         ),
         // No tier to roll over.
@@ -651,7 +651,10 @@ fn how_a_modifier_is_written_tells_what_its_lines_roll_over() {
             modifier(ModifierKind::Explicit(None), None, &[ranged]),
             None,
         ),
-        (with_doubt(modifier(PREFIX, None, &[ranged]), either), None),
+        (
+            with_tier_from_values(modifier(PREFIX, None, &[ranged]), either),
+            None,
+        ),
         (unrevealed, None),
     ];
     for (modifier, written) in cases {

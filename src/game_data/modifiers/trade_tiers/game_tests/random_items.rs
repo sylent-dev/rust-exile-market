@@ -521,7 +521,7 @@ fn written(template: &str, values: &[f64], origin: Option<ModifierOrigin>) -> Op
             tags: Vec::new(),
             is_unrevealed: false,
             lines: text.lines().map(StatLine::parse).collect(),
-            doubt: None,
+            tier_from_values: None,
         };
         reads_back(&modifier, template, values).then_some(modifier)
     };

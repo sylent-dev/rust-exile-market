@@ -1,7 +1,7 @@
 //! The tiers under a line that adds up two modifiers, and under the other lines of its hybrid.
 
 use super::*;
-use crate::item::TierDoubt;
+use crate::item::TierFromValues;
 use crate::ui::item_stats::fixtures::{parse, part, read_again, texts, texts_from};
 
 #[test]
@@ -34,7 +34,7 @@ fn the_other_line_of_a_hybrid_whose_table_isnt_found_keeps_its_tier_without_bar(
     // A part whose ranges no tier of the hybrid gives the summed line: another table.
     let mut modifiers = bow.modifiers().to_vec();
     for modifier in &mut modifiers {
-        if let Some(TierDoubt::Split { whole, .. }) = &mut modifier.doubt {
+        if let Some(TierFromValues::Split { whole, .. }) = &mut modifier.tier_from_values {
             whole.ranges = vec![Range {
                 min: 76.0,
                 max: 79.0,
@@ -61,7 +61,7 @@ fn a_part_of_a_summed_line_of_one_tier_only_writes_no_tier_number() {
     // As if each part were a modifier of one tier only, a lord's.
     let mut modifiers = bow.modifiers().to_vec();
     for modifier in &mut modifiers {
-        if let Some(TierDoubt::Split { whole, added, .. }) = &mut modifier.doubt {
+        if let Some(TierFromValues::Split { whole, added, .. }) = &mut modifier.tier_from_values {
             whole.hides_number = true;
             added.hides_number = true;
         }

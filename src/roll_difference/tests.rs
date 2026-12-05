@@ -23,7 +23,7 @@ fn modifier(kind: ModifierKind, line: &str) -> Modifier {
         tags: Vec::new(),
         is_unrevealed: false,
         lines: vec![StatLine::parse(line)],
-        doubt: None,
+        tier_from_values: None,
     }
 }
 

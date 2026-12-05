@@ -748,7 +748,7 @@ fn a_limit_stays_within_the_range_of_its_stat() {
 
 #[test]
 fn a_modifier_counts_the_affixes_it_takes_in_the_room_of_its_item() {
-    let modifier = |kind, doubt| Modifier {
+    let modifier = |kind, tier_from_values| Modifier {
         kind,
         origin: None,
         name: None,
@@ -756,10 +756,10 @@ fn a_modifier_counts_the_affixes_it_takes_in_the_room_of_its_item() {
         tags: Vec::new(),
         is_unrevealed: false,
         lines: Vec::new(),
-        doubt,
+        tier_from_values,
     };
     let split = |whole, added| {
-        Some(TierDoubt::Split {
+        Some(TierFromValues::Split {
             line: 0,
             whole: part(whole),
             added: part(added),
@@ -791,7 +791,7 @@ fn a_modifier_counts_the_affixes_it_takes_in_the_room_of_its_item() {
         (1, 1)
     );
     // A prefix or a suffix, and an affix unknown: not counted.
-    let either = TierDoubt::EitherAffix {
+    let either = TierFromValues::EitherAffix {
         prefix: tier.clone(),
         suffix: AffixTier {
             affix: Affix::Suffix,

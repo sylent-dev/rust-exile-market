@@ -9,7 +9,7 @@ use super::split_lines::split_tiers;
 use super::tables::{Table, TableAffix};
 use super::{ModifierTiers, Tier};
 use crate::game_data::lines::LineMatch;
-use crate::item::{Affix, Lord, Modifier, ModifierKind, TierDoubt};
+use crate::item::{Affix, Lord, Modifier, ModifierKind, TierFromValues};
 
 /// Every tier of `modifier`, a prefix or suffix of the item of `base`, its lines matched with
 /// their stats in `matches` ([`crate::game_data::modifier_stats`]).
@@ -18,7 +18,7 @@ use crate::item::{Affix, Lord, Modifier, ModifierKind, TierDoubt};
 /// whose header doesn't tell its affix, a line without stat, a base without tags; or whose
 /// ranges are in no tier, e.g. a line copied before a patch changed them.
 ///
-/// For a line that adds up two modifiers ([`TierDoubt::Split`]), the tiers of the modifier of
+/// For a line that adds up two modifiers ([`TierFromValues::Split`]), the tiers of the modifier of
 /// every line ([`split_tiers`]), among those the level of the item allows.
 ///
 /// With the ranges of the advanced copy, only a tier with those ranges: the tier that holds the
@@ -38,7 +38,7 @@ pub fn modifier_tiers(
     matches: &[LineMatch<'_>],
 ) -> Option<ModifierTiers> {
     let tables = ItemTables::of_game(base)?;
-    if let Some(TierDoubt::Split { line, whole, .. }) = &modifier.doubt {
+    if let Some(TierFromValues::Split { line, whole, .. }) = &modifier.tier_from_values {
         return split_tiers(&tables, modifier, matches, (*line, whole));
     }
     let (affix, copied) = affix_and_copied(modifier, matches)?;
@@ -71,7 +71,7 @@ fn affix_and_copied<'a>(
 /// which this can't tell apart; worth a line in the log ([`modifier_tiers`] gives nothing).
 #[must_use]
 pub fn lacks_table(base: ItemBase<'_>, modifier: &Modifier, matches: &[LineMatch<'_>]) -> bool {
-    if modifier.tier.is_none() || modifier.doubt.is_some() {
+    if modifier.tier.is_none() || modifier.tier_from_values.is_some() {
         return false;
     }
     let Some(tables) = ItemTables::of_game(base) else {

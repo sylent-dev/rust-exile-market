@@ -120,7 +120,7 @@ pub struct AffixTier {
 /// What the values of a modifier copied from the in-game trade tell of its tier when they
 /// don't tell one tier of one affix: the tiers it may be, or why it has none.
 #[derive(Debug, Clone, PartialEq)]
-pub enum TierDoubt {
+pub enum TierFromValues {
     /// The tier of each affix, the item having room for either (the `18% increased Rarity of
     /// Items found` of a helmet with a prefix and a suffix open): the modifier stays explicit,
     /// without affix nor tier.
@@ -194,8 +194,11 @@ pub struct Modifier {
     pub is_unrevealed: bool,
     pub lines: Vec<StatLine>,
     /// What its values tell of its tier short of one tier of one affix, when it was searched
-    /// from them: the tiers it may be, or why it has none.
-    pub doubt: Option<TierDoubt>,
+    /// from them: the tiers it may be, or why it has none. None when they tell one tier of one
+    /// affix, in `tier` and in the ranges of its values (`tier` itself none when the game writes
+    /// no number for that tier, one of the Genesis tree, of an essence or of an alloy), and for
+    /// a modifier not searched from its values.
+    pub tier_from_values: Option<TierFromValues>,
 }
 
 impl Modifier {
@@ -209,7 +212,7 @@ impl Modifier {
             tags: Vec::new(),
             is_unrevealed: false,
             lines: Vec::new(),
-            doubt: None,
+            tier_from_values: None,
         }
     }
 

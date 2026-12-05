@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::game_data::modifiers::fixtures::{
-    advanced, affix_tier, first_doubt, part, tier, trade_lines,
+    advanced, affix_tier, first_tier_from_values, part, tier, trade_lines,
 };
 use crate::item::{Currency, Lord, ModifierOrigin};
 
@@ -93,7 +93,7 @@ fn modifier_of_lines(lines: &[&str]) -> Modifier {
 /// `line` left without tier, in doubt.
 fn in_doubt(line: &Modifier) -> Modifier {
     Modifier {
-        doubt: Some(TierDoubt::NoTier(NoTier::InDoubt)),
+        tier_from_values: Some(TierFromValues::NoTier(NoTier::InDoubt)),
         ..line.clone()
     }
 }
@@ -216,7 +216,7 @@ fn a_modifier_written_again_keeps_the_origin_of_its_lines() {
         written_again(&rarity, &[split(whole, 0, Affix::Suffix, added)]),
         [Modifier {
             origin: Some(ModifierOrigin::Desecrated),
-            doubt: Some(TierDoubt::Split {
+            tier_from_values: Some(TierFromValues::Split {
                 line: 0,
                 whole: part(Affix::Prefix, &[1], &[(16.0, 19.0)]),
                 added: part(Affix::Suffix, &[2], &[(15.0, 18.0)])
@@ -482,7 +482,7 @@ fn a_line_searched_and_left_without_tier_says_why() {
         without_tier: vec![(0, NoTier::InDoubt), (1, NoTier::NoModifier)],
     };
     let no_tier = |line: &Modifier, why| Modifier {
-        doubt: Some(TierDoubt::NoTier(why)),
+        tier_from_values: Some(TierFromValues::NoTier(why)),
         ..line.clone()
     };
 
@@ -509,7 +509,7 @@ fn a_line_that_can_be_a_prefix_or_a_suffix_stays_as_it_was_with_the_tier_of_each
     assert_eq!(
         written_again(&rarity, &[found]),
         [Modifier {
-            doubt: Some(TierDoubt::EitherAffix {
+            tier_from_values: Some(TierFromValues::EitherAffix {
                 prefix: affix_tier(Affix::Prefix, 1, &[(16.0, 19.0)]),
                 suffix: affix_tier(Affix::Suffix, 2, &[(15.0, 18.0)]),
             }),
@@ -538,7 +538,7 @@ fn the_lines_of_a_hybrid_that_can_be_a_prefix_or_a_suffix_become_one_modifier() 
     assert_eq!(
         written_again(&lines, &[found]),
         [Modifier {
-            doubt: Some(TierDoubt::EitherAffix {
+            tier_from_values: Some(TierFromValues::EitherAffix {
                 prefix: affix_tier(Affix::Prefix, 1, &[(42.0, 52.0), (40.0, 50.0)]),
                 suffix: affix_tier(Affix::Suffix, 2, &[(45.0, 55.0), (35.0, 45.0)]),
             }),
@@ -558,7 +558,7 @@ fn the_tier_of_an_affix_has_no_range_when_its_values_are_fixed() {
     assert_eq!(
         written_again(&grenades, &[found]),
         [Modifier {
-            doubt: Some(TierDoubt::EitherAffix {
+            tier_from_values: Some(TierFromValues::EitherAffix {
                 prefix: affix_tier(Affix::Prefix, 2, &[]),
                 suffix: affix_tier(Affix::Suffix, 2, &[(1.0, 2.0)]),
             }),
@@ -592,8 +592,8 @@ fn the_tier_of_an_affix_has_the_ranges_written_on_the_values() {
     // Without their sign, and none for the 40.
     let written = written_again(&lines, &[found]);
     assert_eq!(
-        first_doubt(&written),
-        Some(TierDoubt::EitherAffix {
+        first_tier_from_values(&written),
+        Some(TierFromValues::EitherAffix {
             prefix: affix_tier(Affix::Prefix, 1, &[(10.0, 19.0), (10.0, 15.0)]),
             suffix: affix_tier(Affix::Suffix, 2, &[(14.0, 29.0), (11.0, 13.0)]),
         })
@@ -613,13 +613,13 @@ fn the_tier_of_an_affix_hides_its_number_and_names_its_lord_as_its_tiers_tell() 
         tier_unwritten: true,
         ..ordinary.clone()
     };
-    let doubt = |prefix: &ModifierTiers, suffix: &ModifierTiers| {
+    let tier_from_values = |prefix: &ModifierTiers, suffix: &ModifierTiers| {
         let affixes = [
             (Affix::Prefix, prefix.clone()),
             (Affix::Suffix, suffix.clone()),
         ];
         let written = written_again(&grenades, &[found_either(0..1, affixes)]);
-        first_doubt(&written)
+        first_tier_from_values(&written)
     };
     let only_tier = |affix, lord| AffixTier {
         hides_number: true,
@@ -632,16 +632,16 @@ fn the_tier_of_an_affix_hides_its_number_and_names_its_lord_as_its_tiers_tell() 
     };
 
     assert_eq!(
-        doubt(&of_a_lord, &ordinary),
-        Some(TierDoubt::EitherAffix {
+        tier_from_values(&of_a_lord, &ordinary),
+        Some(TierFromValues::EitherAffix {
             prefix: only_tier(Affix::Prefix, Some(Lord::Amanamu)),
             suffix: second_tier(Affix::Suffix, false),
         })
     );
     // The other way round, and a tier the game doesn't write.
     assert_eq!(
-        doubt(&unwritten, &of_a_lord),
-        Some(TierDoubt::EitherAffix {
+        tier_from_values(&unwritten, &of_a_lord),
+        Some(TierFromValues::EitherAffix {
             prefix: second_tier(Affix::Prefix, true),
             suffix: only_tier(Affix::Suffix, Some(Lord::Amanamu)),
         })
@@ -699,7 +699,7 @@ fn a_line_that_adds_up_two_modifiers_of_one_affix_is_of_that_affix_with_the_tier
         assert_eq!(
             written_again(&damage, &[found]),
             [Modifier {
-                doubt: Some(TierDoubt::Split {
+                tier_from_values: Some(TierFromValues::Split {
                     line: 0,
                     whole: part(affix, &[2], &[(75.0, 79.0)]),
                     added: part(affix, &[3], &[(170.0, 179.0)])
@@ -726,7 +726,7 @@ fn a_line_that_adds_up_a_prefix_and_a_suffix_is_explicit_without_affix() {
         assert_eq!(
             written_again(&rarity, &[found]),
             [Modifier {
-                doubt: Some(TierDoubt::Split {
+                tier_from_values: Some(TierFromValues::Split {
                     line: 0,
                     whole: part(affix, &[1], &[(16.0, 19.0)]),
                     added: part(added_affix, &[2], &[(15.0, 18.0)])
@@ -766,7 +766,7 @@ fn the_other_lines_of_the_hybrid_of_a_split_take_its_ranges_and_the_summed_line_
         [
             lines[0].clone(),
             Modifier {
-                doubt: Some(TierDoubt::Split {
+                tier_from_values: Some(TierFromValues::Split {
                     line: 1,
                     whole: part(Affix::Prefix, &[2], &[(39.0, 42.0)]),
                     added: part(Affix::Prefix, &[4], &[(68.0, 79.0)])
@@ -807,7 +807,7 @@ fn the_summed_line_is_counted_among_the_lines_of_the_modifiers_before_it() {
     assert_eq!(
         written_again(&lines, &[found]),
         [Modifier {
-            doubt: Some(TierDoubt::Split {
+            tier_from_values: Some(TierFromValues::Split {
                 line: 2,
                 whole: part(Affix::Prefix, &[2], &[(39.0, 42.0)]),
                 added: part(Affix::Prefix, &[2], &[(68.0, 79.0)])
@@ -831,27 +831,27 @@ fn a_part_in_two_neighbouring_tiers_has_both_the_best_first_over_the_range_of_bo
     let sure = line_tiers(1, &[(5.0, 6.0), (3.0, 4.0)]);
     // The second or the third of three tiers.
     let either = or_the_tier_above(line_tiers(2, &[(20.0, 23.0), (16.0, 19.0), (12.0, 15.0)]));
-    let doubt = |lines: &[Modifier], whole: &ModifierTiers, added: &ModifierTiers| {
+    let tier_from_values = |lines: &[Modifier], whole: &ModifierTiers, added: &ModifierTiers| {
         let whole = found(0..1, Affix::Prefix, whole.clone());
         let found = split(whole, 0, Affix::Suffix, added.clone());
         let written = written_again(lines, &[found]);
-        first_doubt(&written)
+        first_tier_from_values(&written)
     };
     let sure_part = |affix| part(affix, &[2], &[(3.0, 4.0)]);
     let either_part = |affix| part(affix, &[2, 3], &[(12.0, 19.0)]);
 
     // The pure modifier added, then the modifier of every line.
     assert_eq!(
-        doubt(&rarity, &sure, &either),
-        Some(TierDoubt::Split {
+        tier_from_values(&rarity, &sure, &either),
+        Some(TierFromValues::Split {
             line: 0,
             whole: sure_part(Affix::Prefix),
             added: either_part(Affix::Suffix)
         })
     );
     assert_eq!(
-        doubt(&rarity, &either, &sure),
-        Some(TierDoubt::Split {
+        tier_from_values(&rarity, &either, &sure),
+        Some(TierFromValues::Split {
             line: 0,
             whole: either_part(Affix::Prefix),
             added: sure_part(Affix::Suffix)
@@ -870,8 +870,8 @@ fn a_part_in_two_neighbouring_tiers_has_both_the_best_first_over_the_range_of_bo
         &[&[(3.0, 4.0), (5.0, 6.0)], &[(1.0, 2.0), (3.0, 4.0)]],
     );
     assert_eq!(
-        doubt(&damage, &or_the_tier_above(two_values), &sure_damage),
-        Some(TierDoubt::Split {
+        tier_from_values(&damage, &or_the_tier_above(two_values), &sure_damage),
+        Some(TierFromValues::Split {
             line: 0,
             whole: part(Affix::Prefix, &[1, 2], &[(1.0, 4.0), (5.0, 12.0)]),
             added: part(Affix::Suffix, &[2], &[(1.0, 2.0), (3.0, 4.0)])
@@ -890,8 +890,8 @@ fn a_part_has_no_range_for_a_number_the_string_of_its_stat_writes() {
     // One range for each part, in one tier or over two.
     let written = written_again(&glory, &[found]);
     assert_eq!(
-        first_doubt(&written),
-        Some(TierDoubt::Split {
+        first_tier_from_values(&written),
+        Some(TierFromValues::Split {
             line: 0,
             whole: part(Affix::Prefix, &[2], &[(10.0, 15.0)]),
             added: part(Affix::Suffix, &[1, 2], &[(3.0, 6.0)]),
@@ -916,7 +916,7 @@ fn the_other_lines_of_a_hybrid_in_two_neighbouring_tiers_take_the_range_over_bot
     assert_eq!(
         written_again(&lines, &[found]),
         [Modifier {
-            doubt: Some(TierDoubt::Split {
+            tier_from_values: Some(TierFromValues::Split {
                 line: 0,
                 whole: part(Affix::Prefix, &[1, 2], &[(75.0, 89.0)]),
                 added: part(Affix::Prefix, &[2], &[(155.0, 169.0)])
@@ -957,7 +957,7 @@ fn another_line_whose_two_tiers_dont_range_the_same_values_keeps_them_without_ra
     assert_eq!(
         written_again(&lines, &[found]),
         [Modifier {
-            doubt: Some(TierDoubt::Split {
+            tier_from_values: Some(TierFromValues::Split {
                 line: 0,
                 whole: part(Affix::Prefix, &[1, 2], &[(75.0, 89.0)]),
                 added: part(Affix::Prefix, &[2], &[(155.0, 169.0)])
@@ -990,11 +990,11 @@ fn a_part_hides_the_number_of_its_tiers_and_names_its_currency_as_its_tiers_tell
         tier_unwritten: true,
         ..ordinary.clone()
     };
-    let doubt = |whole: &ModifierTiers, added: &ModifierTiers| {
+    let tier_from_values = |whole: &ModifierTiers, added: &ModifierTiers| {
         let whole = found(0..1, Affix::Prefix, whole.clone());
         let found = split(whole, 0, Affix::Suffix, added.clone());
         let written = written_again(&rarity, &[found]);
-        first_doubt(&written)
+        first_tier_from_values(&written)
     };
     let ordinary_part = |affix| part(affix, &[2], &[(12.0, 15.0)]);
     let hidden = |affix, tier, range: (f64, f64), currency| PartTier {
@@ -1004,16 +1004,16 @@ fn a_part_hides_the_number_of_its_tiers_and_names_its_currency_as_its_tiers_tell
     };
 
     assert_eq!(
-        doubt(&ordinary, &of_an_essence),
-        Some(TierDoubt::Split {
+        tier_from_values(&ordinary, &of_an_essence),
+        Some(TierFromValues::Split {
             line: 0,
             whole: ordinary_part(Affix::Prefix),
             added: hidden(Affix::Suffix, 1, (3.0, 6.0), Some(Currency::Essence))
         })
     );
     assert_eq!(
-        doubt(&of_an_essence, &ordinary),
-        Some(TierDoubt::Split {
+        tier_from_values(&of_an_essence, &ordinary),
+        Some(TierFromValues::Split {
             line: 0,
             whole: hidden(Affix::Prefix, 1, (3.0, 6.0), Some(Currency::Essence)),
             added: ordinary_part(Affix::Suffix)
@@ -1021,8 +1021,8 @@ fn a_part_hides_the_number_of_its_tiers_and_names_its_currency_as_its_tiers_tell
     );
     // One tier only on the base, then a tier the game doesn't write: no currency.
     assert_eq!(
-        doubt(&only_tier, &unwritten),
-        Some(TierDoubt::Split {
+        tier_from_values(&only_tier, &unwritten),
+        Some(TierFromValues::Split {
             line: 0,
             whole: hidden(Affix::Prefix, 1, (3.0, 6.0), None),
             added: hidden(Affix::Suffix, 2, (12.0, 15.0), None)
