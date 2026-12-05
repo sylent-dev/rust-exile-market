@@ -21,7 +21,7 @@ Between two releases, the [Advisories workflow](../.github/workflows/advisories.
 
 ## The patch notes
 
-The page of the patch notes of the site (`sylent-dev/exile-market.sylent.tools`) reads them from `main` when it is built: `docs/patch-notes/en/v<version>.md` and `docs/patch-notes/fr/v<version>.md`, one file per version and per language. This path is read by the site: moving or renaming it breaks its page. After a release, run the deployment of the site again, by hand.
+The page of the patch notes of the site (`sylent-dev/exile-market.sylent.tools`) reads them from `main` when it is built: `docs/patch-notes/en/v<version>.md` and `docs/patch-notes/fr/v<version>.md`, one file per version and per language. This path is read by the site: moving or renaming it breaks its page. The site shows the versions that have a tag, and is built again every day by its Deploy workflow (planned at 04:17 UTC, started by GitHub hours later), so a new version shows on its page the day after the tag at the latest, with nothing to do. To show it at once, run that workflow by hand (Actions, Deploy, Run workflow, or `gh workflow run Deploy -R sylent-dev/exile-market.sylent.tools`).
 
 Each note is short and written for a player, the same points in both languages:
 

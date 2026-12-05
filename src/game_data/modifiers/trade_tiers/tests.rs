@@ -5,10 +5,14 @@
 use super::*;
 use crate::game_data::modifiers::best_reading::MAX_READINGS;
 use crate::game_data::modifiers::fixtures::{
-    Added, AffixTiers, ENERGY_SHIELD, LIFE, MANA, RARITY, added, equipment, modifier, read_tables,
-    summary, table_json,
+    Added, AffixTiers, ENERGY_SHIELD, LIFE, MANA, RARITY, added, english_item, equipment, modifier,
+    read_tables, summary, table_json,
 };
 use crate::game_data::modifiers::tables::Table;
+
+/// The base type of the helmet of these tests, which the game doesn't know: its tables are
+/// given to the search.
+const HELMET: &str = "Helmet of the tests";
 
 /// What [`read_in`] gives: for each modifier read, how many lines it has and the tier number
 /// of each affix it can be; and the text of each line split with the affix and tier number of
@@ -49,8 +53,8 @@ fn searched(
         base: &equipment(&["helmet"]),
         item_level: Some(item_level),
     };
-    let limits = AffixLimits::new(prefixes, suffixes);
-    trade_tiers_in(&tables, Language::English, modifiers, limits)
+    let item = english_item(HELMET, item_level, AffixLimits::new(prefixes, suffixes));
+    trade_tiers_in(&tables, &item, modifiers).expect("an item that isn't sanctified is searched")
 }
 
 /// The lines `texts` of an item of level 60 left without tier among `tables`, each with why,
@@ -78,6 +82,59 @@ fn a_line_copied_from_the_in_game_trade_takes_the_worst_tier_its_item_level_allo
     assert_eq!(read(40, "+12 to maximum Life"), []);
     // No tier holds the value.
     assert_eq!(read(60, "+16 to maximum Life"), []);
+}
+
+#[test]
+fn a_sanctified_item_gets_no_tier_from_its_values() {
+    let tables = read_tables(&[table_json("Life", "prefix", &[LIFE], &[(1, &[(1, 10)])])]);
+    let tables = ItemTables {
+        all: &tables,
+        base: &equipment(&["helmet"]),
+        item_level: Some(60),
+    };
+    let modifiers = [modifier(None, &["+7 to maximum Life"])];
+    let found = |is_sanctified| {
+        let item = TradeItem {
+            is_sanctified,
+            ..english_item(HELMET, 60, AffixLimits::new(3, 3))
+        };
+        trade_tiers_in(&tables, &item, &modifiers).map(|(tiers, _)| tiers)
+    };
+
+    assert_eq!(
+        found(false).map(|tiers| summary(&modifiers, &tiers.found)),
+        Some(vec![(1, vec![(Affix::Prefix, 1)])])
+    );
+    // Its values can each have left their tier, for the one next to it as well: its lines
+    // aren't searched, and none is told without tier.
+    assert_eq!(found(true), None);
+}
+
+#[test]
+fn the_base_and_the_level_of_an_item_are_those_of_its_tables() {
+    // The T1 `5–15` needs the item level 50.
+    let tables = read_tables(&[table_json(
+        "Life",
+        "prefix",
+        &[LIFE],
+        &[(1, &[(1, 10)]), (50, &[(5, 15)])],
+    )]);
+    let tables = ItemTables {
+        all: &tables,
+        base: &equipment(&["helmet"]),
+        item_level: Some(60),
+    };
+    let modifiers = [modifier(None, &["+12 to maximum Life"])];
+    // The item tells a base type the game doesn't know and a level below the T1: the search
+    // reads neither, its tables hold both.
+    let item = english_item(HELMET, 10, AffixLimits::new(3, 3));
+
+    let found = trade_tiers_in(&tables, &item, &modifiers).map(|(tiers, _)| tiers.found);
+
+    assert_eq!(
+        found.map(|found| summary(&modifiers, &found)),
+        Some(vec![(1, vec![(Affix::Prefix, 1)])])
+    );
 }
 
 #[test]

@@ -1,7 +1,7 @@
-//! What the tests of the modifier tables share, in three parts: the modifiers, the bases and
-//! the tables written by hand; the readers of what the search found; then what reads the test items and
-//! the tables of the game, for the `game_tests.rs` only: a `tests.rs` takes none of it, so
-//! that it passes whatever the patch of the game.
+//! What the tests of the modifier tables share, in three parts: the modifiers, the bases, an
+//! item and the tables written by hand; the readers of what the search found; then what reads
+//! the test items and the tables of the game, for the `game_tests.rs` only: a `tests.rs` takes
+//! none of it, so that it passes whatever the patch of the game.
 
 use crate::game_data::bases::{BaseSpawn, Domain};
 use crate::game_data::lines::modifier_stats;
@@ -29,6 +29,20 @@ pub(super) fn equipment(tags: &[&str]) -> BaseSpawn {
     BaseSpawn {
         domain: Domain::Item,
         tags: tags.iter().map(|&tag| tag.to_owned()).collect(),
+    }
+}
+
+/// An item of `base_type` and `item_level` written in English, copied from the in-game trade
+/// with at most `limits`, not sanctified.
+pub(super) fn english_item(base_type: &str, item_level: u32, limits: AffixLimits) -> TradeItem<'_> {
+    TradeItem {
+        base: ItemBase {
+            language: Language::English,
+            base_type,
+            item_level: Some(item_level),
+        },
+        limits,
+        is_sanctified: false,
     }
 }
 
@@ -406,20 +420,6 @@ pub(super) const ADVANCED_COPIES: [(&str, Option<&str>, AffixLimits); 16] = [
         JEWEL_LIMITS,
     ),
 ];
-
-/// An item of `base_type` and `item_level` written in English, copied from the in-game trade
-/// with at most `limits`, not sanctified.
-pub(super) fn english_item(base_type: &str, item_level: u32, limits: AffixLimits) -> TradeItem<'_> {
-    TradeItem {
-        base: ItemBase {
-            language: Language::English,
-            base_type,
-            item_level: Some(item_level),
-        },
-        limits,
-        is_sanctified: false,
-    }
-}
 
 /// The test item `item` as copied from the in-game trade, of `base_type` (its own, or the one
 /// the names of the trade site tell for a magic item), with at most `limits`.
