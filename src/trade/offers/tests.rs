@@ -792,7 +792,7 @@ fn an_exchange_none_of_whose_listings_can_be_read_is_an_error() {
 }
 
 #[test]
-fn the_offers_are_read_without_their_total_and_a_whisper_is_whole_or_empty() {
+fn the_offers_of_the_exchange_are_read_without_their_total_and_a_whisper_is_whole_or_empty() {
     let answer = EXCHANGE.replacen(r#""total": 2, "#, "", 1).replacen(
         r#", "whisper": "{0} Exalted Orb""#,
         "",
@@ -805,6 +805,10 @@ fn the_offers_are_read_without_their_total_and_a_whisper_is_whole_or_empty() {
     assert_eq!(offers.len(), 2);
     assert_eq!(offers[0].whisper, "", "no half sentence");
     assert!(offers[1].whisper.starts_with("@Other Hi"));
+}
+
+#[test]
+fn a_search_without_its_total_counts_the_offers_it_gave() {
     let search: ApiSearch = serde_json::from_str(r#"{"id": "a", "result": ["b"]}"#).expect("read");
     assert_eq!(search.total(), 1, "the offers it gave");
 }
@@ -856,15 +860,22 @@ fn a_whisper_is_read_on_one_line_without_control_characters() {
         r"@other Hi\r\n/exit\t\u0007now\u2028or\u2029never",
     );
     let fetch: ApiFetch = serde_json::from_str(&fetch).expect("read");
-    let exchange = EXCHANGE
-        .replace("{0} Divine Orb", r"{0} Divine\nOrb")
-        .replace("for my {1} in Forbidden Rites", r"for my {1}\n/exit");
-    let exchange: ApiExchange = serde_json::from_str(&exchange).expect("read");
 
     assert_eq!(
         fetch.offers(Language::English)[1].whisper,
         "@other Hi  /exit  now or never"
     );
+}
+
+/// The security audit of 2026-11-29: the player pastes the whisper into the chat of the game,
+/// where a line break could end the message and start another.
+#[test]
+fn a_whisper_of_the_exchange_is_read_on_one_line_without_control_characters() {
+    let exchange = EXCHANGE
+        .replace("{0} Divine Orb", r"{0} Divine\nOrb")
+        .replace("for my {1} in Forbidden Rites", r"for my {1}\n/exit");
+    let exchange: ApiExchange = serde_json::from_str(&exchange).expect("read");
+
     let whispers: Vec<String> = exchange
         .offers()
         .into_iter()
