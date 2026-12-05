@@ -5,7 +5,9 @@
 use super::{Field, ParseWarning};
 use crate::item::labels::{Labels, value_marker};
 use crate::item::weapon::Weapon;
-use crate::item::{Item, Property, QualityKind, Rarity, Requirements, Stack, gem, waystone};
+use crate::item::{
+    Item, Property, QualityKind, Rarity, Requirements, Stack, WaystonePropertyError, gem, waystone,
+};
 use crate::language::Language;
 
 /// The lines `Name: value` of the properties section, and the damage of a weapon among them.
@@ -37,9 +39,14 @@ fn read_property(item: &mut Item, line: &str, labels: &Labels) {
         }
     }
     if item.class == labels.waystones
-        && let Err(warning) = waystone::read_property(labels, name, value)
+        && let Err(error) = waystone::read_property(labels, name, value)
     {
-        item.warnings.push(warning);
+        item.warnings.push(match error {
+            WaystonePropertyError::UnknownName => ParseWarning::UnknownWaystoneProperty,
+            WaystonePropertyError::InvalidValue => {
+                ParseWarning::InvalidValue(Field::WaystoneProperty)
+            }
+        });
     }
     item.properties.push(Property {
         name: name.to_owned(),

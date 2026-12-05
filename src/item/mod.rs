@@ -43,8 +43,8 @@ pub use modifier::{
 };
 pub use parser::{ParseError, ParseWarning, read_quality, whole_percent};
 pub use waystone::{
-    MAX_WAYSTONE_TIER, WaystoneProperty, WaystoneValue, base_and_tier, waystone_property,
-    without_tier,
+    MAX_WAYSTONE_TIER, WaystoneProperty, WaystonePropertyError, WaystoneValue, base_and_tier,
+    waystone_property, without_tier,
 };
 pub use weapon::{BaseDps, DamageKind, Weapon, WeaponLines};
 

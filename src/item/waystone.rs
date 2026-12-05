@@ -3,7 +3,6 @@
 
 use super::Item;
 use super::labels::Labels;
-use super::parser::{Field, ParseWarning};
 use crate::language::Language;
 
 /// The highest tier of a waystone: a corrupted waystone of tier 15 raised one tier.
@@ -69,36 +68,44 @@ impl Item {
     }
 }
 
+/// Why the property of a waystone can't be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WaystonePropertyError {
+    /// A name not in the labels, maybe a property added or renamed by a patch.
+    UnknownName,
+    /// A value that isn't a whole number.
+    InvalidValue,
+}
+
 /// The property of a waystone named `name` as the game writes it in `language`, of the value
-/// `value` (`+11%`), as the trade site lists it; the warning of another name, or of a value
-/// that can't be read.
+/// `value` (`+11%`), as the trade site lists it; why another name, or a value that can't be
+/// read, isn't one.
 ///
 /// # Errors
 ///
-/// [`ParseWarning::UnknownWaystoneProperty`] for a name not in the labels,
-/// [`ParseWarning::InvalidValue`] for a value that isn't a whole number.
+/// [`WaystonePropertyError::UnknownName`] for a name not in the labels,
+/// [`WaystonePropertyError::InvalidValue`] for a value that isn't a whole number.
 pub fn waystone_property(
     language: Language,
     name: &str,
     value: &str,
-) -> Result<WaystoneValue, ParseWarning> {
+) -> Result<WaystoneValue, WaystonePropertyError> {
     read_property(Labels::of(language), name, value)
 }
 
 /// The property of a waystone named `name`, of the value `value`, in the words of `labels`;
-/// the warning of a name not in the labels (a property added or renamed by a patch), or of a
-/// value that can't be read.
+/// why a name not in the labels, or a value that can't be read, isn't one.
 pub(super) fn read_property(
     labels: &Labels,
     name: &str,
     value: &str,
-) -> Result<WaystoneValue, ParseWarning> {
+) -> Result<WaystoneValue, WaystonePropertyError> {
     let &(_, property) = labels
         .waystone_properties
         .iter()
         .find(|&&(label, _)| label == name)
-        .ok_or(ParseWarning::UnknownWaystoneProperty)?;
-    let value = signed_number(value).ok_or(ParseWarning::InvalidValue(Field::WaystoneProperty))?;
+        .ok_or(WaystonePropertyError::UnknownName)?;
+    let value = signed_number(value).ok_or(WaystonePropertyError::InvalidValue)?;
     Ok(WaystoneValue { property, value })
 }
 
@@ -144,6 +151,7 @@ fn signed_number(value: &str) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::item::parser::{Field, ParseWarning};
 
     fn properties(text: &str) -> Vec<(WaystoneProperty, i32)> {
         let item =

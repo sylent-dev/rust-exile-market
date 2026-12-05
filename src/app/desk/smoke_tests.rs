@@ -15,7 +15,7 @@ use crate::language::Language;
 use crate::market::{self, MarketEvent};
 use crate::offers_state::OffersState;
 use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
-use crate::trade::offers::tests::{every_exchange_offer, every_item_offer};
+use crate::trade::offers::fixtures::{every_exchange_offer, every_item_offer};
 use crate::trade::query::{Query, Sellers};
 use crate::trade::search::{Answer, Failure, NextSearch, Outcome, Rest, WaitCause};
 
