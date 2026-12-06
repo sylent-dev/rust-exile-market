@@ -466,27 +466,32 @@ fn each_opening_is_told_apart() {
     assert_ne!(first.opening(), second.opening());
 }
 
-/// The sentences of the log that write the name of a window, as the bug report reads them
-/// (`short_log`): a sentence written otherwise would show the name of another window.
+/// The sentences of the log that write the name of a window, with the words of `logging` the
+/// bug report reads (`short_log`): a sentence written otherwise would show the name of another
+/// window.
 #[test]
 fn the_log_writes_the_windows_as_the_bug_report_reads_them() {
     let x11_active_window = include_str!("../hotkey/x11/active_window.rs");
     let x11_copy = include_str!("../hotkey/x11/copy.rs");
     let windows = include_str!("../hotkey/windows.rs");
     for (source, sentence) in [
-        (x11_active_window, "of class {class}, isn't the game"),
-        (x11_active_window, "of class {class}, is the game"),
-        (x11_copy, "to the window of class {} (Ctrl {}"),
-        (windows, "of class {class}, isn't the game"),
-        (windows, "of class {class}, is the game"),
-        (windows, "from the window of class {class} (Ctrl {}"),
+        (x11_active_window, "{OF_CLASS}{class}{ISNT_THE_GAME}"),
+        (x11_active_window, "{OF_CLASS}{class}{IS_THE_GAME}"),
+        (x11_copy, "to the window {OF_CLASS}{}{BEFORE_CONTROL}{}"),
+        (windows, "{OF_CLASS}{class}{ISNT_THE_GAME}"),
+        (windows, "{OF_CLASS}{class}{IS_THE_GAME}"),
+        (
+            windows,
+            "from the window {OF_CLASS}{class}{BEFORE_CONTROL}{}",
+        ),
     ] {
         assert!(source.contains(sentence), "{sentence}");
     }
     for source in [x11_active_window, x11_copy, windows] {
+        assert!(!source.contains("of class"), "the words written once");
         assert_eq!(
-            source.matches("of class ").count(),
-            source.matches("of class {").count(),
+            source.matches("{OF_CLASS}").count(),
+            source.matches("{OF_CLASS}{").count(),
             "every class written is read"
         );
     }

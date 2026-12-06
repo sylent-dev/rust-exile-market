@@ -203,6 +203,17 @@ fn log_directory() -> Option<PathBuf> {
     )
 }
 
+/// What the log writes before the class of a window, which the bug report hides when the window
+/// isn't the game (`The active window, of class steam, isn't the game`).
+pub const OF_CLASS: &str = "of class ";
+/// What the log writes after the class of a window taken for the game.
+pub const IS_THE_GAME: &str = ", is the game";
+/// What the log writes after the class of a window that isn't the game.
+pub const ISNT_THE_GAME: &str = ", isn't the game";
+/// What the log writes after the class of the window a copy is sent to, before the state of
+/// Ctrl (`Copy sent … to the window of class steam_app_2694490 (Ctrl still held)`).
+pub const BEFORE_CONTROL: &str = " (Ctrl ";
+
 /// The longest text of another program or of a web service written in a line of the log.
 const PLAIN_LENGTH: usize = 200;
 

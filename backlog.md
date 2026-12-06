@@ -140,6 +140,8 @@ One entry per item: what it is, its kind (the section it sits in), what it depen
 
 - `read_log` (`src/bug_report.rs`) opens the log with `File::open`, without the check of a plain file that `files` makes (`open_plain_file`, private): read only, not tried; to look at with the next security audit. Guardrails review of 2026-11-29.
 
+- No test pins which of "is the game" and "isn't the game" the hotkey writes after the class of a window (`src/hotkey/x11/active_window.rs`, `src/hotkey/windows.rs`): the test that reads their sources (`src/bug_report/tests.rs`) finds both words, whichever branch writes them, and a swap would keep the class of another window in the bug report, or hide the game's. A function of `logging` that writes the class told (`class_told(class, is_game)`, the boolean choosing a word), called by the four sentences, with a test of `short_log` on lines it writes. Depends on nothing; cost: about fifteen lines in three files, and the test of the sources adapted. Code review of R10, 2026-12-06.
+
 ## Process
 
 - A red run of `main` hidden by the documentation commit after it (found while fixing the cancelled runs, 22j, 2026-11-20): a push to `main` is compared with the commit before it only (`BASE` is `github.event.before` in `.github/workflows/ci.yml`), so a documentation commit pushed after a code commit whose run failed skips its checks and shows `main` green. Low risk: the pull request of the code commit ran the checks before its merge. A real fix compares with the last commit of `main` whose run succeeded, asked to the API of GitHub, here and in the templates; a change of a workflow, so a code review. Kind: process. Depends on: step 23 (Second retrospective), where it is decided (owner's go, 2026-11-20).

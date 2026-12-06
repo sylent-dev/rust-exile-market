@@ -13,7 +13,7 @@ use x11rb::rust_connection::RustConnection;
 
 use crate::game_window::{is_game_class, is_game_title};
 use crate::hotkey::grab::Active;
-use crate::logging;
+use crate::logging::{self, IS_THE_GAME, ISNT_THE_GAME, OF_CLASS};
 use crate::x11::{Result, Session};
 
 use super::window_class;
@@ -193,9 +193,9 @@ impl ActiveWindow {
             // The class of the game told by its title (a client run by Wine, whose class is
             // unknown): the bug report keeps it in the log as the game's.
             if is_game {
-                log::info!("The active window, of class {class}, is the game");
+                log::info!("The active window, {OF_CLASS}{class}{IS_THE_GAME}");
             } else {
-                log::info!("The active window, of class {class}, isn't the game");
+                log::info!("The active window, {OF_CLASS}{class}{ISNT_THE_GAME}");
             }
             classes_told.insert(class);
         }

@@ -18,7 +18,7 @@ use super::Shortcut;
 use super::grab::Foreground;
 use super::sent_keys::{Held, Key, copy_keys_after_focus, modifiers_for_log, send_all};
 use crate::game_window::is_game_window;
-use crate::logging;
+use crate::logging::{self, BEFORE_CONTROL, IS_THE_GAME, ISNT_THE_GAME, OF_CLASS};
 use crate::overlay::{KeyboardBack, Point, ScreenRect, Target};
 
 /// How often the foreground window is read. Windows tells its changes only to a hook
@@ -143,7 +143,7 @@ impl CopySender {
         // Windows doesn't tell a key it drops: a game run as administrator never gets it.
         match self.send_keys(&held, given_back) {
             Ok(()) => log::info!(
-                "Copy requested by the price-check hotkey from the window of class {class} (Ctrl {}{})",
+                "Copy requested by the price-check hotkey from the window {OF_CLASS}{class}{BEFORE_CONTROL}{}{})",
                 if control_held {
                     "still held"
                 } else {
@@ -233,13 +233,13 @@ fn foreground(classes_told: &mut ClassesTold) -> Foreground {
     let title = window.GetWindowText().unwrap_or_default();
     if is_game_window(&title, &class) {
         if !classes_told.games.contains(&class) {
-            log::info!("The foreground window, of class {class}, is the game");
+            log::info!("The foreground window, {OF_CLASS}{class}{IS_THE_GAME}");
             classes_told.games.insert(class);
         }
         Foreground::Game
     } else {
         if !classes_told.others.contains(&class) {
-            log::info!("The foreground window, of class {class}, isn't the game");
+            log::info!("The foreground window, {OF_CLASS}{class}{ISNT_THE_GAME}");
             classes_told.others.insert(class);
         }
         Foreground::Other
