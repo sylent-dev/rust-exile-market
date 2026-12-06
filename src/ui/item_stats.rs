@@ -84,9 +84,12 @@ pub struct LineFacts<'r> {
     pub tier_rolls: &'r TierRolls,
 }
 
-/// The stats and filters of an item, decided once for a frame.
+/// The stats and filters of an item, decided once for a frame: the item block draws them, and
+/// its search reads them.
 pub struct Stats<'a> {
     item: &'a Item,
+    /// The base type its search looks for, a filter.
+    base_type: Option<&'a str>,
     rows: Vec<Row<'a>>,
 }
 
@@ -103,8 +106,21 @@ impl<'a> Stats<'a> {
     ) -> Self {
         Self {
             item,
+            base_type,
             rows: rows(item, facts, base_type, pseudo_totals),
         }
+    }
+
+    /// The item of these stats.
+    #[must_use]
+    pub fn item(&self) -> &'a Item {
+        self.item
+    }
+
+    /// The base type its search looks for, a filter.
+    #[must_use]
+    pub fn base_type(&self) -> Option<&'a str> {
+        self.base_type
     }
 
     /// Nothing to unfold: no stat, no filter.

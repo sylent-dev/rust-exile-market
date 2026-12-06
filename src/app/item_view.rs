@@ -16,6 +16,7 @@ use crate::price::fixed::{FixedPrice, NoFixedPrice};
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::PseudoTotals;
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
+use crate::trade::stat_filters::LineStats;
 use crate::ui::{
     ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock, ShownLeague,
     StatChecks, Stats,
@@ -29,38 +30,43 @@ pub(super) fn search_filters(
     filters: &Filters,
     pseudo_totals: PseudoTotals,
 ) -> SearchFilters {
-    let (_, search) = every_filter(trade, shown, filters, pseudo_totals);
+    let stats = shown_stats(trade, shown, pseudo_totals);
+    let (_, search) = every_filter(&stats, shown.line_stats(), filters);
     search
 }
 
-/// What the application knows of the modifier lines of the item `shown`.
-fn line_facts(shown: &ShownItem) -> LineFacts<'_> {
-    LineFacts {
-        copied_lines: shown.lines(),
-        line_stats: shown.stats(),
-        tier_rolls: shown.tiers(),
-    }
-}
-
-/// Every filter of the item of `trade`, the item `shown`, checked or not, as the player set
-/// them or else by default, and the filters of its search they make ([`search_filters`]).
-fn every_filter(
-    trade: &ItemTrade,
+/// The stats of the item of `trade`, the item `shown`, its `pseudo_totals` shown or hidden by
+/// the settings: built once a frame, for the item block and for the search alike.
+fn shown_stats<'a>(
+    trade: &ItemTrade<'a>,
     shown: &ShownItem,
-    filters: &Filters,
     pseudo_totals: PseudoTotals,
-) -> (Vec<(FilterKey, Filter)>, SearchFilters) {
-    let item = trade.item();
-    let stats = Stats::new(
-        item,
-        line_facts(shown),
+) -> Stats<'a> {
+    let facts = LineFacts {
+        copied_lines: shown.lines(),
+        line_stats: shown.line_stats(),
+        tier_rolls: shown.tiers(),
+    };
+    Stats::new(
+        trade.item(),
+        facts,
         trade.filtered_base_type(),
         pseudo_totals,
-    );
+    )
+}
+
+/// Every filter of the `stats` of an item, checked or not, as the player set them or else by
+/// default, and the filters of its search they make with the `line_stats` of its lines
+/// ([`search_filters`]).
+fn every_filter(
+    stats: &Stats<'_>,
+    line_stats: &LineStats,
+    filters: &Filters,
+) -> (Vec<(FilterKey, Filter)>, SearchFilters) {
     let all = stats.filters(filters);
     let search = SearchFilters {
-        states: filters.lit_states_of(item).collect(),
-        ..shown.stats().search_filters(&all)
+        states: filters.lit_states_of(stats.item()).collect(),
+        ..line_stats.search_filters(&all)
     };
     (all, search)
 }
@@ -114,14 +120,15 @@ impl ItemView<'_> {
         // Without a fixed price, the estimate tells the suspicious offers.
         let reference =
             reference(&fixed_price, worth).or(estimate.ok().map(|estimate| estimate.reference));
-        let action = ItemBlock::new(item, line_facts(shown), filters, i18n)
+        let stats = shown_stats(&trade, shown, pseudo_totals);
+        let action = ItemBlock::new(&stats, filters, i18n)
             // The pill shows only when its link can be opened: the league and the search known.
             .tradable(trade.is_tradable())
-            .stats(stats_open, trade.filtered_base_type(), pseudo_totals)
+            .stats_open(stats_open)
             .show(ui);
         // With the filters as the player just left them.
-        let (all, searched) = every_filter(&trade, shown, filters, pseudo_totals);
-        let checks = StatChecks::of(&searched, shown.stats(), &all);
+        let (all, searched) = every_filter(&stats, shown.line_stats(), filters);
+        let checks = StatChecks::of(&searched, shown.line_stats(), &all);
         if action == Some(ItemBlockAction::CheckOnTrade)
             && let Some(url) = trade.url(searched, sellers)
         {

@@ -12,7 +12,7 @@ use egui::{
     Role, Sense, Ui, Vec2, WidgetInfo, vec2,
 };
 
-use super::item_stats::{self, LineFacts, Stats};
+use super::item_stats::{self, Stats};
 use super::theme::{color, size, text};
 use super::widgets;
 use crate::filters::Filters;
@@ -21,7 +21,6 @@ use crate::item::{
     self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, Rarity, Requirements, TOP_GEM_LEVEL,
     TOP_GEM_QUALITY, WaystoneProperty,
 };
-use crate::settings::PseudoTotals;
 
 /// The space above and under the block.
 const PADDING_Y: f32 = 12.0;
@@ -235,56 +234,44 @@ enum Fact {
     Tags(Vec<(String, TagKind)>),
 }
 
+/// The block of the item shown: its name, its base, its facts and its stats, with the Check on
+/// trade pill.
 pub struct ItemBlock<'a> {
-    item: &'a Item,
-    /// What the application knows of its modifier lines.
-    facts: LineFacts<'a>,
+    /// Its stats and filters, which its search reads too.
+    stats: &'a Stats<'a>,
     i18n: &'a Translator,
     /// The trade site has a search for this item.
     tradable: bool,
     /// The stats are unfolded.
     stats_open: bool,
-    /// The base type its search looks for, a filter.
-    base_type: Option<&'a str>,
-    /// The pseudo totals among its filters, or hidden by the settings.
-    pseudo_totals: PseudoTotals,
     /// The filters of the search, as the player set them.
     filters: &'a mut Filters,
 }
 
 impl<'a> ItemBlock<'a> {
+    /// The block of the item of `stats`, which it draws as its search reads them, with the
+    /// `filters` the player set.
     #[must_use]
-    pub fn new(
-        item: &'a Item,
-        facts: LineFacts<'a>,
-        filters: &'a mut Filters,
-        i18n: &'a Translator,
-    ) -> Self {
+    pub fn new(stats: &'a Stats<'a>, filters: &'a mut Filters, i18n: &'a Translator) -> Self {
         Self {
-            item,
-            facts,
+            stats,
             i18n,
             tradable: false,
             stats_open: false,
-            base_type: None,
-            pseudo_totals: PseudoTotals::Shown,
             filters,
         }
     }
 
-    /// Unfolds the stats, with the base type its search looks for and its `pseudo_totals`
-    /// shown or hidden by the settings, as its search takes them.
+    /// Unfolds the stats.
     #[must_use]
-    pub fn stats(
-        mut self,
-        open: bool,
-        base_type: Option<&'a str>,
-        pseudo_totals: PseudoTotals,
-    ) -> Self {
+    pub fn stats_open(mut self, open: bool) -> Self {
         self.stats_open = open;
-        self.base_type = base_type;
-        self.pseudo_totals = pseudo_totals;
         self
+    }
+
+    /// The item of the block, the one of its stats.
+    fn item(&self) -> &'a Item {
+        self.stats.item()
     }
 
     /// Shows the Check on trade pill: the trade site has a search for this item.
@@ -325,7 +312,7 @@ impl<'a> ItemBlock<'a> {
         ui.horizontal_top(|ui| {
             let name = RichText::new(self.title())
                 .font(text::item_name())
-                .color(rarity_color(self.item.rarity()));
+                .color(rarity_color(self.item().rarity()));
             ui.allocate_ui_with_layout(
                 vec2((ui.available_width() - pill_width).max(0.0), 0.0),
                 Layout::top_down(Align::Min),
@@ -347,9 +334,9 @@ impl<'a> ItemBlock<'a> {
     /// The name of the item; a waystone without its tier, which the line under it writes:
     /// `Burning Waystone`.
     fn title(&self) -> Cow<'_, str> {
-        let title = self.item.title();
+        let title = self.item().title();
         if self.waystone_base().is_some()
-            && let Some((name, _)) = item::without_tier(self.item.language(), title)
+            && let Some((name, _)) = item::without_tier(self.item().language(), title)
         {
             return Cow::Owned(name);
         }
@@ -358,8 +345,11 @@ impl<'a> ItemBlock<'a> {
 
     /// The base and the tier of a waystone whose base is known: `Waystone` of tier 12.
     fn waystone_base(&self) -> Option<(&str, u32)> {
-        let base_type = self.base_type.filter(|_| self.item.is_waystone())?;
-        item::base_and_tier(self.item.language(), base_type)
+        let base_type = self
+            .stats
+            .base_type()
+            .filter(|_| self.item().is_waystone())?;
+        item::base_and_tier(self.item().language(), base_type)
     }
 
     /// The base type of a rare or unique item, then its class in gray: "Wanderer Coat · Body
@@ -385,8 +375,8 @@ impl<'a> ItemBlock<'a> {
             append(&mut job, base_type, &font, color::TEXT);
             append(&mut job, text::SEPARATOR, &font, color::WEAK);
         }
-        append(&mut job, self.item.class(), &font, color::WEAK);
-        if let Some(level) = self.item.skill_gem_level() {
+        append(&mut job, self.item().class(), &font, color::WEAK);
+        if let Some(level) = self.item().skill_gem_level() {
             append(&mut job, text::SEPARATOR, &font, color::WEAK);
             append(
                 &mut job,
@@ -521,12 +511,12 @@ impl<'a> ItemBlock<'a> {
     /// The pill of the stats and the number of active filters, and the stats once unfolded;
     /// "Show filters" for an item without modifiers, nothing when it has no filter either.
     fn stats_section(&mut self, ui: &mut Ui) -> Option<ItemBlockAction> {
-        let stats = Stats::new(self.item, self.facts, self.base_type, self.pseudo_totals);
+        let stats = self.stats;
         if stats.is_empty() {
             return None;
         }
         ui.add_space(STATS_PILL_GAP);
-        let label = match (item_stats::count(self.item), self.stats_open) {
+        let label = match (item_stats::count(self.item()), self.stats_open) {
             (0, false) => self.i18n.text(Message::ShowFilters),
             (0, true) => self.i18n.text(Message::HideFilters),
             (_, true) => self.i18n.text(Message::HideStats),
@@ -558,12 +548,12 @@ impl<'a> ItemBlock<'a> {
     /// The base type under the name of a rare or unique item, as the game writes it, with
     /// "Exceptional"; the other items are named by their base.
     fn base_line(&self) -> Option<&str> {
-        self.item.name().map(|_| self.item.written_base_type())
+        self.item().name().map(|_| self.item().written_base_type())
     }
 
     /// The tags, in the order of the specifications: the states, then the numbers.
     fn tags(&self) -> Vec<(String, TagKind)> {
-        let item = self.item;
+        let item = self.item();
         let i18n = self.i18n;
         let mut tags: Vec<(String, TagKind)> = STATE_TAGS
             .into_iter()
@@ -597,14 +587,14 @@ impl<'a> ItemBlock<'a> {
     /// The DPS of a weapon, each kind it deals; the defences of an armour piece or a shield;
     /// or the properties of a waystone, in the order of the item.
     fn base_values(&self) -> Vec<BaseValue> {
-        let waystone = self.item.waystone_properties();
+        let waystone = self.item().waystone_properties();
         if !waystone.is_empty() {
             return waystone
                 .into_iter()
                 .map(|found| BaseValue::Waystone(found.property, found.value))
                 .collect();
         }
-        if let Some(weapon) = self.item.weapon() {
+        if let Some(weapon) = self.item().weapon() {
             let dps = weapon.dps();
             return [
                 (DamageKind::Physical, dps.physical),
@@ -615,7 +605,7 @@ impl<'a> ItemBlock<'a> {
             .filter_map(|(kind, value)| Some(BaseValue::Dps(kind, rounded(value)?)))
             .collect();
         }
-        let defences = self.item.defences();
+        let defences = self.item().defences();
         [
             defences.armour.map(BaseValue::Armour),
             defences.evasion.map(BaseValue::Evasion),
@@ -630,13 +620,13 @@ impl<'a> ItemBlock<'a> {
 
     /// The skills the item grants, e.g. a staff.
     fn skills(&self) -> Option<String> {
-        let skills = self.item.granted_skills();
+        let skills = self.item().granted_skills();
         (!skills.is_empty()).then(|| self.i18n.granted_skill(&skills.join(text::SEPARATOR)))
     }
 
     /// The level and the attributes the item requires, each in its color.
     fn requirements(&self) -> Option<Vec<(String, Color32)>> {
-        requirement_parts(self.item.requirements(), self.i18n)
+        requirement_parts(self.item().requirements(), self.i18n)
     }
 
     /// The requirements line, in gray with each attribute in its color: "Requires Level 65 ·

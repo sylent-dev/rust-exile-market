@@ -36,7 +36,7 @@ pub struct ShownItem {
     /// Its modifier lines, which the offers are compared with; none for an unreadable item.
     lines: CopiedLines,
     /// The stat of each modifier line on the trade site, which searches it.
-    stats: LineStats,
+    line_stats: LineStats,
     /// The rolls of each line of a prefix or suffix over every tier of its modifier.
     tiers: TierRolls,
 }
@@ -110,7 +110,7 @@ impl ShownItem {
             parsed,
             trade_copy,
             lines: CopiedLines::default(),
-            stats: LineStats::default(),
+            line_stats: LineStats::default(),
             tiers: TierRolls::default(),
         };
         shown.read_lines(service_data);
@@ -144,8 +144,8 @@ impl ShownItem {
             reshaped = shape(item.modifiers()) != shape(&modifiers);
             item.set_modifiers(modifiers);
         }
-        self.stats = LineStats::new(item, item.modifiers(), trade);
-        self.lines = CopiedLines::new(item.language(), item.modifiers(), &self.stats, trade);
+        self.line_stats = LineStats::new(item, item.modifiers(), trade);
+        self.lines = CopiedLines::new(item.language(), item.modifiers(), &self.line_stats, trade);
         self.tiers = TierRolls::new(
             item.language(),
             item.modifiers(),
@@ -175,8 +175,8 @@ impl ShownItem {
     }
 
     #[must_use]
-    pub fn stats(&self) -> &LineStats {
-        &self.stats
+    pub fn line_stats(&self) -> &LineStats {
+        &self.line_stats
     }
 
     #[must_use]

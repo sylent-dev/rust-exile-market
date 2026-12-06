@@ -56,7 +56,8 @@ fn hidden_pseudo_totals_are_not_searched_and_come_back_as_the_player_left_them()
     let shown = session.item().expect("an item");
     let trade = session.trade(shown.parsed().expect("read"));
     let totals = |filters: &Filters, pseudo_totals| {
-        let (all, search) = every_filter(&trade, shown, filters, pseudo_totals);
+        let stats = shown_stats(&trade, shown, pseudo_totals);
+        let (all, search) = every_filter(&stats, shown.line_stats(), filters);
         let searched = search
             .stats
             .iter()

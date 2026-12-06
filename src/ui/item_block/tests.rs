@@ -2,8 +2,24 @@ use super::*;
 use crate::item::CopiedItem;
 use crate::language::Language;
 use crate::roll_difference::CopiedLines;
+use crate::settings::PseudoTotals;
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::LineStats;
+use crate::ui::LineFacts;
+
+/// The stats of `item`, of whose lines nothing is known, its search looking for `base_type`.
+fn bare_stats<'a>(item: &'a Item, base_type: Option<&'a str>) -> Stats<'a> {
+    Stats::new(
+        item,
+        LineFacts {
+            copied_lines: &CopiedLines::default(),
+            line_stats: &LineStats::default(),
+            tier_rolls: &TierRolls::default(),
+        },
+        base_type,
+        PseudoTotals::Shown,
+    )
+}
 
 /// The texts of the block of the item copied as `text`, with the interface in `language`.
 struct Texts {
@@ -18,19 +34,8 @@ fn texts(text: &str, language: Language) -> Texts {
     let item = Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read");
     let i18n = Translator::new(language);
     let mut filters = Filters::default();
-    let lines = CopiedLines::default();
-    let stats = LineStats::default();
-    let tiers = TierRolls::default();
-    let block = ItemBlock::new(
-        &item,
-        LineFacts {
-            copied_lines: &lines,
-            line_stats: &stats,
-            tier_rolls: &tiers,
-        },
-        &mut filters,
-        &i18n,
-    );
+    let stats = bare_stats(&item, None);
+    let block = ItemBlock::new(&stats, &mut filters, &i18n);
     Texts {
         base_line: block.base_line().map(str::to_owned),
         tags: block.tags().into_iter().map(|(label, _)| label).collect(),
@@ -67,20 +72,8 @@ fn waystone(text: &str, base_type: &str, language: Language) -> (String, String,
     let item = Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read");
     let i18n = Translator::new(language);
     let mut filters = Filters::default();
-    let lines = CopiedLines::default();
-    let stats = LineStats::default();
-    let tiers = TierRolls::default();
-    let block = ItemBlock::new(
-        &item,
-        LineFacts {
-            copied_lines: &lines,
-            line_stats: &stats,
-            tier_rolls: &tiers,
-        },
-        &mut filters,
-        &i18n,
-    )
-    .stats(false, Some(base_type), crate::settings::PseudoTotals::Shown);
+    let stats = bare_stats(&item, Some(base_type));
+    let block = ItemBlock::new(&stats, &mut filters, &i18n);
     let values = block
         .base_values()
         .into_iter()
@@ -198,22 +191,8 @@ fn a_magic_waystone_of_an_unknown_base_keeps_the_name_of_the_game() {
     .expect("read");
     let i18n = Translator::new(Language::English);
     let mut filters = Filters::default();
-    let (lines, stats, tiers) = (
-        CopiedLines::default(),
-        LineStats::default(),
-        TierRolls::default(),
-    );
-    let block = ItemBlock::new(
-        &item,
-        LineFacts {
-            copied_lines: &lines,
-            line_stats: &stats,
-            tier_rolls: &tiers,
-        },
-        &mut filters,
-        &i18n,
-    )
-    .stats(false, None, crate::settings::PseudoTotals::Shown);
+    let stats = bare_stats(&item, None);
+    let block = ItemBlock::new(&stats, &mut filters, &i18n);
 
     assert_eq!(block.title(), "Burning Waystone (Tier 15)");
     assert_eq!(block.base_and_class().text, "Waystones");
@@ -377,21 +356,8 @@ fn the_state_tags_but_unidentified_are_filters() {
     .expect("read");
     let i18n = Translator::new(Language::English);
     let mut filters = Filters::default();
-    let (lines, line_stats, tiers) = (
-        CopiedLines::default(),
-        LineStats::default(),
-        TierRolls::default(),
-    );
-    let block = ItemBlock::new(
-        &ring,
-        LineFacts {
-            copied_lines: &lines,
-            line_stats: &line_stats,
-            tier_rolls: &tiers,
-        },
-        &mut filters,
-        &i18n,
-    );
+    let ring_stats = bare_stats(&ring, None);
+    let block = ItemBlock::new(&ring_stats, &mut filters, &i18n);
 
     let kinds: Vec<(String, Option<ItemState>)> = block
         .tags()
@@ -453,22 +419,8 @@ fn gem(text: &str, language: Language) -> (LayoutJob, Vec<(String, TagKind)>) {
     let item = Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read");
     let i18n = Translator::new(language);
     let mut filters = Filters::default();
-    let (lines, stats, tiers) = (
-        CopiedLines::default(),
-        LineStats::default(),
-        TierRolls::default(),
-    );
-    let block = ItemBlock::new(
-        &item,
-        LineFacts {
-            copied_lines: &lines,
-            line_stats: &stats,
-            tier_rolls: &tiers,
-        },
-        &mut filters,
-        &i18n,
-    )
-    .stats(false, None, crate::settings::PseudoTotals::Shown);
+    let stats = bare_stats(&item, None);
+    let block = ItemBlock::new(&stats, &mut filters, &i18n);
     (block.base_and_class(), block.tags())
 }
 
@@ -535,4 +487,75 @@ fn the_level_quality_and_sockets_of_a_gem_at_their_top_have_their_color() {
     );
     assert_eq!(base.text, "Bows");
     assert!(tags.iter().all(|(_, kind)| *kind == TagKind::Plain));
+}
+
+/// The item block draws the stats it is given, which the search reads too: their pseudo totals
+/// hidden by the settings, it draws neither their group nor their filters, and doesn't count
+/// them among the active filters (20b).
+#[test]
+fn the_item_block_draws_the_pseudo_totals_of_its_stats_only_when_they_are_shown() {
+    let ring = Item::parse(
+        &CopiedItem::from_text(include_str!(
+            "../../item/test-items/en-owner-rare-ring-breach.txt"
+        ))
+        .expect("an item"),
+    )
+    .expect("read");
+    let line_stats = LineStats::new(&ring, ring.modifiers(), None);
+    let i18n = Translator::new(Language::English);
+    let drawn = |pseudo_totals| {
+        let stats = Stats::new(
+            &ring,
+            LineFacts {
+                copied_lines: &CopiedLines::default(),
+                line_stats: &line_stats,
+                tier_rolls: &TierRolls::default(),
+            },
+            None,
+            pseudo_totals,
+        );
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let mut filters = Filters::default();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                vec2(420.0, 2000.0),
+            )),
+            ..Default::default()
+        };
+        let output = crate::ui::fixtures::run_frame(&ctx, input, |ui| {
+            ItemBlock::new(&stats, &mut filters, &i18n)
+                .stats_open(true)
+                .show(ui);
+        });
+        crate::ui::fixtures::drawn_texts(&output.shapes)
+    };
+
+    let mut shown = drawn(PseudoTotals::Shown);
+    let index = |text| shown.iter().position(|drawn| drawn == text).expect(text);
+    let (count, totals, implicit) = (index("3 filters"), index("PSEUDO"), index("IMPLICIT"));
+    // The group of the totals, each with its minimum and an empty maximum.
+    let totals: Vec<_> = shown.drain(totals..implicit).collect();
+    assert_eq!(
+        totals,
+        [
+            "PSEUDO",
+            "+18% total to Chaos Resistance",
+            "16",
+            "–",
+            "",
+            "+76 total maximum Mana",
+            "68",
+            "–",
+            "",
+            "+20 total to Dexterity",
+            "18",
+            "–",
+            "",
+        ]
+    );
+    // The totals were the only filters checked.
+    shown.remove(count);
+    assert_eq!(shown, drawn(PseudoTotals::Hidden));
 }

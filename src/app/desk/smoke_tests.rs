@@ -136,20 +136,6 @@ struct Drawn {
     with_a_check_hint: usize,
 }
 
-/// Whether one of `shapes`, the shapes of a frame, writes a text that `is` the one looked for.
-fn writes(shapes: &[egui::epaint::ClippedShape], is: &dyn Fn(&str) -> bool) -> bool {
-    fn shape_writes(shape: &egui::Shape, is: &dyn Fn(&str) -> bool) -> bool {
-        match shape {
-            egui::Shape::Text(shape) => is(shape.galley.text()),
-            egui::Shape::Vec(shapes) => shapes.iter().any(|shape| shape_writes(shape, is)),
-            _ => false,
-        }
-    }
-    shapes
-        .iter()
-        .any(|clipped| shape_writes(&clipped.shape, is))
-}
-
 /// How a frame is drawn.
 #[derive(Clone, Copy)]
 struct FrameSetup {
@@ -225,14 +211,15 @@ impl Scene {
         drawn.with_a_tooltip += usize::from(above);
         drawn.with_a_fixed_price += usize::from(self.desk.session.fixed_price(self.item()).is_ok());
         // By what the price block wrote, not by its rule told again.
-        let wrote = |is: &dyn Fn(&str) -> bool| usize::from(writes(&output.shapes, is));
+        let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+        let wrote = |text: &str| usize::from(texts.iter().any(|drawn| drawn == text));
         // The note of an estimate, which only an estimated price writes: from its only offer,
         // as the answers of this test give it.
         let note = self.i18n.estimate_median(1, None, None);
-        drawn.with_an_estimate += wrote(&|text| text == note);
-        drawn.with_dashes += wrote(&|text| text == "—");
+        drawn.with_an_estimate += wrote(&note);
+        drawn.with_dashes += wrote("—");
         let check = self.i18n.text(Message::CheckToEstimate);
-        drawn.with_a_check_hint += wrote(&|text| text == check);
+        drawn.with_a_check_hint += wrote(&check);
         match self.desk.search.offers.state() {
             OffersState::Items(_) => drawn.with_offers_of_items += 1,
             OffersState::Exchange { .. } => drawn.with_offers_of_the_exchange += 1,
