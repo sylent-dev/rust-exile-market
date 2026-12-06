@@ -34,8 +34,8 @@ const PRESSES: [co::WM; 3] = [
 ];
 
 thread_local! {
-    /// The presses the hook of this thread noted since the last tick, each where the pointer
-    /// was, `None` where it couldn't be read.
+    /// The presses the hook of this thread noted since the last tick, or since it was installed,
+    /// each where the pointer was, `None` where it couldn't be read.
     static NOTED: RefCell<Vec<Option<Point>>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -57,6 +57,10 @@ impl PressSource for MouseHook {
     fn start(&mut self) -> Result<(), Box<dyn Error>> {
         if self.listening.is_none() {
             self.listening = Some(Listening::install()?);
+            // A press left from the last hook would close the window that opens now, where the
+            // pointer was then. None is noted before the next `GetMessage`, within which Windows
+            // calls the hook.
+            NOTED.with_borrow_mut(Vec::clear);
         }
         Ok(())
     }
