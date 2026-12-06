@@ -68,3 +68,46 @@ fn the_application_quits_when_the_game_closes_once_close_with_the_game_is_checke
     ));
     assert!(!quits_with_the_game(&[], &settings));
 }
+
+#[test]
+fn a_download_keeps_its_sentence_and_another_league_draws_a_new_one() {
+    let standard = League::new("Standard");
+    let hardcore = League::new("Hardcore");
+    let downloading = |progress| PricesState::Downloading { progress };
+    let drawn = Some((standard.clone(), 3));
+
+    assert_eq!(
+        next_quote(None, downloading(0.0), Some(&standard), || 3),
+        drawn
+    );
+    assert_eq!(
+        next_quote(drawn.clone(), downloading(0.5), Some(&standard), || {
+            unreachable!("the sentence of the download is kept")
+        }),
+        drawn
+    );
+    assert_eq!(
+        next_quote(drawn, downloading(0.5), Some(&hardcore), || 5),
+        Some((hardcore, 5))
+    );
+}
+
+#[test]
+fn no_sentence_once_the_prices_are_known_or_unavailable_nor_without_a_league() {
+    let standard = League::new("Standard");
+    let drawn = Some((standard.clone(), 3));
+    let known = PricesState::Known {
+        age: Duration::ZERO,
+        failure: None,
+    };
+    let unavailable = PricesState::Unavailable(crate::market::Failure::Unreachable);
+
+    for prices in [known, unavailable] {
+        assert_eq!(
+            next_quote(drawn.clone(), prices, Some(&standard), || 5),
+            None
+        );
+    }
+    let downloading = PricesState::Downloading { progress: 0.5 };
+    assert_eq!(next_quote(drawn, downloading, None, || 5), None);
+}
