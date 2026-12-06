@@ -18,7 +18,7 @@ use egui::{
 };
 
 use super::theme::{color, size, text};
-use super::{icons, widgets};
+use super::{icons, until_next_minute, widgets};
 use crate::i18n::{Message, Translator};
 use crate::item::Item;
 use crate::offers_state::{ItemOffers, LONG_WAIT, NextOffers, Offers, OffersState};
@@ -165,9 +165,7 @@ impl OffersBlock<'_> {
         let age = SystemTime::now()
             .duration_since(list.searched)
             .unwrap_or_default();
-        // The age changes every minute.
-        ui.ctx()
-            .request_repaint_after(Duration::from_secs(60 - age.as_secs() % 60));
+        ui.ctx().request_repaint_after(until_next_minute(age));
         let mut action = None;
         band(ui, |ui, width| {
             if self.head(ui, &self.results_head(list, wait, age)) {

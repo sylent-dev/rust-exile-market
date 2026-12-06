@@ -30,6 +30,8 @@ mod unreadable_item;
 mod warning_band;
 mod widgets;
 
+use std::time::Duration;
+
 pub use bubble::{Bubble, BubbleAction};
 pub use bug_report_panel::{BugReportAction, BugReportPanel};
 pub use empty_state::{EmptyState, PriceDownload};
@@ -76,9 +78,40 @@ pub fn content<R>(
         .inner
 }
 
+/// The time until the next whole minute of `age`: an age shown by
+/// [`crate::i18n::Translator::age`], rounded down to the minute, can change only then, without
+/// an event, so the window is drawn again at that time.
+#[must_use]
+pub fn until_next_minute(age: Duration) -> Duration {
+    Duration::from_secs(60 - age.as_secs() % 60)
+}
+
 /// Sets up the image loaders, the fonts and the style, once, before the first frame.
 pub fn install(ctx: &egui::Context) {
     egui_extras::install_image_loaders(ctx);
     fonts::install(ctx);
     theme::apply(ctx);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::until_next_minute;
+
+    #[test]
+    fn an_age_is_drawn_again_when_its_minute_changes() {
+        let wait = |seconds| until_next_minute(Duration::from_secs(seconds));
+
+        assert_eq!(wait(0), Duration::from_secs(60));
+        assert_eq!(wait(59), Duration::from_secs(1));
+        assert_eq!(wait(60), Duration::from_secs(60));
+        assert_eq!(wait(61), Duration::from_secs(59));
+        assert_eq!(wait(3_600 + 30), Duration::from_secs(30));
+        // Drawn at 60.5 s, after the minute changed: the age shown is rounded down too.
+        assert_eq!(
+            until_next_minute(Duration::from_millis(59_500)),
+            Duration::from_secs(1)
+        );
+    }
 }

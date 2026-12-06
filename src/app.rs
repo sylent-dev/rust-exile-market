@@ -422,8 +422,7 @@ impl App for ExileMarketApp {
         };
         WarningBand::new(self.warnings(prices)).show(ui);
         if let PricesState::Known { age, .. } = prices {
-            // The age of the prices changes with the time, without an event.
-            ctx.request_repaint_after(Duration::from_secs(60 - age.as_secs() % 60));
+            ctx.request_repaint_after(ui::until_next_minute(age));
         }
         let search_kind = self.desk.search_kind();
         // The status bar tells the wait before a search of the item shown.
@@ -432,10 +431,8 @@ impl App for ExileMarketApp {
             .desk
             .trade_status(kind, Instant::now(), SystemTime::now());
         match trade {
-            // The age of the last search, and the countdown of the long wait, change with the time.
-            TradeStatus::Searched(age) => {
-                ctx.request_repaint_after(Duration::from_secs(60 - age.as_secs() % 60));
-            }
+            TradeStatus::Searched(age) => ctx.request_repaint_after(ui::until_next_minute(age)),
+            // The countdown of the long wait changes every second.
             TradeStatus::Waiting(_) => ctx.request_repaint_after(Duration::from_secs(1)),
             TradeStatus::Idle => {}
         }
