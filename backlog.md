@@ -138,6 +138,8 @@ One entry per item: what it is, its kind (the section it sits in), what it depen
 
 - No test runs `ExileMarketApp::new` (called by `src/main.rs` alone): the refusal shared by the two threads of the trade site holds by its lines alone. A test would need an egui context of its own; to weigh with the next change of these lines. Guardrails review of 2026-11-29.
 
+- `release: Option<Release>` and `release_opened: bool` of `ExileMarketApp` (`src/app.rs`): two fields of the bubble of the update, set together, to join into one state (the release offered, or the one whose page was opened, both still read by the status bar of the settings). Depends on: the next change of the bubble of the update. Interface area review of 2026-11-29, left out by R11 (2026-12-06).
+
 - `read_log` (`src/bug_report.rs`) opens the log with `File::open`, without the check of a plain file that `files` makes (`open_plain_file`, private): read only, not tried; to look at with the next security audit. Guardrails review of 2026-11-29.
 
 - No test pins which of "is the game" and "isn't the game" the hotkey writes after the class of a window (`src/hotkey/x11/active_window.rs`, `src/hotkey/windows.rs`): the test that reads their sources (`src/bug_report/tests.rs`) finds both words, whichever branch writes them, and a swap would keep the class of another window in the bug report, or hide the game's. A function of `logging` that writes the class told (`class_told(class, is_game)`, the boolean choosing a word), called by the four sentences, with a test of `short_log` on lines it writes. Depends on nothing; cost: about fifteen lines in three files, and the test of the sources adapted. Code review of R10, 2026-12-06.
