@@ -98,3 +98,100 @@ fn paints_while_hidden_only_for_the_window_over_the_game_and_a_hidden_main_windo
     assert!(!paint_while_hidden(true, None));
     assert!(!paint_while_hidden(false, Some(false)));
 }
+
+#[test]
+fn the_window_is_as_high_as_the_game_until_it_is_laid_out_then_as_its_content() {
+    // The pointer on the left half of a game 1000 pixels high: right of its stash, 616 pixels
+    // wide; on a screen of 2 pixels per point.
+    let target = Target {
+        pointer: overlay::Point { x: 100, y: 200 },
+        game: ScreenRect {
+            x: 0,
+            y: 0,
+            width: 2000,
+            height: 1000,
+        },
+    };
+
+    assert_eq!(
+        place(Some(target), None, 2.0),
+        Some(ScreenRect {
+            x: 616,
+            y: 0,
+            width: 840,
+            height: 1000,
+        })
+    );
+    assert_eq!(
+        place(Some(target), Some(300.0), 2.0),
+        Some(ScreenRect {
+            x: 616,
+            y: 200,
+            width: 840,
+            // (300 + 28) × 2.
+            height: 656,
+        })
+    );
+    assert_eq!(place(None, Some(300.0), 2.0), None);
+}
+
+#[test]
+fn the_window_opens_moves_and_closes_without_being_created_again() {
+    let at = |x| {
+        Some(ScreenRect {
+            x,
+            y: 100,
+            width: 840,
+            height: 600,
+        })
+    };
+    // Created hidden with the first frame, as eframe keeps it.
+    let mut window = viewport_builder(None, false, 1.0);
+
+    // Opened before it is laid out, laid out, moved to another item on another screen, closed
+    // (its height kept until it opens again).
+    let created_again: Vec<bool> = [
+        viewport_builder(at(10), false, 1.0),
+        viewport_builder(at(10), true, 1.0),
+        viewport_builder(at(900), true, 1.5),
+        viewport_builder(None, true, 1.5),
+    ]
+    .into_iter()
+    .map(|frame| window.patch(frame).1)
+    .collect();
+
+    assert_eq!(created_again, [false; 4]);
+}
+
+#[test]
+fn the_window_shows_once_laid_out_and_hides_where_it_was() {
+    let place = Some(ScreenRect {
+        x: 10,
+        y: 100,
+        width: 840,
+        height: 600,
+    });
+    let mut window = viewport_builder(None, false, 1.0);
+
+    // Opened before it is laid out, laid out, closed.
+    let commands: Vec<Vec<ViewportCommand>> = [
+        viewport_builder(place, false, 1.0),
+        viewport_builder(place, true, 1.0),
+        viewport_builder(None, true, 1.0),
+    ]
+    .into_iter()
+    .map(|frame| window.patch(frame).0)
+    .collect();
+
+    assert_eq!(
+        commands,
+        [
+            vec![
+                ViewportCommand::OuterPosition(pos2(10.0, 100.0)),
+                ViewportCommand::InnerSize(vec2(420.0, 600.0)),
+            ],
+            vec![ViewportCommand::Visible(true)],
+            vec![ViewportCommand::Visible(false)],
+        ]
+    );
+}

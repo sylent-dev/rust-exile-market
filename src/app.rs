@@ -309,11 +309,11 @@ impl ExileMarketApp {
         let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
         let request = self
             .overlay_window
-            .show(ctx, &mut self.desk, |ui, desk, keys| {
+            .show(ctx, &mut self.desk, |ui, desk, keyboard| {
                 StatusBar::sources(page.i18n, around.prices, trade)
                     .league(desk.session().league())
-                    .keyboard(keys.held)
-                    .single_screen(keys.window_is_active)
+                    .keyboard(keyboard.window_holds_it)
+                    .single_screen(keyboard.window_is_active)
                     .show(ui);
                 page.show(ui, desk, around)
             });

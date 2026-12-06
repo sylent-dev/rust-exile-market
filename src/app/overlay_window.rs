@@ -12,14 +12,15 @@ use egui::{
 use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
-use crate::overlay::{self, Activation, ClickWatch, KeyboardFocus, Overlay, ScreenRect};
+use crate::overlay::{self, Activation, ClickWatch, KeyboardFocus, Overlay, ScreenRect, Target};
 use crate::ui;
 
-/// Where the keys go while the window over the game shows, which its status bar says.
+/// Who has the keys while the window over the game shows, which its status bar says: the game,
+/// unless the window has them.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Keys {
+pub(super) struct KeyboardOwner {
     /// The window took the keyboard, while one of its fields is edited.
-    pub(super) held: bool,
+    pub(super) window_holds_it: bool,
     /// The window is the active window, on a single screen.
     pub(super) window_is_active: bool,
 }
@@ -125,23 +126,22 @@ impl OverlayWindow {
     /// Two rules keep it from a panic of egui ("the user callback was never called"), since
     /// eframe 0.37 can't create a window while the main one is minimized (it then paints outside
     /// of its event loop): it is called at every frame of `ui`, so that the window, created
-    /// hidden with the first frame, is never destroyed; and the fields of its builder that
-    /// eframe can only set by creating the window again (its type, override-redirect, active,
-    /// taskbar, decorations) never change. While one of its fields is edited, it has the
-    /// keyboard through X11 (`SetInputFocus`, [`KeyboardFocus`]), not through `with_active`.
-    /// On Windows, always on top, and shown without activation; a click in it activates it all
-    /// the same, and it gives the focus back to the game, unless the click opens a link, the
-    /// browser then coming to the front, or goes to a field, which keeps it until it is left.
+    /// hidden with the first frame, is never destroyed; and its builder never changes what
+    /// eframe can only set by creating the window again ([`viewport_builder`]). While one of its
+    /// fields is edited, it has the keyboard through X11 (`SetInputFocus`, [`KeyboardFocus`]),
+    /// not through `with_active`. On Windows, always on top, and shown without activation; a
+    /// click in it activates it all the same, and it gives the focus back to the game, unless
+    /// the click opens a link, the browser then coming to the front, or goes to a field, which
+    /// keeps it until it is left.
     pub(super) fn show(
         &mut self,
         ctx: &Context,
         desk: &mut Desk,
-        mut content: impl FnMut(&mut Ui, &mut Desk, Keys) -> DrawnItem,
+        mut content: impl FnMut(&mut Ui, &mut Desk, KeyboardOwner) -> DrawnItem,
     ) -> Option<DeskRequest> {
         if !crate::HAS_THE_GAME {
             return None;
         }
-        let target = self.overlay.shown();
         let id = ViewportId::from_hash_of("window-over-the-game");
         // The pointer and the game come in the physical pixels of the screen; the points of the
         // window are scaled by its own screen, which egui-winit converts them back with (on
@@ -151,65 +151,13 @@ impl OverlayWindow {
             .input_for(id, |input| input.viewport().native_pixels_per_point)
             .or_else(|| ctx.input(|input| input.viewport().native_pixels_per_point));
         let scale = native.unwrap_or(1.0) * ctx.zoom_factor();
-        let width = to_pixels(overlay::WIDTH, scale);
-        let content_height = self
-            .item_height
-            .map(|height| height + ui::STATUS_BAR_HEIGHT);
-        let place = target.map(|target| {
-            target.place(
-                width,
-                content_height.map_or(target.game.height, |height| to_pixels(height, scale)),
-            )
-        });
+        let place = place(self.overlay.shown(), self.item_height, scale);
         self.place = place;
-        let mut builder = ViewportBuilder::default()
-            .with_title(crate::APP_NAME)
-            // Out of the hands of the window manager: above the game, which keeps the focus.
-            .with_override_redirect(true)
-            .with_window_type(X11WindowType::Tooltip)
-            .with_decorations(false)
-            .with_active(false)
-            .with_taskbar(false)
-            .with_resizable(false)
-            // Shown once its content is laid out, at its height.
-            .with_visible(place.is_some() && content_height.is_some());
-        // Windows has no override-redirect: the window stays above the game by its level.
-        if cfg!(target_os = "windows") {
-            builder = builder.with_window_level(WindowLevel::AlwaysOnTop);
-        }
-        // Hidden where it was: it doesn't move before it hides.
-        if let Some(place) = place {
-            builder = builder
-                .with_position(pos2(to_points(place.x, scale), to_points(place.y, scale)))
-                .with_inner_size(vec2(overlay::WIDTH, to_points(place.height, scale)));
-        }
+        let builder = viewport_builder(place, self.item_height.is_some(), scale);
         let held = self.keyboard.held();
         // Drawn at every frame, hidden while it is closed (see above).
         let drawn = ctx.show_viewport_immediate(id, builder, |ui, _| {
-            // Closed, the hotkey gave the keyboard back to the game, or the window lost it
-            // (Alt+Tab, which egui doesn't take for leaving the field; on Windows, whatever
-            // took the focus, even while no field had it; only a window that had it loses it;
-            // on a single screen, as soon as it is no longer the active window, before winit
-            // tells it):
-            // no field is edited, so that the status bar doesn't say the keys go to the window,
-            // and a window that opens again doesn't take the keyboard. The number typed is
-            // settled, as leaving its field does.
-            let left = self.overlay.take_leave_field();
-            let lost = self.activation.lost()
-                || ui.input(|input| {
-                    input
-                        .events
-                        .iter()
-                        .any(|event| matches!(event, egui::Event::WindowFocused(false)))
-                });
-            if (place.is_none() || left || lost) && ui.ctx().text_edit_focused() {
-                desk.settle_edited(Window::OverTheGame);
-                ui.ctx().memory_mut(egui::Memory::stop_text_input);
-            }
-            #[cfg(target_os = "windows")]
-            if place.is_none() {
-                self.keyboard.give_back(overlay::Frame::HIDDEN);
-            }
+            self.leave_field_without_keyboard(ui, desk);
             place?;
             // On a single screen, where the window is the active one, the keys are the game's
             // (Tab its map, Space its dodge, 1 to 5 its flasks and charms) unless a field is
@@ -218,13 +166,13 @@ impl OverlayWindow {
             if self.activation.escape_closes() {
                 keep_only_esc(ui);
             }
-            let keys = Keys {
-                held: self.keyboard.held(),
+            let keyboard = KeyboardOwner {
+                window_holds_it: self.keyboard.held(),
                 window_is_active: self.activation.holds(),
             };
             // Its own ids: the scroll and the panels of the main window are its own.
             let drawn = ui
-                .push_id("window-over-the-game", |ui| content(ui, desk, keys))
+                .push_id("window-over-the-game", |ui| content(ui, desk, keyboard))
                 .inner;
             let editing = ui.ctx().text_edit_focused();
             // On a single screen, where the window is the active one, Esc closes it, after what
@@ -263,6 +211,75 @@ impl OverlayWindow {
         }
         drawn.request
     }
+
+    /// Leaves the field edited, if any, once the window no longer has the keyboard: closed, the
+    /// hotkey gave it back to the game, or the window lost it (Alt+Tab, which egui doesn't take
+    /// for leaving the field; on Windows, whatever took the focus, even while no field had it;
+    /// only a window that had it loses it; on a single screen, as soon as it is no longer the
+    /// active window, before winit tells it). No field is edited then, so that the status bar
+    /// doesn't say the keys go to the window, and a window that opens again doesn't take the
+    /// keyboard; the number typed in `desk` is settled, as leaving its field does. On Windows,
+    /// the window closed gives the keyboard back to the game.
+    fn leave_field_without_keyboard(&mut self, ui: &Ui, desk: &mut Desk) {
+        let is_closed = self.place.is_none();
+        let given_back = self.overlay.take_leave_field();
+        let lost = self.activation.lost()
+            || ui.input(|input| {
+                input
+                    .events
+                    .iter()
+                    .any(|event| matches!(event, egui::Event::WindowFocused(false)))
+            });
+        if (is_closed || given_back || lost) && ui.ctx().text_edit_focused() {
+            desk.settle_edited(Window::OverTheGame);
+            ui.ctx().memory_mut(egui::Memory::stop_text_input);
+        }
+        #[cfg(target_os = "windows")]
+        if is_closed {
+            self.keyboard.give_back(overlay::Frame::HIDDEN);
+        }
+    }
+}
+
+/// The place of the window over the game opened by `target`, in the physical pixels of a screen
+/// of `scale` pixels per point: as high as its content once it is laid out, the item
+/// `item_height` points high and the status bar under it, and as high as the game until then;
+/// none while it is closed.
+fn place(target: Option<Target>, item_height: Option<f32>, scale: f32) -> Option<ScreenRect> {
+    let target = target?;
+    let content_height = item_height.map_or(target.game.height, |height| {
+        to_pixels(height + ui::STATUS_BAR_HEIGHT, scale)
+    });
+    Some(target.place(to_pixels(overlay::WIDTH, scale), content_height))
+}
+
+/// The builder of the window over the game: shown at `place` once it `is_laid_out`, on a screen
+/// of `scale` pixels per point, and hidden where it was while it is closed, so that it doesn't
+/// move before it hides. Only its visibility, its position and its size depend on them, which
+/// eframe changes by a command: the fields it can only set by creating the window again (its
+/// type, override-redirect, active, taskbar: those `ViewportBuilder::patch` has no command for)
+/// never change, so that the window is never destroyed ([`OverlayWindow::show`]).
+fn viewport_builder(place: Option<ScreenRect>, is_laid_out: bool, scale: f32) -> ViewportBuilder {
+    let mut builder = ViewportBuilder::default()
+        .with_title(crate::APP_NAME)
+        // Out of the hands of the window manager: above the game, which keeps the focus.
+        .with_override_redirect(true)
+        .with_window_type(X11WindowType::Tooltip)
+        .with_decorations(false)
+        .with_active(false)
+        .with_taskbar(false)
+        .with_resizable(false)
+        .with_visible(place.is_some() && is_laid_out);
+    // Windows has no override-redirect: the window stays above the game by its level.
+    if cfg!(target_os = "windows") {
+        builder = builder.with_window_level(WindowLevel::AlwaysOnTop);
+    }
+    if let Some(place) = place {
+        builder = builder
+            .with_position(pos2(to_points(place.x, scale), to_points(place.y, scale)))
+            .with_inner_size(vec2(overlay::WIDTH, to_points(place.height, scale)));
+    }
+    builder
 }
 
 /// Whether the interface must run while the main window is hidden: while the window over the
