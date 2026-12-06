@@ -71,6 +71,40 @@ pub enum Change {
     Failed,
 }
 
+/// The windows the key is grabbed for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GrabbedFor {
+    /// The game, while it is the active window.
+    Game,
+    /// Every window, since the active window can't be followed.
+    EveryWindow,
+}
+
+impl GrabbedFor {
+    /// Whether each grab is logged, whether it works or fails: for every window, no change of the
+    /// active window follows it; for the game, the log says it once, until it changes.
+    fn is_always_logged(self) -> bool {
+        match self {
+            Self::Game => false,
+            Self::EveryWindow => true,
+        }
+    }
+
+    /// Logs that `keys` are listened to in these windows.
+    fn log_listening(self, keys: Shortcut) {
+        match self {
+            Self::Game => {
+                log::info!(
+                    "Price-check hotkey {keys} listened to while the game is the active window"
+                );
+            }
+            Self::EveryWindow => {
+                log::info!("Price-check hotkey {keys} listened to in every window");
+            }
+        }
+    }
+}
+
 /// Whether the key is grabbed, followed at each change of the active window.
 #[derive(Debug)]
 pub struct Grab {
@@ -87,7 +121,7 @@ pub struct Grab {
     failure: Option<String>,
     /// Whether the log already said the key is listened to, so that it doesn't say it at each
     /// activation of the game.
-    told: bool,
+    has_logged_listening: bool,
     /// The keys grabbed, or to grab.
     keys: Shortcut,
 }
@@ -106,7 +140,7 @@ impl Grab {
             held: false,
             last: None,
             failure: None,
-            told: false,
+            has_logged_listening: false,
             keys,
         }
     }
@@ -148,7 +182,7 @@ impl Grab {
         log::info!("Price-check hotkey changed from {} to {keys}", self.keys);
         self.keys = keys;
         self.failure = None;
-        self.told = false;
+        self.has_logged_listening = false;
         match self.last {
             // Not held any more: `follow` releases nothing.
             Some(active) if self.on => self.follow(active, grab, || Ok::<(), E>(())),
@@ -209,13 +243,10 @@ impl Grab {
             };
         }
         match (active, self.held) {
-            (Active::Game, false) => self.grab(grab, false),
-            (Active::NotFollowed, false) => self.grab(grab, true),
+            (Active::Game, false) => self.grab(grab, GrabbedFor::Game),
+            (Active::NotFollowed, false) => self.grab(grab, GrabbedFor::EveryWindow),
             (Active::NotFollowed, true) => {
-                log::info!(
-                    "Price-check hotkey {} listened to in every window",
-                    self.keys
-                );
+                GrabbedFor::EveryWindow.log_listening(self.keys);
                 Change::Nothing
             }
             (Active::Other, true) => self.release(release),
@@ -241,35 +272,27 @@ impl Grab {
         }
     }
 
-    /// Grabs the key with `grab`, for the game only or for `every_window`, which the log always
-    /// says, since no change of the active window follows it.
+    /// Grabs the key with `grab` for the windows of `grabbed_for`, logged as
+    /// [`GrabbedFor::is_always_logged`] says.
     fn grab<E: Display>(
         &mut self,
         grab: impl FnOnce() -> Result<(), E>,
-        every_window: bool,
+        grabbed_for: GrabbedFor,
     ) -> Change {
         match grab() {
             Ok(()) => {
                 self.held = true;
-                let first = !std::mem::replace(&mut self.told, true);
+                let first = !std::mem::replace(&mut self.has_logged_listening, true);
                 // No longer taken, whatever window it is grabbed for.
                 let recovered = self.failure.take().is_some();
-                if every_window {
-                    log::info!(
-                        "Price-check hotkey {} listened to in every window",
-                        self.keys
-                    );
-                } else if recovered || first {
-                    log::info!(
-                        "Price-check hotkey {} listened to while the game is the active window",
-                        self.keys
-                    );
+                if grabbed_for.is_always_logged() || recovered || first {
+                    grabbed_for.log_listening(self.keys);
                 }
                 Change::Grabbed
             }
             Err(error) => {
                 let error = error.to_string();
-                if every_window || self.failure.as_ref() != Some(&error) {
+                if grabbed_for.is_always_logged() || self.failure.as_ref() != Some(&error) {
                     log::warn!(
                         "The price-check hotkey {} can't be listened to: {error}",
                         self.keys
