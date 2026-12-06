@@ -109,23 +109,20 @@ impl ExileMarketApp {
         settings_file: SettingsFile,
     ) -> Self {
         ui::install(&creation.egui_ctx);
-        let clipboard_ctx = creation.egui_ctx.clone();
-        let market_ctx = creation.egui_ctx.clone();
-        let names_ctx = creation.egui_ctx.clone();
-        let search_ctx = creation.egui_ctx.clone();
-        let hotkey_ctx = creation.egui_ctx.clone();
-        let game_window_ctx = creation.egui_ctx.clone();
-        let overlay_ctx = creation.egui_ctx.clone();
-        let update_ctx = creation.egui_ctx.clone();
-        let clipboard = ClipboardWatch::start(move || clipboard_ctx.request_repaint());
+        // Each thread wakes the window this way when it has news: the next frame reads them.
+        let repaint = || {
+            let ctx = creation.egui_ctx.clone();
+            move || ctx.request_repaint()
+        };
+        let clipboard = ClipboardWatch::start(repaint());
         let hotkey = PriceCheckHotkey::start(
             clipboard.copy_marker(),
             settings.hotkey().on,
             settings.hotkey().keys,
-            move || hotkey_ctx.request_repaint(),
+            repaint(),
         );
         // The prices of the league of the last session, until the leagues arrive.
-        let market = MarketWatch::start(settings.league(), move || market_ctx.request_repaint());
+        let market = MarketWatch::start(settings.league(), repaint());
 
         // A refusal of the trade site makes its two threads wait, at the next launch too,
         // which also counts the requests of this one.
@@ -142,17 +139,13 @@ impl ExileMarketApp {
             lists: OpenLists::default(),
             clipboard,
             hotkey,
-            game_window: GameWindowWatch::start(move || game_window_ctx.request_repaint()),
-            overlay_window: OverlayWindow::start(move || overlay_ctx.request_repaint()),
+            game_window: GameWindowWatch::start(repaint()),
+            overlay_window: OverlayWindow::start(repaint()),
             market,
-            item_names: ItemNamesWatch::start(refusal.clone(), move || {
-                names_ctx.request_repaint();
-            }),
-            search: OfferSearch::start(refusal, cache_directory, move || {
-                search_ctx.request_repaint();
-            }),
+            item_names: ItemNamesWatch::start(refusal.clone(), repaint()),
+            search: OfferSearch::start(refusal, cache_directory, repaint()),
             download_quote: None,
-            update_check: UpdateCheck::start(move || update_ctx.request_repaint()),
+            update_check: UpdateCheck::start(repaint()),
             release: None,
             release_opened: false,
             bug_report: None,
