@@ -10,6 +10,7 @@ use x11rb::protocol::xtest::{self, ConnectionExt as _};
 
 use crate::hotkey::Shortcut;
 use crate::hotkey::sent_keys::{Held, Key, copy_keys, modifiers_for_log, send_all};
+use crate::logging::{BEFORE_CONTROL, OF_CLASS};
 use crate::overlay::{Point, ScreenRect, Target};
 use crate::x11::{self as shared, Result, Session};
 
@@ -119,7 +120,7 @@ impl CopySender {
         match send_copy(&keyboard, shortcut, prepare, tell) {
             Ok(sent) => {
                 log::info!(
-                    "Copy sent by the price-check hotkey to the window of class {} (Ctrl {}{})",
+                    "Copy sent by the price-check hotkey to the window {OF_CLASS}{}{BEFORE_CONTROL}{}{})",
                     sent.window_class,
                     if sent.control_held {
                         "still held"

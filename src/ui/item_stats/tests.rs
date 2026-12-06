@@ -423,6 +423,7 @@ fn a_corrupted_item_has_no_note_and_a_lit_state_tag_counts_among_the_active_filt
     );
     let headhunter_stats = Stats {
         item: &headhunter,
+        base_type: base_type(&headhunter),
         rows: rows(&headhunter),
     };
     let mut filters = Filters::default();

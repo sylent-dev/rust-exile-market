@@ -6,15 +6,11 @@ use std::collections::HashSet;
 use std::ops::Range;
 
 use crate::game_window::GAME_CLASS;
+use crate::logging::{BEFORE_CONTROL, IS_THE_GAME, ISNT_THE_GAME, OF_CLASS};
 
-/// What the log writes before the name of a window (`The active window, of class steam, isn't
-/// the game`, `Copy sent … to the window of class steam_app_2694490 (Ctrl …)`).
-const CLASS: &str = "of class ";
-/// What follows the name of the window taken for the game on Windows, told by its title.
-const IS_THE_GAME: &str = ", is the game";
 /// What may follow the name of a window, which may hold spaces itself (`steam
 /// (steamwebhelper)`).
-const AFTER_CLASS: [&str; 3] = [", isn't the game", IS_THE_GAME, " (Ctrl "];
+const AFTER_CLASS: [&str; 3] = [ISNT_THE_GAME, IS_THE_GAME, BEFORE_CONTROL];
 /// Written in place of the name of another window.
 pub const ANOTHER_WINDOW: &str = "another window";
 
@@ -145,8 +141,8 @@ pub fn ended_without_closing(log: &str, closed: &str) -> bool {
     messages.peek().is_some() && !messages.any(|message| message == closed)
 }
 
-/// The classes of the windows the log tells as the game: the one of Proton, and on Windows those
-/// told by the title of the game.
+/// The classes of the windows the log tells as the game: the one of Proton, and those told by the
+/// title of the game (a client run by Wine on Linux, the game on Windows).
 fn game_classes(log: &str) -> HashSet<&str> {
     let mut games: HashSet<&str> = log
         .lines()
@@ -162,10 +158,10 @@ fn game_classes(log: &str) -> HashSet<&str> {
 }
 
 /// Where the name of a window stands in `line`; to the end of the line when nothing known follows
-/// it. What follows it is looked for from the end of the
-/// line: a window named `x, is the game` isn't taken for the game, and its whole name is hidden.
+/// it. What follows it is looked for from the end of the line: a window named `x, is the game`
+/// isn't taken for the game, and its whole name is hidden.
 fn class_in(line: &str) -> Option<Range<usize>> {
-    let start = line.find(CLASS)? + CLASS.len();
+    let start = line.find(OF_CLASS)? + OF_CLASS.len();
     let end = AFTER_CLASS
         .iter()
         .filter_map(|after| line[start..].rfind(after))
@@ -420,16 +416,76 @@ mod tests {
         );
     }
 
+    /// The words the hotkey writes on Linux around the class of a window, read from `logging` as
+    /// it writes them: the class of a client run by Wine, told as the game by its title, is kept
+    /// in each line, another window hidden.
+    #[test]
+    fn the_class_told_as_the_game_on_linux_stays_in_every_line() {
+        let log = format!(
+            "2026-11-04T18:48:01.0+01:00 [INFO] The active window, \
+             {OF_CLASS}pathofexile.exe{IS_THE_GAME}\n\
+             2026-11-04T18:48:03.0+01:00 [INFO] Copy sent by the price-check hotkey to the window \
+             {OF_CLASS}pathofexile.exe{BEFORE_CONTROL}still held)\n\
+             2026-11-04T18:48:05.0+01:00 [INFO] The active window, {OF_CLASS}firefox{ISNT_THE_GAME}\n\
+             2026-11-04T18:48:07.0+01:00 [INFO] Copy sent by the price-check hotkey to the window \
+             {OF_CLASS}firefox{BEFORE_CONTROL}pressed by the application)"
+        );
+
+        assert_eq!(
+            texts(&log),
+            [
+                format!("18:48:01 INFO The active window, {OF_CLASS}pathofexile.exe{IS_THE_GAME}"),
+                format!(
+                    "18:48:03 INFO Copy sent by the price-check hotkey to the window \
+                     {OF_CLASS}pathofexile.exe{BEFORE_CONTROL}still held)"
+                ),
+                format!(
+                    "18:48:05 INFO The active window, {OF_CLASS}{ANOTHER_WINDOW}{ISNT_THE_GAME}"
+                ),
+                format!(
+                    "18:48:07 INFO Copy sent by the price-check hotkey to the window \
+                     {OF_CLASS}{ANOTHER_WINDOW}{BEFORE_CONTROL}pressed by the application)"
+                ),
+            ]
+        );
+    }
+
+    /// The words the hotkey writes on Windows around the class of a window, read from `logging`
+    /// as it writes them: the class told as the game by its title is kept in each line, another
+    /// window hidden.
     #[test]
     fn the_class_told_as_the_game_on_windows_stays_in_every_line() {
-        let log = "2026-11-04T18:48:01.0+01:00 [INFO] The foreground window, of class POEWindowClass, is the game\n\
-                   2026-11-04T18:48:03.0+01:00 [INFO] Copy requested by the price-check hotkey from the window of class POEWindowClass (Ctrl still held)\n\
-                   2026-11-04T18:48:09.0+01:00 [INFO] The foreground window, of class Chrome_WidgetWin_1, isn't the game";
+        let log = format!(
+            "2026-11-04T18:48:01.0+01:00 [INFO] The foreground window, \
+             {OF_CLASS}POEWindowClass{IS_THE_GAME}\n\
+             2026-11-04T18:48:03.0+01:00 [INFO] Copy requested by the price-check hotkey from the \
+             window {OF_CLASS}POEWindowClass{BEFORE_CONTROL}still held)\n\
+             2026-11-04T18:48:05.0+01:00 [INFO] The foreground window, \
+             {OF_CLASS}Chrome_WidgetWin_1{ISNT_THE_GAME}\n\
+             2026-11-04T18:48:07.0+01:00 [INFO] Copy requested by the price-check hotkey from the \
+             window {OF_CLASS}Chrome_WidgetWin_1{BEFORE_CONTROL}pressed by the application)"
+        );
 
-        let texts = texts(log);
-        assert!(texts[0].contains("of class POEWindowClass, is the game"));
-        assert!(texts[1].contains("of class POEWindowClass (Ctrl"));
-        assert!(texts[2].contains("of class another window, isn't the game"));
+        assert_eq!(
+            texts(&log),
+            [
+                format!(
+                    "18:48:01 INFO The foreground window, {OF_CLASS}POEWindowClass{IS_THE_GAME}"
+                ),
+                format!(
+                    "18:48:03 INFO Copy requested by the price-check hotkey from the window \
+                     {OF_CLASS}POEWindowClass{BEFORE_CONTROL}still held)"
+                ),
+                format!(
+                    "18:48:05 INFO The foreground window, \
+                     {OF_CLASS}{ANOTHER_WINDOW}{ISNT_THE_GAME}"
+                ),
+                format!(
+                    "18:48:07 INFO Copy requested by the price-check hotkey from the window \
+                     {OF_CLASS}{ANOTHER_WINDOW}{BEFORE_CONTROL}pressed by the application)"
+                ),
+            ]
+        );
     }
 
     #[test]

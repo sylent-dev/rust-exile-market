@@ -109,7 +109,7 @@ const UNREVEALED_OUTSET: Margin = Margin::symmetric(-6, 0);
 
 impl Stats<'_> {
     /// Draws the stats, in the item block, with the filters the player set.
-    pub fn show(self, ui: &mut Ui, filters: &mut Filters, i18n: &Translator) {
+    pub fn show(&self, ui: &mut Ui, filters: &mut Filters, i18n: &Translator) {
         // "min – max" on the right of the first title, above the range fields.
         let mut shows_range_title = self.rows.iter().any(|row| {
             matches!(
@@ -120,7 +120,7 @@ impl Stats<'_> {
                 })
             )
         });
-        for (index, row) in self.rows.into_iter().enumerate() {
+        for (index, row) in self.rows.iter().enumerate() {
             if index > 0 {
                 let group_gap = if matches!(row, Row::Group(_)) {
                     GROUP_GAP
@@ -133,13 +133,13 @@ impl Stats<'_> {
                 Row::Group(group) => {
                     let shows_range = std::mem::take(&mut shows_range_title);
                     ui.horizontal(|ui| {
-                        group_title(ui, group, i18n);
+                        group_title(ui, *group, i18n);
                         if shows_range {
                             range_title(ui, i18n);
                         }
                     });
                 }
-                Row::Stat(stat) => stat_row(ui, &stat, filters, i18n),
+                Row::Stat(stat) => stat_row(ui, stat, filters, i18n),
                 Row::UnrevealedNote => note(ui, i18n.text(Message::UnrevealedNote)),
                 Row::TradeCopyNote => note(ui, i18n.text(Message::TradeCopyNote)),
                 Row::UncertainTierNote => note(ui, i18n.text(Message::UncertainTierNote)),

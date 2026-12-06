@@ -423,7 +423,7 @@ fn the_lines_of_the_item_shown_are_read_again_with_the_stats_of_the_trade_site()
         modifier: 0,
         line: 0,
     };
-    let stat = |session: &Session| session.item().unwrap().stats().get(line).cloned();
+    let stat = |session: &Session| session.item().unwrap().line_stats().get(line).cloned();
     assert_eq!(stat(&session), Some(LineStat::Unsearchable));
 
     let names = |stats| Names {

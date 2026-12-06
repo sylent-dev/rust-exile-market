@@ -18,7 +18,7 @@ use super::Shortcut;
 use super::grab::Foreground;
 use super::sent_keys::{Held, Key, copy_keys_after_focus, modifiers_for_log, send_all};
 use crate::game_window::is_game_window;
-use crate::logging;
+use crate::logging::{self, BEFORE_CONTROL, IS_THE_GAME, ISNT_THE_GAME, OF_CLASS};
 use crate::overlay::{KeyboardBack, Point, ScreenRect, Target};
 
 /// How often the foreground window is read. Windows tells its changes only to a hook
@@ -94,18 +94,9 @@ impl CopySender {
         // The window the keys go to, read before them; for the log and the window over the
         // game, so that a failure doesn't stop the copy.
         let window = HWND::GetForegroundWindow();
-        // Its class, never its title, which may be the page of a browser (Ctrl+D adds a bookmark
-        // there) or the subject of a mail: the log may be sent with a bug report.
-        let class = window.as_ref().map_or_else(
-            || "none".to_owned(),
-            |window| {
-                logging::plain(
-                    &window
-                        .GetClassName()
-                        .unwrap_or_else(|error| format!("unknown ({error})")),
-                )
-            },
-        );
+        let class = window
+            .as_ref()
+            .map_or_else(|| "none".to_owned(), class_for_log);
         let game = window.as_ref().and_then(|window| {
             client_rect(window).unwrap_or_else(|error| {
                 log::warn!("The window of the game can't be measured: {error}");
@@ -115,17 +106,7 @@ impl CopySender {
         let prepared = prepare();
         // Read after the preparation, which may take a moment: where the item is when the keys
         // leave.
-        let pointer = winsafe::GetCursorPos()
-            .inspect_err(|error| log::warn!("The pointer can't be read: {error}"))
-            .ok();
-        let target = game.zip(pointer).map(|(game, pointer)| Target {
-            pointer: Point {
-                x: pointer.x,
-                y: pointer.y,
-            },
-            game,
-        });
-        tell(target, prepared);
+        tell(target(game), prepared);
         // Read last, just before the keys, as the player holds them: a Ctrl released meanwhile
         // and pressed once more for a game given the focus back would stay held, and so would a
         // Shift pressed again.
@@ -143,7 +124,7 @@ impl CopySender {
         // Windows doesn't tell a key it drops: a game run as administrator never gets it.
         match self.send_keys(&held, given_back) {
             Ok(()) => log::info!(
-                "Copy requested by the price-check hotkey from the window of class {class} (Ctrl {}{})",
+                "Copy requested by the price-check hotkey from the window {OF_CLASS}{class}{BEFORE_CONTROL}{}{})",
                 if control_held {
                     "still held"
                 } else {
@@ -224,26 +205,47 @@ fn foreground(classes_told: &mut ClassesTold) -> Foreground {
     if crate::overlay::is_ours(&window) {
         return Foreground::Ours;
     }
-    // Any program names its windows: written to the log on one short line.
-    let class = logging::plain(
-        &window
-            .GetClassName()
-            .unwrap_or_else(|error| format!("unknown ({error})")),
-    );
+    let class = class_for_log(&window);
     let title = window.GetWindowText().unwrap_or_default();
     if is_game_window(&title, &class) {
         if !classes_told.games.contains(&class) {
-            log::info!("The foreground window, of class {class}, is the game");
+            log::info!("The foreground window, {OF_CLASS}{class}{IS_THE_GAME}");
             classes_told.games.insert(class);
         }
         Foreground::Game
     } else {
         if !classes_told.others.contains(&class) {
-            log::info!("The foreground window, of class {class}, isn't the game");
+            log::info!("The foreground window, {OF_CLASS}{class}{ISNT_THE_GAME}");
             classes_told.others.insert(class);
         }
         Foreground::Other
     }
+}
+
+/// The class of `window` as the log writes it, on one short line, since any program names its
+/// windows; never its title, which may be the page of a browser (Ctrl+D adds a bookmark there)
+/// or the subject of a mail: the log may be sent with a bug report.
+fn class_for_log(window: &HWND) -> String {
+    logging::plain(
+        &window
+            .GetClassName()
+            .unwrap_or_else(|error| format!("unknown ({error})")),
+    )
+}
+
+/// Where the window over the game opens, in `game`, the window of the game measured, beside the
+/// item under the pointer, read now; none when either can't be read.
+fn target(game: Option<ScreenRect>) -> Option<Target> {
+    let pointer = winsafe::GetCursorPos()
+        .inspect_err(|error| log::warn!("The pointer can't be read: {error}"))
+        .ok();
+    game.zip(pointer).map(|(game, pointer)| Target {
+        pointer: Point {
+            x: pointer.x,
+            y: pointer.y,
+        },
+        game,
+    })
 }
 
 /// Where the inside of `window` is on the screen, without its frame and title bar, in physical
