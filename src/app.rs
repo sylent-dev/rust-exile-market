@@ -65,6 +65,8 @@ impl View {
     }
 }
 
+/// The application between two frames: what the window shows, the settings, and the threads it
+/// reads at each frame.
 pub struct ExileMarketApp {
     i18n: Translator,
     /// The item shown and what the player did with it.
@@ -157,7 +159,9 @@ impl ExileMarketApp {
         }
     }
 
-    fn act_on(&mut self, ctx: &Context, action: TitleBarAction) {
+    /// Acts on a click of the title bar: moves, minimizes or closes the window, or opens and
+    /// closes a view or the list of the leagues.
+    fn act_on_title_bar(&mut self, ctx: &Context, action: TitleBarAction) {
         match action {
             TitleBarAction::Move => ctx.send_viewport_cmd(ViewportCommand::StartDrag),
             TitleBarAction::Home => {
@@ -323,6 +327,73 @@ impl ExileMarketApp {
         self.act_on_request(request);
     }
 
+    /// Draws the edges that resize the window and the title bar, acts on a click of the title
+    /// bar, and gives it.
+    fn show_title_bar(&mut self, ui: &mut Ui) -> Option<TitleBarAction> {
+        if let Some(direction) = ResizeEdges::show(ui.ctx()) {
+            ui.ctx()
+                .send_viewport_cmd(ViewportCommand::BeginResize(direction));
+        }
+        let action = TitleBar::new(self.desk.session().league(), &self.i18n)
+            .leagues_known(self.desk.session().leagues().is_some())
+            .settings_open(self.view == View::Settings)
+            .bug_report_open(self.view == View::BugReport)
+            .leagues_open(self.lists.is_open(OpenList::Leagues))
+            .show(ui);
+        if let Some(action) = action {
+            self.act_on_title_bar(ui.ctx(), action);
+        }
+        action
+    }
+
+    /// Draws the view of the main window, `main` around it: the item, the settings or the bug
+    /// report.
+    fn show_view(&mut self, ui: &mut Ui, main: Surroundings) {
+        match self.view {
+            View::Item => {
+                let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
+                let drawn = page.show(ui, &mut self.desk, main);
+                self.act_on_request(drawn.request);
+            }
+            View::Settings => {
+                let action = SettingsPanel::new(&self.settings, &self.i18n, self.hotkey.state())
+                    .held_keys(self.hotkey.shortcut())
+                    .keys_open(self.lists.is_open(OpenList::Keys))
+                    .show(ui);
+                if let Some(change) = action.and_then(|action| self.lists.settings(action)) {
+                    self.change_setting(ui.ctx(), change);
+                }
+            }
+            View::BugReport => {
+                let action = self
+                    .bug_report
+                    .as_ref()
+                    .and_then(|report| BugReportPanel::new(report, &self.i18n).show(ui));
+                if let Some(action) = action {
+                    self.act_on_bug_report(ui.ctx(), action);
+                }
+            }
+        }
+    }
+
+    /// Lets go of what the views no longer shown kept: the bug report, the list of the keys and
+    /// the animation of the settings, and the number of a field of the main window no longer
+    /// edited, settled.
+    fn forget_hidden_views(&mut self, ctx: &Context) {
+        if self.view != View::BugReport {
+            self.bug_report = None;
+        }
+        self.lists.follow_view(self.view == View::Settings);
+        if self.view != View::Settings {
+            SettingsPanel::forget(ctx);
+        }
+        // No field of the main window edited, or its field no longer drawn (the settings
+        // opened): its number settled, again when leaving it settled it already.
+        if !ctx.text_edit_focused() {
+            self.desk.settle_edited(Window::Main);
+        }
+    }
+
     /// Takes in an event of the clipboard watching, received at `now`: an item copied opens the
     /// window over the game when the hotkey copied it, and closes the settings and the bug
     /// report.
@@ -396,46 +467,25 @@ impl App for ExileMarketApp {
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut Frame) {
         let ctx = ui.ctx().clone();
-        if let Some(direction) = ResizeEdges::show(&ctx) {
-            ctx.send_viewport_cmd(ViewportCommand::BeginResize(direction));
-        }
         // The panels on the edges come first, so that the central one takes what remains.
-        let action = TitleBar::new(self.desk.session().league(), &self.i18n)
-            .leagues_known(self.desk.session().leagues().is_some())
-            .settings_open(self.view == View::Settings)
-            .bug_report_open(self.view == View::BugReport)
-            .leagues_open(self.lists.is_open(OpenList::Leagues))
-            .show(ui);
-        if let Some(action) = action {
-            self.act_on(&ctx, action);
-        }
-        self.league_overlays(&ctx, action);
+        let title_bar_action = self.show_title_bar(ui);
+        self.league_overlays(&ctx, title_bar_action);
         let session = self.desk.session();
         let prices = session.prices_state(SystemTime::now());
-        // A sentence per download: drawn again for another league.
-        self.download_quote = match (prices, session.league()) {
-            (PricesState::Downloading { .. }, Some(league)) => match self.download_quote.take() {
-                Some((drawn, quote)) if drawn == *league => Some((drawn, quote)),
-                _ => Some((league.clone(), random_quote())),
-            },
-            _ => None,
-        };
+        self.download_quote = next_quote(
+            self.download_quote.take(),
+            prices,
+            session.league(),
+            random_quote,
+        );
         WarningBand::new(self.warnings(prices)).show(ui);
-        if let PricesState::Known { age, .. } = prices {
-            ctx.request_repaint_after(ui::until_next_minute(age));
-        }
         let search_kind = self.desk.search_kind();
         // The status bar tells the wait before a search of the item shown.
         let kind = search_kind.unwrap_or(SearchKind::Items);
         let trade = self
             .desk
             .trade_status(kind, Instant::now(), SystemTime::now());
-        match trade {
-            TradeStatus::Searched(age) => ctx.request_repaint_after(ui::until_next_minute(age)),
-            // The countdown of the long wait changes every second.
-            TradeStatus::Waiting(_) => ctx.request_repaint_after(Duration::from_secs(1)),
-            TradeStatus::Idle => {}
-        }
+        request_repaints(&ctx, prices, trade);
         match self.view {
             View::Item | View::BugReport => StatusBar::sources(&self.i18n, prices, trade).show(ui),
             View::Settings => StatusBar::author(&self.i18n, self.release.as_ref()).show(ui),
@@ -462,43 +512,10 @@ impl App for ExileMarketApp {
         if main.to_top && ctx.text_edit_focused() {
             ctx.memory_mut(egui::Memory::stop_text_input);
         }
-        match self.view {
-            View::Item => {
-                let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
-                let drawn = page.show(ui, &mut self.desk, main);
-                self.act_on_request(drawn.request);
-            }
-            View::Settings => {
-                let action = SettingsPanel::new(&self.settings, &self.i18n, self.hotkey.state())
-                    .held_keys(self.hotkey.shortcut())
-                    .keys_open(self.lists.is_open(OpenList::Keys))
-                    .show(ui);
-                if let Some(change) = action.and_then(|action| self.lists.settings(action)) {
-                    self.change_setting(ui.ctx(), change);
-                }
-            }
-            View::BugReport => {
-                let action = self
-                    .bug_report
-                    .as_ref()
-                    .and_then(|report| BugReportPanel::new(report, &self.i18n).show(ui));
-                if let Some(action) = action {
-                    self.act_on_bug_report(&ctx, action);
-                }
-            }
-        }
-        if self.view != View::BugReport {
-            self.bug_report = None;
-        }
-        self.lists.follow_view(self.view == View::Settings);
-        if self.view != View::Settings {
-            SettingsPanel::forget(&ctx);
-        }
-        // No field of the main window edited, or its field no longer drawn (the settings
-        // opened): its number settled, again when leaving it settled it already.
-        if !ctx.text_edit_focused() {
-            self.desk.settle_edited(Window::Main);
-        }
+        self.show_view(ui, main);
+        // Once the view is drawn: it may have changed (the hint of a failed search opens the bug
+        // report), and the focus of its field is known.
+        self.forget_hidden_views(&ctx);
     }
 
     /// eframe only keeps the size and the position of the window: the state of the widgets
@@ -557,6 +574,39 @@ impl<'a> ItemPage<'a> {
             request: None,
         }
     }
+}
+
+/// Asks for the window to be drawn again when what it shows changes with the time, without an
+/// event: the age of the prices, the age of the last search, or the countdown of the long wait.
+fn request_repaints(ctx: &Context, prices: PricesState, trade: TradeStatus) {
+    if let PricesState::Known { age, .. } = prices {
+        ctx.request_repaint_after(ui::until_next_minute(age));
+    }
+    match trade {
+        TradeStatus::Searched(age) => ctx.request_repaint_after(ui::until_next_minute(age)),
+        // The countdown of the long wait changes every second.
+        TradeStatus::Waiting(_) => ctx.request_repaint_after(Duration::from_secs(1)),
+        TradeStatus::Idle => {}
+    }
+}
+
+/// The sentence shown while the prices of `league` download, given the `previous` one: one per
+/// download, kept for the same league and drawn by `draw` for another; none once the prices are
+/// known or can't be read, nor without a league.
+fn next_quote(
+    previous: Option<(League, usize)>,
+    prices: PricesState,
+    league: Option<&League>,
+    draw: impl FnOnce() -> usize,
+) -> Option<(League, usize)> {
+    let (PricesState::Downloading { .. }, Some(league)) = (prices, league) else {
+        return None;
+    };
+    Some(
+        previous
+            .filter(|(drawn, _)| drawn == league)
+            .unwrap_or_else(|| (league.clone(), draw())),
+    )
 }
 
 /// A sentence of the download of the prices, drawn at random.
