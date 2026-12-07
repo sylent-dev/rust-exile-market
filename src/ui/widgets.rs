@@ -1,7 +1,8 @@
 //! Small drawing blocks shared by the components.
 //!
 //! The lines of text are laid out without a color: the caller gives it when drawing them
-//! (`painter.galley(position, galley, color)`), in one place.
+//! (`painter.galley(position, galley, color)`), in one place. A job of several colors
+//! (`append`, `sentence_with`) carries them in its sections, which that color doesn't change.
 
 use std::sync::Arc;
 
@@ -238,6 +239,11 @@ pub fn text_line(ui: &Ui, text: impl Into<String>, font: FontId) -> Arc<Galley> 
         TextFormat::simple(font, Color32::PLACEHOLDER),
         None,
     )
+}
+
+/// Adds `text` to `job`, in `font` and `tint`.
+pub fn append(job: &mut LayoutJob, text: &str, font: &FontId, tint: Color32) {
+    job.append(text, 0.0, TextFormat::simple(font.clone(), tint));
 }
 
 /// `label`, in the small face, as a link to `url` opened in the browser: gray, white under the

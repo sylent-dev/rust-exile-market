@@ -8,19 +8,19 @@ use std::borrow::Cow;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align, Color32, CornerRadius, CursorIcon, FontId, Frame, Label, Layout, Response, RichText,
-    Role, Sense, Ui, Vec2, WidgetInfo, vec2,
+    Align, Color32, CornerRadius, CursorIcon, Frame, Label, Layout, Response, RichText, Role,
+    Sense, Ui, Vec2, WidgetInfo, vec2,
 };
 
 use super::game_colors;
 use super::item_stats::{self, Stats};
+use super::requirements;
 use super::theme::{color, size, text};
 use super::widgets;
 use crate::filters::Filters;
-use crate::i18n::{Message, NumberTag, Requirement, Translator};
+use crate::i18n::{Message, NumberTag, Translator};
 use crate::item::{
-    self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, Requirements, TOP_GEM_QUALITY,
-    WaystoneProperty,
+    self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty,
 };
 
 /// The space above and under the block.
@@ -362,9 +362,9 @@ impl<'a> ItemBlock<'a> {
         let mut job = LayoutJob::default();
         let font = text::item_line();
         if let Some((name, tier)) = self.waystone_base() {
-            append(&mut job, name, &font, color::TEXT);
-            append(&mut job, text::SEPARATOR, &font, color::WEAK);
-            append(
+            widgets::append(&mut job, name, &font, color::TEXT);
+            widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
+            widgets::append(
                 &mut job,
                 &format!("T{tier}"),
                 &text::base_value(),
@@ -373,13 +373,13 @@ impl<'a> ItemBlock<'a> {
             return job;
         }
         if let Some(base_type) = self.base_line() {
-            append(&mut job, base_type, &font, color::TEXT);
-            append(&mut job, text::SEPARATOR, &font, color::WEAK);
+            widgets::append(&mut job, base_type, &font, color::TEXT);
+            widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
         }
-        append(&mut job, self.item().class(), &font, color::WEAK);
+        widgets::append(&mut job, self.item().class(), &font, color::WEAK);
         if let Some(level) = self.item().skill_gem_level() {
-            append(&mut job, text::SEPARATOR, &font, color::WEAK);
-            append(
+            widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
+            widgets::append(
                 &mut job,
                 &self.i18n.gem_level(level),
                 &text::base_value(),
@@ -490,7 +490,7 @@ impl<'a> ItemBlock<'a> {
             ui.spacing_mut().item_spacing = VALUE_SPACING;
             for &value in values {
                 let mut job = LayoutJob::default();
-                append(
+                widgets::append(
                     &mut job,
                     &self.i18n.text(value.label()),
                     &text::item_line(),
@@ -627,68 +627,14 @@ impl<'a> ItemBlock<'a> {
 
     /// The level and the attributes the item requires, each in its color.
     fn requirements(&self) -> Option<Vec<(String, Color32)>> {
-        requirement_parts(self.item().requirements(), self.i18n)
+        requirements::parts(self.item().requirements(), self.i18n)
     }
 
     /// The requirements line, in gray with each attribute in its color: "Requires Level 65 ·
     /// 145 Dex".
     fn requirements_line(&self, parts: &[(String, Color32)]) -> LayoutJob {
-        requirements_job(parts, self.i18n, &text::item_line())
+        requirements::line(parts, self.i18n, &text::item_line())
     }
-}
-
-/// The level and the attributes of `requirements`, each in its color; none without any.
-pub(super) fn requirement_parts(
-    requirements: Requirements,
-    i18n: &Translator,
-) -> Option<Vec<(String, Color32)>> {
-    let parts: Vec<(String, Color32)> = [
-        (Requirement::Level, requirements.level, color::WEAK),
-        (
-            Requirement::Strength,
-            requirements.strength,
-            color::STRENGTH,
-        ),
-        (
-            Requirement::Dexterity,
-            requirements.dexterity,
-            color::DEXTERITY,
-        ),
-        (
-            Requirement::Intelligence,
-            requirements.intelligence,
-            color::INTELLIGENCE,
-        ),
-    ]
-    .into_iter()
-    .filter_map(|(part, value, tint)| Some((i18n.requirement(part, value?), tint)))
-    .collect();
-    (!parts.is_empty()).then_some(parts)
-}
-
-/// The requirements line of `parts` in `font`, in gray with each attribute in its color:
-/// "Requires Level 65 · 145 Dex".
-pub(super) fn requirements_job(
-    parts: &[(String, Color32)],
-    i18n: &Translator,
-    font: &FontId,
-) -> LayoutJob {
-    let requires = i18n.requirements_line();
-    let mut job = LayoutJob::default();
-    append(&mut job, &requires.before, font, color::WEAK);
-    for (index, (part, tint)) in parts.iter().enumerate() {
-        if index > 0 {
-            append(&mut job, text::SEPARATOR, font, color::WEAK);
-        }
-        append(&mut job, part, font, *tint);
-    }
-    append(&mut job, &requires.after, font, color::WEAK);
-    job
-}
-
-/// Adds `text` to `job`, in `font` and `tint`.
-fn append(job: &mut LayoutJob, text: &str, font: &FontId, tint: Color32) {
-    job.append(text, 0.0, TextFormat::simple(font.clone(), tint));
 }
 
 /// A tag: its label on a small block, sensing `sense`, its background and its text in the

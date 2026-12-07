@@ -22,6 +22,7 @@ mod offer_tooltip;
 mod offers_block;
 mod price_block;
 mod relief;
+mod requirements;
 mod resize_edges;
 mod settings_panel;
 mod status_bar;
