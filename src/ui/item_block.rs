@@ -12,14 +12,15 @@ use egui::{
     Role, Sense, Ui, Vec2, WidgetInfo, vec2,
 };
 
+use super::game_colors;
 use super::item_stats::{self, Stats};
 use super::theme::{color, size, text};
 use super::widgets;
 use crate::filters::Filters;
 use crate::i18n::{Message, NumberTag, Requirement, Translator};
 use crate::item::{
-    self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, Rarity, Requirements, TOP_GEM_LEVEL,
-    TOP_GEM_QUALITY, WaystoneProperty,
+    self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, Requirements, TOP_GEM_QUALITY,
+    WaystoneProperty,
 };
 
 /// The space above and under the block.
@@ -312,7 +313,7 @@ impl<'a> ItemBlock<'a> {
         ui.horizontal_top(|ui| {
             let name = RichText::new(self.title())
                 .font(text::item_name())
-                .color(rarity_color(self.item().rarity()));
+                .color(game_colors::rarity(self.item().rarity()));
             ui.allocate_ui_with_layout(
                 vec2((ui.available_width() - pill_width).max(0.0), 0.0),
                 Layout::top_down(Align::Min),
@@ -367,7 +368,7 @@ impl<'a> ItemBlock<'a> {
                 &mut job,
                 &format!("T{tier}"),
                 &text::base_value(),
-                waystone_tier_color(tier),
+                game_colors::waystone_tier(tier),
             );
             return job;
         }
@@ -382,7 +383,7 @@ impl<'a> ItemBlock<'a> {
                 &mut job,
                 &self.i18n.gem_level(level),
                 &text::base_value(),
-                gem_level_color(level),
+                game_colors::gem_level(level),
             );
         }
         job
@@ -705,40 +706,6 @@ fn tag(
     painter.rect_filled(rect, CornerRadius::same(size::RADIUS), fill);
     painter.galley(rect.min + TAG_PADDING, galley, tint);
     response
-}
-
-/// The color of the name of an item of `rarity`, as in the game.
-pub(super) fn rarity_color(rarity: Rarity) -> Color32 {
-    match rarity {
-        Rarity::Normal => color::NORMAL,
-        Rarity::Magic => color::MAGIC,
-        Rarity::Rare => color::RARE,
-        Rarity::Unique => color::UNIQUE,
-        Rarity::Currency => color::CURRENCY,
-        Rarity::Gem => color::GEM,
-    }
-}
-
-/// The color of the tier of a waystone, which tells at a glance how dangerous the map is:
-/// tiers 1 to 5 white, 6 to 10 the yellow of a warning, 11 to 15 the orange of the best tier
-/// of a modifier, 16 (a corrupted waystone raised one tier) the corrupted red.
-pub(super) fn waystone_tier_color(tier: u32) -> Color32 {
-    match tier {
-        ..=5 => color::TEXT,
-        6..=10 => color::WARNING,
-        11..=15 => color::TIER_1,
-        _ => color::VAAL,
-    }
-}
-
-/// The color of the level of a gem, as the tier of a waystone: up to 19 white, 20 (the highest
-/// from the gem) the orange of tier 1, 21 (raised by the corruption) the corrupted red.
-pub(super) fn gem_level_color(level: u32) -> Color32 {
-    match level {
-        ..TOP_GEM_LEVEL => color::TEXT,
-        TOP_GEM_LEVEL => color::TIER_1,
-        _ => color::VAAL,
-    }
 }
 
 /// The color of the tag of `number` of `item` at its top, in the colors of the level of a gem:

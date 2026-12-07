@@ -22,7 +22,7 @@ use super::rolls::ranges_text;
 use crate::filters::{Filters, Window};
 use crate::i18n::{Message, Translator};
 use crate::item::{Currency, MAX_WAYSTONE_TIER, ModifierOrigin, RadiusSkills, Range};
-use crate::ui::item_block::waystone_tier_color;
+use crate::ui::game_colors;
 use crate::ui::theme::{color, size, text};
 use crate::ui::widgets;
 
@@ -347,15 +347,6 @@ fn faint_note(ui: &mut Ui, note: &str, width: f32) {
     }
 }
 
-/// The color of a tier: tier 1 in a vivid orange, tiers 2 and 3 in white, the others faint.
-fn tier_color(tier: u32) -> Color32 {
-    match tier {
-        1 => color::TIER_1,
-        2 | 3 => color::ACCENT,
-        _ => color::FAINT,
-    }
-}
-
 /// The text of a stat, cut with "…" past its last line; the label shows the whole text in
 /// its tooltip.
 fn clamped(text: &str) -> LayoutJob {
@@ -442,7 +433,7 @@ fn tier_rows(ui: &mut Ui, rows: &[TierRow], ending: RollEnding, i18n: &Translato
 /// both in its color.
 fn waystone_tier_roll(ui: &mut Ui, tier: u32) {
     roll_row(ui, |ui| {
-        let tint = waystone_tier_color(tier);
+        let tint = game_colors::waystone_tier(tier);
         roll_bar(ui, waystone_tier_share(tier), tint);
         ui.label(
             RichText::new(format!("T{tier}"))
@@ -508,7 +499,7 @@ fn tier_label(ui: &mut Ui, tier: &ModifierTier, better: Option<u32>) {
         ui.label(
             RichText::new(label)
                 .font(text::tier())
-                .color(tier_color(number)),
+                .color(game_colors::modifier_tier(number)),
         );
     }
     if !tier.ranges.is_empty() {

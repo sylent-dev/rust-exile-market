@@ -9,6 +9,7 @@ mod empty_state;
 #[cfg(test)]
 pub mod fixtures;
 mod fonts;
+mod game_colors;
 mod hotkey_list;
 mod icons;
 mod images;

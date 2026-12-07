@@ -13,9 +13,8 @@ use egui::{
     vec2,
 };
 
-use super::item_block::{
-    gem_level_color, requirement_parts, requirements_job, waystone_tier_color,
-};
+use super::game_colors;
+use super::item_block::{requirement_parts, requirements_job};
 use super::item_stats::property_value;
 use super::offers_block::{RowPrice, offer_price};
 use super::theme::{self, color, text};
@@ -387,14 +386,14 @@ fn meta(offer: &ItemOffer, item: &Item, i18n: &Translator, width: f32) -> Layout
         append(name, &font, color::WEAK);
         append(text::SEPARATOR, &font, color::WEAK);
         // In the font of its line, not bold as in the item block (owner, 2026-11-01).
-        append(&format!("T{tier}"), &font, waystone_tier_color(tier));
+        append(&format!("T{tier}"), &font, game_colors::waystone_tier(tier));
     } else if let Some(level) = gem_level {
         append(item.class(), &font, color::WEAK);
         append(text::SEPARATOR, &font, color::WEAK);
         append(
             &i18n.gem_level(level),
             &text::tooltip_tier(),
-            gem_level_color(level),
+            game_colors::gem_level(level),
         );
     } else {
         append(&offered.base_type, &font, color::WEAK);

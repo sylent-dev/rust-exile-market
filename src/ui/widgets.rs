@@ -16,7 +16,6 @@ use super::images;
 use super::relief::{self, Pressed};
 use super::theme::{color, size, text};
 use crate::i18n::CutSentence;
-use crate::trade::offers::SellerStatus;
 
 /// Paints the cyan bolt of an offer of instant buyout in the `square` it fills, at `opacity`
 /// (1 in the list of the offers, faint behind the words of the tooltip).
@@ -24,16 +23,6 @@ pub fn bolt(ui: &Ui, square: Rect, opacity: f32) {
     egui::Image::new(images::bolt())
         .tint(color::INSTANT_BUYOUT.gamma_multiply(opacity))
         .paint_at(ui, square);
-}
-
-/// The color of the dot of a seller `status`, in the list of the offers and in the tooltip.
-#[must_use]
-pub fn seller_color(status: SellerStatus) -> Color32 {
-    match status {
-        SellerStatus::Online => color::RISE,
-        SellerStatus::Away => color::WARNING,
-        SellerStatus::Offline => color::FALL,
-    }
 }
 
 /// The mark in front of a choice: a radio button among exclusive choices, a check box for a
@@ -638,19 +627,6 @@ mod tests {
             })
             .collect();
         assert_eq!(sections, [("Join a: ", false), ("a", true), (".", false)]);
-    }
-
-    #[test]
-    fn a_seller_online_is_green_away_yellow_and_offline_red() {
-        let statuses = [
-            SellerStatus::Online,
-            SellerStatus::Away,
-            SellerStatus::Offline,
-        ];
-
-        let colors = statuses.map(seller_color);
-
-        assert_eq!(colors, [color::RISE, color::WARNING, color::FALL]);
     }
 
     #[test]

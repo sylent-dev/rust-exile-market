@@ -14,6 +14,7 @@ use egui::{
 use crate::format;
 use crate::i18n::{Message, Translator};
 use crate::trade::offers::{Sale, SellerStatus};
+use crate::ui::game_colors;
 use crate::ui::icons;
 use crate::ui::theme::{color, size, text};
 use crate::ui::widgets;
@@ -224,7 +225,7 @@ fn status_line(ui: &mut Ui, status: SellerStatus, i18n: &Translator) {
     painter.circle_filled(
         pos2(rect.left() + DOT_RADIUS, center_y),
         DOT_RADIUS,
-        widgets::seller_color(status),
+        game_colors::seller_status(status),
     );
     painter.galley(
         pos2(
