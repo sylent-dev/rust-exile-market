@@ -1,0 +1,189 @@
+//! The tooltips of the rows of the stats: the rolls the range field of a filter accepts, under
+//! it, and why the trade site can't search a line, under its "not allowed" sign.
+
+use egui::{Align2, Area, Color32, Id, Margin, Order, Rect, Sense, Ui, Vec2, pos2};
+
+use crate::filters::{FilterKey, Half};
+use crate::format;
+use crate::i18n::{Message, Translator};
+use crate::ui::item_stats::model::{Filled, Limit};
+use crate::ui::theme::{self, color, text};
+use crate::ui::widgets;
+
+/// The space between a range field or a "not allowed" sign and its tooltip, under it.
+const TOOLTIP_GAP: f32 = 8.0;
+
+/// The space around the text of a tooltip, and between its lines.
+const TOOLTIP_PADDING: Margin = Margin::symmetric(8, 5);
+const TOOLTIP_LINE_GAP: f32 = 3.0;
+
+/// The space above a small line of a tooltip, the tiers of the rolls right under them.
+const TOOLTIP_SMALL_LINE_GAP: f32 = 1.0;
+
+/// How far the tooltip of the "not allowed" sign starts left of the sign.
+const UNSEARCHABLE_TOOLTIP_SHIFT: f32 = 4.0;
+
+/// A line of a tooltip: its text, its color, and whether it is small, like the ranges under
+/// the stats.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct TooltipLine {
+    text: String,
+    tint: Color32,
+    is_small: bool,
+}
+
+impl TooltipLine {
+    fn new(text: String, tint: Color32) -> Self {
+        Self {
+            text,
+            tint,
+            is_small: false,
+        }
+    }
+}
+
+/// The lines of the tooltip of the range field of `limit`: the rolls it accepts, for a prefix
+/// or suffix their tiers right under them, small and faint ("T13–T1"), then "Lower is better"
+/// in gray for a line better lower.
+pub(super) fn field_lines(limit: Limit, i18n: &Translator) -> Vec<TooltipLine> {
+    let rolls = limit.rolls.map(|rolls| {
+        TooltipLine::new(
+            i18n.filter_rolls(&format::number(rolls.min), &format::number(rolls.max)),
+            color::TEXT,
+        )
+    });
+    let tiers = limit.rolls.and(limit.tiers).map(|tiers| TooltipLine {
+        text: format!("T{}–T{}", tiers.lowest, tiers.highest),
+        tint: color::FAINT,
+        is_small: true,
+    });
+    let lower = (limit.filled == Filled::Half(Half::Maximum))
+        .then(|| TooltipLine::new(i18n.text(Message::FilterLowerBetter), color::WEAK));
+    [rolls, tiers, lower].into_iter().flatten().collect()
+}
+
+/// The tooltip of the range field of the filter `key` in `field`, its `lines` ([`field_lines`]);
+/// none when it has nothing to say. Under the field, their right edges together, so that it
+/// stays in the window.
+pub(super) fn field(ui: &Ui, key: FilterKey, field: Rect, lines: Vec<TooltipLine>) {
+    if lines.is_empty() {
+        return;
+    }
+    let place = Area::new(Id::NULL.with(("stat-range-tooltip", key)))
+        .pivot(Align2::RIGHT_TOP)
+        .fixed_pos(pos2(field.right(), field.bottom() + TOOLTIP_GAP));
+    tooltip(ui, place, lines);
+}
+
+/// The tooltip of the "not allowed" sign of a line the trade site can't search, in `sign`:
+/// two sentences, one per line. Under the sign, opening to the right since the sign is on the
+/// left edge.
+pub(super) fn unsearchable(ui: &Ui, key: FilterKey, sign: Rect, i18n: &Translator) {
+    let lines = [Message::FilterUnsearchable, Message::FilterUnsearchableHint]
+        .map(|message| TooltipLine::new(i18n.text(message), color::TEXT));
+    let place = Area::new(Id::NULL.with(("unsearchable-tooltip", key)))
+        .pivot(Align2::LEFT_TOP)
+        .fixed_pos(pos2(
+            sign.left() - UNSEARCHABLE_TOOLTIP_SHIFT,
+            sign.bottom() + TOOLTIP_GAP,
+        ));
+    tooltip(ui, place, lines.into());
+}
+
+/// A tooltip of `lines` in their colors, in the area `place`, which sets its id and where it
+/// is.
+fn tooltip(ui: &Ui, place: Area, lines: Vec<TooltipLine>) {
+    place
+        .order(Order::Tooltip)
+        .interactable(false)
+        .show(ui.ctx(), |ui| {
+            theme::bubble_frame()
+                .inner_margin(TOOLTIP_PADDING)
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing = Vec2::ZERO;
+                    for (index, line) in lines.into_iter().enumerate() {
+                        if index > 0 {
+                            let gap = if line.is_small {
+                                TOOLTIP_SMALL_LINE_GAP
+                            } else {
+                                TOOLTIP_LINE_GAP
+                            };
+                            ui.add_space(gap);
+                        }
+                        let font = if line.is_small {
+                            text::roll()
+                        } else {
+                            text::note()
+                        };
+                        let galley = widgets::text_line(ui, line.text, font);
+                        let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
+                        ui.painter().galley(rect.min, galley, line.tint);
+                    }
+                });
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::item::Range;
+    use crate::tier_rolls::TierSpan;
+
+    #[test]
+    fn the_tooltip_of_a_range_field_tells_its_rolls_and_its_better_side() {
+        let i18n = Translator::new(crate::language::Language::English);
+        let range = Some(Range {
+            min: 15.0,
+            max: 25.0,
+        });
+        let tooltip = |half, rolls, tiers| {
+            let limit = Limit {
+                value: 18.0,
+                filled: Filled::Half(half),
+                bounds: range,
+                rolls,
+                tiers,
+            };
+            field_lines(limit, &i18n)
+        };
+        let rolls = TooltipLine::new("Rolls 15 to 25".to_owned(), color::TEXT);
+        let lower = TooltipLine::new("Lower is better".to_owned(), color::WEAK);
+
+        assert_eq!(
+            tooltip(Half::Minimum, range, None),
+            std::slice::from_ref(&rolls)
+        );
+        assert_eq!(
+            tooltip(Half::Maximum, range, None),
+            [rolls.clone(), lower.clone()]
+        );
+        // A line of several numbers.
+        assert_eq!(
+            tooltip(Half::Maximum, None, None),
+            std::slice::from_ref(&lower)
+        );
+        assert_eq!(tooltip(Half::Minimum, None, None), []);
+        // The required level of a rare for leveling, searched with a maximum: lower is better.
+        assert_eq!(
+            field_lines(Limit::maximum(40.0), &i18n),
+            std::slice::from_ref(&lower)
+        );
+        // A prefix or suffix: the tiers of its rolls right under them, small and faint.
+        let tiers = TooltipLine {
+            text: "T5–T1".to_owned(),
+            tint: color::FAINT,
+            is_small: true,
+        };
+        assert_eq!(
+            tooltip(
+                Half::Maximum,
+                range,
+                Some(TierSpan {
+                    lowest: 5,
+                    highest: 1,
+                })
+            ),
+            [rolls, tiers, lower]
+        );
+    }
+}
