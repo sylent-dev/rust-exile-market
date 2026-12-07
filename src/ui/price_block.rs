@@ -346,7 +346,6 @@ impl PriceBlock<'_> {
                 Message::PriceLabel
             }
         };
-        let label = widgets::small_title_line(ui, &self.i18n.text(title));
         let caption = match *view {
             PriceView::Priced(MarketPrice {
                 price,
@@ -361,8 +360,7 @@ impl PriceBlock<'_> {
             PriceView::ToEstimate | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
         };
         ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(label.size(), Sense::hover());
-            ui.painter().galley(rect.min, label, color::WEAK);
+            widgets::small_title(ui, &self.i18n.text(title), color::WEAK);
             if let Some(caption) = caption {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(RichText::new(caption).font(text::tag()).color(color::WEAK));

@@ -44,10 +44,6 @@ const COLUMN_GAP: f32 = 8.0;
 /// The space between the rows of several tiers under a line.
 const TIER_ROW_GAP: f32 = 1.0;
 
-/// The widest tooltip of a word after the ranges of a tier, wrapped past it: the tooltip of
-/// "Hybrid" names a line of the item, which can be long.
-const WORD_TIP_WIDTH: f32 = 230.0;
-
 /// The lines of the text of a stat, at most; the whole text is in its tooltip.
 const MAX_LINES: usize = 4;
 
@@ -319,10 +315,7 @@ fn text_column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
 fn stat_text(ui: &mut Ui, stat: &Stat, i18n: &Translator) {
     let response = ui.add(Label::new(clamped(&stat.text.text(i18n))).wrap());
     if let Some(tip) = stat.text.tip() {
-        response.on_hover_ui(|ui| {
-            ui.set_max_width(WORD_TIP_WIDTH);
-            ui.add(Label::new(i18n.text(tip)).wrap());
-        });
+        tooltips::wrapped(response, &i18n.text(tip));
     }
     let skills = stat.text.radius_skills();
     if let Some(roll) = &stat.roll {
@@ -340,8 +333,7 @@ fn faint_note(ui: &mut Ui, note: &str, width: f32) {
     ui.add_space(ROLL_GAP);
     let galley = widgets::truncated_line(ui, note, text::roll(), width);
     let is_cut = galley.elided;
-    let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::hover());
-    ui.painter().galley(rect.min, galley, color::FAINT);
+    let response = widgets::galley_label(ui, galley, color::FAINT);
     if is_cut {
         response.on_hover_text(note);
     }
@@ -452,7 +444,7 @@ fn waystone_tier_share(tier: u32) -> f32 {
 }
 
 /// A tier and its ranges ([`tier_label`]), then the word after them in gray, with its
-/// tooltip wrapped past [`WORD_TIP_WIDTH`].
+/// tooltip ([`tooltips::wrapped`]).
 fn tier_row(ui: &mut Ui, row: &TierRow, i18n: &Translator) {
     let word = tier_word(row, i18n);
     if !row.is_tier_in_word {
@@ -468,10 +460,7 @@ fn tier_row(ui: &mut Ui, row: &TierRow, i18n: &Translator) {
                     i18n.hybrid_part(&ranges_text(ranges), line)
                 }
             };
-            response.on_hover_ui(|ui| {
-                ui.set_max_width(WORD_TIP_WIDTH);
-                ui.add(Label::new(text).wrap());
-            });
+            tooltips::wrapped(response, &text);
         }
     }
     if let Some(currency) = row.currency {
@@ -573,8 +562,7 @@ fn roll_bar(ui: &mut Ui, share: f32, tint: Color32) {
 /// The ranges of a roll, in faint text.
 fn range_label(ui: &mut Ui, ranges: &[Range]) {
     let galley = widgets::text_line(ui, ranges_text(ranges), text::roll());
-    let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
-    ui.painter().galley(rect.min, galley, color::FAINT);
+    widgets::galley_label(ui, galley, color::FAINT);
 }
 
 #[cfg(test)]

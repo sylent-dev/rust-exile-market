@@ -174,8 +174,7 @@ impl<'a> SettingsPanel<'a> {
             text::group_label(),
             text::LABEL_LETTER_SPACING,
         );
-        let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
-        ui.painter().galley(rect.min, galley, color::TEXT);
+        widgets::galley_label(ui, galley, color::TEXT);
     }
 
     fn language(&self, ui: &mut Ui) -> Option<SettingChange> {

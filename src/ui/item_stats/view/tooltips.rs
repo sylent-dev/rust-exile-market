@@ -1,7 +1,8 @@
 //! The tooltips of the rows of the stats: the rolls the range field of a filter accepts, under
-//! it, and why the trade site can't search a line, under its "not allowed" sign.
+//! it, and why the trade site can't search a line, under its "not allowed" sign, painted in an
+//! area of their own; and the tooltip of egui under the pointer over a text of a row, wrapped.
 
-use egui::{Align2, Area, Color32, Id, Margin, Order, Rect, Sense, Ui, Vec2, pos2};
+use egui::{Align2, Area, Color32, Id, Label, Margin, Order, Rect, Response, Ui, Vec2, pos2};
 
 use crate::filters::{FilterKey, Half};
 use crate::format;
@@ -22,6 +23,10 @@ const TOOLTIP_SMALL_LINE_GAP: f32 = 1.0;
 
 /// How far the tooltip of the "not allowed" sign starts left of the sign.
 const UNSEARCHABLE_TOOLTIP_SHIFT: f32 = 4.0;
+
+/// The widest tooltip of egui under a text of a row ([`wrapped`]), wrapped past it: the tooltip
+/// of "Hybrid" after the ranges of a tier names a line of the item, which can be long.
+const WRAPPED_TOOLTIP_WIDTH: f32 = 230.0;
 
 /// A line of a tooltip: its text, its color, and whether it is small, like the ranges under
 /// the stats.
@@ -90,6 +95,16 @@ pub(super) fn unsearchable(ui: &Ui, key: FilterKey, sign: Rect, i18n: &Translato
     tooltip(ui, place, lines.into());
 }
 
+/// `text` under the pointer over `response`, wrapped past [`WRAPPED_TOOLTIP_WIDTH`]: the tooltip
+/// of the text of a stat (the quality of a catalyst) and that of the word after the ranges of a
+/// tier.
+pub(super) fn wrapped(response: Response, text: &str) {
+    response.on_hover_ui(|ui| {
+        ui.set_max_width(WRAPPED_TOOLTIP_WIDTH);
+        ui.add(Label::new(text).wrap());
+    });
+}
+
 /// A tooltip of `lines` in their colors, in the area `place`, which sets its id and where it
 /// is.
 fn tooltip(ui: &Ui, place: Area, lines: Vec<TooltipLine>) {
@@ -116,8 +131,7 @@ fn tooltip(ui: &Ui, place: Area, lines: Vec<TooltipLine>) {
                             text::note()
                         };
                         let galley = widgets::text_line(ui, line.text, font);
-                        let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
-                        ui.painter().galley(rect.min, galley, line.tint);
+                        widgets::galley_label(ui, galley, line.tint);
                     }
                 });
         });
