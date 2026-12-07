@@ -619,8 +619,9 @@ fn orb_name(currency: Orb, language: Language) -> &'static str {
 /// a Divine Orb; each amount as [`written_rate`] writes it.
 fn orb_rate(currency: Orb, rates: Rates, i18n: &Translator) -> String {
     match currency {
-        Orb::Divine => i18n.orb_rate_in_exalted(&written_rate(rates.divine)),
-        Orb::Chaos => i18n.orb_rate_in_exalted(&written_rate(rates.chaos)),
+        Orb::Divine | Orb::Chaos => {
+            i18n.orb_rate_in_exalted(&written_rate(rates.exalted_per(currency)))
+        }
         Orb::Exalted => i18n.orb_rate_for_divine(&written_rate(rates.divine)),
     }
 }
@@ -668,11 +669,7 @@ fn in_currency(exalted: f64, currency: Orb, rates: Rates) -> (String, &'static s
 
 /// `exalted` Exalted Orbs in `currency`.
 fn value_in(exalted: f64, currency: Orb, rates: Rates) -> f64 {
-    match currency {
-        Orb::Divine => exalted / rates.divine,
-        Orb::Chaos => exalted / rates.chaos,
-        Orb::Exalted => exalted,
-    }
+    exalted / rates.exalted_per(currency)
 }
 
 /// The part of a `row` of a list its price takes, `width` across on its right.

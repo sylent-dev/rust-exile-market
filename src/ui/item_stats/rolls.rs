@@ -10,7 +10,7 @@ use crate::ui::theme::text;
 /// The share of the copied value the limit of a rare, magic or normal item leaves below it
 /// for a minimum, above it for the maximum of a line better lower, to find comparable items
 /// and not only identical ones.
-pub(super) const COMPARABLE_MARGIN: f64 = 0.1;
+const COMPARABLE_MARGIN: f64 = 0.1;
 
 /// The limit 10 % of `value` below it for a minimum, above it for a maximum, also for a
 /// negative value (`-15` gets a minimum of `-17`, not `-14`, which the item itself wouldn't
@@ -24,6 +24,13 @@ pub(super) fn comparable_limit(value: f64, decimals: u8, half: Half) -> f64 {
         Half::Minimum => format::rounded(value - margin, decimals).min(value),
         Half::Maximum => format::rounded(value + margin, decimals).max(value),
     }
+}
+
+/// The minimum 10 % below a `value` of zero or more, rounded down to a whole number, so that
+/// the item passes it (a negative value would get a minimum above it): for the properties
+/// written whole (a percentage of a waystone, the DPS of a weapon).
+pub(super) fn floored_minimum(value: f64) -> f64 {
+    (value * (1.0 - COMPARABLE_MARGIN)).floor()
 }
 
 /// The decimals `value` is written with, [`format::NUMBER_DECIMALS`] at most like the numbers
