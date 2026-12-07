@@ -1,7 +1,8 @@
 //! Small drawing blocks shared by the components.
 //!
-//! The lines of text are laid out without a color: the caller gives it when drawing them
-//! (`painter.galley(position, galley, color)`), in one place. A job of several colors
+//! The lines of text are laid out without a color: the caller gives it when drawing them, in
+//! one place (`galley_label` where the layout places them, `painter.galley(position, galley,
+//! color)` at a place of its own). A job of several colors
 //! (`append`, `sentence_with`) carries them in its sections, which that color doesn't change.
 
 use std::sync::Arc;
@@ -324,11 +325,17 @@ pub fn small_title_line(ui: &Ui, title: &str) -> Arc<Galley> {
     )
 }
 
+/// A label of `galley` laid out already, in `tint`, where the layout places it, in the room it
+/// takes, with the response of that room, for a tooltip, as the `Label` of egui.
+pub fn galley_label(ui: &mut Ui, galley: Arc<Galley>, tint: Color32) -> Response {
+    let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::hover());
+    ui.painter().galley(rect.min, galley, tint);
+    response
+}
+
 /// A small title where the layout places it, in `tint`.
 pub fn small_title(ui: &mut Ui, title: &str, tint: Color32) {
-    let galley = small_title_line(ui, title);
-    let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
-    ui.painter().galley(rect.min, galley, tint);
+    galley_label(ui, small_title_line(ui, title), tint);
 }
 
 fn line(

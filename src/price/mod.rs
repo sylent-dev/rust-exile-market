@@ -50,6 +50,18 @@ pub struct Rates {
     pub divine: f64,
 }
 
+impl Rates {
+    /// How many Exalted Orbs one `orb` is worth.
+    #[must_use]
+    pub fn exalted_per(self, orb: Orb) -> f64 {
+        match orb {
+            Orb::Divine => self.divine,
+            Orb::Chaos => self.chaos,
+            Orb::Exalted => 1.0,
+        }
+    }
+}
+
 /// The price of an item, in Exalted Orbs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Price {
@@ -240,6 +252,19 @@ mod tests {
             assert_eq!(Orb::of(orb.id()), Some(orb));
         }
         assert_eq!(Orb::of("mirror"), None);
+    }
+
+    #[test]
+    fn an_orb_is_worth_its_rate_in_exalted_orbs() {
+        let rates = Rates {
+            chaos: 70.0,
+            divine: 700.0,
+        };
+
+        assert_eq!(
+            Orb::ALL.map(|orb| rates.exalted_per(orb)),
+            [700.0, 70.0, 1.0]
+        );
     }
 
     fn price(exalted: f64, history: &[Option<f64>]) -> Price {

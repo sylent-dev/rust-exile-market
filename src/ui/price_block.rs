@@ -346,7 +346,6 @@ impl PriceBlock<'_> {
                 Message::PriceLabel
             }
         };
-        let label = widgets::small_title_line(ui, &self.i18n.text(title));
         let caption = match *view {
             PriceView::Priced(MarketPrice {
                 price,
@@ -361,8 +360,7 @@ impl PriceBlock<'_> {
             PriceView::ToEstimate | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
         };
         ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(label.size(), Sense::hover());
-            ui.painter().galley(rect.min, label, color::WEAK);
+            widgets::small_title(ui, &self.i18n.text(title), color::WEAK);
             if let Some(caption) = caption {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(RichText::new(caption).font(text::tag()).color(color::WEAK));
@@ -621,8 +619,9 @@ fn orb_name(currency: Orb, language: Language) -> &'static str {
 /// a Divine Orb; each amount as [`written_rate`] writes it.
 fn orb_rate(currency: Orb, rates: Rates, i18n: &Translator) -> String {
     match currency {
-        Orb::Divine => i18n.orb_rate_in_exalted(&written_rate(rates.divine)),
-        Orb::Chaos => i18n.orb_rate_in_exalted(&written_rate(rates.chaos)),
+        Orb::Divine | Orb::Chaos => {
+            i18n.orb_rate_in_exalted(&written_rate(rates.exalted_per(currency)))
+        }
         Orb::Exalted => i18n.orb_rate_for_divine(&written_rate(rates.divine)),
     }
 }
@@ -670,11 +669,7 @@ fn in_currency(exalted: f64, currency: Orb, rates: Rates) -> (String, &'static s
 
 /// `exalted` Exalted Orbs in `currency`.
 fn value_in(exalted: f64, currency: Orb, rates: Rates) -> f64 {
-    match currency {
-        Orb::Divine => exalted / rates.divine,
-        Orb::Chaos => exalted / rates.chaos,
-        Orb::Exalted => exalted,
-    }
+    exalted / rates.exalted_per(currency)
 }
 
 /// The part of a `row` of a list its price takes, `width` across on its right.

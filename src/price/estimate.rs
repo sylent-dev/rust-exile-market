@@ -56,9 +56,7 @@ impl<'a> Worth<'a> {
     /// an offer as free.
     fn unit_worth(self, id: &str) -> Option<f64> {
         let worth = match Orb::of(id) {
-            Some(Orb::Exalted) => 1.0,
-            Some(Orb::Divine) => self.rates.divine,
-            Some(Orb::Chaos) => self.rates.chaos,
+            Some(orb) => self.rates.exalted_per(orb),
             None => price::currency(self.currencies, id)?.trusted_exalted()?,
         };
         (worth > 0.0).then_some(worth)

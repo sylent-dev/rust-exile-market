@@ -4,7 +4,7 @@
 //! within.
 
 use super::model::{Limit, Stat, StatFilter, StatRoll, StatText};
-use super::rolls::{COMPARABLE_MARGIN, comparable_limit, decimals};
+use super::rolls::{comparable_limit, decimals, floored_minimum};
 use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
 use crate::item::{
@@ -129,7 +129,7 @@ pub(super) fn waystone_filters(item: &Item, base_type: Option<&str>) -> Vec<Stat
         .map(|found| {
             let value = f64::from(found.value);
             let minimum = if found.property.is_percent() {
-                (value * (1.0 - COMPARABLE_MARGIN)).floor()
+                floored_minimum(value)
             } else {
                 value
             };
@@ -284,7 +284,7 @@ fn required_level_filter(item: &Item) -> Option<Stat<'static>> {
 }
 
 /// The filters of the DPS of a weapon, each kind it deals, with a minimum at 90 % of its
-/// DPS, rounded down so that the weapon passes it: the physical one checked, the elemental one
+/// DPS rounded down ([`floored_minimum`]): the physical one checked, the elemental one
 /// when it is at least the physical one, so that a weapon mostly elemental is
 /// compared with elemental ones, or in its place. On a rare or magic item, a DPS whose minimum
 /// any weapon of its base reaches compares nothing ([`LineStats::rules_out`]): unchecked.
@@ -293,11 +293,10 @@ pub(super) fn dps_filters(item: &Item, line_stats: &LineStats) -> Vec<Stat<'stat
         return Vec::new();
     };
     let dps = weapon.dps();
-    let minimum = |dps: f64| (dps * (1.0 - COMPARABLE_MARGIN)).floor();
     // A normal item is priced by its base: its DPS is.
     let compares = |property, dps| {
         !item.is_priced_by_stats()
-            || line_stats.compares(FilterKey::Property(property), minimum(dps))
+            || line_stats.compares(FilterKey::Property(property), floored_minimum(dps))
     };
     let physical = compares(Property::PhysicalDps, dps.physical);
     let elemental = compares(Property::ElementalDps, dps.elemental)
@@ -310,8 +309,8 @@ pub(super) fn dps_filters(item: &Item, line_stats: &LineStats) -> Vec<Stat<'stat
     .filter_map(|(property, dps, checked)| {
         // As the item block shows it.
         let shown = dps.round();
-        (shown >= 1.0)
-            .then(|| property_filter(property, shown, Limit::minimum(minimum(dps)), checked))
+        let limit = Limit::minimum(floored_minimum(dps));
+        (shown >= 1.0).then(|| property_filter(property, shown, limit, checked))
     })
     .collect()
 }
