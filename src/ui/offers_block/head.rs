@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use egui::emath::easing;
-use egui::text::{LayoutJob, TextFormat};
+use egui::text::LayoutJob;
 use egui::{
     Color32, CursorIcon, Galley, Rect, Role, Sense, Stroke, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
@@ -231,7 +231,7 @@ fn linked_galley(ui: &Ui, hint: &Linked, width: f32) -> Arc<Galley> {
         (text.get(end..), color::WEAK),
     ] {
         if let Some(part) = part.filter(|part| !part.is_empty()) {
-            job.append(part, 0.0, TextFormat::simple(font.clone(), tint));
+            widgets::append(&mut job, part, &font, tint);
         }
     }
     job.wrap.max_width = width;

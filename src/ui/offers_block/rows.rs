@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use egui::text::{LayoutJob, TextFormat};
+use egui::text::LayoutJob;
 use egui::{
     Color32, Galley, Id, Key, Modifiers, OpenUrl, Pos2, Rangef, Rect, RectAlign, Response, Role,
     Sense, Stroke, Tooltip, Ui, Vec2, WidgetInfo, pos2, vec2,
@@ -206,10 +206,7 @@ pub(super) fn item_rows(offers: &[ItemOffer], counting: Counting, now: SystemTim
         .map(|offer| {
             let not_counted = counting.not_counted(offer);
             Row {
-                price: offer
-                    .price
-                    .as_ref()
-                    .map(|price| row_price(price.amount, &price.currency)),
+                price: offer.price.as_ref().map(offer_price),
                 is_suspicious: not_counted.is_none()
                     && offer
                         .price
@@ -636,13 +633,10 @@ impl OffersBlock<'_> {
                 NotCounted::OtherQuality(catalyst) => self.i18n.offer_quality_kind(catalyst),
                 NotCounted::UnpricedCurrency => self.i18n.text(Message::OfferNotCounted),
             };
+            let font = text::note();
             let mut job = LayoutJob::default();
-            job.append(
-                text::SEPARATOR,
-                0.0,
-                TextFormat::simple(text::note(), color::FAINT),
-            );
-            job.append(&reason, 0.0, TextFormat::simple(text::note(), color::WEAK));
+            widgets::append(&mut job, text::SEPARATOR, &font, color::FAINT);
+            widgets::append(&mut job, &reason, &font, color::WEAK);
             Some(AfterName {
                 galley: ui.painter().layout_job(job),
                 gap: 0.0,

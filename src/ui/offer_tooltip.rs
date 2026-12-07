@@ -7,7 +7,7 @@
 
 use std::time::Duration;
 
-use egui::text::{LayoutJob, TextFormat};
+use egui::text::LayoutJob;
 use egui::{
     Align2, Area, Color32, Context, Id, Margin, Order, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2,
     vec2,
@@ -373,9 +373,6 @@ fn meta(offer: &ItemOffer, item: &Item, i18n: &Translator, width: f32) -> Layout
     let font = text::note();
     let mut job = LayoutJob::default();
     job.wrap.max_width = width;
-    let mut append = |text: &str, font: &egui::FontId, tint| {
-        job.append(text, 0.0, TextFormat::simple(font.clone(), tint));
-    };
     let waystone = if item.is_waystone() {
         item::base_and_tier(item.language(), &offered.base_type)
     } else {
@@ -383,20 +380,26 @@ fn meta(offer: &ItemOffer, item: &Item, i18n: &Translator, width: f32) -> Layout
     };
     let gem_level = offered.gem_level.filter(|_| item.is_skill_gem());
     if let Some((name, tier)) = waystone {
-        append(name, &font, color::WEAK);
-        append(text::SEPARATOR, &font, color::WEAK);
+        widgets::append(&mut job, name, &font, color::WEAK);
+        widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
         // In the font of its line, not bold as in the item block (owner, 2026-11-01).
-        append(&format!("T{tier}"), &font, game_colors::waystone_tier(tier));
+        widgets::append(
+            &mut job,
+            &format!("T{tier}"),
+            &font,
+            game_colors::waystone_tier(tier),
+        );
     } else if let Some(level) = gem_level {
-        append(item.class(), &font, color::WEAK);
-        append(text::SEPARATOR, &font, color::WEAK);
-        append(
+        widgets::append(&mut job, item.class(), &font, color::WEAK);
+        widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
+        widgets::append(
+            &mut job,
             &i18n.gem_level(level),
             &text::tooltip_tier(),
             game_colors::gem_level(level),
         );
     } else {
-        append(&offered.base_type, &font, color::WEAK);
+        widgets::append(&mut job, &offered.base_type, &font, color::WEAK);
     }
     let mut rest = Vec::new();
     if let Some(level) = offered.item_level {
@@ -406,8 +409,8 @@ fn meta(offer: &ItemOffer, item: &Item, i18n: &Translator, width: f32) -> Layout
         rest.push(i18n.text(Message::TagCorrupted));
     }
     for part in rest {
-        append(text::SEPARATOR, &font, color::WEAK);
-        append(&part, &font, color::WEAK);
+        widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
+        widgets::append(&mut job, &part, &font, color::WEAK);
     }
     job
 }
