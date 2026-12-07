@@ -1,26 +1,29 @@
 //! The drawing of the rows of the stats: the small titles, the rows with their checkbox, text
 //! and range field, the tooltips, the bars and the tiers under a line.
+//!
+//! The `range_field` draws the field of a filter; the `tooltips`, the tooltips of its field and
+//! of the "not allowed" sign of a line the trade site can't search.
+
+mod range_field;
+mod tooltips;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align, Align2, Area, Color32, CornerRadius, Frame, Id, Label, Layout, Margin, Order, Rect,
-    Response, RichText, Sense, Shape, TextEdit, Ui, Vec2, ViewportId, pos2, vec2,
+    Align, Color32, CornerRadius, Frame, Label, Layout, Margin, Rect, Response, RichText, Sense,
+    Ui, Vec2, ViewportId, vec2,
 };
 
 use super::Stats;
 use super::model::{
-    AffixFill, AffixRoom, Filled, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter,
-    StatRoll, StatText, TierRow, WordTip, radius_word, tier_word,
+    AffixFill, AffixRoom, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter, StatRoll,
+    StatText, TierRow, WordTip, radius_word, tier_word,
 };
 use super::rolls::ranges_text;
-use crate::filters::{Filter, FilterKey, Filters, Half, Window};
-use crate::format;
+use crate::filters::{Filters, Window};
 use crate::i18n::{Message, Translator};
 use crate::item::{Currency, MAX_WAYSTONE_TIER, ModifierOrigin, RadiusSkills, Range};
-use crate::ui::item_block::waystone_tier_color;
-use crate::ui::number_field::NumberField;
-use crate::ui::relief::{self, Pressed};
-use crate::ui::theme::{self, color, size, text};
+use crate::ui::game_colors;
+use crate::ui::theme::{color, size, text};
 use crate::ui::widgets;
 
 /// The space between two rows.
@@ -37,46 +40,6 @@ const CHECKBOX_COLUMN: f32 = 20.0;
 
 /// The space between the columns of a stat, and between the parts of its roll.
 const COLUMN_GAP: f32 = 8.0;
-
-/// The column on the right of a filter, for its range field: the text never runs under it.
-const RANGE_COLUMN: f32 = 62.0;
-
-/// The column of a range field of four characters a side.
-const WIDE_RANGE_COLUMN: f32 = 76.0;
-
-/// A half of a range field, for three characters, and for four.
-const HALF_WIDTH: f32 = 24.0;
-const WIDE_HALF_WIDTH: f32 = 31.0;
-
-/// The space around the halves of a range field, its border included.
-const RANGE_PADDING: Margin = Margin::symmetric(3, 2);
-
-/// The line of a range field in the mock-up, transparent once pressed in, inside which its
-/// shadows start.
-const RANGE_BORDER: f32 = 1.0;
-
-/// The range field raised by 3 px on the line of its checkbox: taller than the checkbox, it
-/// looked too low (tuned by eye by the owner on the mock-up: 1 px in step 13h, 3 px in step
-/// 13k4a, a whole pixel so that every row is the same). The row keeps its height.
-const RANGE_RAISE: Margin = Margin {
-    left: 0,
-    right: 0,
-    top: -3,
-    bottom: 3,
-};
-
-/// The space between a range field and its tooltip, under it.
-const TOOLTIP_GAP: f32 = 8.0;
-
-/// The space around the text of the tooltip of a range field, and between its lines.
-const TOOLTIP_PADDING: Margin = Margin::symmetric(8, 5);
-const TOOLTIP_LINE_GAP: f32 = 3.0;
-
-/// The space above a small line of a tooltip, the tiers of the rolls right under them.
-const TOOLTIP_SMALL_LINE_GAP: f32 = 1.0;
-
-/// How far the tooltip of the "not allowed" sign starts left of the sign.
-const UNSEARCHABLE_TOOLTIP_SHIFT: f32 = 4.0;
 
 /// The space between the rows of several tiers under a line.
 const TIER_ROW_GAP: f32 = 1.0;
@@ -237,7 +200,7 @@ fn unsearchable_row(ui: &mut Ui, stat: &Stat<'_>, i18n: &Translator) {
     let width = ui.available_width();
     let sign = widgets::not_allowed_sign(ui, vec2(CHECKBOX_COLUMN, line_height(ui)));
     if sign.hovered() {
-        unsearchable_tooltip(ui, stat.key, sign.rect, i18n);
+        tooltips::unsearchable(ui, stat.key, sign.rect, i18n);
     }
     ui.add_space(COLUMN_GAP);
     text_column(ui, text_width(width, None), |ui| {
@@ -283,9 +246,9 @@ fn filter_row(ui: &mut Ui, stat: &Stat<'_>, filters: &mut Filters, i18n: &Transl
     });
     let edited = filter.limit.and_then(|limit| {
         ui.add_space(COLUMN_GAP);
-        let field = range_field(ui, stat.key, &mut choice, limit);
+        let field = range_field::show(ui, stat.key, &mut choice, limit);
         if ui.rect_contains_pointer(field.rect) {
-            field_tooltip(ui, stat.key, field.rect, tooltip_lines(limit, i18n));
+            tooltips::field(ui, stat.key, field.rect, tooltips::field_lines(limit, i18n));
         }
         field.edited
     });
@@ -313,17 +276,7 @@ fn text_width(width: f32, column: Option<f32>) -> f32 {
 /// The width of the text of a filter in a row `width` across: without range field, its
 /// column too, so that the text wraps less.
 fn filter_text_width(width: f32, limit: Option<Limit>) -> f32 {
-    text_width(width, limit.map(|limit| range_widths(limit).0))
-}
-
-/// The column of the range field of `limit` and the width of each of its halves: wider for
-/// four characters a side.
-fn range_widths(limit: Limit) -> (f32, f32) {
-    if limit.is_wide() {
-        (WIDE_RANGE_COLUMN, WIDE_HALF_WIDTH)
-    } else {
-        (RANGE_COLUMN, HALF_WIDTH)
-    }
+    text_width(width, limit.map(range_field::column))
 }
 
 /// The window `ui` draws in.
@@ -392,197 +345,6 @@ fn faint_note(ui: &mut Ui, note: &str, width: f32) {
     if is_cut {
         response.on_hover_text(note);
     }
-}
-
-/// The range field of a filter, in its column: its minimum, a dash, its maximum, each half a
-/// number only, brought back within the range of the stat when the player leaves it.
-fn range_field(ui: &mut Ui, key: FilterKey, choice: &mut Filter, limit: Limit) -> DrawnField {
-    let halves = [Half::Minimum, Half::Maximum];
-    let ids = halves.map(|half| ui.make_persistent_id(("stat-range", key, half)));
-    let (column, half_width) = range_widths(limit);
-    let mut edited = None;
-    let dash_width = column - 2.0 * f32::from(RANGE_PADDING.left) - 2.0 * half_width;
-    // Painted once the field is laid out, under its numbers.
-    let background = ui.painter().add(Shape::Noop);
-    let field = Frame::NONE
-        .inner_margin(RANGE_PADDING)
-        .outer_margin(RANGE_RAISE)
-        .show(ui, |ui| {
-            // The halves and the dash one line of numbers high, the dash in the middle.
-            ui.spacing_mut().item_spacing.x = 0.0;
-            ui.spacing_mut().interact_size.y = 0.0;
-            let height = ui.fonts_mut(|fonts| fonts.row_height(&text::range_field()));
-            for (index, (half, id)) in halves.into_iter().zip(ids).enumerate() {
-                if index > 0 {
-                    range_dash(ui, vec2(dash_width, height));
-                }
-                let mut text = NumberField {
-                    text: choice.text_mut(half),
-                    negative: limit.allows_minus_sign(),
-                };
-                if range_half(ui, id, &mut text, half_width).lost_focus() {
-                    choice.settle(half);
-                }
-                // Read in egui, as `Context::text_edit_focused`: the window may not have the
-                // keyboard of the system yet.
-                if ui.memory(|memory| memory.has_focus(id)) {
-                    edited = Some(half);
-                }
-            }
-        });
-    // Without the margin that raises it.
-    let rect = field.response.rect - RANGE_RAISE;
-    // Being typed in, on the lighter fill of the controls.
-    let fill = if edited.is_some() {
-        color::CONTROL
-    } else {
-        color::BAND_A
-    };
-    let pressed = Pressed {
-        rect,
-        radius: f32::from(size::RADIUS),
-        border: RANGE_BORDER,
-    };
-    let painter = ui.painter();
-    painter.set(background, relief::pressed_in(painter, pressed, fill));
-    DrawnField { edited, rect }
-}
-
-/// A range field as it is drawn: the half the player is in, if any, and where it is.
-struct DrawnField {
-    edited: Option<Half>,
-    rect: Rect,
-}
-
-/// The dash between the halves of a range field, faint, in the middle of its `size`.
-fn range_dash(ui: &mut Ui, size: Vec2) {
-    let galley = widgets::text_line(ui, "–", text::range_field());
-    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    let at = rect.center() - galley.size() / 2.0;
-    ui.painter().galley(at, galley, color::FAINT);
-}
-
-/// A half of a range field, of the id `id`, `width` across, editing its number `text`.
-fn range_half(ui: &mut Ui, id: Id, text: &mut NumberField, width: f32) -> Response {
-    ui.add(
-        TextEdit::singleline(text)
-            .id(id)
-            .font(text::range_field())
-            .text_color(color::TEXT)
-            // The caret of an empty half in its middle.
-            .align(Align2::CENTER_CENTER)
-            .frame(Frame::NONE)
-            .desired_width(width),
-    )
-}
-
-/// A line of a tooltip: its text, its color, and whether it is small, like the ranges under
-/// the stats.
-#[derive(Debug, Clone, PartialEq)]
-struct TooltipLine {
-    text: String,
-    tint: Color32,
-    is_small: bool,
-}
-
-impl TooltipLine {
-    fn new(text: String, tint: Color32) -> Self {
-        Self {
-            text,
-            tint,
-            is_small: false,
-        }
-    }
-}
-
-/// The lines of the tooltip of the range field of `limit`: the rolls it accepts, for a prefix
-/// or suffix their tiers right under them, small and faint ("T13–T1"), then "Lower is better"
-/// in gray for a line better lower.
-fn tooltip_lines(limit: Limit, i18n: &Translator) -> Vec<TooltipLine> {
-    let rolls = limit.rolls.map(|rolls| {
-        TooltipLine::new(
-            i18n.filter_rolls(&format::number(rolls.min), &format::number(rolls.max)),
-            color::TEXT,
-        )
-    });
-    let tiers = limit.rolls.and(limit.tiers).map(|tiers| TooltipLine {
-        text: format!("T{}–T{}", tiers.lowest, tiers.highest),
-        tint: color::FAINT,
-        is_small: true,
-    });
-    let lower = (limit.filled == Filled::Half(Half::Maximum))
-        .then(|| TooltipLine::new(i18n.text(Message::FilterLowerBetter), color::WEAK));
-    [rolls, tiers, lower].into_iter().flatten().collect()
-}
-
-/// The color of a tier: tier 1 in a vivid orange, tiers 2 and 3 in white, the others faint.
-fn tier_color(tier: u32) -> Color32 {
-    match tier {
-        1 => color::TIER_1,
-        2 | 3 => color::ACCENT,
-        _ => color::FAINT,
-    }
-}
-
-/// The tooltip of the range field of the filter `key` in `field`, its `lines` ([`tooltip_lines`]);
-/// none when it has nothing to say. Under the field, their right edges together, so that it
-/// stays in the window.
-fn field_tooltip(ui: &Ui, key: FilterKey, field: Rect, lines: Vec<TooltipLine>) {
-    if lines.is_empty() {
-        return;
-    }
-    let place = Area::new(Id::NULL.with(("stat-range-tooltip", key)))
-        .pivot(Align2::RIGHT_TOP)
-        .fixed_pos(pos2(field.right(), field.bottom() + TOOLTIP_GAP));
-    tooltip(ui, place, lines);
-}
-
-/// The tooltip of the "not allowed" sign of a line the trade site can't search, in `sign`:
-/// two sentences, one per line. Under the sign, opening to the right since the sign is on the
-/// left edge.
-fn unsearchable_tooltip(ui: &Ui, key: FilterKey, sign: Rect, i18n: &Translator) {
-    let lines = [Message::FilterUnsearchable, Message::FilterUnsearchableHint]
-        .map(|message| TooltipLine::new(i18n.text(message), color::TEXT));
-    let place = Area::new(Id::NULL.with(("unsearchable-tooltip", key)))
-        .pivot(Align2::LEFT_TOP)
-        .fixed_pos(pos2(
-            sign.left() - UNSEARCHABLE_TOOLTIP_SHIFT,
-            sign.bottom() + TOOLTIP_GAP,
-        ));
-    tooltip(ui, place, lines.into());
-}
-
-/// A tooltip of `lines` in their colors, in the area `place`, which sets its id and where it
-/// is.
-fn tooltip(ui: &Ui, place: Area, lines: Vec<TooltipLine>) {
-    place
-        .order(Order::Tooltip)
-        .interactable(false)
-        .show(ui.ctx(), |ui| {
-            theme::bubble_frame()
-                .inner_margin(TOOLTIP_PADDING)
-                .show(ui, |ui| {
-                    ui.spacing_mut().item_spacing = Vec2::ZERO;
-                    for (index, line) in lines.into_iter().enumerate() {
-                        if index > 0 {
-                            let gap = if line.is_small {
-                                TOOLTIP_SMALL_LINE_GAP
-                            } else {
-                                TOOLTIP_LINE_GAP
-                            };
-                            ui.add_space(gap);
-                        }
-                        let font = if line.is_small {
-                            text::roll()
-                        } else {
-                            text::note()
-                        };
-                        let galley = widgets::text_line(ui, line.text, font);
-                        let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
-                        ui.painter().galley(rect.min, galley, line.tint);
-                    }
-                });
-        });
 }
 
 /// The text of a stat, cut with "…" past its last line; the label shows the whole text in
@@ -671,7 +433,7 @@ fn tier_rows(ui: &mut Ui, rows: &[TierRow], ending: RollEnding, i18n: &Translato
 /// both in its color.
 fn waystone_tier_roll(ui: &mut Ui, tier: u32) {
     roll_row(ui, |ui| {
-        let tint = waystone_tier_color(tier);
+        let tint = game_colors::waystone_tier(tier);
         roll_bar(ui, waystone_tier_share(tier), tint);
         ui.label(
             RichText::new(format!("T{tier}"))
@@ -737,7 +499,7 @@ fn tier_label(ui: &mut Ui, tier: &ModifierTier, better: Option<u32>) {
         ui.label(
             RichText::new(label)
                 .font(text::tier())
-                .color(tier_color(number)),
+                .color(game_colors::modifier_tier(number)),
         );
     }
     if !tier.ranges.is_empty() {

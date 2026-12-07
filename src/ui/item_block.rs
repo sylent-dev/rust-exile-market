@@ -8,18 +8,19 @@ use std::borrow::Cow;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align, Color32, CornerRadius, CursorIcon, FontId, Frame, Label, Layout, Response, RichText,
-    Role, Sense, Ui, Vec2, WidgetInfo, vec2,
+    Align, Color32, CornerRadius, CursorIcon, Frame, Label, Layout, Response, RichText, Role,
+    Sense, Ui, Vec2, WidgetInfo, vec2,
 };
 
+use super::game_colors;
 use super::item_stats::{self, Stats};
+use super::requirements;
 use super::theme::{color, size, text};
 use super::widgets;
 use crate::filters::Filters;
-use crate::i18n::{Message, NumberTag, Requirement, Translator};
+use crate::i18n::{Message, NumberTag, Translator};
 use crate::item::{
-    self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, Rarity, Requirements, TOP_GEM_LEVEL,
-    TOP_GEM_QUALITY, WaystoneProperty,
+    self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty,
 };
 
 /// The space above and under the block.
@@ -312,7 +313,7 @@ impl<'a> ItemBlock<'a> {
         ui.horizontal_top(|ui| {
             let name = RichText::new(self.title())
                 .font(text::item_name())
-                .color(rarity_color(self.item().rarity()));
+                .color(game_colors::rarity(self.item().rarity()));
             ui.allocate_ui_with_layout(
                 vec2((ui.available_width() - pill_width).max(0.0), 0.0),
                 Layout::top_down(Align::Min),
@@ -361,28 +362,28 @@ impl<'a> ItemBlock<'a> {
         let mut job = LayoutJob::default();
         let font = text::item_line();
         if let Some((name, tier)) = self.waystone_base() {
-            append(&mut job, name, &font, color::TEXT);
-            append(&mut job, text::SEPARATOR, &font, color::WEAK);
-            append(
+            widgets::append(&mut job, name, &font, color::TEXT);
+            widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
+            widgets::append(
                 &mut job,
                 &format!("T{tier}"),
                 &text::base_value(),
-                waystone_tier_color(tier),
+                game_colors::waystone_tier(tier),
             );
             return job;
         }
         if let Some(base_type) = self.base_line() {
-            append(&mut job, base_type, &font, color::TEXT);
-            append(&mut job, text::SEPARATOR, &font, color::WEAK);
+            widgets::append(&mut job, base_type, &font, color::TEXT);
+            widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
         }
-        append(&mut job, self.item().class(), &font, color::WEAK);
+        widgets::append(&mut job, self.item().class(), &font, color::WEAK);
         if let Some(level) = self.item().skill_gem_level() {
-            append(&mut job, text::SEPARATOR, &font, color::WEAK);
-            append(
+            widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
+            widgets::append(
                 &mut job,
                 &self.i18n.gem_level(level),
                 &text::base_value(),
-                gem_level_color(level),
+                game_colors::gem_level(level),
             );
         }
         job
@@ -489,7 +490,7 @@ impl<'a> ItemBlock<'a> {
             ui.spacing_mut().item_spacing = VALUE_SPACING;
             for &value in values {
                 let mut job = LayoutJob::default();
-                append(
+                widgets::append(
                     &mut job,
                     &self.i18n.text(value.label()),
                     &text::item_line(),
@@ -626,68 +627,14 @@ impl<'a> ItemBlock<'a> {
 
     /// The level and the attributes the item requires, each in its color.
     fn requirements(&self) -> Option<Vec<(String, Color32)>> {
-        requirement_parts(self.item().requirements(), self.i18n)
+        requirements::parts(self.item().requirements(), self.i18n)
     }
 
     /// The requirements line, in gray with each attribute in its color: "Requires Level 65 ·
     /// 145 Dex".
     fn requirements_line(&self, parts: &[(String, Color32)]) -> LayoutJob {
-        requirements_job(parts, self.i18n, &text::item_line())
+        requirements::line(parts, self.i18n, &text::item_line())
     }
-}
-
-/// The level and the attributes of `requirements`, each in its color; none without any.
-pub(super) fn requirement_parts(
-    requirements: Requirements,
-    i18n: &Translator,
-) -> Option<Vec<(String, Color32)>> {
-    let parts: Vec<(String, Color32)> = [
-        (Requirement::Level, requirements.level, color::WEAK),
-        (
-            Requirement::Strength,
-            requirements.strength,
-            color::STRENGTH,
-        ),
-        (
-            Requirement::Dexterity,
-            requirements.dexterity,
-            color::DEXTERITY,
-        ),
-        (
-            Requirement::Intelligence,
-            requirements.intelligence,
-            color::INTELLIGENCE,
-        ),
-    ]
-    .into_iter()
-    .filter_map(|(part, value, tint)| Some((i18n.requirement(part, value?), tint)))
-    .collect();
-    (!parts.is_empty()).then_some(parts)
-}
-
-/// The requirements line of `parts` in `font`, in gray with each attribute in its color:
-/// "Requires Level 65 · 145 Dex".
-pub(super) fn requirements_job(
-    parts: &[(String, Color32)],
-    i18n: &Translator,
-    font: &FontId,
-) -> LayoutJob {
-    let requires = i18n.requirements_line();
-    let mut job = LayoutJob::default();
-    append(&mut job, &requires.before, font, color::WEAK);
-    for (index, (part, tint)) in parts.iter().enumerate() {
-        if index > 0 {
-            append(&mut job, text::SEPARATOR, font, color::WEAK);
-        }
-        append(&mut job, part, font, *tint);
-    }
-    append(&mut job, &requires.after, font, color::WEAK);
-    job
-}
-
-/// Adds `text` to `job`, in `font` and `tint`.
-fn append(job: &mut LayoutJob, text: &str, font: &FontId, tint: Color32) {
-    job.append(text, 0.0, TextFormat::simple(font.clone(), tint));
 }
 
 /// A tag: its label on a small block, sensing `sense`, its background and its text in the
@@ -705,40 +652,6 @@ fn tag(
     painter.rect_filled(rect, CornerRadius::same(size::RADIUS), fill);
     painter.galley(rect.min + TAG_PADDING, galley, tint);
     response
-}
-
-/// The color of the name of an item of `rarity`, as in the game.
-pub(super) fn rarity_color(rarity: Rarity) -> Color32 {
-    match rarity {
-        Rarity::Normal => color::NORMAL,
-        Rarity::Magic => color::MAGIC,
-        Rarity::Rare => color::RARE,
-        Rarity::Unique => color::UNIQUE,
-        Rarity::Currency => color::CURRENCY,
-        Rarity::Gem => color::GEM,
-    }
-}
-
-/// The color of the tier of a waystone, which tells at a glance how dangerous the map is:
-/// tiers 1 to 5 white, 6 to 10 the yellow of a warning, 11 to 15 the orange of the best tier
-/// of a modifier, 16 (a corrupted waystone raised one tier) the corrupted red.
-pub(super) fn waystone_tier_color(tier: u32) -> Color32 {
-    match tier {
-        ..=5 => color::TEXT,
-        6..=10 => color::WARNING,
-        11..=15 => color::TIER_1,
-        _ => color::VAAL,
-    }
-}
-
-/// The color of the level of a gem, as the tier of a waystone: up to 19 white, 20 (the highest
-/// from the gem) the orange of tier 1, 21 (raised by the corruption) the corrupted red.
-pub(super) fn gem_level_color(level: u32) -> Color32 {
-    match level {
-        ..TOP_GEM_LEVEL => color::TEXT,
-        TOP_GEM_LEVEL => color::TIER_1,
-        _ => color::VAAL,
-    }
 }
 
 /// The color of the tag of `number` of `item` at its top, in the colors of the level of a gem:

@@ -840,7 +840,7 @@ fn the_requirements_are_written_for_a_gem_a_weapon_or_an_armour_only() {
     let parse =
         |text: &str| Item::parse(&crate::item::CopiedItem::from_text(text).unwrap()).unwrap();
     let written = |offer: &ItemOffer, item: &Item| {
-        requirements(offer, item, &i18n, 300.0).map(|job| job.text)
+        requirements_line(offer, item, &i18n, 300.0).map(|job| job.text)
     };
     let offer = comet(16, None, Some(4));
     assert_eq!(

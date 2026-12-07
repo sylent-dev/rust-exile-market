@@ -13,11 +13,10 @@ use egui::{
     vec2,
 };
 
-use super::item_block::{
-    gem_level_color, requirement_parts, requirements_job, waystone_tier_color,
-};
+use super::game_colors;
 use super::item_stats::property_value;
 use super::offers_block::{RowPrice, offer_price};
+use super::requirements;
 use super::theme::{self, color, text};
 use super::{images, widgets};
 use crate::filters::Property;
@@ -340,11 +339,11 @@ fn gem_lines(offer: &ItemOffer, item: &Item, i18n: &Translator) -> Vec<Line> {
     quality.into_iter().chain(sockets).collect()
 }
 
-/// The requirements of an offer of skill gem, weapon or armour, when the copied `item` is one,
+/// The requirements line of an offer of skill gem, weapon or armour, when the copied `item` is one,
 /// wrapped at `width`: "Requires Level 70 · 67 Dex · 67 Int", each attribute in its color,
 /// without difference: the level of the character is unknown. None for another item, whose
 /// requirements matter less, or an offer without any.
-fn requirements(
+fn requirements_line(
     offer: &ItemOffer,
     item: &Item,
     i18n: &Translator,
@@ -358,8 +357,8 @@ fn requirements(
     if !equipped {
         return None;
     }
-    let parts = requirement_parts(offer.item.requirements, i18n)?;
-    let mut job = requirements_job(&parts, i18n, &text::note());
+    let parts = requirements::parts(offer.item.requirements, i18n)?;
+    let mut job = requirements::line(&parts, i18n, &text::note());
     job.wrap.max_width = width;
     Some(job)
 }
@@ -387,14 +386,14 @@ fn meta(offer: &ItemOffer, item: &Item, i18n: &Translator, width: f32) -> Layout
         append(name, &font, color::WEAK);
         append(text::SEPARATOR, &font, color::WEAK);
         // In the font of its line, not bold as in the item block (owner, 2026-11-01).
-        append(&format!("T{tier}"), &font, waystone_tier_color(tier));
+        append(&format!("T{tier}"), &font, game_colors::waystone_tier(tier));
     } else if let Some(level) = gem_level {
         append(item.class(), &font, color::WEAK);
         append(text::SEPARATOR, &font, color::WEAK);
         append(
             &i18n.gem_level(level),
             &text::tooltip_tier(),
-            gem_level_color(level),
+            game_colors::gem_level(level),
         );
     } else {
         append(&offered.base_type, &font, color::WEAK);
@@ -472,7 +471,7 @@ impl OfferTooltip<'_> {
             ui.painter()
                 .layout_job(meta(self.offer, self.item, i18n, ui.available_width()));
         widgets::text_row(ui, meta_line, 0.0, color::WEAK);
-        if let Some(job) = requirements(self.offer, self.item, i18n, ui.available_width()) {
+        if let Some(job) = requirements_line(self.offer, self.item, i18n, ui.available_width()) {
             ui.add_space(META_GAP);
             widgets::text_row(ui, ui.painter().layout_job(job), 0.0, color::WEAK);
         }

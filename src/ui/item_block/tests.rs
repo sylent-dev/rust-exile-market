@@ -199,17 +199,6 @@ fn a_magic_waystone_of_an_unknown_base_keeps_the_name_of_the_game() {
 }
 
 #[test]
-fn the_tier_of_a_waystone_has_the_color_of_its_band() {
-    assert_eq!(waystone_tier_color(1), color::TEXT);
-    assert_eq!(waystone_tier_color(5), color::TEXT);
-    assert_eq!(waystone_tier_color(6), color::WARNING);
-    assert_eq!(waystone_tier_color(10), color::WARNING);
-    assert_eq!(waystone_tier_color(11), color::TIER_1);
-    assert_eq!(waystone_tier_color(15), color::TIER_1);
-    assert_eq!(waystone_tier_color(16), color::VAAL);
-}
-
-#[test]
 fn a_rare_weapon_shows_its_tags_in_order_its_dps_and_requirements() {
     let crossbow = english(include_str!(
         "../../item/test-items/en-rare-crossbow-all-modifiers.txt"
@@ -445,10 +434,6 @@ fn a_skill_gem_writes_its_level_after_its_class() {
 
 #[test]
 fn the_level_quality_and_sockets_of_a_gem_at_their_top_have_their_color() {
-    assert_eq!(gem_level_color(1), color::TEXT);
-    assert_eq!(gem_level_color(19), color::TEXT);
-    assert_eq!(gem_level_color(20), color::TIER_1);
-    assert_eq!(gem_level_color(21), color::VAAL);
     let comet = |level: u32, quality: u32, sockets: usize| {
         let sockets = "G ".repeat(sockets);
         format!(
@@ -468,7 +453,12 @@ fn the_level_quality_and_sockets_of_a_gem_at_their_top_have_their_color() {
             ("5 sockets".to_owned(), TagKind::Top(color::TIER_1)),
         ]
     );
-    let (_, tags) = gem(&comet(20, 20, 4), Language::English);
+    let (base, tags) = gem(&comet(20, 20, 4), Language::English);
+    // The level of a gem at its top, which the tier of a waystone would paint red.
+    assert_eq!(
+        base.sections.last().map(|s| s.format.color),
+        Some(color::TIER_1)
+    );
     assert_eq!(
         tags,
         [

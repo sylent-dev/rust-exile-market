@@ -22,7 +22,7 @@ use crate::price::estimate::{OfferWorth, Reference, Worth};
 use crate::trade::link;
 use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale};
 use crate::trade::query::SearchKind;
-use crate::ui::item_block::rarity_color;
+use crate::ui::game_colors;
 use crate::ui::offer_tooltip::{BandAction, OfferTooltip, Pointer, TooltipState, reach};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{images, widgets};
@@ -500,7 +500,7 @@ impl OffersBlock<'_> {
                 item: self.item,
                 searched_catalyst: self.offers.searched_catalyst(self.item),
                 lines: self.lines,
-                name_color: rarity_color(offer.item.rarity.unwrap_or(self.item.rarity())),
+                name_color: game_colors::rarity(offer.item.rarity.unwrap_or(self.item.rarity())),
                 is_suspicious: row.is_suspicious,
                 whisper: state.whisper(&offer.id, time),
                 i18n: self.i18n,
@@ -561,7 +561,7 @@ impl OffersBlock<'_> {
                 Some(square)
             }
             Sale::InPerson(seller) => {
-                painter.circle_filled(mark, DOT_RADIUS, widgets::seller_color(seller));
+                painter.circle_filled(mark, DOT_RADIUS, game_colors::seller_status(seller));
                 None
             }
         };
