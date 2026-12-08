@@ -373,7 +373,7 @@ fn a_state_tag_says_what_it_searches_gray_and_lit() {
     let tooltips = |language, state| {
         let i18n = Translator::new(language);
         let tag = state_tag(state).expect("a filter");
-        (i18n.text(tag.or_not), i18n.text(tag.only))
+        (i18n.text(tag.tooltip(false)), i18n.text(tag.tooltip(true)))
     };
     let pair = |gray: &str, lit: &str| (gray.to_owned(), lit.to_owned());
 
