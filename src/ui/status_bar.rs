@@ -1,7 +1,8 @@
 //! The status bar: the age of each data source, or, while the settings are open, the version
 //! and the author (with a link to a newer version, when one is out).
-//! In the window over the game, the league on its right, and while a field of it has the
-//! keyboard, a line that says so in place of the ages.
+//! In the window over the game, the league on its right, and while it has the keyboard (one of
+//! its fields edited, or the active window on a single screen), a line that says so in place of
+//! the ages.
 
 use egui::{Align, Frame, Label, Layout, Panel, Rect, RichText, Ui, pos2};
 
@@ -23,6 +24,16 @@ pub enum TradeStatus {
     Searched(Duration),
     /// A long wait before the next search.
     Waiting(Duration),
+}
+
+/// Who has the keys while the window over the game shows, which its status bar says: the game,
+/// unless the window has them.
+#[derive(Debug, Clone, Copy)]
+pub struct KeyboardOwner {
+    /// The window took the keyboard, while one of its fields is edited.
+    pub window_holds_it: bool,
+    /// The window is the active window, on a single screen.
+    pub window_is_active: bool,
 }
 
 /// What the status bar shows.
@@ -65,23 +76,16 @@ impl<'a> StatusBar<'a> {
         self
     }
 
-    /// In place of the ages of the sources while `held`: the window over the game has the
-    /// keyboard, so that the game gets no keys, and Enter or Esc gives it back.
+    /// In place of the ages of the sources while the window over the game has the keys, as
+    /// `keyboard` says, so that the game gets none: the active window on a single screen, where
+    /// Esc or a click outside gives them back, even while one of its fields is edited, since it
+    /// says more; otherwise a field edited, where Enter or Esc gives the keyboard back.
     #[must_use]
-    pub fn keyboard(mut self, held: bool) -> Self {
-        if held {
-            self.line = Line::Keyboard;
-        }
-        self
-    }
-
-    /// In place of the ages of the sources while `active`: the window over the game is the active
-    /// window on a single screen, so that the game gets no keys, and Esc or a click outside gives
-    /// them back. Takes the place of the line of [`Self::keyboard`], which says less.
-    #[must_use]
-    pub fn single_screen(mut self, active: bool) -> Self {
-        if active {
+    pub fn keyboard(mut self, keyboard: KeyboardOwner) -> Self {
+        if keyboard.window_is_active {
             self.line = Line::KeyboardSingleScreen;
+        } else if keyboard.window_holds_it {
+            self.line = Line::Keyboard;
         }
         self
     }
@@ -227,21 +231,32 @@ mod tests {
         widths
     }
 
+    /// The line of a status bar of the sources, with the keys held by `keyboard`.
+    fn keyboard_line(i18n: &Translator, keyboard: KeyboardOwner) -> Line<'_> {
+        StatusBar::sources(
+            i18n,
+            PricesState::Unavailable(Failure::Unreachable),
+            TradeStatus::Idle,
+        )
+        .keyboard(keyboard)
+        .line
+    }
+
     #[test]
     fn the_keyboard_held_takes_the_place_of_the_sources() {
         let i18n = Translator::new(crate::language::Language::English);
-        let bar = |held| {
-            StatusBar::sources(
-                &i18n,
-                PricesState::Unavailable(Failure::Unreachable),
-                TradeStatus::Idle,
-            )
-            .keyboard(held)
-            .line
+        let field = KeyboardOwner {
+            window_holds_it: true,
+            window_is_active: false,
         };
-        assert_eq!(bar(true), Line::Keyboard);
+        let game = KeyboardOwner {
+            window_holds_it: false,
+            window_is_active: false,
+        };
+
+        assert_eq!(keyboard_line(&i18n, field), Line::Keyboard);
         assert_eq!(
-            bar(false),
+            keyboard_line(&i18n, game),
             Line::Sources(
                 PricesState::Unavailable(Failure::Unreachable),
                 TradeStatus::Idle
@@ -252,19 +267,24 @@ mod tests {
     #[test]
     fn on_a_single_screen_the_line_says_esc_closes_even_while_a_field_is_edited() {
         let i18n = Translator::new(crate::language::Language::English);
-        let bar = |held, active| {
-            StatusBar::sources(
-                &i18n,
-                PricesState::Unavailable(Failure::Unreachable),
-                TradeStatus::Idle,
-            )
-            .keyboard(held)
-            .single_screen(active)
-            .line
+        let single_screen = KeyboardOwner {
+            window_holds_it: false,
+            window_is_active: true,
         };
-        assert_eq!(bar(false, true), Line::KeyboardSingleScreen);
-        assert_eq!(bar(true, true), Line::KeyboardSingleScreen);
-        assert_eq!(bar(true, false), Line::Keyboard);
+        // The frame the window becomes the active one while a field holds the keyboard, on Linux.
+        let single_screen_while_held = KeyboardOwner {
+            window_holds_it: true,
+            ..single_screen
+        };
+
+        assert_eq!(
+            keyboard_line(&i18n, single_screen),
+            Line::KeyboardSingleScreen
+        );
+        assert_eq!(
+            keyboard_line(&i18n, single_screen_while_held),
+            Line::KeyboardSingleScreen
+        );
     }
 
     #[test]
