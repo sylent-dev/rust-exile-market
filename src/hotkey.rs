@@ -11,7 +11,9 @@
 //! Each hotkey tells the application where it was pressed, so that the item it copied opens the
 //! window over the game there ([`crate::overlay`]).
 
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::clipboard::CopyMarker;
@@ -47,7 +49,7 @@ mod windows;
 mod x11;
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-use global_hotkey::GlobalHotKeyManager;
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
 
 // The copy of each system: `CopySender` (`connect` once at the start, `send_copy` at each
 // hotkey) and `SENT_AT`, the press or the release of D at which the copy is sent.
@@ -59,7 +61,7 @@ use self::x11 as system;
 /// The hotkeys of the system, shared on Linux with the thread that grabs the key while the game is
 /// the active window, which stops at the next change of the active window once they are dropped.
 #[cfg(target_os = "linux")]
-type Manager = std::sync::Arc<GlobalHotKeyManager>;
+type Manager = Arc<GlobalHotKeyManager>;
 /// The hotkeys of the system, heard by a hidden window of the thread of the window.
 #[cfg(target_os = "windows")]
 type Manager = GlobalHotKeyManager;
@@ -82,7 +84,7 @@ pub enum HotkeyState {
 pub struct PriceCheckHotkey {
     /// Whether the player wants it, as the settings say: also read by the handler of the hotkey
     /// events, which ignores a press while it is off (its key not released yet after a failure).
-    on: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    on: Arc<AtomicBool>,
     /// Listens until it is dropped, its key grabbed only while the game is the active window;
     /// none when it couldn't start.
     #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -100,7 +102,7 @@ pub struct PriceCheckHotkey {
 }
 
 /// The presses on their way, shared with the handler of the hotkey events.
-type OnTheirWay = std::sync::Arc<std::sync::atomic::AtomicUsize>;
+type OnTheirWay = Arc<AtomicUsize>;
 
 /// A press on its way, counted twice while it lives: once for its keys, given back when it is
 /// dropped, once more for the window, given back when the window receives it
@@ -108,14 +110,14 @@ type OnTheirWay = std::sync::Arc<std::sync::atomic::AtomicUsize>;
 /// the copy panics, so that the window over the game is never left waiting.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 struct OnItsWay<'a> {
-    count: &'a std::sync::atomic::AtomicUsize,
+    count: &'a AtomicUsize,
     told: bool,
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 impl<'a> OnItsWay<'a> {
-    fn new(count: &'a std::sync::atomic::AtomicUsize) -> Self {
-        count.fetch_add(2, std::sync::atomic::Ordering::SeqCst);
+    fn new(count: &'a AtomicUsize) -> Self {
+        count.fetch_add(2, Ordering::SeqCst);
         Self { count, told: false }
     }
 
@@ -129,8 +131,7 @@ impl<'a> OnItsWay<'a> {
 impl Drop for OnItsWay<'_> {
     fn drop(&mut self) {
         let back = if self.told { 1 } else { 2 };
-        self.count
-            .fetch_sub(back, std::sync::atomic::Ordering::SeqCst);
+        self.count.fetch_sub(back, Ordering::SeqCst);
     }
 }
 
@@ -150,7 +151,7 @@ struct Copier {
     marker: CopyMarker,
     targets: std::sync::mpsc::Sender<Press>,
     on_their_way: OnTheirWay,
-    wake: std::sync::Arc<dyn Fn() + Send + Sync>,
+    wake: Arc<dyn Fn() + Send + Sync>,
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -183,10 +184,26 @@ impl Copier {
             },
         );
     }
+
+    /// Becomes the handler of the hotkey events, which copies at a press of the keys `keys`
+    /// holds while the hotkey is `on` ([`copies_at`]). Once: `global-hotkey` keeps the first
+    /// handler set.
+    fn listen(self, on: Arc<AtomicBool>, keys: SharedShortcut) {
+        let copier = Mutex::new(self);
+        GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+            let shortcut = *keys.lock().unwrap_or_else(PoisonError::into_inner);
+            if copies_at(event, shortcut, on.load(Ordering::Relaxed)) {
+                copier
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .copy(shortcut);
+            }
+        }));
+    }
 }
 
 /// The keys of the hotkey, shared with the handler of the hotkey events.
-type SharedShortcut = std::sync::Arc<std::sync::Mutex<Shortcut>>;
+type SharedShortcut = Arc<Mutex<Shortcut>>;
 
 /// The grab of the key, shared on Linux between the thread that follows the active window and the
 /// thread of the window, which turns the hotkey on or off and reads whether its key is taken.
@@ -194,7 +211,7 @@ type SharedShortcut = std::sync::Arc<std::sync::Mutex<Shortcut>>;
 /// whether the hotkey is on, its key held and its failure change together; never locked by the
 /// handler of the hotkey events, nor while calling out (the wake of the window).
 #[cfg(target_os = "linux")]
-type SharedGrab = std::sync::Arc<std::sync::Mutex<grab::Grab>>;
+type SharedGrab = Arc<Mutex<grab::Grab>>;
 
 /// The hotkey grabbed only while the game is the active window, followed by a thread of its own
 /// until it is dropped.
@@ -209,7 +226,7 @@ struct InGame {
 
 /// Whether the key is taken, published on Linux by whoever changes the grab.
 #[cfg(target_os = "linux")]
-type SharedTaken = std::sync::Arc<std::sync::atomic::AtomicBool>;
+type SharedTaken = Arc<AtomicBool>;
 
 #[cfg(target_os = "linux")]
 impl InGame {
@@ -221,8 +238,8 @@ impl InGame {
         on: bool,
         wake: impl Fn() + Send + 'static,
     ) -> Self {
-        let manager = std::sync::Arc::new(manager);
-        let grab = std::sync::Arc::new(std::sync::Mutex::new(grab::Grab::new(on, shortcut)));
+        let manager = Arc::new(manager);
+        let grab = Arc::new(Mutex::new(grab::Grab::new(on, shortcut)));
         let taken = SharedTaken::default();
         grab_in_game(&manager, &grab, &taken, wake);
         Self {
@@ -242,8 +259,7 @@ impl InGame {
             || manager.register(hotkey),
             || manager.unregister(hotkey),
         );
-        self.taken
-            .store(grab.taken(), std::sync::atomic::Ordering::Relaxed);
+        self.taken.store(grab.taken(), Ordering::Relaxed);
     }
 
     /// Replaces its keys at once; the keys of the grab after the change, the previous ones when
@@ -257,21 +273,18 @@ impl InGame {
             || manager.register(keys.hotkey()),
             || manager.unregister(previous),
         );
-        self.taken
-            .store(grab.taken(), std::sync::atomic::Ordering::Relaxed);
+        self.taken.store(grab.taken(), Ordering::Relaxed);
         grab.keys()
     }
 
     /// The grab, held by the thread of the window (see [`SharedGrab`]).
     fn lock(&self) -> std::sync::MutexGuard<'_, grab::Grab> {
-        self.grab
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        self.grab.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Whether its key couldn't be grabbed the last time it was tried.
     fn taken(&self) -> bool {
-        self.taken.load(std::sync::atomic::Ordering::Relaxed)
+        self.taken.load(Ordering::Relaxed)
     }
 }
 
@@ -390,49 +403,28 @@ impl PriceCheckHotkey {
         shortcut: Shortcut,
         wake: impl Fn() + Send + Sync + 'static,
     ) -> Self {
-        use global_hotkey::GlobalHotKeyEvent;
-        use std::sync::atomic::{AtomicBool, Ordering};
-        use std::sync::{Arc, Mutex, PoisonError};
-
-        let on = Arc::new(AtomicBool::new(on));
-        let keys = Arc::new(Mutex::new(shortcut));
-        let on_their_way = OnTheirWay::default();
-        let off = || Self {
-            on: Arc::clone(&on),
-            in_game: None,
-            targets: None,
-            on_their_way: Arc::clone(&on_their_way),
-            shortcut: Arc::clone(&keys),
-        };
         let (copy_sender, manager) = match connect_hotkey() {
             Ok(listening) => listening,
             Err(error) => {
                 log::warn!("The price-check hotkey can't listen: {error}");
-                return off();
+                return Self::unavailable(on, shortcut);
             }
         };
         log::info!("Price-check hotkey: {shortcut}");
+        let on = Arc::new(AtomicBool::new(on));
+        let keys = Arc::new(Mutex::new(shortcut));
+        let on_their_way = OnTheirWay::default();
         let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(wake);
         let wake_in_game = Arc::clone(&wake);
         let (targets, receiver) = std::sync::mpsc::channel();
-        let copier = Mutex::new(Copier {
+        Copier {
             copy_sender,
             marker,
             targets,
             on_their_way: Arc::clone(&on_their_way),
             wake,
-        });
-        let on_at_press = Arc::clone(&on);
-        let keys_at_press = Arc::clone(&keys);
-        GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-            let shortcut = *keys_at_press.lock().unwrap_or_else(PoisonError::into_inner);
-            if copies_at(event, shortcut, on_at_press.load(Ordering::Relaxed)) {
-                copier
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .copy(shortcut);
-            }
-        }));
+        }
+        .listen(Arc::clone(&on), Arc::clone(&keys));
         let in_game = InGame::start(manager, shortcut, on.load(Ordering::Relaxed), move || {
             wake_in_game();
         });
@@ -455,21 +447,26 @@ impl PriceCheckHotkey {
         _wake: impl Fn() + Send + Sync + 'static,
     ) -> Self {
         log::info!("No price-check hotkey on this system");
+        Self::unavailable(on, shortcut)
+    }
+
+    /// A hotkey that listens to nothing, `on` or off as the settings say, with the keys of
+    /// `shortcut`: none on this system, or it couldn't start.
+    fn unavailable(on: bool, shortcut: Shortcut) -> Self {
         Self {
-            on: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(on)),
+            on: Arc::new(AtomicBool::new(on)),
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            in_game: None,
             targets: None,
             on_their_way: OnTheirWay::default(),
-            shortcut: std::sync::Arc::new(std::sync::Mutex::new(shortcut)),
+            shortcut: Arc::new(Mutex::new(shortcut)),
         }
     }
 
     /// Its keys.
     #[must_use]
     pub fn shortcut(&self) -> Shortcut {
-        *self
-            .shortcut
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        *self.shortcut.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Replaces its keys with `keys`, as the player chooses them: the previous ones released at
@@ -484,17 +481,14 @@ impl PriceCheckHotkey {
             .in_game
             .as_mut()
             .map_or(keys, |in_game| in_game.change_keys(keys));
-        *self
-            .shortcut
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = keys;
+        *self.shortcut.lock().unwrap_or_else(PoisonError::into_inner) = keys;
     }
 
     /// Turns the hotkey on or off, as the player sets it: off, its key is released at once, left
     /// to the game and to the other applications; on, it is grabbed at once while the game is the
     /// active window.
     pub fn turn(&mut self, on: bool) {
-        self.on.store(on, std::sync::atomic::Ordering::Relaxed);
+        self.on.store(on, Ordering::Relaxed);
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         if let Some(in_game) = &mut self.in_game {
             in_game.turn(on);
@@ -510,7 +504,7 @@ impl PriceCheckHotkey {
         let taken = false;
         state_of(
             self.targets.is_some(),
-            self.on.load(std::sync::atomic::Ordering::Relaxed),
+            self.on.load(Ordering::Relaxed),
             taken,
         )
     }
@@ -538,8 +532,7 @@ impl PriceCheckHotkey {
             // Never disconnected: its sender lives in the handler of the hotkey events, which
             // `global-hotkey` keeps in a static, set once and never dropped.
             while let Ok(target) = targets.try_recv() {
-                self.on_their_way
-                    .fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                self.on_their_way.fetch_sub(1, Ordering::SeqCst);
                 handle(target);
             }
         }
@@ -549,7 +542,7 @@ impl PriceCheckHotkey {
     /// yet ([`Self::receive`]). Read after the active window, which the copy may have changed.
     #[must_use]
     pub fn on_its_way(&self) -> bool {
-        self.on_their_way.load(std::sync::atomic::Ordering::SeqCst) > 0
+        self.on_their_way.load(Ordering::SeqCst) > 0
     }
 }
 
@@ -576,18 +569,16 @@ fn grab_in_game(
     taken: &SharedTaken,
     wake: impl Fn() + Send + 'static,
 ) {
-    let manager = std::sync::Arc::downgrade(manager);
-    let grab = std::sync::Arc::clone(grab);
-    let taken = std::sync::Arc::clone(taken);
+    let manager = Arc::downgrade(manager);
+    let grab = Arc::clone(grab);
+    let taken = Arc::clone(taken);
     let followed = system::follow_game(move |active| {
         let Some(manager) = manager.upgrade() else {
             return false;
         };
         // The window woken once the grab is released (see `SharedGrab`).
         let changed = {
-            let mut grab = grab
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut grab = grab.lock().unwrap_or_else(PoisonError::into_inner);
             // The keys of the moment: the player may have replaced them.
             let hotkey = grab.keys().hotkey();
             grab.follow(
@@ -596,7 +587,7 @@ fn grab_in_game(
                 || manager.unregister(hotkey),
             );
             let now = grab.taken();
-            taken.swap(now, std::sync::atomic::Ordering::Relaxed) != now
+            taken.swap(now, Ordering::Relaxed) != now
         };
         if changed {
             wake();
@@ -613,15 +604,14 @@ fn grab_in_game(
 /// at the press or at the release of D, as each system lets the keys sent reach the game; none
 /// while the hotkey is off.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-fn copies_at(event: global_hotkey::GlobalHotKeyEvent, keys: Shortcut, on: bool) -> bool {
+fn copies_at(event: GlobalHotKeyEvent, keys: Shortcut, on: bool) -> bool {
     on && event.id == keys.hotkey().id() && event.state == system::SENT_AT
 }
 
 #[cfg(all(test, any(target_os = "linux", target_os = "windows")))]
 mod tests {
     use super::*;
-    use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use global_hotkey::HotKeyState;
 
     /// An event of the hotkey of `keys`, in `state`.
     fn event(keys: &str, state: HotKeyState) -> GlobalHotKeyEvent {
