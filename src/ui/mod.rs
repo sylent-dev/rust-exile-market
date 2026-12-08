@@ -44,7 +44,7 @@ pub use offers_block::{OffersAction, OffersBlock};
 pub use price_block::{PriceBlock, ShownLeague, StatChecks};
 pub use resize_edges::ResizeEdges;
 pub use settings_panel::{SettingsAction, SettingsPanel};
-pub use status_bar::{StatusBar, TradeStatus};
+pub use status_bar::{KeyboardOwner, StatusBar, TradeStatus};
 pub use title_bar::{TitleBar, TitleBarAction};
 pub use unreadable_item::UnreadableItem;
 pub use warning_band::WarningBand;

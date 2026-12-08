@@ -129,6 +129,21 @@ fn bolt_name_align(bolt: Rect, pointer: Option<Pos2>, is_item_above: bool) -> Op
     })
 }
 
+/// The tooltip of the name of the `bolt` of an offer of instant buyout in `row`, while the
+/// pointer is on it: on the side the tooltip of the item of `offer` leaves free
+/// ([`bolt_name_align`]).
+fn bolt_name(
+    ui: &Ui,
+    row: &Response,
+    bolt: Rect,
+    offer: Option<&ItemOffer>,
+) -> Option<Tooltip<'static>> {
+    let align = bolt_name_align(bolt, row.hover_pos(), item_opens_above(ui, offer, row.rect))?;
+    let mut name = Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), row.id.with("bolt"), bolt);
+    name.popup = name.popup.align(align);
+    Some(name)
+}
+
 /// Whether the tooltip of the item of `offer` opens over its `row`, as the tooltip places it.
 fn item_opens_above(ui: &Ui, offer: Option<&ItemOffer>, row: Rect) -> bool {
     offer.is_none_or(|offer| {
@@ -409,23 +424,11 @@ impl OffersBlock<'_> {
                     .clone()
                     .on_hover_text(price.label(self.item.language()));
             }
-            // The name of the bolt under the pointer, on the side the tooltip of the item
-            // leaves free.
             let offer = list.items.and_then(|offers| offers.get(index));
-            if let Some(bolt) = drawn.bolt
-                && let Some(align) = bolt_name_align(
-                    bolt,
-                    response.hover_pos(),
-                    item_opens_above(ui, offer, rect),
-                )
+            if let Some(name) = drawn
+                .bolt
+                .and_then(|bolt| bolt_name(ui, response, bolt, offer))
             {
-                let mut name = Tooltip::always_open(
-                    ui.ctx().clone(),
-                    ui.layer_id(),
-                    response.id.with("bolt"),
-                    bolt,
-                );
-                name.popup = name.popup.align(align);
                 name.show(|ui| ui.label(self.i18n.text(Message::InstantBuyout)));
             }
         }

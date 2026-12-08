@@ -87,6 +87,13 @@ struct StateTag {
     hovered: Color32,
 }
 
+impl StateTag {
+    /// Its tooltip, gray or `lit`: what it searches now.
+    fn tooltip(self, lit: bool) -> Message {
+        if lit { self.only } else { self.or_not }
+    }
+}
+
 /// The state tags, in the order of the specifications.
 const STATE_TAGS: [(ItemState, Message); 6] = [
     (ItemState::Corrupted, Message::TagCorrupted),
@@ -437,25 +444,8 @@ impl<'a> ItemBlock<'a> {
                     }
                     TagKind::State(state, state_tag) => {
                         let lit = self.filters.is_lit(state);
-                        let response = tag(ui, label, Sense::click(), |response| {
-                            // The keyboard focus looks like the pointer, as on the pills.
-                            match (lit, response.hovered() || response.has_focus()) {
-                                (false, false) => (color::CONTROL, color::WEAK),
-                                (false, true) => (color::CONTROL_LINE, color::TEXT),
-                                (true, false) => (state_tag.fill, state_tag.text),
-                                (true, true) => (state_tag.hovered, state_tag.text),
-                            }
-                        });
-                        response
-                            .widget_info(|| WidgetInfo::selected(Role::CheckBox, true, lit, label));
-                        let tooltip = if lit {
-                            state_tag.only
-                        } else {
-                            state_tag.or_not
-                        };
-                        if response
-                            .on_hover_cursor(CursorIcon::PointingHand)
-                            .on_hover_text(self.i18n.text(tooltip))
+                        if state_tag_button(ui, label, lit, state_tag)
+                            .on_hover_text(self.i18n.text(state_tag.tooltip(lit)))
                             .clicked()
                         {
                             clicked = Some(state);
@@ -652,6 +642,23 @@ fn tag(
     painter.rect_filled(rect, CornerRadius::same(size::RADIUS), fill);
     painter.galley(rect.min + TAG_PADDING, galley, tint);
     response
+}
+
+/// The tag of a state the player clicks to search it or not: gray, or `lit` in the colors of
+/// `state_tag`, a shade lighter under the pointer or the focus of the keyboard; a checkbox to the
+/// screen readers.
+fn state_tag_button(ui: &mut Ui, label: &str, lit: bool, state_tag: StateTag) -> Response {
+    let response = tag(ui, label, Sense::click(), |response| {
+        // The keyboard focus looks like the pointer, as on the pills.
+        match (lit, response.hovered() || response.has_focus()) {
+            (false, false) => (color::CONTROL, color::WEAK),
+            (false, true) => (color::CONTROL_LINE, color::TEXT),
+            (true, false) => (state_tag.fill, state_tag.text),
+            (true, true) => (state_tag.hovered, state_tag.text),
+        }
+    });
+    response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, lit, label));
+    response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 /// The color of the tag of `number` of `item` at its top, in the colors of the level of a gem:

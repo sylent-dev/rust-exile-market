@@ -13,17 +13,7 @@ use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{self, Activation, ClickWatch, KeyboardFocus, Overlay, ScreenRect, Target};
-use crate::ui;
-
-/// Who has the keys while the window over the game shows, which its status bar says: the game,
-/// unless the window has them.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct KeyboardOwner {
-    /// The window took the keyboard, while one of its fields is edited.
-    pub(super) window_holds_it: bool,
-    /// The window is the active window, on a single screen.
-    pub(super) window_is_active: bool,
-}
+use crate::ui::{self, KeyboardOwner};
 
 /// The window over the game: when it shows and where, the clicks in the game that close it, and
 /// the keyboard it takes from the game.
