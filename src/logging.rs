@@ -189,6 +189,9 @@ fn open_file() -> io::Result<LogFile> {
     })
 }
 
+/// The folder of the log: the state folder of the application on Linux,
+/// `~/Library/Logs/exile-market` on macOS, its local data folder on Windows, which has no state
+/// folder.
 fn log_directory() -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
         let home = BaseDirs::new()?.home_dir().to_path_buf();

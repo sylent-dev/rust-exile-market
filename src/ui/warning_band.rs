@@ -10,11 +10,13 @@ const PADDING_Y: f32 = 10.0;
 /// The space between two warnings.
 const GAP: f32 = 4.0;
 
+/// The warning band, with its warnings.
 pub struct WarningBand {
     warnings: Vec<String>,
 }
 
 impl WarningBand {
+    /// The band of `warnings`, each a text of one or more sentences.
     #[must_use]
     pub fn new(warnings: Vec<String>) -> Self {
         Self { warnings }

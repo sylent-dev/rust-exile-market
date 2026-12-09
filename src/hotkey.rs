@@ -116,6 +116,7 @@ struct OnItsWay<'a> {
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 impl<'a> OnItsWay<'a> {
+    /// A press on its way, added twice to `count`.
     fn new(count: &'a AtomicUsize) -> Self {
         count.fetch_add(2, Ordering::SeqCst);
         Self { count, told: false }

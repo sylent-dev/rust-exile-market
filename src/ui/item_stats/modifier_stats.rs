@@ -149,14 +149,18 @@ pub(super) fn varies(line: &StatLine) -> bool {
         .any(|roll| roll.range.is_none_or(|range| range.max > range.min))
 }
 
+/// Whether a modifier of `kind` is an enchantment, or added by the corruption of the item: both
+/// shown among the enchantments.
 pub(super) fn is_enchant(kind: ModifierKind) -> bool {
     matches!(kind, ModifierKind::Enchant | ModifierKind::Corruption)
 }
 
+/// Whether a modifier of `kind` is added by a rune or a soul core in a socket.
 pub(super) fn is_rune(kind: ModifierKind) -> bool {
     kind == ModifierKind::Rune
 }
 
+/// Whether a modifier of `kind` is an implicit modifier.
 pub(super) fn is_implicit(kind: ModifierKind) -> bool {
     kind == ModifierKind::Implicit
 }

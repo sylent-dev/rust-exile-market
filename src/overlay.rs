@@ -78,14 +78,17 @@ pub struct ScreenRect {
 }
 
 impl ScreenRect {
+    /// The first column past its right edge.
     fn right(&self) -> i32 {
         self.x + self.width
     }
 
+    /// The first row past its bottom edge.
     fn bottom(&self) -> i32 {
         self.y + self.height
     }
 
+    /// Whether `point` is inside it.
     #[must_use]
     pub fn contains(&self, point: Point) -> bool {
         (self.x..self.right()).contains(&point.x) && (self.y..self.bottom()).contains(&point.y)

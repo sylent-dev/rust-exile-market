@@ -51,6 +51,8 @@ enum Line<'a> {
 /// The space on each side of the league name.
 const LEAGUE_PADDING: f32 = 10.0;
 
+/// The status bar, at the bottom of the window: one line, and the league in the window over the
+/// game.
 pub struct StatusBar<'a> {
     i18n: &'a Translator,
     line: Line<'a>,
@@ -101,6 +103,8 @@ impl<'a> StatusBar<'a> {
         }
     }
 
+    /// Draws the bar at the bottom of the window: its line, and the league on the right when it has
+    /// one.
     pub fn show(self, ui: &mut Ui) {
         Panel::bottom("status-bar")
             .exact_size(size::STATUS_BAR_HEIGHT)

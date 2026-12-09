@@ -90,6 +90,7 @@ struct ReadingSender<W> {
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 impl<W: Fn()> ReadingSender<W> {
+    /// A sender to `readings` that calls `wake`; its first reading is always sent.
     fn new(readings: Sender<Reading>, wake: W) -> Self {
         Self {
             readings,
@@ -144,6 +145,8 @@ impl Presence {
         due.into_iter().chain(self.apply(reading))
     }
 
+    /// Takes in whether the game is open in `reading`: opened when it was closed; open again, the
+    /// same game, when it was gone; gone, not yet closed, when its windows are.
     fn apply(&mut self, reading: Reading) -> Option<Change> {
         match (*self, reading.is_open) {
             (Self::Closed, true) => {

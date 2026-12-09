@@ -528,6 +528,8 @@ struct ItemPage<'a> {
 }
 
 impl<'a> ItemPage<'a> {
+    /// What the drawing of the item reads, from the translator, the `hotkey` and the sentence of
+    /// the download, if one is under way.
     fn of(
         i18n: &'a Translator,
         hotkey: &'a PriceCheckHotkey,

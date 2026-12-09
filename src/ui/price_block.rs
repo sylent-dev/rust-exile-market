@@ -182,6 +182,7 @@ enum EstimateHint {
 }
 
 impl EstimateHint {
+    /// The line the hint writes.
     fn message(self) -> Message {
         match self {
             Self::Search => Message::SearchToEstimate,

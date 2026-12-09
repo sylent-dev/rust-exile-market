@@ -536,6 +536,7 @@ impl<'a> StatText<'a> {
         matches!(self, Self::CatalystQuality(..)).then_some(Message::FilterAnyQualityKind)
     }
 
+    /// The text of the stat, its lines joined by a space, in the language of `i18n`.
     pub(super) fn text(self, i18n: &Translator) -> Cow<'a, str> {
         match self {
             Self::Line(text) | Self::RadiusLine { line: text, .. } => Cow::Borrowed(text),

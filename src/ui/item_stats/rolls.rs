@@ -104,6 +104,7 @@ fn signed(range: Range, value: f64) -> Range {
     }
 }
 
+/// The average of `values`; none without a value.
 fn average(values: impl Iterator<Item = f64>) -> Option<f64> {
     let (sum, count) = values.fold((0.0, 0u32), |(sum, count), value| (sum + value, count + 1));
     (count > 0).then(|| sum / f64::from(count))

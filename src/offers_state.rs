@@ -19,7 +19,7 @@ use crate::trade::search::{Answer, Failure, NextSearch, Order, Outcome, Rest, Se
 /// The offers shown at once, and added by each click on the double chevron.
 pub const PAGE: usize = 10;
 /// A wait before the next search longer than this is told: the limits of the trade site
-/// require it, beyond the usual 10 seconds.
+/// require it, beyond the usual interval between two searches.
 pub const LONG_WAIT: Duration = Duration::from_mins(1);
 
 /// What the offers block shows for the item shown.
@@ -286,8 +286,8 @@ impl Offers {
         Some(Order::Search(search))
     }
 
-    /// Shows 10 more offers: those of the currency exchange are all known, those of a search
-    /// of items are fetched with the order returned.
+    /// Shows [`PAGE`] more offers: those of the currency exchange are all known, those of a
+    /// search of items are fetched with the order returned.
     #[must_use]
     pub fn more(&mut self) -> Option<Order> {
         let busy = self.busy();

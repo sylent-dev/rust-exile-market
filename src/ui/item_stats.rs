@@ -165,6 +165,7 @@ impl<'a> Stats<'a> {
     }
 }
 
+/// The length of `list` as a count, `u32::MAX` past it.
 fn count_of<T>(list: &[T]) -> u32 {
     u32::try_from(list.len()).unwrap_or(u32::MAX)
 }

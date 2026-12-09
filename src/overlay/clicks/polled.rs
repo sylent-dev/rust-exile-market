@@ -21,6 +21,7 @@ pub(in crate::overlay) struct Polled<P> {
 }
 
 impl<P: PointerSource> Polled<P> {
+    /// Reads `pointer`; a button held when it starts is no press.
     pub(in crate::overlay) fn new(pointer: P) -> Self {
         Self {
             pointer,

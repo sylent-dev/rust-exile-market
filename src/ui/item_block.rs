@@ -158,6 +158,7 @@ enum BaseValue {
 }
 
 impl BaseValue {
+    /// The name of the value, before its number.
     fn label(self) -> Message {
         match self {
             Self::Dps(DamageKind::Physical, _) => Message::DpsPhysical,
@@ -217,6 +218,7 @@ impl BaseValue {
         }
     }
 
+    /// The number of the value, as the game writes it.
     fn number(self) -> String {
         match self {
             Self::Block(percent) => format!("{percent}%"),

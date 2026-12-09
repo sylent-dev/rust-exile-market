@@ -190,6 +190,8 @@ fn is_suspicious(amount: f64, id: &str, reference: Option<Reference>) -> bool {
     reference.is_some_and(|reference| reference.suspicious(amount, id))
 }
 
+/// How long ago an offer was `listed`, at `now`; zero when it was listed after `now`, the
+/// clocks disagreeing.
 fn listed_since(listed: Option<SystemTime>, now: SystemTime) -> Option<Duration> {
     listed.map(|listed| now.duration_since(listed).unwrap_or_default())
 }

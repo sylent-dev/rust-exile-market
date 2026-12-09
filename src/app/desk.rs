@@ -88,6 +88,9 @@ impl Desk {
         }
     }
 
+    /// The leagues, their prices, the names of the trade site and the item copied
+    /// ([`Session`]); the filters and the offers of the item are in `search`, the items
+    /// remembered in `recent`.
     pub(super) fn session(&self) -> &Session {
         &self.session
     }

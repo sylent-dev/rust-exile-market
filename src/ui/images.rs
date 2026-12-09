@@ -17,11 +17,13 @@ pub fn divine_orb() -> ImageSource<'static> {
     include_image!("../../assets/currencies/divine-orb.png")
 }
 
+/// The Chaos Orb.
 #[must_use]
 pub fn chaos_orb() -> ImageSource<'static> {
     include_image!("../../assets/currencies/chaos-orb.png")
 }
 
+/// The Exalted Orb.
 #[must_use]
 pub fn exalted_orb() -> ImageSource<'static> {
     include_image!("../../assets/currencies/exalted-orb.png")
