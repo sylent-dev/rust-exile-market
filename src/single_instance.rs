@@ -54,19 +54,19 @@ fn take_in(directory: &Path) -> Instance {
     });
     let file = match file {
         Ok(file) => file,
-        Err(error) => return Instance::Unlocked(on(&path, &error)),
+        Err(error) => return Instance::Unlocked(with_lock_path(&path, &error)),
     };
     match file.try_lock() {
         Ok(()) => Instance::Alone {
             _lock: Lock { _file: file },
         },
         Err(TryLockError::WouldBlock) => Instance::AlreadyOpen,
-        Err(TryLockError::Error(error)) => Instance::Unlocked(on(&path, &error)),
+        Err(TryLockError::Error(error)) => Instance::Unlocked(with_lock_path(&path, &error)),
     }
 }
 
 /// `error` with the lock file it happened on, which an `io::Error` doesn't keep.
-fn on(path: &Path, error: &io::Error) -> io::Error {
+fn with_lock_path(path: &Path, error: &io::Error) -> io::Error {
     io::Error::new(
         error.kind(),
         format!("{}: {error}", crate::logging::without_home(path).display()),

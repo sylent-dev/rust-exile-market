@@ -593,7 +593,7 @@ impl<'a> ItemBlock<'a> {
                 (DamageKind::Chaos, dps.chaos),
             ]
             .into_iter()
-            .filter_map(|(kind, value)| Some(BaseValue::Dps(kind, rounded(value)?)))
+            .filter_map(|(kind, value)| Some(BaseValue::Dps(kind, whole_dps(value)?)))
             .collect();
         }
         let defences = self.item().defences();
@@ -678,7 +678,7 @@ fn top_color(item: &Item, number: NumberTag, value: u32) -> Option<Color32> {
 }
 
 /// A DPS rounded to a whole number; none when it rounds to zero, or past [`MAX_DPS`].
-fn rounded(dps: f64) -> Option<u32> {
+fn whole_dps(dps: f64) -> Option<u32> {
     let rounded = dps.round();
     #[expect(
         clippy::cast_possible_truncation,

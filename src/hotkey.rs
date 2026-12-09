@@ -90,7 +90,7 @@ pub struct PriceCheckHotkey {
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     in_game: Option<InGame>,
     /// Each press of the hotkey.
-    targets: Option<Receiver<Press>>,
+    presses: Option<Receiver<Press>>,
     /// The presses on their way: counted by the handler of the hotkey events before it touches
     /// the active window (on a single screen, it makes the game active again), and until the
     /// window receives them, so that the window over the game doesn't take the game made active
@@ -149,7 +149,7 @@ fn connect_hotkey() -> Result<(system::CopySender, GlobalHotKeyManager), Box<dyn
 struct Copier {
     copy_sender: system::CopySender,
     marker: CopyMarker,
-    targets: std::sync::mpsc::Sender<Press>,
+    presses: std::sync::mpsc::Sender<Press>,
     on_their_way: OnTheirWay,
     wake: Arc<dyn Fn() + Send + Sync>,
 }
@@ -162,7 +162,7 @@ impl Copier {
         let Self {
             copy_sender,
             marker,
-            targets,
+            presses,
             on_their_way,
             wake,
         } = self;
@@ -177,7 +177,7 @@ impl Copier {
             |target, copy| {
                 // The application stopped listening: nothing left to tell, and no window to give
                 // the count of the press back (the guard gives both).
-                if targets.send(Press { target, copy }).is_ok() {
+                if presses.send(Press { target, copy }).is_ok() {
                     on_its_way.told();
                     wake();
                 }
@@ -416,11 +416,11 @@ impl PriceCheckHotkey {
         let on_their_way = OnTheirWay::default();
         let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(wake);
         let wake_in_game = Arc::clone(&wake);
-        let (targets, receiver) = std::sync::mpsc::channel();
+        let (presses, receiver) = std::sync::mpsc::channel();
         Copier {
             copy_sender,
             marker,
-            targets,
+            presses,
             on_their_way: Arc::clone(&on_their_way),
             wake,
         }
@@ -431,7 +431,7 @@ impl PriceCheckHotkey {
         Self {
             on,
             in_game: Some(in_game),
-            targets: Some(receiver),
+            presses: Some(receiver),
             on_their_way,
             shortcut: keys,
         }
@@ -457,7 +457,7 @@ impl PriceCheckHotkey {
             on: Arc::new(AtomicBool::new(on)),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             in_game: None,
-            targets: None,
+            presses: None,
             on_their_way: OnTheirWay::default(),
             shortcut: Arc::new(Mutex::new(shortcut)),
         }
@@ -502,7 +502,7 @@ impl PriceCheckHotkey {
         let taken = self.in_game.as_ref().is_some_and(InGame::taken);
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let taken = false;
-        let available = self.targets.is_some();
+        let available = self.presses.is_some();
         let on = self.on.load(Ordering::Relaxed);
         state_of(available, on, taken)
     }
@@ -526,12 +526,12 @@ impl PriceCheckHotkey {
 
     /// Gives each press of the hotkey since the last call to `handle`, without waiting.
     pub fn receive(&mut self, mut handle: impl FnMut(Press)) {
-        if let Some(targets) = &self.targets {
+        if let Some(presses) = &self.presses {
             // Never disconnected: its sender lives in the handler of the hotkey events, which
             // `global-hotkey` keeps in a static, set once and never dropped.
-            while let Ok(target) = targets.try_recv() {
+            while let Ok(press) = presses.try_recv() {
                 self.on_their_way.fetch_sub(1, Ordering::SeqCst);
-                handle(target);
+                handle(press);
             }
         }
     }

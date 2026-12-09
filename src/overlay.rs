@@ -143,7 +143,7 @@ pub struct Overlay {
     /// The last hotkey that prepared the clipboard, until its item arrives.
     pending: Option<Pending>,
     /// Turned off for good: it would no longer close.
-    off: bool,
+    is_off: bool,
     /// The hotkey was pressed since the last frame of the window: it gave the keyboard back to
     /// the game, so that the field edited in the window is left.
     leave_field: bool,
@@ -179,7 +179,7 @@ impl Overlay {
                 self.pending = None;
                 // Without target, the window would show the item at the place of another: it
                 // closes. A hotkey pressed just before the window was turned off opens nothing.
-                if !self.off {
+                if !self.is_off {
                     self.shown = target;
                     self.openings += 1;
                 }
@@ -202,7 +202,7 @@ impl Overlay {
     /// be read; `true` the first time.
     pub fn turn_off(&mut self) -> bool {
         self.shown = None;
-        !std::mem::replace(&mut self.off, true)
+        !std::mem::replace(&mut self.is_off, true)
     }
 
     /// Forgets a hotkey that copied nothing; while one is pending, the time left before it is

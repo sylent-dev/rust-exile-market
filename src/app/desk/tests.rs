@@ -6,7 +6,7 @@ use crate::league::League;
 use crate::trade::search::Search;
 
 #[test]
-fn the_hotkey_on_the_item_shown_keeps_it_as_it_is() {
+fn copied_again_holds_only_for_the_item_shown_copied_by_the_hotkey() {
     let ring = CopiedItem::from_text("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring")
         .expect("an item");
     let amulet = CopiedItem::from_text("Item Class: Amulets\nRarity: Rare\nDoom Idol\nGold Amulet")
