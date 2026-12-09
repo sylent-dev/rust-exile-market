@@ -96,8 +96,7 @@ fn joined_stat<'a>(
     Some(Stat {
         key: FilterKey::Stat(searched),
         text: StatText::Lines(lines),
-        filter: searched_stat.filter,
-        is_unsearchable: searched_stat.is_unsearchable,
+        filtering: searched_stat.filtering,
         roll,
     })
 }

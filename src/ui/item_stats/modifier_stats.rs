@@ -3,7 +3,7 @@
 //! enchantment and the limit that finds comparable items, and the stats gathered by kind of
 //! modifier, the ones that vary first.
 
-use super::model::{Limit, Stat, StatFilter, StatText};
+use super::model::{Filtering, Limit, Stat, StatFilter, StatText};
 use super::rolls::{comparable_limit, decimals, searched_value};
 use crate::filters::{FilterKey, Half, StatKey};
 use crate::item::{Item, ModifierKind, Range, StatLine};
@@ -85,11 +85,10 @@ pub(super) fn added_stat<'a>(
     Stat {
         key: FilterKey::Stat(key),
         text: StatText::line(&line.text),
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked: false,
             limit: searched_value(&counted).map(|value| Limit::new(value, half, None, &counted)),
         }),
-        is_unsearchable: false,
         roll: None,
     }
 }

@@ -654,9 +654,9 @@ fn a_sanctified_value_above_every_tier_keeps_its_field_and_a_full_bar() {
         .find_map(|row| match row {
             Row::Stat(Stat {
                 text: StatText::Line("+250 to maximum Mana"),
-                filter,
+                filtering,
                 ..
-            }) => filter?.limit,
+            }) => filtering.filter()?.limit,
             _ => None,
         })
         .expect("its limit");

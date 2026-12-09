@@ -43,7 +43,7 @@
 
 use affixes::affix_rows;
 use joined_lines::join_stat_lines;
-use model::{Group, Row, Stat};
+use model::{Filtering, Group, Row, Stat};
 use modifier_stats::LineContext;
 use properties::{dps_filters, gem_filters, item_filters, pseudo_filter, waystone_filters};
 use uniques::unique_rows;
@@ -143,8 +143,8 @@ impl<'a> Stats<'a> {
         self.rows
             .iter()
             .filter_map(|row| match row {
-                Row::Stat(Stat { key, filter, .. }) => filter
-                    .as_ref()
+                Row::Stat(Stat { key, filtering, .. }) => filtering
+                    .filter()
                     .map(|filter| (*key, filters.get(*key, || filter.default_choice()))),
                 Row::Group(_)
                 | Row::UnrevealedNote
@@ -255,15 +255,17 @@ fn rows<'a>(
 
 /// Unchecks the filters of the `stats`.
 fn uncheck(stats: &mut [Stat<'_>]) {
-    for filter in stats.iter_mut().filter_map(|stat| stat.filter.as_mut()) {
-        filter.checked = false;
+    for stat in stats {
+        if let Filtering::Filter(filter) = &mut stat.filtering {
+            filter.checked = false;
+        }
     }
 }
 
 /// The keys of the `stats` checked at first.
 fn checked_keys<'s>(stats: impl Iterator<Item = &'s Stat<'s>>) -> Vec<FilterKey> {
     stats
-        .filter(|stat| stat.filter.is_some_and(|filter| filter.checked))
+        .filter(|stat| stat.filtering.filter().is_some_and(|filter| filter.checked))
         .map(|stat| stat.key)
         .collect()
 }
@@ -363,8 +365,13 @@ fn has_range(item: &Item) -> bool {
 fn remove_unsearchable_filter(stat: &mut Stat<'_>, line: Option<&LineStat>) {
     match line {
         Some(LineStat::Searched(_)) => {}
-        Some(LineStat::Continued) => stat.filter = None,
-        Some(LineStat::Unsearchable) | None => stat.is_unsearchable = stat.filter.take().is_some(),
+        Some(LineStat::Continued) => stat.filtering = Filtering::None,
+        Some(LineStat::Unsearchable) | None => {
+            stat.filtering = match stat.filtering {
+                Filtering::Filter(_) | Filtering::Unsearchable => Filtering::Unsearchable,
+                Filtering::None => Filtering::None,
+            };
+        }
     }
 }
 

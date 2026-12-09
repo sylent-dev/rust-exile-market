@@ -3,8 +3,8 @@
 //! and the ranges of that tier.
 
 use super::model::{
-    AffixFill, AffixRoom, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter, StatRoll,
-    StatText, TierRow,
+    AffixFill, AffixRoom, Filtering, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter,
+    StatRoll, StatText, TierRow,
 };
 use super::modifier_stats::{
     LineContext, added_stat, is_enchant, is_implicit, is_rune, limit_of_line, stats_of_kind, varies,
@@ -229,8 +229,7 @@ fn unrevealed_stat<'a>(index: usize, affix: Affix) -> Stat<'a> {
             line: 0,
         }),
         text: StatText::Unrevealed(affix),
-        filter: None,
-        is_unsearchable: false,
+        filtering: Filtering::None,
         roll: None,
     }
 }
@@ -334,11 +333,10 @@ fn affix_stat<'a>(
     Stat {
         key: FilterKey::Stat(key),
         text: StatText::line(&line.text),
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked: context.starts_checked(key),
             limit,
         }),
-        is_unsearchable: false,
         roll: (share.is_some() || tier.is_some() || origin.is_some()).then_some(StatRoll::Affix {
             share,
             tier: tier.map(Box::new),
@@ -355,7 +353,7 @@ fn implicit_stat<'a>(key: StatKey, line: &'a StatLine, context: &LineContext<'_>
     Stat {
         key: FilterKey::Stat(key),
         text: StatText::line(&line.text),
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked: context.starts_checked(key),
             limit: varies(&counted)
                 .then(|| {
@@ -363,7 +361,6 @@ fn implicit_stat<'a>(key: StatKey, line: &'a StatLine, context: &LineContext<'_>
                 })
                 .flatten(),
         }),
-        is_unsearchable: false,
         roll: bar(magnitudes(&counted, &ranges), None),
     }
 }

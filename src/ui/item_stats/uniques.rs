@@ -1,6 +1,6 @@
 //! The rows of a unique: its lines with a bar of where each value falls in its range, or fixed.
 
-use super::model::{Group, Limit, Origin, Row, Stat, StatFilter, StatRoll, StatText};
+use super::model::{Filtering, Group, Limit, Origin, Row, Stat, StatFilter, StatRoll, StatText};
 use super::modifier_stats::{
     LineContext, added_stat, is_enchant, is_implicit, is_rune, stats_of_kind,
 };
@@ -13,7 +13,7 @@ use crate::item::{Item, ModifierKind, StatLine};
 /// then its own modifiers.
 pub(super) fn unique_rows<'a>(item: &'a Item, context: &LineContext<'_>) -> Vec<Row<'a>> {
     // A stat of a unique varies when it is a filter.
-    let varies = |_: &StatLine, stat: &Stat<'_>| stat.filter.is_some();
+    let varies = |_: &StatLine, stat: &Stat<'_>| stat.filtering.filter().is_some();
     let mut rows = Vec::new();
     push_group(
         &mut rows,
@@ -88,7 +88,7 @@ fn unique_stat<'a>(
         return fixed;
     };
     Stat {
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked: true,
             // A legacy unique keeps its value, out of the range of today.
             limit: Some(Limit::new(
@@ -124,7 +124,7 @@ fn unranged_stat<'a>(
         return fixed;
     };
     Stat {
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked: false,
             limit: Some(Limit::new(value, context.half(key), None, line)),
         }),
@@ -138,8 +138,7 @@ fn fixed_stat(key: StatKey, whole: &StatLine, origin: Option<Origin>) -> Stat<'_
     Stat {
         key: FilterKey::Stat(key),
         text: StatText::line(&whole.text),
-        filter: None,
-        is_unsearchable: false,
+        filtering: Filtering::None,
         roll: origin.map(|origin| StatRoll::Affix {
             share: None,
             tier: None,

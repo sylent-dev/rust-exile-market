@@ -15,8 +15,8 @@ use egui::{
 
 use super::Stats;
 use super::model::{
-    AffixFill, AffixRoom, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter, StatRoll,
-    StatText, TierRow, WordTip, radius_word, tier_word,
+    AffixFill, AffixRoom, Filtering, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter,
+    StatRoll, StatText, TierRow, WordTip, radius_word, tier_word,
 };
 use super::rolls::ranges_text;
 use crate::filters::{Filters, Window};
@@ -74,7 +74,7 @@ impl Stats<'_> {
             matches!(
                 row,
                 Row::Stat(Stat {
-                    filter: Some(StatFilter { limit: Some(_), .. }),
+                    filtering: Filtering::Filter(StatFilter { limit: Some(_), .. }),
                     ..
                 })
             )
@@ -173,12 +173,9 @@ fn stat_row(ui: &mut Ui, stat: &Stat<'_>, filters: &mut Filters, i18n: &Translat
         return;
     }
     start_on_whole_pixel(ui);
-    ui.horizontal_top(|ui| {
-        if stat.is_unsearchable {
-            unsearchable_row(ui, stat, i18n);
-        } else {
-            filter_row(ui, stat, filters, i18n);
-        }
+    ui.horizontal_top(|ui| match stat.filtering {
+        Filtering::Unsearchable => unsearchable_row(ui, stat, i18n),
+        Filtering::Filter(_) | Filtering::None => filter_row(ui, stat, filters, i18n),
     });
 }
 
@@ -209,7 +206,7 @@ fn unsearchable_row(ui: &mut Ui, stat: &Stat<'_>, i18n: &Translator) {
 /// base type, under it. A stat without filter is its text alone, the whole row across.
 fn filter_row(ui: &mut Ui, stat: &Stat<'_>, filters: &mut Filters, i18n: &Translator) {
     let width = ui.available_width();
-    let Some(filter) = stat.filter else {
+    let Some(filter) = stat.filtering.filter() else {
         text_column(ui, width, |ui| stat_text(ui, stat, i18n));
         return;
     };

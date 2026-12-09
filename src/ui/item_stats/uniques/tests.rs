@@ -231,7 +231,7 @@ fn a_legacy_unique_keeps_its_value_out_of_the_range_of_today() {
                 line: 0
             }),
             text: StatText::Line("+65 to maximum Life"),
-            filter: Some(StatFilter {
+            filtering: Filtering::Filter(StatFilter {
                 checked: true,
                 limit: Some(Limit {
                     value: 65.0,
@@ -247,7 +247,6 @@ fn a_legacy_unique_keeps_its_value_out_of_the_range_of_today() {
                     tiers: None,
                 }),
             }),
-            is_unsearchable: false,
             roll: Some(StatRoll::Bar {
                 share: 1.0,
                 ranges: vec![Range {

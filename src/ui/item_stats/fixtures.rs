@@ -2,8 +2,8 @@
 //! texts these rows are compared with.
 
 use super::model::{
-    AffixFill, AffixRoom, Filled, Group, Limit, ModifierTier, Row, Stat, StatFilter, StatRoll,
-    StatText, TierRow, WordTip,
+    AffixFill, AffixRoom, Filled, Filtering, Group, Limit, ModifierTier, Row, Stat, StatFilter,
+    StatRoll, StatText, TierRow, WordTip,
 };
 use super::rolls::ranges_text;
 use super::{LineFacts, Stats};
@@ -124,18 +124,18 @@ pub(super) fn row_texts<'a>(rows: impl IntoIterator<Item = Row<'a>>) -> Vec<Stri
 fn stat_text(stat: Stat<'_>) -> String {
     let Stat {
         text,
-        filter,
-        is_unsearchable,
+        filtering,
         roll,
         ..
     } = stat;
-    let check = match filter {
-        _ if is_unsearchable => "⊘ ",
-        Some(StatFilter { checked: true, .. }) => "■ ",
-        Some(StatFilter { checked: false, .. }) => "□ ",
-        None => "",
+    let check = match filtering {
+        Filtering::Unsearchable => "⊘ ",
+        Filtering::Filter(StatFilter { checked: true, .. }) => "■ ",
+        Filtering::Filter(StatFilter { checked: false, .. }) => "□ ",
+        Filtering::None => "",
     };
-    let limit = filter
+    let limit = filtering
+        .filter()
         .and_then(|filter| filter.limit)
         .map(|limit| {
             let sign = match limit.filled {
@@ -286,9 +286,10 @@ pub(super) fn with_soul_tether_rolls(mut item: Item) -> Item {
 pub(super) fn limit(row: &Row<'_>) -> Limit {
     match row {
         Row::Stat(Stat {
-            filter: Some(StatFilter {
-                limit: Some(limit), ..
-            }),
+            filtering:
+                Filtering::Filter(StatFilter {
+                    limit: Some(limit), ..
+                }),
             ..
         }) => *limit,
         row => panic!("{row:?}"),
