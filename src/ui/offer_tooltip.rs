@@ -64,6 +64,7 @@ pub struct TooltipState {
     copy_failed: Option<String>,
 }
 
+/// The tooltip open, and how it stays.
 #[derive(Debug, Clone, PartialEq)]
 struct Open {
     /// The id of the offer.
@@ -466,6 +467,8 @@ impl OfferTooltip<'_> {
         shown.inner
     }
 
+    /// The inside of the tooltip: its head, the lines of the offer and its warnings, then its band;
+    /// the button of the band clicked.
     fn content(&self, ui: &mut Ui) -> Option<BandAction> {
         let i18n = self.i18n;
         self.head(ui);

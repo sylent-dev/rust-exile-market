@@ -3,7 +3,7 @@
 //! totals, and the count of its unrevealed modifiers; with the values of the game they stay
 //! within.
 
-use super::model::{Limit, Stat, StatFilter, StatRoll, StatText};
+use super::model::{Filtering, Limit, Stat, StatFilter, StatRoll, StatText};
 use super::rolls::{comparable_limit, decimals, floored_minimum};
 use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
@@ -79,11 +79,10 @@ pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Ve
                     .is_some()
                     .then(|| item.class()),
             },
-            filter: Some(StatFilter {
+            filtering: Filtering::Filter(StatFilter {
                 checked: true,
                 limit: None,
             }),
-            is_unsearchable: false,
             roll: None,
         });
     let item_level = item.item_level().map(|level| {
@@ -199,11 +198,10 @@ fn unrevealed_filter(item: &Item) -> Option<Stat<'static>> {
         Stat {
             key: FilterKey::Pseudo(Pseudo::UnrevealedModifiers),
             text: StatText::Pseudo(Pseudo::UnrevealedModifiers, count),
-            filter: Some(StatFilter {
+            filtering: Filtering::Filter(StatFilter {
                 checked: true,
                 limit: Some(Limit::minimum(count).within(UNREVEALED_MODIFIERS)),
             }),
-            is_unsearchable: false,
             roll: None,
         }
     })
@@ -243,11 +241,10 @@ fn quality_filter(item: &Item, category: Option<Category>) -> Option<Stat<'_>> {
         return Some(Stat {
             key: FilterKey::Property(Property::Quality),
             text: StatText::CatalystQuality(kind, f64::from(quality)),
-            filter: Some(StatFilter {
+            filtering: Filtering::Filter(StatFilter {
                 checked: false,
                 limit: Some(limit),
             }),
-            is_unsearchable: false,
             roll: None,
         });
     }
@@ -320,11 +317,10 @@ fn property_filter(property: Property, value: f64, limit: Limit, checked: bool) 
     Stat {
         key: FilterKey::Property(property),
         text: StatText::Property(property, value),
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked,
             limit: Some(limit),
         }),
-        is_unsearchable: false,
         roll: None,
     }
 }
@@ -339,11 +335,10 @@ pub(super) fn pseudo_filter(total: &PseudoTotal, line_stats: &LineStats) -> Stat
     Stat {
         key: FilterKey::Pseudo(total.pseudo),
         text: StatText::Pseudo(total.pseudo, total.value),
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked: compares,
             limit: Some(Limit::minimum(minimum)),
         }),
-        is_unsearchable: false,
         roll: None,
     }
 }

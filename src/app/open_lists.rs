@@ -68,12 +68,10 @@ impl OpenLists {
         }
     }
 
-    /// Follows the view, `settings` shown or not: the list of the keys goes with the settings, so
-    /// that it is closed when they open again.
-    pub fn follow_view(&mut self, settings: bool) {
-        if !settings {
-            self.close(OpenList::Keys);
-        }
+    /// The settings are no longer shown: the list of the keys goes with them, so that it is
+    /// closed when they open again.
+    pub fn settings_closed(&mut self) {
+        self.close(OpenList::Keys);
     }
 }
 
@@ -172,14 +170,12 @@ mod tests {
     #[test]
     fn the_list_of_the_keys_goes_with_the_settings() {
         let mut lists = open(OpenList::Keys);
-        lists.follow_view(true);
-        assert!(lists.is_open(OpenList::Keys));
-        lists.follow_view(false);
+        lists.settings_closed();
         assert_eq!(lists, OpenLists::default());
 
         // The leagues stay open over the item.
         let mut lists = open(OpenList::Leagues);
-        lists.follow_view(false);
+        lists.settings_closed();
         assert!(lists.is_open(OpenList::Leagues));
     }
 }

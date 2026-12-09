@@ -50,6 +50,7 @@ enum Modifier {
 }
 
 impl Modifier {
+    /// Its name, as the log writes it.
     fn name(self) -> &'static str {
         match self {
             Self::Shift => "Shift",
@@ -289,12 +290,17 @@ trait Server {
     /// The active window, the game in place of the helper of the window over the game; whether
     /// the desktop refused to make the game active again.
     fn active_game(&self) -> (Result<Option<Window>>, bool);
+    /// The class of `window` (`WM_CLASS`).
     fn window_class(&self, window: Window) -> Result<String>;
+    /// Gives the keyboard back to `game`, when the window over the game or no window has it.
     fn give_back_keyboard(&self, game: Window) -> Result<()>;
+    /// Where `window` is on the screen, without its frame; none when it has no size.
     fn window_rect(&self, window: Window) -> Result<Option<ScreenRect>>;
     /// Forgets the events received since the last copy.
     fn drop_events(&self);
+    /// The keyboard mapping, read at each copy.
     fn layout(&self) -> Result<Layout>;
+    /// Where the pointer is, and whether Ctrl is held.
     fn pointer(&self) -> Result<Pointer>;
     /// The keys held, a bit for each keycode, from keycode 0.
     fn keys_held(&self) -> Result<Vec<u8>>;
@@ -313,6 +319,7 @@ struct Layout {
 }
 
 impl Layout {
+    /// The keycode that gives `keysym` ([`keycode_of`]).
     fn keycode(&self, keysym: u32) -> Option<Keycode> {
         keycode_of(
             keysym,

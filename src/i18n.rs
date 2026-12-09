@@ -142,7 +142,7 @@ impl Translator {
     /// The state of the prices in the status bar, with their age (`12min ago`).
     #[must_use]
     pub fn status_prices(&self, age: &str) -> String {
-        self.format_age(STATUS_PRICES, age)
+        self.format_with(STATUS_PRICES, "age", age)
     }
 
     /// The state of the prices in the status bar, with their age, while the price database
@@ -153,7 +153,7 @@ impl Translator {
             Failure::Unreachable => STATUS_PRICES_OFFLINE,
             Failure::Unreadable => STATUS_PRICES_UNREADABLE,
         };
-        self.format_age(id, age)
+        self.format_with(id, "age", age)
     }
 
     /// The warning of a price database that can't be read for `failure`, with the age of the
@@ -164,7 +164,7 @@ impl Translator {
             Failure::Unreachable => PRICES_UNREACHABLE,
             Failure::Unreadable => PRICES_UNREADABLE,
         };
-        self.format_age(id, age)
+        self.format_with(id, "age", age)
     }
 
     /// The warning of a price database that can't be read for `failure`, while no price is
@@ -187,9 +187,7 @@ impl Translator {
             60..1440 => (AGE_HOURS, "hours", minutes / 60),
             _ => (AGE_DAYS, "days", minutes / 1440),
         };
-        let mut args = FluentArgs::new();
-        args.set(name, count);
-        self.format(id, Some(&args))
+        self.format_with(id, name, count)
     }
 
     /// A wait, rounded up so that it never ends too soon: `8s` under a minute, `4min` from it.
@@ -201,9 +199,7 @@ impl Translator {
         } else {
             (WAIT_MINUTES, "minutes", seconds.div_ceil(60))
         };
-        let mut args = FluentArgs::new();
-        args.set(name, count);
-        self.format(id, Some(&args))
+        self.format_with(id, name, count)
     }
 
     /// The title of the download of the prices, around the name of the league.
@@ -223,13 +219,13 @@ impl Translator {
     /// The pill that unfolds the stats of the item: "Show 6 stats".
     #[must_use]
     pub fn show_stats(&self, count: u32) -> String {
-        self.format_number(SHOW_STATS, "count", count)
+        self.format_with(SHOW_STATS, "count", count)
     }
 
     /// The number of active filters, beside the pill of the stats: "3 filters".
     #[must_use]
     pub fn active_filters(&self, count: u32) -> String {
-        self.format_number(ACTIVE_FILTERS, "count", count)
+        self.format_with(ACTIVE_FILTERS, "count", count)
     }
 
     /// The fill of the prefixes or suffixes of an item: "2 of 3 · 1 open".
@@ -265,14 +261,12 @@ impl Translator {
     /// the line can be his or an ordinary modifier: "Amanamu Prefix".
     #[must_use]
     pub fn lord_affix(&self, affix: Affix, lord: Lord) -> String {
-        let mut args = FluentArgs::new();
-        // The French messages select on the name: "de Kurgal", "d'Amanamu".
-        args.set("lord", lord.name());
         let id = match affix {
             Affix::Prefix => LORD_PREFIX,
             Affix::Suffix => LORD_SUFFIX,
         };
-        self.format(id, Some(&args))
+        // The French messages select on the name: "de Kurgal", "d'Amanamu".
+        self.format_with(id, "lord", lord.name())
     }
 
     /// The rolls a range field accepts, in its tooltip: "Rolls 40 to 60"; `low` and `high`
@@ -299,9 +293,7 @@ impl Translator {
                 self.format(HYBRID_LINES_AND, Some(&args))
             })
             .unwrap_or_default();
-        let mut args = FluentArgs::new();
-        args.set("lines", lines);
-        self.format(HYBRID_WITH, Some(&args))
+        self.format_with(HYBRID_WITH, "lines", lines)
     }
 
     /// The tooltip of "Hybrid" under the other lines of a hybrid: the `ranges` of its part in
@@ -317,18 +309,14 @@ impl Translator {
     /// The filter of the base type of an item: "Base: Gemini Bow".
     #[must_use]
     pub fn filter_base_type(&self, base_type: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("base", base_type);
-        self.format(FILTER_BASE_TYPE, Some(&args))
+        self.format_with(FILTER_BASE_TYPE, "base", base_type)
     }
 
     /// Under the filter of the base type unchecked, the item class searched in its place:
     /// "Class searched: Bows".
     #[must_use]
     pub fn filter_item_class(&self, class: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("class", class);
-        self.format(FILTER_ITEM_CLASS, Some(&args))
+        self.format_with(FILTER_ITEM_CLASS, "class", class)
     }
 
     /// The filter of a property of an item, with its `value` written by
@@ -354,9 +342,7 @@ impl Translator {
                 WaystoneProperty::DropChance => FILTER_WAYSTONE_DROP_CHANCE,
             },
         };
-        let mut args = FluentArgs::new();
-        args.set("value", value);
-        self.format(id, Some(&args))
+        self.format_with(id, "value", value)
     }
 
     /// The filter of the quality of a catalyst, short with its kind, its `value` written by
@@ -387,30 +373,26 @@ impl Translator {
             Pseudo::AllAttributes => PSEUDO_ALL_ATTRIBUTES,
             Pseudo::UnrevealedModifiers => PSEUDO_UNREVEALED_MODIFIERS,
         };
-        let mut args = FluentArgs::new();
-        args.set("value", value);
-        self.format(id, Some(&args))
+        self.format_with(id, "value", value)
     }
 
     /// The number of offers behind the price of a unique: "23 offers".
     #[must_use]
     pub fn offers(&self, count: u32) -> String {
-        self.format_number(OFFERS, "count", count)
+        self.format_with(OFFERS, "count", count)
     }
 
     /// The size of a copied stack, on the right of the price title: "Stack of 7".
     #[must_use]
     pub fn stack_of(&self, size: u32) -> String {
-        self.format_number(STACK_OF, "size", size)
+        self.format_with(STACK_OF, "size", size)
     }
 
     /// The unit price of a stack, from its amounts in the three currencies joined by the
     /// caller.
     #[must_use]
     pub fn unit_price(&self, prices: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("prices", prices);
-        self.format(UNIT_PRICE, Some(&args))
+        self.format_with(UNIT_PRICE, "prices", prices)
     }
 
     /// What one Divine or Chaos Orb is worth in Exalted Orbs, under its name in its tooltip:
@@ -428,18 +410,14 @@ impl Translator {
     /// tooltip: "712 = 1 Divine Orb".
     #[must_use]
     pub fn orb_rate_for_divine(&self, amount: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("amount", amount);
-        self.format(ORB_RATE_FOR_DIVINE, Some(&args))
+        self.format_with(ORB_RATE_FOR_DIVINE, "amount", amount)
     }
 
     /// The gold the buyer of an offer of instant buyout pays besides its price, under "Instant
     /// buyout" in the tooltip of the offer: "15.1K gold"; `amount` as the amounts are written.
     #[must_use]
     pub fn gold_fee(&self, amount: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("amount", amount);
-        self.format(GOLD_FEE, Some(&args))
+        self.format_with(GOLD_FEE, "amount", amount)
     }
 
     /// The trend of a price: its change in percent, rounded, over `days` days.
@@ -459,26 +437,26 @@ impl Translator {
     /// The line of low reliability of the price of a unique on few offers, `count` of them.
     #[must_use]
     pub fn low_reliability_offers(&self, count: u32) -> String {
-        self.format_number(LOW_RELIABILITY_OFFERS, "count", count)
+        self.format_with(LOW_RELIABILITY_OFFERS, "count", count)
     }
 
     /// The line of low reliability of an item of the currency exchange priced on few trades,
     /// `count` of them.
     #[must_use]
     pub fn low_reliability_trades(&self, count: u32) -> String {
-        self.format_number(LOW_RELIABILITY_TRADES, "count", count)
+        self.format_with(LOW_RELIABILITY_TRADES, "count", count)
     }
 
     /// The similar offers found, on the right of the title of an estimated price: "18 similar".
     #[must_use]
     pub fn similar(&self, total: u64) -> String {
-        self.format_number(SIMILAR, "count", total)
+        self.format_with(SIMILAR, "count", total)
     }
 
     /// The line of low reliability of an estimate from few offers, the `counted` ones.
     #[must_use]
     pub fn low_reliability_similar(&self, counted: usize) -> String {
-        self.format_number(LOW_RELIABILITY_SIMILAR, "count", counted)
+        self.format_with(LOW_RELIABILITY_SIMILAR, "count", counted)
     }
 
     /// How an estimate from all the `counted` offers is made, of the kind of the quality of a
@@ -524,19 +502,19 @@ impl Translator {
     /// The kind of the quality of an offer, after its price in the list: "Attack quality".
     #[must_use]
     pub fn offer_quality_kind(&self, catalyst: Catalyst) -> String {
-        self.format_kind(OFFER_QUALITY_KIND, catalyst)
+        self.format_with(OFFER_QUALITY_KIND, "kind", catalyst_id(catalyst))
     }
 
     /// The price block while the prices of `league` are downloading.
     #[must_use]
     pub fn prices_downloading(&self, league: &str) -> String {
-        self.format_league(PRICES_DOWNLOADING, league)
+        self.format_with(PRICES_DOWNLOADING, "league", league)
     }
 
     /// The price block of a fixed-name item missing from the prices of `league`.
     #[must_use]
     pub fn no_price_found(&self, league: &str) -> String {
-        self.format_league(NO_PRICE_FOUND, league)
+        self.format_with(NO_PRICE_FOUND, "league", league)
     }
 
     /// A tag of the item block with a number: the quality (`Q 20%`), the sockets, the item
@@ -548,13 +526,13 @@ impl Translator {
             NumberTag::Sockets => TAG_SOCKETS,
             NumberTag::ItemLevel => TAG_ITEM_LEVEL,
         };
-        self.format_number(id, "value", value)
+        self.format_with(id, "value", value)
     }
 
     /// The level of a gem, after its item class under its name: "Level 2".
     #[must_use]
     pub fn gem_level(&self, level: u32) -> String {
-        self.format_number(GEM_LEVEL, "value", level)
+        self.format_with(GEM_LEVEL, "value", level)
     }
 
     /// The stack tag of the item block: its size and its largest size.
@@ -570,9 +548,7 @@ impl Translator {
     /// the caller.
     #[must_use]
     pub fn granted_skill(&self, skill: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("skill", skill);
-        self.format(GRANTED_SKILL, Some(&args))
+        self.format_with(GRANTED_SKILL, "skill", skill)
     }
 
     /// The requirements line around its parts, which the caller writes each in its color:
@@ -591,15 +567,13 @@ impl Translator {
             Requirement::Dexterity => REQUIREMENT_DEXTERITY,
             Requirement::Intelligence => REQUIREMENT_INTELLIGENCE,
         };
-        self.format_number(id, "value", value)
+        self.format_with(id, "value", value)
     }
 
     /// The tooltip of the league block, with the mode of the league (`Softcore`).
     #[must_use]
     pub fn league_tooltip(&self, mode: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("mode", mode);
-        self.format(LEAGUE_TOOLTIP, Some(&args))
+        self.format_with(LEAGUE_TOOLTIP, "mode", mode)
     }
 
     /// The bubble of a new league, around its name.
@@ -620,18 +594,14 @@ impl Translator {
     /// A newer version in the status bar of the settings, a link: "0.2.0 available".
     #[must_use]
     pub fn status_update(&self, version: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("version", version);
-        self.format(STATUS_UPDATE, Some(&args))
+        self.format_with(STATUS_UPDATE, "version", version)
     }
 
     /// The key of the hotkey taken by another application, under the invitation of the empty
     /// window: "Ctrl+D is taken by another application."
     #[must_use]
     pub fn hotkey_taken(&self, hotkey: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("hotkey", hotkey);
-        self.format(HOTKEY_TAKEN, Some(&args))
+        self.format_with(HOTKEY_TAKEN, "hotkey", hotkey)
     }
 
     /// The checkbox that joins the item shown to the bug report, around its name, in bold.
@@ -643,9 +613,7 @@ impl Translator {
     /// What a screen reader says of a pill of the choice of the log, `session` its word.
     #[must_use]
     pub fn bug_report_log_session(&self, session: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("session", session);
-        self.format(BUG_REPORT_LOG_SESSION, Some(&args))
+        self.format_with(BUG_REPORT_LOG_SESSION, "session", session)
     }
 
     /// The message of a window that can't open for `cause`: what failed, then what to do.
@@ -668,27 +636,21 @@ impl Translator {
     /// The log file under the message of a window that can't open for a cause to report.
     #[must_use]
     pub fn window_error_log(&self, path: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("path", path);
-        self.format(WINDOW_ERROR_LOG, Some(&args))
+        self.format_with(WINDOW_ERROR_LOG, "path", path)
     }
 
     /// The error itself, last in the message of a window that can't open.
     #[must_use]
     pub fn window_error_details(&self, error: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("error", error);
-        self.format(WINDOW_ERROR_DETAILS, Some(&args))
+        self.format_with(WINDOW_ERROR_DETAILS, "error", error)
     }
 
     /// The message of a launch while the application already runs: that it is open, then where
     /// its window may be.
     #[must_use]
     pub fn already_open(&self) -> [String; 2] {
-        let mut args = FluentArgs::new();
-        args.set("app", crate::APP_NAME);
         [
-            self.format(ALREADY_OPEN, Some(&args)),
+            self.format_with(ALREADY_OPEN, "app", crate::APP_NAME),
             self.format(ALREADY_OPEN_WHERE, None),
         ]
     }
@@ -697,46 +659,40 @@ impl Translator {
     /// [`Self::hotkey_taken`]: where to choose another, and the keys that still `copy`.
     #[must_use]
     pub fn hotkey_taken_settings(&self, copy: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("copy", copy);
-        self.format(HOTKEY_TAKEN_SETTINGS, Some(&args))
+        self.format_with(HOTKEY_TAKEN_SETTINGS, "copy", copy)
     }
 
     /// The author in the status bar while the settings are open, after the version: "Made by
     /// Sylent".
     #[must_use]
     pub fn made_by(&self) -> String {
-        let mut args = FluentArgs::new();
-        args.set("author", crate::AUTHOR);
-        self.format(STATUS_MADE_BY, Some(&args))
+        self.format_with(STATUS_MADE_BY, "author", crate::AUTHOR)
     }
 
     /// The sentence of the settings before the link to the donation page: "Exile Market is
     /// free."
     #[must_use]
     pub fn donation_intro(&self) -> String {
-        let mut args = FluentArgs::new();
-        args.set("app", crate::APP_NAME);
-        self.format(DONATION_INTRO, Some(&args))
+        self.format_with(DONATION_INTRO, "app", crate::APP_NAME)
     }
 
     /// The state of the trade site in the status bar: the age of its last search.
     #[must_use]
     pub fn status_trade(&self, age: &str) -> String {
-        self.format_age(STATUS_TRADE, age)
+        self.format_with(STATUS_TRADE, "age", age)
     }
 
     /// The state of the trade site in the status bar during a long wait before the next
     /// search, written by [`Self::wait`].
     #[must_use]
     pub fn status_trade_wait(&self, wait: Duration) -> String {
-        self.format_wait(STATUS_TRADE_WAIT, wait)
+        self.format_with(STATUS_TRADE_WAIT, "wait", self.wait(wait))
     }
 
     /// The age of the offers, under their title: "searched 2min ago".
     #[must_use]
     pub fn offers_searched(&self, age: &str) -> String {
-        self.format_age(OFFERS_SEARCHED, age)
+        self.format_with(OFFERS_SEARCHED, "age", age)
     }
 
     /// The offers shown, of those found among `sellers`: "10 of 3797", or "10 of 13 online"
@@ -768,20 +724,20 @@ impl Translator {
     /// The tooltip of the countdown before the next search.
     #[must_use]
     pub fn offers_next_search_tooltip(&self, wait: Duration) -> String {
-        self.format_wait(OFFERS_NEXT_SEARCH_TOOLTIP, wait)
+        self.format_with(OFFERS_NEXT_SEARCH_TOOLTIP, "wait", self.wait(wait))
     }
 
     /// The line under the title of the offers during a long wait.
     #[must_use]
     pub fn offers_limit(&self, wait: Duration) -> String {
-        self.format_wait(OFFERS_LIMIT, wait)
+        self.format_with(OFFERS_LIMIT, "wait", self.wait(wait))
     }
 
     /// The line under the title during the wait of a refusal of the trade site that names no
     /// limit (HTTP 403), `wait` left.
     #[must_use]
     pub fn offers_forbidden(&self, wait: Duration) -> String {
-        self.format_wait(OFFERS_FORBIDDEN, wait)
+        self.format_with(OFFERS_FORBIDDEN, "wait", self.wait(wait))
     }
 
     /// What to do after a refusal of the trade site that names no limit, its words that open
@@ -816,29 +772,6 @@ impl Translator {
         }
     }
 
-    fn format_wait(&self, id: &str, wait: Duration) -> String {
-        let mut args = FluentArgs::new();
-        args.set("wait", self.wait(wait));
-        self.format(id, Some(&args))
-    }
-
-    fn format_league(&self, id: &str, league: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("league", league);
-        self.format(id, Some(&args))
-    }
-
-    fn format_number(
-        &self,
-        id: &str,
-        name: &'static str,
-        value: impl Into<FluentValue<'static>>,
-    ) -> String {
-        let mut args = FluentArgs::new();
-        args.set(name, value);
-        self.format(id, Some(&args))
-    }
-
     /// The note of an estimate, with the kind of the quality searched when there is one.
     fn format_estimate(
         &self,
@@ -847,24 +780,15 @@ impl Translator {
         searched_catalyst: Option<Catalyst>,
     ) -> String {
         let Some(catalyst) = searched_catalyst else {
-            return self.format_number(note.plain, "count", counted);
+            return self.format_with(note.plain, "count", counted);
         };
         let mut args = FluentArgs::new();
         args.set("count", counted);
-        args.set("quality", self.format_kind(QUALITY_OF_KIND, catalyst));
+        args.set(
+            "quality",
+            self.format_with(QUALITY_OF_KIND, "kind", catalyst_id(catalyst)),
+        );
         self.format(note.of_kind, Some(&args))
-    }
-
-    fn format_kind(&self, id: &str, catalyst: Catalyst) -> String {
-        let mut args = FluentArgs::new();
-        args.set("kind", catalyst_id(catalyst));
-        self.format(id, Some(&args))
-    }
-
-    fn format_age(&self, id: &str, age: &str) -> String {
-        let mut args = FluentArgs::new();
-        args.set("age", age);
-        self.format(id, Some(&args))
     }
 
     /// The message `id` formatted with `args`, cut around the argument `name`, which the
@@ -885,6 +809,18 @@ impl Translator {
             before: before.to_owned(),
             after: after.to_owned(),
         }
+    }
+
+    /// The text of the message `id` with its one argument `name`, a number or a text.
+    fn format_with<'a>(
+        &self,
+        id: &str,
+        name: &'static str,
+        value: impl Into<FluentValue<'a>>,
+    ) -> String {
+        let mut args = FluentArgs::new();
+        args.set(name, value);
+        self.format(id, Some(&args))
     }
 
     /// The text of the message `id`; the id itself when the message is missing, which the

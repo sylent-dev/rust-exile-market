@@ -536,6 +536,7 @@ impl<'a> StatText<'a> {
         matches!(self, Self::CatalystQuality(..)).then_some(Message::FilterAnyQualityKind)
     }
 
+    /// The text of the stat, its lines joined by a space, in the language of `i18n`.
     pub(super) fn text(self, i18n: &Translator) -> Cow<'a, str> {
         match self {
             Self::Line(text) | Self::RadiusLine { line: text, .. } => Cow::Borrowed(text),
@@ -562,16 +563,35 @@ impl<'a> StatText<'a> {
     }
 }
 
+/// What the search makes of a stat.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Filtering {
+    /// A filter of the search, with its checkbox and its range field.
+    Filter(StatFilter),
+    /// A line the trade site can't search, which would be a filter: the "not allowed" sign in
+    /// place of its checkbox.
+    Unsearchable,
+    /// No filter: a line of a unique that never varies, a line of a stat searched by its first
+    /// line, a modifier not revealed yet; its text alone, the whole row across.
+    None,
+}
+
+impl Filtering {
+    /// The filter, when the stat is one.
+    pub(super) fn filter(self) -> Option<StatFilter> {
+        match self {
+            Self::Filter(filter) => Some(filter),
+            Self::Unsearchable | Self::None => None,
+        }
+    }
+}
+
 /// A stat: a line of a modifier, or a property of the item.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Stat<'a> {
     pub(super) key: FilterKey,
     pub(super) text: StatText<'a>,
-    /// A filter of the search, with its checkbox and its range field.
-    pub(super) filter: Option<StatFilter>,
-    /// A line the trade site can't search, which would be a filter: the "not allowed" sign in
-    /// place of its checkbox.
-    pub(super) is_unsearchable: bool,
+    pub(super) filtering: Filtering,
     pub(super) roll: Option<StatRoll<'a>>,
 }
 

@@ -38,6 +38,7 @@ pub(super) struct TooltipLine {
 }
 
 impl TooltipLine {
+    /// A line of `text` in `tint`, not small.
     fn new(text: String, tint: Color32) -> Self {
         Self {
             text,

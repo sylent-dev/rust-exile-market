@@ -208,7 +208,7 @@ fn property_filter_of(item: &Item, property: Property) -> StatFilter {
         .find_map(|row| match row {
             Row::Stat(Stat {
                 key: FilterKey::Property(key),
-                filter: Some(filter),
+                filtering: Filtering::Filter(filter),
                 ..
             }) if key == property => Some(filter),
             _ => None,
@@ -835,7 +835,7 @@ fn a_skill_gem_is_searched_by_its_level_quality_and_sockets() {
             .into_iter()
             .filter_map(|row| match row {
                 Row::Stat(stat) => {
-                    let bounds = stat.filter?.limit?.bounds?;
+                    let bounds = stat.filtering.filter()?.limit?.bounds?;
                     Some((bounds.min, bounds.max))
                 }
                 _ => None,

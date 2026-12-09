@@ -71,6 +71,8 @@ pub enum SettingsAction {
     CloseKeys,
 }
 
+/// The settings, in place of the item: each group of settings, the link of the donations and the
+/// disclaimer.
 pub struct SettingsPanel<'a> {
     settings: &'a Settings,
     i18n: &'a Translator,
@@ -177,6 +179,7 @@ impl<'a> SettingsPanel<'a> {
         widgets::galley_label(ui, galley, color::TEXT);
     }
 
+    /// The group of the language, a radio for each language; the one clicked, if any.
     fn language(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.first_group_label(ui, Message::SettingsLanguage);
         let name = |setting| match setting {
@@ -343,6 +346,7 @@ impl<'a> SettingsPanel<'a> {
         });
     }
 
+    /// The disclaimer at the bottom of the settings, small and faint.
     fn disclaimer(&self, ui: &mut Ui) {
         ui.add_space(DISCLAIMER_GAP);
         ui.add(

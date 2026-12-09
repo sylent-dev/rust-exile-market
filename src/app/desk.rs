@@ -88,6 +88,9 @@ impl Desk {
         }
     }
 
+    /// The leagues, their prices, the names of the trade site and the item copied
+    /// ([`Session`]); the filters and the offers of the item are in `search`, the items
+    /// remembered in `recent`.
     pub(super) fn session(&self) -> &Session {
         &self.session
     }
@@ -105,7 +108,7 @@ impl Desk {
         if let ClipboardEvent::Copied { item, hotkey } = &event {
             self.copied_at = now;
             // The clipboard watching alone tells the copy of the hotkey.
-            if copied_again(hotkey.is_some(), self.recent.shown(), item) {
+            if copied_again(*hotkey, self.recent.shown(), item) {
                 // Its filters and offers stay.
                 return;
             }
@@ -295,11 +298,11 @@ fn lines_moved(back: Option<&[usize]>, shown: Option<&[usize]>) -> bool {
     back.is_some_and(|back| shown != Some(back))
 }
 
-/// `item` copied by the hotkey again: the item already shown, which stays as it is. Copied
+/// `item` copied by the `hotkey` again: the item already shown, which stays as it is. Copied
 /// with Ctrl+C after another text, it is read again with the latest known price, its filters
 /// and offers kept.
-fn copied_again(by_hotkey: bool, last: Option<&CopiedItem>, item: &CopiedItem) -> bool {
-    by_hotkey && last == Some(item)
+fn copied_again(hotkey: Option<Instant>, last: Option<&CopiedItem>, item: &CopiedItem) -> bool {
+    hotkey.is_some() && last == Some(item)
 }
 
 #[cfg(test)]

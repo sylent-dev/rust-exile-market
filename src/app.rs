@@ -375,8 +375,8 @@ impl ExileMarketApp {
         if self.view != View::BugReport {
             self.bug_report = None;
         }
-        self.lists.follow_view(self.view == View::Settings);
         if self.view != View::Settings {
+            self.lists.settings_closed();
             SettingsPanel::forget(ctx);
         }
         // No field of the main window edited, or its field no longer drawn (the settings
@@ -528,6 +528,8 @@ struct ItemPage<'a> {
 }
 
 impl<'a> ItemPage<'a> {
+    /// What the drawing of the item reads, from the translator, the `hotkey` and the sentence of
+    /// the download, if one is under way.
     fn of(
         i18n: &'a Translator,
         hotkey: &'a PriceCheckHotkey,

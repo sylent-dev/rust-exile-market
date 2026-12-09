@@ -6,17 +6,19 @@ use crate::league::League;
 use crate::trade::search::Search;
 
 #[test]
-fn the_hotkey_on_the_item_shown_keeps_it_as_it_is() {
+fn copied_again_holds_only_for_the_item_shown_copied_by_the_hotkey() {
     let ring = CopiedItem::from_text("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring")
         .expect("an item");
     let amulet = CopiedItem::from_text("Item Class: Amulets\nRarity: Rare\nDoom Idol\nGold Amulet")
         .expect("an item");
 
-    assert!(copied_again(true, Some(&ring), &ring));
-    assert!(!copied_again(true, Some(&ring), &amulet));
-    assert!(!copied_again(true, None, &ring));
+    let hotkey = Some(Instant::now());
+
+    assert!(copied_again(hotkey, Some(&ring), &ring));
+    assert!(!copied_again(hotkey, Some(&ring), &amulet));
+    assert!(!copied_again(hotkey, None, &ring));
     // Copied with Ctrl+C after another text: read again.
-    assert!(!copied_again(false, Some(&ring), &ring));
+    assert!(!copied_again(None, Some(&ring), &ring));
 }
 
 #[test]

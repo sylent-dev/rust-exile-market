@@ -3,7 +3,7 @@
 //! enchantment and the limit that finds comparable items, and the stats gathered by kind of
 //! modifier, the ones that vary first.
 
-use super::model::{Limit, Stat, StatFilter, StatText};
+use super::model::{Filtering, Limit, Stat, StatFilter, StatText};
 use super::rolls::{comparable_limit, decimals, searched_value};
 use crate::filters::{FilterKey, Half, StatKey};
 use crate::item::{Item, ModifierKind, Range, StatLine};
@@ -85,11 +85,10 @@ pub(super) fn added_stat<'a>(
     Stat {
         key: FilterKey::Stat(key),
         text: StatText::line(&line.text),
-        filter: Some(StatFilter {
+        filtering: Filtering::Filter(StatFilter {
             checked: false,
             limit: searched_value(&counted).map(|value| Limit::new(value, half, None, &counted)),
         }),
-        is_unsearchable: false,
         roll: None,
     }
 }
@@ -150,14 +149,18 @@ pub(super) fn varies(line: &StatLine) -> bool {
         .any(|roll| roll.range.is_none_or(|range| range.max > range.min))
 }
 
+/// Whether a modifier of `kind` is an enchantment, or added by the corruption of the item: both
+/// shown among the enchantments.
 pub(super) fn is_enchant(kind: ModifierKind) -> bool {
     matches!(kind, ModifierKind::Enchant | ModifierKind::Corruption)
 }
 
+/// Whether a modifier of `kind` is added by a rune or a soul core in a socket.
 pub(super) fn is_rune(kind: ModifierKind) -> bool {
     kind == ModifierKind::Rune
 }
 
+/// Whether a modifier of `kind` is an implicit modifier.
 pub(super) fn is_implicit(kind: ModifierKind) -> bool {
     kind == ModifierKind::Implicit
 }

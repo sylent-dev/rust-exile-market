@@ -14,6 +14,8 @@ use x11rb::protocol::xproto::{
 };
 use x11rb::rust_connection::RustConnection;
 
+/// The result of a call to the X server: an error of the connection or of a reply, or a failure
+/// told in words (`the desktop didn't make it active in time`).
 pub type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 /// The atoms read on the windows.

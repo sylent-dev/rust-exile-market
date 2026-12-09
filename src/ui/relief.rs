@@ -140,6 +140,7 @@ struct Rounded {
 }
 
 impl Rounded {
+    /// `rect` with its corners rounded by `radius`.
     fn of(rect: Rect, radius: f32) -> Self {
         Self { rect, radius }
     }

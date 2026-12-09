@@ -1,6 +1,6 @@
 //! The bottom of the tooltip of an offer: a band out to its edges, in two halves of the same
 //! width (the owner's design, mock-up section "Offer tooltips (22s)"). An offer of instant
-//! buyout: its kind and its gold fee on the darker shade, a faint bolt behind them, then Check
+//! buyout: its label and its gold fee on the darker shade, a faint bolt behind them, then Check
 //! on trade on white. An offer in person: its seller status above the band, then Check on
 //! trade on the darker shade and Copy whisper, on white while the seller is online, on the
 //! control line while away.
@@ -120,12 +120,12 @@ pub(super) fn show(
     match sale {
         Sale::InstantBuyout { gold } => {
             let [left, right] = halves(ui);
-            let kind = Kind {
+            let label = InstantBuyoutLabel {
                 name: i18n.text(Message::InstantBuyout),
                 gold: i18n.gold_fee(&format::gold(gold)),
             };
             let trade = check_on_trade(right, MAIN).show(ui);
-            kind.paint(ui, left, trade.hovered());
+            label.paint(ui, left, trade.hovered());
             action(&trade, BandAction::CheckOnTrade)
         }
         Sale::InPerson(status) => {
@@ -237,14 +237,14 @@ fn status_line(ui: &mut Ui, status: SellerStatus, i18n: &Translator) {
     );
 }
 
-/// The kind of an offer of instant buyout: "Instant buyout", and the gold the buyer pays.
-struct Kind {
+/// The label of an offer of instant buyout: "Instant buyout", and the gold the buyer pays.
+struct InstantBuyoutLabel {
     name: String,
     gold: String,
 }
 
-impl Kind {
-    /// Paints the kind in `cell`, on the darker shade: its name and under it, very small, its
+impl InstantBuyoutLabel {
+    /// Paints the label in `cell`, on the darker shade: its name and under it, very small, its
     /// gold, both centered; behind them the bolt, right of the last word, lit while Check on
     /// trade is under the pointer (`lit`).
     fn paint(&self, ui: &Ui, cell: Cell, lit: bool) {

@@ -109,6 +109,7 @@ enum Tool {
 
 #[cfg(target_os = "linux")]
 impl Tool {
+    /// The name of its program, looked for on the path.
     fn program(self) -> &'static str {
         match self {
             Self::Kdialog => "kdialog",
@@ -116,6 +117,7 @@ impl Tool {
         }
     }
 
+    /// The arguments that show `message` with its `sign`, under the name of the application.
     fn arguments(self, message: &str, sign: Sign) -> Vec<Cow<'_, str>> {
         match self {
             Self::Kdialog => vec![

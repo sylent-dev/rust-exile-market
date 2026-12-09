@@ -431,6 +431,7 @@ pub struct LeagueModeColors {
 }
 
 impl LeagueModeColors {
+    /// The colors of a league of `mode`.
     #[must_use]
     pub fn of(mode: LeagueMode) -> Self {
         match mode {

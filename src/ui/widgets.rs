@@ -57,6 +57,7 @@ mod choice {
 }
 
 impl Mark {
+    /// Whether the mark is selected or checked.
     fn is_on(self) -> bool {
         match self {
             Self::Radio { selected } => selected,
@@ -338,6 +339,7 @@ pub fn small_title(ui: &mut Ui, title: &str, tint: Color32) {
     galley_label(ui, small_title_line(ui, title), tint);
 }
 
+/// `text` laid out in `format` on one line, cut by "…" at `max_width` when there is one.
 fn line(
     ui: &Ui,
     text: impl Into<String>,
