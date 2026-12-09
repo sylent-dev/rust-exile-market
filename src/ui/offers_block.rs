@@ -28,7 +28,7 @@ use crate::trade::offers::{ExchangeOffer, ItemOffer};
 use crate::trade::query::{EXCHANGE_SELLERS, SearchKind, Sellers};
 use crate::trade::search::Failure;
 use head::{Block, Head, block, failure_lines, failure_message, limited_lines};
-use rows::{Counting, Row, exchange_rows, item_rows};
+use rows::{ColumnSet, Counting, Row, compared_level, exchange_rows, item_rows};
 pub(super) use rows::{RowPrice, offer_price};
 
 /// The space above and under the content of the band, and between the label and a message.
@@ -143,8 +143,9 @@ impl OffersBlock<'_> {
                     estimate_worth: self.estimate_worth,
                     searched_catalyst: self.offers.searched_catalyst(self.item),
                 };
-                let rows = item_rows(&items.offers, counting, now);
-                self.results(ui, &List::of_items(items, &rows), wait)
+                let level = compared_level(self.item);
+                let rows = item_rows(&items.offers, counting, level, now);
+                self.results(ui, &List::of_items(items, &rows, level), wait)
             }
             OffersState::Exchange {
                 offers,
@@ -251,12 +252,23 @@ fn more_row(ui: &mut Ui, next: More, i18n: &Translator) -> bool {
     }
 }
 
+/// The offers a list shows, which decide its columns.
+#[derive(Debug, Clone, Copy)]
+enum Shown<'a> {
+    /// Offers of items, whose rows open their tooltips; with the levels of their items when
+    /// they are compared with the level of the copied item.
+    Items {
+        offers: &'a [ItemOffer],
+        has_levels: bool,
+    },
+    /// Offers of the currency exchange, with their stock.
+    Exchange,
+}
+
 /// What the list shows.
 struct List<'a> {
     rows: &'a [Row],
-    /// The offers of items, whose rows open their tooltips; `None` for the offers of the
-    /// currency exchange.
-    items: Option<&'a [ItemOffer]>,
+    shown: Shown<'a>,
     total: u64,
     more: More,
     /// Why the next offers couldn't come.
@@ -269,11 +281,16 @@ struct List<'a> {
 }
 
 impl<'a> List<'a> {
-    /// The list of the offers of a search of items, `items`, drawn as their `rows`.
-    fn of_items(items: &'a ItemOffers, rows: &'a [Row]) -> Self {
+    /// The list of the offers of a search of items, `items`, drawn as their `rows`, with the
+    /// levels of their items when they are compared with the `compared_level` of the copied
+    /// item.
+    fn of_items(items: &'a ItemOffers, rows: &'a [Row], compared_level: Option<u32>) -> Self {
         Self {
             rows,
-            items: Some(&items.offers),
+            shown: Shown::Items {
+                offers: &items.offers,
+                has_levels: compared_level.is_some(),
+            },
             total: items.total,
             more: More::of_items(items),
             more_failed: items.next.failure(),
@@ -292,7 +309,7 @@ impl<'a> List<'a> {
     ) -> Self {
         Self {
             rows,
-            items: None,
+            shown: Shown::Exchange,
             total,
             more: if rows.len() < offers.len() {
                 More::Chevron
@@ -305,13 +322,25 @@ impl<'a> List<'a> {
         }
     }
 
-    /// The search whose offers the list shows: of items, or of the currency exchange, with
-    /// their stock.
-    fn kind(&self) -> SearchKind {
-        if self.items.is_some() {
-            SearchKind::Items
-        } else {
-            SearchKind::Exchange
+    /// The offers of items, whose rows open their tooltips; `None` for the offers of the
+    /// currency exchange.
+    fn item_offers(&self) -> Option<&'a [ItemOffer]> {
+        match self.shown {
+            Shown::Items { offers, .. } => Some(offers),
+            Shown::Exchange => None,
+        }
+    }
+
+    /// Its columns, from left to right.
+    fn column_set(&self) -> ColumnSet {
+        match self.shown {
+            Shown::Items {
+                has_levels: true, ..
+            } => ColumnSet::ItemsWithLevels,
+            Shown::Items {
+                has_levels: false, ..
+            } => ColumnSet::Items,
+            Shown::Exchange => ColumnSet::Exchange,
         }
     }
 }

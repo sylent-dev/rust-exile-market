@@ -1,0 +1,12 @@
+/* 22v: the item level of the offers, lead C chosen (owner, 2026-12-09). */
+/* A and C: a narrow column between the price and the time, right-aligned as the stock of the currency exchange, the
+   number in weak text. */
+.offers.three.app-ilvl .cols, .offers.three.app-ilvl .row-o { grid-template-columns: 1fr 36px 90px; }
+.offers.app-ilvl .row-o > span:nth-child(2) { color: var(--weak); }
+/* C: white at the level of the copied item or above, faint below. */
+.offers.app-ilvl .row-o .app-ilvl-high { color: var(--text); }
+.offers.app-ilvl .row-o .app-ilvl-low { color: var(--faint); }
+/* B: after the name of the currency, after a faint dot, in weak text, as "· not counted". */
+.app-ilvl-tag { color: var(--weak); font: 500 12px var(--font-body); white-space: nowrap; }
+/* As the application draws it: what follows the name of the currency stays whole, the name is cut first. */
+.offers.app-ilvl .app-kind-tag, .offers .row-o .app-kind-tag:has(+ .app-kind-dot) { white-space: nowrap; }

@@ -1,5 +1,6 @@
 //! The list of the offers: the titles of its columns, then a row per offer, its price, its stock
-//! and its listing time, and the tooltip of an offer of items under the pointer.
+//! or the level of its item, and its listing time, and the tooltip of an offer of items under the
+//! pointer.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -14,14 +15,13 @@ use super::{List, OffersBlock};
 use crate::clipboard;
 use crate::exchange_currencies::{self, ExchangeCurrency};
 use crate::format;
-use crate::i18n::{Message, Translator};
-use crate::item::Catalyst;
+use crate::i18n::{Message, NumberTag, Translator};
+use crate::item::{Catalyst, Item, Rarity};
 use crate::language::Language;
 use crate::price::Orb;
 use crate::price::estimate::{OfferWorth, Reference, Worth};
 use crate::trade::link;
 use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale};
-use crate::trade::query::SearchKind;
 use crate::ui::game_colors;
 use crate::ui::offer_tooltip::{BandAction, OfferTooltip, Pointer, TooltipState, reach};
 use crate::ui::theme::{color, size, text};
@@ -31,7 +31,7 @@ use crate::ui::{images, widgets};
 const ROW_PADDING_Y: f32 = 5.0;
 const COLUMN_GAP: f32 = 12.0;
 
-/// The column of the listing time of the currency exchange, right of the stock.
+/// The column of the listing time, right of the stock or of the levels of the items.
 const LISTED_WIDTH: f32 = 90.0;
 
 /// The space under the titles of the columns.
@@ -82,11 +82,35 @@ pub(super) struct Row {
     is_suspicious: bool,
     /// Why the estimate doesn't count the offer, if it doesn't.
     not_counted: Option<NotCounted>,
-    /// The stock of an offer of the currency exchange.
-    stock: Option<u64>,
+    /// What it shows between its price and its listing time, in the column of the list that
+    /// has one.
+    middle: Option<Middle>,
     /// Told by the dot of its seller, or by a bolt for an offer of instant buyout.
     sale: Sale,
     listed: Option<Duration>,
+}
+
+/// What a row shows between its price and its listing time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Middle {
+    /// The stock of an offer of the currency exchange.
+    Stock(u64),
+    /// The level of the item of an offer, faint when it is below the level of the copied item:
+    /// less comparable, and often why it is cheaper.
+    ItemLevel { level: u32, is_below: bool },
+}
+
+impl Middle {
+    /// Its text, and its color.
+    fn text_and_tint(self) -> (String, Color32) {
+        match self {
+            Self::Stock(stock) => (stock.to_string(), color::TEXT),
+            Self::ItemLevel { level, is_below } => {
+                let tint = if is_below { color::FAINT } else { color::TEXT };
+                (level.to_string(), tint)
+            }
+        }
+    }
 }
 
 /// What drawing a row tells the list.
@@ -102,18 +126,20 @@ impl Row {
         self.is_suspicious || self.not_counted.is_some()
     }
 
-    /// What a screen reader says of the row: its price, then the name of the bolt of an
-    /// offer of instant buyout, which only shows.
+    /// What a screen reader says of the row: its price, the level of its item, then the name of
+    /// the bolt of an offer of instant buyout, which only shows.
     fn label(&self, language: Language, i18n: &Translator) -> String {
-        let price = self
-            .price
-            .as_ref()
-            .map(|price| price.label(language))
-            .unwrap_or_default();
-        match self.sale {
-            Sale::InstantBuyout { .. } => format!("{price}, {}", i18n.text(Message::InstantBuyout)),
-            Sale::InPerson(_) => price,
-        }
+        let price = self.price.as_ref().map(|price| price.label(language));
+        let level = match self.middle {
+            Some(Middle::ItemLevel { level, .. }) => Some(i18n.tag(NumberTag::ItemLevel, level)),
+            Some(Middle::Stock(_)) | None => None,
+        };
+        let sale = match self.sale {
+            Sale::InstantBuyout { .. } => Some(i18n.text(Message::InstantBuyout)),
+            Sale::InPerson(_) => None,
+        };
+        let parts: Vec<String> = price.into_iter().chain(level).chain(sale).collect();
+        parts.join(", ")
     }
 }
 
@@ -214,14 +240,39 @@ impl Counting<'_> {
     }
 }
 
+/// The level of a copied `item` whose offers show the levels of their items, which are compared
+/// with it: a normal, magic or rare item, a jewel too, whose level tells what a craft can still
+/// give. A unique, whose modifiers don't depend on its level, a waystone, told by its tier, and a
+/// gem, by its own level, show none.
+pub(super) fn compared_level(item: &Item) -> Option<u32> {
+    match item.rarity() {
+        Rarity::Normal | Rarity::Magic | Rarity::Rare => {
+            item.item_level().filter(|_| !item.is_waystone())
+        }
+        Rarity::Unique | Rarity::Currency | Rarity::Gem => None,
+    }
+}
+
 /// The rows of the offers of a search of items, at `now`, as they count: an offer the
 /// estimate doesn't count is marked, and never suspicious, its market or its currency not the
-/// item's.
-pub(super) fn item_rows(offers: &[ItemOffer], counting: Counting, now: SystemTime) -> Vec<Row> {
+/// item's. With the `compared_level` of the copied item, each row shows the level of its item.
+pub(super) fn item_rows(
+    offers: &[ItemOffer],
+    counting: Counting,
+    compared_level: Option<u32>,
+    now: SystemTime,
+) -> Vec<Row> {
     offers
         .iter()
         .map(|offer| {
             let not_counted = counting.not_counted(offer);
+            let middle = compared_level.and_then(|compared| {
+                let level = offer.item.item_level?;
+                Some(Middle::ItemLevel {
+                    level,
+                    is_below: level < compared,
+                })
+            });
             Row {
                 price: offer.price.as_ref().map(offer_price),
                 is_suspicious: not_counted.is_none()
@@ -232,7 +283,7 @@ pub(super) fn item_rows(offers: &[ItemOffer], counting: Counting, now: SystemTim
                             is_suspicious(*amount, currency, counting.reference)
                         }),
                 not_counted,
-                stock: None,
+                middle,
                 sale: offer.sale,
                 listed: listed_since(offer.listed, now),
             }
@@ -254,7 +305,7 @@ pub(super) fn exchange_rows(
                 price: Some(row_price(unit, &offer.pay.currency)),
                 is_suspicious: is_suspicious(unit, &offer.pay.currency, reference),
                 not_counted: None,
-                stock: Some(offer.stock),
+                middle: Some(Middle::Stock(offer.stock)),
                 sale: Sale::InPerson(offer.seller),
                 listed: listed_since(offer.listed, now),
             }
@@ -292,19 +343,35 @@ fn row_amount(ui: &Ui, row: &Row, amount: &str, start: Pos2) -> f32 {
     size.x
 }
 
-/// The titles of the columns of the offers of a search of `kind`, from left to right.
-fn column_titles(i18n: &Translator, kind: SearchKind) -> Vec<String> {
-    match kind {
-        SearchKind::Exchange => vec![
-            i18n.text(Message::OffersColumnPerUnit),
-            i18n.text(Message::OffersColumnStock),
-            i18n.text(Message::OffersColumnListed),
+/// The columns of the list, from left to right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ColumnSet {
+    /// The offers of the currency exchange: the price of one item, the stock and the listing
+    /// time.
+    Exchange,
+    /// The offers of items: the price and the listing time.
+    Items,
+    /// The offers of an item whose level they are compared with ([`compared_level`]): the
+    /// price, the level of the item and the listing time.
+    ItemsWithLevels,
+}
+
+/// The titles of the columns of `column_set`, from left to right.
+fn column_titles(i18n: &Translator, column_set: ColumnSet) -> Vec<String> {
+    let messages: &[Message] = match column_set {
+        ColumnSet::Exchange => &[
+            Message::OffersColumnPerUnit,
+            Message::OffersColumnStock,
+            Message::OffersColumnListed,
         ],
-        SearchKind::Items => vec![
-            i18n.text(Message::OffersColumnPrice),
-            i18n.text(Message::OffersColumnListed),
+        ColumnSet::Items => &[Message::OffersColumnPrice, Message::OffersColumnListed],
+        ColumnSet::ItemsWithLevels => &[
+            Message::OffersColumnPrice,
+            Message::OffersColumnItemLevel,
+            Message::OffersColumnListed,
         ],
-    }
+    };
+    messages.iter().map(|&message| i18n.text(message)).collect()
 }
 
 /// What the pointer and the keyboard did over the rows of the offers of `ids`, their
@@ -349,45 +416,57 @@ fn pointer<'a>(
 }
 
 /// Where the columns are across a row, the titles or an offer.
-struct Columns {
+struct ColumnEdges {
     left: f32,
     right: f32,
     /// The top and the bottom of the row, whose texts are centered across it.
     y_range: Rangef,
-    /// The search of the offers: those of the currency exchange have a column of their stock.
-    kind: SearchKind,
+    /// The columns whose edges they are.
+    column_set: ColumnSet,
 }
 
-impl Columns {
-    /// The columns across `row`, the titles or an offer, for a search of `kind`.
-    fn of(row: Rect, kind: SearchKind) -> Self {
+impl ColumnEdges {
+    /// The edges of the columns of `column_set` across `row`, the titles or an offer.
+    fn of(row: Rect, column_set: ColumnSet) -> Self {
         Self {
             left: row.left() + size::BAND_PADDING,
             right: row.right() - size::BAND_PADDING,
             y_range: row.y_range(),
-            kind,
+            column_set,
+        }
+    }
+
+    /// The right edge of the column between the price and the listing time, if the list has
+    /// one: the stock, or the levels of the items.
+    fn middle_right(&self) -> Option<f32> {
+        match self.column_set {
+            ColumnSet::Exchange | ColumnSet::ItemsWithLevels => {
+                Some(self.right - LISTED_WIDTH - COLUMN_GAP)
+            }
+            ColumnSet::Items => None,
         }
     }
 
     /// The right edges of the columns after the first one, whose text is aligned on the
     /// right.
     fn right_edges(&self) -> Vec<f32> {
-        match self.kind {
-            SearchKind::Exchange => vec![self.right - LISTED_WIDTH - COLUMN_GAP, self.right],
-            SearchKind::Items => vec![self.right],
-        }
+        self.middle_right()
+            .into_iter()
+            .chain([self.right])
+            .collect()
     }
 }
 
 impl OffersBlock<'_> {
     /// The titles of the columns, then the rows, the whole width of the band.
     pub(super) fn list(&self, ui: &mut Ui, list: &List) {
-        let kind = list.kind();
-        self.titles_row(ui, kind);
+        let column_set = list.column_set();
+        self.titles_row(ui, column_set);
 
         // Only the offers of items have a tooltip, and light up under the pointer; without
         // the focus of the keyboard, which the rows wouldn't show.
-        let has_tooltips = kind == SearchKind::Items;
+        let item_offers = list.item_offers();
+        let has_tooltips = item_offers.is_some();
         let sense = if has_tooltips {
             Sense::CLICK
         } else {
@@ -415,7 +494,7 @@ impl OffersBlock<'_> {
             } else if index % 2 == 0 {
                 ui.painter().rect_filled(rect, 0.0, color::ROW_ALT);
             }
-            let drawn = self.row(ui, &Columns::of(rect, kind), row);
+            let drawn = self.row(ui, &ColumnEdges::of(rect, column_set), row);
             // The whole name of a currency cut, under the pointer; the offers of items have
             // the tooltip of their item instead.
             if drawn.is_name_cut
@@ -426,7 +505,7 @@ impl OffersBlock<'_> {
                     .clone()
                     .on_hover_text(price.label(self.item.language()));
             }
-            let offer = list.items.and_then(|offers| offers.get(index));
+            let offer = item_offers.and_then(|offers| offers.get(index));
             if let Some(name) = drawn
                 .bolt
                 .and_then(|bolt| bolt_name(ui, response, bolt, offer))
@@ -436,9 +515,9 @@ impl OffersBlock<'_> {
         }
     }
 
-    /// The titles of the columns of a search of `kind`, each over its column.
-    fn titles_row(&self, ui: &mut Ui, kind: SearchKind) {
-        let galleys: Vec<_> = column_titles(self.i18n, kind)
+    /// The titles of the columns of `column_set`, each over its column.
+    fn titles_row(&self, ui: &mut Ui, column_set: ColumnSet) {
+        let galleys: Vec<_> = column_titles(self.i18n, column_set)
             .into_iter()
             .map(|title| {
                 widgets::spaced_line(
@@ -453,15 +532,15 @@ impl OffersBlock<'_> {
             + galleys.first().map_or(0.0, |galley| galley.size().y)
             + COLUMNS_PADDING_BOTTOM;
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
-        let columns = Columns::of(rect, kind);
+        let edges = ColumnEdges::of(rect, column_set);
         let painter = ui.painter();
         let top = rect.top() + ROW_PADDING_Y;
-        let mut cells = columns.right_edges().into_iter();
+        let mut cells = edges.right_edges().into_iter();
         for (index, galley) in galleys.into_iter().enumerate() {
             let left = if index == 0 {
-                columns.left
+                edges.left
             } else {
-                cells.next().unwrap_or(columns.right) - galley.size().x
+                cells.next().unwrap_or(edges.right) - galley.size().x
             };
             painter.galley(pos2(left, top), galley, color::FAINT);
         }
@@ -471,7 +550,7 @@ impl OffersBlock<'_> {
     /// pointer did over their rows (`responses`), then draws it; the index of the offer whose
     /// tooltip is open. The offers of the currency exchange have none.
     fn tooltip(&self, ui: &Ui, list: &List, responses: &[Response]) -> Option<usize> {
-        let offers = list.items?;
+        let offers = list.item_offers()?;
         let ctx = ui.ctx();
         // One per window: the main one and the one over the game each have their own.
         let state_id = Id::NULL.with(("offer-tooltip-state", ctx.viewport_id()));
@@ -525,33 +604,32 @@ impl OffersBlock<'_> {
         open
     }
 
-    /// Draws `row` in its `columns`: its stock, its listing time and the mark of its sale on
-    /// the right, then its price before them.
-    fn row(&self, ui: &Ui, columns: &Columns, row: &Row) -> DrawnRow {
-        let center_y = columns.y_range.center();
+    /// Draws `row` between its column `edges`: its stock or the level of its item, its listing
+    /// time and the mark of its sale on the right, then its price before them.
+    fn row(&self, ui: &Ui, edges: &ColumnEdges, row: &Row) -> DrawnRow {
+        let center_y = edges.y_range.center();
         let painter = ui.painter();
-        let mut edges = columns.right_edges().into_iter();
         // The left of what is drawn on the right, before which the price stops.
-        let mut used = columns.right;
-        if let Some(stock) = row.stock {
-            let galley = widgets::text_line(ui, stock.to_string(), text::body());
-            let size = galley.size();
-            let right = edges.next().unwrap_or(columns.right);
-            used = used.min(right - size.x);
-            painter.galley(
-                pos2(right - size.x, center_y - size.y / 2.0),
-                galley,
-                color::TEXT,
-            );
+        let mut used = edges.right;
+        if let Some(right) = edges.middle_right() {
+            // An empty cell keeps its column too: the price never runs under it.
+            let mut left = right;
+            if let Some(middle) = row.middle {
+                let (value, tint) = middle.text_and_tint();
+                let galley = widgets::text_line(ui, value, text::body());
+                let size = galley.size();
+                left = right - size.x;
+                painter.galley(pos2(left, center_y - size.y / 2.0), galley, tint);
+            }
+            used = used.min(left);
         }
-        let right = edges.next().unwrap_or(columns.right);
         let listed = row
             .listed
             .map(|listed| self.i18n.age(listed))
             .unwrap_or_default();
         let galley = widgets::text_line(ui, listed, text::body());
         let size = galley.size();
-        let left = right - size.x;
+        let left = edges.right - size.x;
         painter.galley(pos2(left, center_y - size.y / 2.0), galley, color::TEXT);
         // The bolt centered where the dot is: its drawing, about 6 px wide in its 10 px
         // square, keeps the gap of the dot to the listing time.
@@ -569,8 +647,8 @@ impl OffersBlock<'_> {
         };
         used = used.min(mark.x - DOT_RADIUS);
         // A narrow row leaves the price no room: an empty one, never an inverted rectangle.
-        let right = (used - COLUMN_GAP).max(columns.left);
-        let room = Rect::from_x_y_ranges(columns.left..=right, columns.y_range);
+        let right = (used - COLUMN_GAP).max(edges.left);
+        let room = Rect::from_x_y_ranges(edges.left..=right, edges.y_range);
         DrawnRow {
             is_name_cut: self.row_price(ui, row, room),
             bolt,

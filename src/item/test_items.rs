@@ -86,6 +86,13 @@ pub fn texts() -> impl Iterator<Item = &'static str> {
     ALL.into_iter().map(|(_, text)| text)
 }
 
+/// The text of the copied item of the file `name`.
+pub fn text(name: &str) -> &'static str {
+    ALL.into_iter()
+        .find(|(file, _)| *file == name)
+        .map_or_else(|| panic!("{name} is a test item"), |(_, text)| text)
+}
+
 #[test]
 fn every_file_of_the_folder_is_in_the_list() {
     let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/src/item/test-items");

@@ -206,6 +206,7 @@ messages! {
     OffersColumnPrice => "offers-column-price",
     OffersColumnPerUnit => "offers-column-per-unit",
     OffersColumnStock => "offers-column-stock",
+    OffersColumnItemLevel => "offers-column-item-level",
     OffersColumnListed => "offers-column-listed",
     OffersAgainTooltip => "offers-again-tooltip",
     OffersBusyTooltip => "offers-busy-tooltip",

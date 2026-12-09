@@ -21,6 +21,7 @@ fn no_offer_is_said_only_when_none_is_left_to_fetch() {
     let rows = item_rows(
         &[item_offer(1.0, "divine")],
         counting,
+        None,
         SystemTime::UNIX_EPOCH,
     );
     assert!(!no_offer(&rows, More::None));
@@ -131,7 +132,7 @@ fn no_offer_says_online_only_when_every_seller_searched_is_online() {
     let online = ["No offer online with these filters.".to_owned(), hint];
 
     assert_eq!(
-        Sellers::ALL.map(|sellers| none(&List::of_items(&found_among(sellers, 0), &[]))),
+        Sellers::ALL.map(|sellers| none(&List::of_items(&found_among(sellers, 0), &[], None))),
         [plain.clone(), plain, online.clone()]
     );
     assert_eq!(
@@ -148,7 +149,11 @@ fn the_count_says_online_only_when_every_seller_searched_is_online() {
     let count = |list: &List| head::results_count(&i18n, list);
 
     assert_eq!(
-        Sellers::ALL.map(|sellers| count(&List::of_items(&found_among(sellers, 3797), &rows))),
+        Sellers::ALL.map(|sellers| count(&List::of_items(
+            &found_among(sellers, 3797),
+            &rows,
+            None
+        ))),
         [
             Some("1 of 3797".to_owned()),
             Some("1 of 3797".to_owned()),
@@ -165,7 +170,39 @@ fn the_count_says_online_only_when_every_seller_searched_is_online() {
         Some("1 of 48 online".to_owned())
     );
     assert_eq!(
-        count(&List::of_items(&found_among(Sellers::InPerson, 0), &[])),
+        count(&List::of_items(
+            &found_among(Sellers::InPerson, 0),
+            &[],
+            None
+        )),
         None
+    );
+}
+
+#[test]
+fn the_offers_of_an_item_whose_level_is_compared_have_the_column_of_the_levels() {
+    let items = found_among(Sellers::default(), 3);
+
+    assert_eq!(
+        [
+            List::of_items(&items, &[], Some(81)).column_set(),
+            List::of_items(&items, &[], None).column_set(),
+            List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH).column_set(),
+        ],
+        [
+            ColumnSet::ItemsWithLevels,
+            ColumnSet::Items,
+            ColumnSet::Exchange
+        ]
+    );
+    assert!(
+        List::of_items(&items, &[], Some(81))
+            .item_offers()
+            .is_some()
+    );
+    assert!(
+        List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH)
+            .item_offers()
+            .is_none()
     );
 }

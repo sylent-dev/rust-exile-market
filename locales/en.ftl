@@ -429,6 +429,7 @@ offers-count-online = { $shown } of { $total } online
 offers-column-price = Price
 offers-column-per-unit = Per unit
 offers-column-stock = Stock
+offers-column-item-level = ilvl
 offers-column-listed = Listed
 offers-again-tooltip = Search again
 # The tooltip of the dark block while the answer of the last search or of more offers is
