@@ -12,11 +12,13 @@ fn the_hotkey_on_the_item_shown_keeps_it_as_it_is() {
     let amulet = CopiedItem::from_text("Item Class: Amulets\nRarity: Rare\nDoom Idol\nGold Amulet")
         .expect("an item");
 
-    assert!(copied_again(true, Some(&ring), &ring));
-    assert!(!copied_again(true, Some(&ring), &amulet));
-    assert!(!copied_again(true, None, &ring));
+    let hotkey = Some(Instant::now());
+
+    assert!(copied_again(hotkey, Some(&ring), &ring));
+    assert!(!copied_again(hotkey, Some(&ring), &amulet));
+    assert!(!copied_again(hotkey, None, &ring));
     // Copied with Ctrl+C after another text: read again.
-    assert!(!copied_again(false, Some(&ring), &ring));
+    assert!(!copied_again(None, Some(&ring), &ring));
 }
 
 #[test]

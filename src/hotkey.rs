@@ -502,11 +502,9 @@ impl PriceCheckHotkey {
         let taken = self.in_game.as_ref().is_some_and(InGame::taken);
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let taken = false;
-        state_of(
-            self.targets.is_some(),
-            self.on.load(Ordering::Relaxed),
-            taken,
-        )
+        let available = self.targets.is_some();
+        let on = self.on.load(Ordering::Relaxed);
+        state_of(available, on, taken)
     }
 
     /// At each frame, on the thread of the window: on Windows, registers the key while the game
@@ -699,5 +697,12 @@ mod tests {
         assert_eq!(state_of(true, false, true), HotkeyState::Off);
         assert_eq!(state_of(true, true, true), HotkeyState::Taken);
         assert_eq!(state_of(true, true, false), HotkeyState::Listening);
+    }
+
+    #[test]
+    fn a_hotkey_that_didnt_start_is_unavailable_even_when_on() {
+        let hotkey = PriceCheckHotkey::unavailable(true, Shortcut::default());
+
+        assert_eq!(hotkey.state(), HotkeyState::Unavailable);
     }
 }
