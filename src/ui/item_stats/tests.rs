@@ -765,13 +765,7 @@ fn the_owners_normal_items_unique_charm_and_gems_show_their_rows() {
 fn the_filters_of_an_item_by_default_compare_its_stats_or_ask_for_one() {
     use crate::ui::StatChecks::{Checked, NoneToCheck, Unchecked};
 
-    let file = |name: &str| {
-        let (_, text) = crate::item::test_items::ALL
-            .iter()
-            .find(|(file, _)| *file == name)
-            .expect("a test item");
-        parse(text)
-    };
+    let file = |name: &str| parse(crate::item::test_items::text(name));
 
     for (name, expected) in [
         // Its pseudo totals.

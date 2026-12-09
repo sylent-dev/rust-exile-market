@@ -43,7 +43,7 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
     ];
     let now = SystemTime::UNIX_EPOCH + Duration::from_hours(2);
 
-    let rows = item_rows(&offers, counting(Some(REFERENCE), None), now);
+    let rows = item_rows(&offers, counting(Some(REFERENCE), None), None, now);
 
     let suspicious: Vec<bool> = rows.iter().map(|row| row.is_suspicious).collect();
     assert_eq!(suspicious, [true, true, true, false]);
@@ -56,13 +56,13 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
             }),
             is_suspicious: false,
             not_counted: None,
-            stock: None,
+            middle: None,
             sale: Sale::InPerson(SellerStatus::Away),
             listed: Some(Duration::from_hours(2)),
         }
     );
     assert!(
-        item_rows(&offers, counting(None, None), now)
+        item_rows(&offers, counting(None, None), None, now)
             .iter()
             .all(|row| !row.is_suspicious),
         "without a market price, nothing tells"
@@ -96,9 +96,10 @@ fn an_offer_of_another_kind_of_quality_is_marked_while_the_quality_is_searched()
     let searched = item_rows(
         &offers,
         counting(Some(REFERENCE), Some(Catalyst::Mana)),
+        None,
         now,
     );
-    let unsearched = item_rows(&offers, counting(Some(REFERENCE), None), now);
+    let unsearched = item_rows(&offers, counting(Some(REFERENCE), None), None, now);
 
     assert_eq!(
         searched[0].not_counted,
@@ -115,6 +116,7 @@ fn another_currency_has_its_icon_and_its_name_and_isnt_suspicious_without_price(
     let rows = item_rows(
         &[item_offer(1.0, "annul")],
         counting(Some(REFERENCE), None),
+        None,
         SystemTime::UNIX_EPOCH,
     );
 
@@ -152,6 +154,7 @@ fn an_offer_in_a_currency_of_the_price_database_may_be_suspicious() {
     let rows = item_rows(
         &offers,
         counting(Some(reference), None),
+        None,
         SystemTime::UNIX_EPOCH,
     );
 
@@ -171,12 +174,16 @@ fn every_currency_is_named_the_three_orbs_too() {
 fn each_column_has_its_title() {
     let i18n = Translator::new(Language::English);
     let row = Rect::from_min_size(Pos2::ZERO, vec2(400.0, 20.0));
-    for kind in [SearchKind::Exchange, SearchKind::Items] {
+    for column_set in [
+        ColumnSet::Exchange,
+        ColumnSet::Items,
+        ColumnSet::ItemsWithLevels,
+    ] {
         // The first title is on the left, each other one over a right edge.
         assert_eq!(
-            column_titles(&i18n, kind).len(),
-            Columns::of(row, kind).right_edges().len() + 1,
-            "{kind:?}"
+            column_titles(&i18n, column_set).len(),
+            ColumnEdges::of(row, column_set).right_edges().len() + 1,
+            "{column_set:?}"
         );
     }
 }
@@ -219,7 +226,7 @@ fn an_offer_of_the_exchange_shows_the_price_of_one_item_and_its_stock() {
             }),
             is_suspicious: false,
             not_counted: None,
-            stock: Some(40),
+            middle: Some(Middle::Stock(40)),
             sale: Sale::InPerson(SellerStatus::Online),
             listed: None,
         }]
@@ -266,7 +273,7 @@ fn an_offer_in_a_currency_the_estimate_doesnt_count_is_marked_for_an_item_priced
             estimate_worth,
             searched_catalyst: None,
         };
-        item_rows(&offers, counting, SystemTime::UNIX_EPOCH)
+        item_rows(&offers, counting, None, SystemTime::UNIX_EPOCH)
             .into_iter()
             .map(|row| row.not_counted)
             .collect::<Vec<_>>()
@@ -307,7 +314,7 @@ fn another_kind_of_quality_comes_before_a_currency_not_counted() {
         searched_catalyst: Some(Catalyst::Mana),
     };
 
-    let rows = item_rows(&[offer], counting, SystemTime::UNIX_EPOCH);
+    let rows = item_rows(&[offer], counting, None, SystemTime::UNIX_EPOCH);
 
     assert_eq!(
         rows[0].not_counted,
@@ -338,6 +345,7 @@ fn each_row_tells_how_its_offer_is_bought() {
         sales(item_rows(
             &offers,
             counting(None, None),
+            None,
             SystemTime::UNIX_EPOCH
         )),
         [
@@ -386,10 +394,153 @@ fn a_screen_reader_tells_an_offer_of_instant_buyout() {
     ];
     let i18n = Translator::new(Language::English);
 
-    let labels: Vec<String> = item_rows(&offers, counting(None, None), SystemTime::UNIX_EPOCH)
-        .iter()
-        .map(|row| row.label(Language::English, &i18n))
-        .collect();
+    let labels: Vec<String> =
+        item_rows(&offers, counting(None, None), None, SystemTime::UNIX_EPOCH)
+            .iter()
+            .map(|row| row.label(Language::English, &i18n))
+            .collect();
 
     assert_eq!(labels, ["2 Divine Orb, Instant buyout", "3 Divine Orb"]);
+}
+
+/// The copied item of the file `name` of `test-items/`.
+fn copied(name: &str) -> Item {
+    use crate::item::{CopiedItem, test_items};
+
+    let copied = CopiedItem::from_text(test_items::text(name)).expect("an item copied");
+    Item::parse(&copied).expect("an item read")
+}
+
+#[test]
+fn only_a_normal_magic_or_rare_item_compares_the_levels_of_its_offers() {
+    let levels = [
+        "en-rare-bow-fractured.txt",
+        "en-normal-helmet.txt",
+        "en-magic-mace.txt",
+        "en-plain-magic-jewel-unidentified.txt",
+        "en-owner-magic-tablet.txt",
+        "en-unique-focus.txt",
+        "en-owner-rare-waystone.txt",
+        "en-owner-skill-gem.txt",
+        "en-currency-uncut-gem.txt",
+    ]
+    .map(|name| compared_level(&copied(name)));
+
+    assert_eq!(
+        levels,
+        [
+            Some(81),
+            Some(81),
+            Some(32),
+            Some(75),
+            Some(77),
+            None,
+            None,
+            None,
+            None
+        ]
+    );
+}
+
+/// An offer of 1 Divine Orb whose item is of `level`.
+fn offer_of_level(level: Option<u32>) -> ItemOffer {
+    let mut offer = item_offer(1.0, "divine");
+    offer.item.item_level = level;
+    offer
+}
+
+#[test]
+fn each_offer_shows_the_level_of_its_item_faint_below_the_copied_one() {
+    let offers = [Some(82), Some(81), Some(74), None].map(offer_of_level);
+    let middles = |compared_level| {
+        item_rows(
+            &offers,
+            counting(None, None),
+            compared_level,
+            SystemTime::UNIX_EPOCH,
+        )
+        .iter()
+        .map(|row| row.middle)
+        .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        middles(Some(81)),
+        [
+            Some(Middle::ItemLevel {
+                level: 82,
+                is_below: false
+            }),
+            Some(Middle::ItemLevel {
+                level: 81,
+                is_below: false
+            }),
+            Some(Middle::ItemLevel {
+                level: 74,
+                is_below: true
+            }),
+            None,
+        ]
+    );
+    assert_eq!(middles(None), [None; 4], "a unique shows no level");
+    assert_eq!(
+        Middle::ItemLevel {
+            level: 74,
+            is_below: true
+        }
+        .text_and_tint(),
+        ("74".to_owned(), color::FAINT)
+    );
+    assert_eq!(
+        Middle::ItemLevel {
+            level: 81,
+            is_below: false
+        }
+        .text_and_tint(),
+        ("81".to_owned(), color::TEXT)
+    );
+}
+
+#[test]
+fn a_screen_reader_reads_the_level_of_the_item_after_the_price() {
+    let offers = [
+        ItemOffer {
+            sale: Sale::InstantBuyout { gold: 15136.0 },
+            ..offer_of_level(Some(82))
+        },
+        offer_of_level(None),
+        ItemOffer {
+            price: None,
+            ..offer_of_level(Some(80))
+        },
+    ];
+    let label = |language| {
+        let i18n = Translator::new(language);
+        item_rows(
+            &offers,
+            counting(None, None),
+            Some(81),
+            SystemTime::UNIX_EPOCH,
+        )
+        .iter()
+        .map(|row| row.label(language, &i18n))
+        .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        label(Language::English),
+        [
+            "1 Divine Orb, ilvl 82, Instant buyout",
+            "1 Divine Orb",
+            "ilvl 80"
+        ]
+    );
+    assert_eq!(
+        label(Language::French),
+        [
+            "1 Orbe divin, niv.\u{a0}82, Achat immédiat",
+            "1 Orbe divin",
+            "niv.\u{a0}80"
+        ]
+    );
 }

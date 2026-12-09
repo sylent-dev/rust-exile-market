@@ -441,6 +441,7 @@ offers-count-online = { $shown } sur { $total } en ligne
 offers-column-price = Prix
 offers-column-per-unit = Par unité
 offers-column-stock = Stock
+offers-column-item-level = Niv.
 offers-column-listed = Publiée
 offers-again-tooltip = Chercher à nouveau
 # L'infobulle du bloc sombre pendant qu'on attend la réponse de la dernière recherche ou
