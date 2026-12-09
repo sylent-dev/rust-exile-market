@@ -1,8 +1,8 @@
-/* 22v, open: the item level of the offers. */
+/* 22v: the item level of the offers, lead C chosen (owner, 2026-12-09). */
 /* A and C: a narrow column between the price and the time, right-aligned as the stock of the currency exchange, the
    number in weak text. */
 .offers.three.app-ilvl .cols, .offers.three.app-ilvl .row-o { grid-template-columns: 1fr 36px 90px; }
-.offers.app-ilvl .row-o > span:nth-child(2) { color: var(--weak); font-family: var(--font-number); }
+.offers.app-ilvl .row-o > span:nth-child(2) { color: var(--weak); }
 /* C: white at the level of the copied item or above, faint below. */
 .offers.app-ilvl .row-o .app-ilvl-high { color: var(--text); }
 .offers.app-ilvl .row-o .app-ilvl-low { color: var(--faint); }

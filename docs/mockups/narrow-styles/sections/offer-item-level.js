@@ -8,6 +8,9 @@
 // 2. The offers that show it: every item with a level, a unique too; or the normal, magic and rare items alone
 //    (jewels among them), where the level tells what a craft can still give; a unique, a waystone (its tier
 //    counts) and a gem (its own level) keep their row as today.
+// Owner, 2026-12-09: lead C chosen (white at the level of the copied item or above, faint below: an offer of a lower
+// level is less comparable, and often why it is cheaper), with the normal, magic and rare items alone, and the words
+// of the tag of the item, "ilvl" and "Niv.".
 // The bow of 22b (a rare, ilvl 81, two offers paid in a currency the estimate doesn't count), its levels as the
 // trade site gives them for a rare bow: from 70 to 82.
 
@@ -66,11 +69,11 @@ const ilHeadhunter = withLevel => {
 // level of its offers 82 or above.
 const ilStaff = () => {
   const rows = [
-    { v: "350", k: "ex", when: "2h ago", name: "Exalted Orb", stock: "82" },
-    { v: "0.5", k: "div", when: "1d ago", name: "Divine Orb", stock: "84" },
-    { v: "0.6", k: "div", when: "30min ago", name: "Divine Orb", stock: "82" },
-    { v: "0.7", k: "div", when: "4h ago", away: true, name: "Divine Orb", stock: "86" },
-    { v: "1", k: "div", when: "3d ago", name: "Divine Orb", stock: "83" }];
+    { v: "350", k: "ex", when: "2h ago", name: "Exalted Orb", level: 82 },
+    { v: "0.5", k: "div", when: "1d ago", name: "Divine Orb", level: 84 },
+    { v: "0.6", k: "div", when: "30min ago", name: "Divine Orb", level: 82 },
+    { v: "0.7", k: "div", when: "4h ago", away: true, name: "Divine Orb", level: 86 },
+    { v: "1", k: "div", when: "3d ago", name: "Divine Orb", level: 83 }].map(r => ({ ...r, stock: ilColumnLevel(r.level, 82) }));
   const block = offers({ count: "10 of 11 online", columns: ["Price", "ilvl", "Listed"], rows })
     .replace('class="offers three"', 'class="offers three app-ilvl"');
   return win(topBar(), item(STAFF),
@@ -78,14 +81,14 @@ const ilStaff = () => {
     block, foot());
 };
 
-SECTIONS.unshift(["Item level of the offers (22v): where the level of each offer goes in its row, and which offers show it", [
+SECTIONS.unshift(["Item level of the offers (22v): lead C chosen, a column of the levels, faint under the level of the copied item, for the normal, magic and rare items", [
   ["Today · a rare bow, ilvl 81: the level of an offer only in its tooltip", ilBow("today")],
-  ["1 · Lead A · a column of its own, the number alone in weak text, as the stock of the currency exchange", ilBow("A")],
-  ["1 · Lead A · en français", ilBow("A", "fr")],
-  ["1 · Lead B · after the name of the currency, after a faint dot, as « · not counted »", ilBow("B")],
-  ["1 · Lead B · en français, the longest names: the name of the currency cut first", ilBow("B", "fr")],
-  ["1 · Lead C · the column of A, each level white at the level of the copied item (81) or above, faint below", ilBow("C")],
-  ["1 · Lead A · an exceptional base searched from its level 82: every offer at 82 or above", ilStaff()],
-  ["2 · Every item with a level · a unique shows it too", ilHeadhunter(true)],
-  ["2 · Normal, magic and rare items alone · a unique keeps its row as today (a waystone and a gem too)", ilHeadhunter(false)],
+  ["Chosen · Lead C · a column of its own, each level white at the level of the copied item (81) or above, faint below", ilBow("C")],
+  ["Chosen · Lead C · en français", ilBow("C", "fr")],
+  ["Chosen · Lead C · an exceptional base searched from its level 82: every offer at 82 or above, all white", ilStaff()],
+  ["Chosen · Normal, magic and rare items alone · a unique keeps its row as today (a waystone and a gem too)", ilHeadhunter(false)],
+  ["Rejected · Lead A · the column, every level in weak text, as the stock of the currency exchange", ilBow("A")],
+  ["Rejected · Lead B · after the name of the currency, after a faint dot, as « · not counted »", ilBow("B")],
+  ["Rejected · Lead B · en français, the longest names: the name of the currency cut first", ilBow("B", "fr")],
+  ["Rejected · Every item with a level · a unique shows it too", ilHeadhunter(true)],
 ]]);
