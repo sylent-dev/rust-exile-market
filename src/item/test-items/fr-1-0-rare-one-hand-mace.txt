@@ -1,0 +1,24 @@
+Classe d'objet: Masses à une main
+Rareté: Rare
+ Bélier du golem
+Marteau execratus
+--------
+Dégâts Physiques: 41-62
+Chances de Touche critique: 5.00%
+Attaques par seconde: 1.64 (augmented)
+--------
+Prérequis : Niveau 57, 101 (unmet) For
+--------
+Niveau de l'objet: 55
+--------
+{ Modificateur Implicite }
+Gain 1 Reckoning when Hit by an Enemy
+--------
+{ Préfixe : « Activateur » (Palier : 4) — Dégâts, Élémentaire, Feu, Froid, Foudre }
+55(53-62)% d'Augmentation des Dégâts Élémentaires avec les Attaques
+{ Suffixe : « de l'Infusion » (Palier : 6) — Mana }
+Vous gagnez 6(6-9) de Mana par Ennemi Tué
+{ Suffixe : « du Combattant » (Palier : 3) }
+Cause 57(51-60)% d'Augmentation d'Accumulation d'Étourdissement
+{ Suffixe : « de la Maîtrise » (Palier : 6) — Attaque, Vitesse }
+13(11-13)% d'Augmentation de la Vitesse d'Attaque

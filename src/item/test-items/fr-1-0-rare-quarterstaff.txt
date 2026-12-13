@@ -1,0 +1,25 @@
+Classe d'objet: Bâtons de combat
+Rareté: Rare
+ Fléau chimérique
+Bâton de combat régulier
+--------
+Dégâts Physiques: 57-78
+Dégâts de froid: 5-9 (cold)
+Chances de Touche critique: 0.00%
+Attaques par seconde: 1.40
+--------
+Prérequis : Niveau 49, 68 Dex, 28 Int
+--------
+Niveau de l'objet: 55
+--------
+{ Modificateur Implicite }
+50% increased Broken Stance Magnitude
+--------
+{ Préfixe : « Givré » (Palier : 9) — Dégâts, Élémentaire, Froid, Attaque }
+Ajoute 5(5-8) à 9(8-13) Dégâts de Froid
+{ Préfixe : « Constant » (Palier : 5) — Attaque }
++141(124-167) au Score de Précision
+{ Suffixe : « de la Subsistance » (Palier : 1) — Vie, Attaque }
+Octroie 5 de Vie par Ennemi Touché
+{ Suffixe : « du Renard » (Palier : 6) — Attribut }
++14(13-16) de Dextérité

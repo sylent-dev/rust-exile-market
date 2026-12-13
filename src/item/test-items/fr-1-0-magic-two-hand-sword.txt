@@ -1,0 +1,18 @@
+Classe d'objet: Épées à deux mains
+Rareté: Magique
+Claymore Bourdonnante
+--------
+Dégâts Physiques: 67-91
+Dégâts de foudre: 1-8 (lightning)
+Chances de Touche critique: 5.00%
+Attaques par seconde: 1.20
+--------
+Prérequis : Niveau 51, 59 (unmet) For, 42 Dex
+--------
+Niveau de l'objet: 55
+--------
+{ Modificateur Implicite }
+Coup de grâce contre les Ennemis Uniques
+--------
+{ Préfixe : « Bourdonnante » (Palier : 10) — Dégâts, Élémentaire, Foudre, Attaque }
+Ajoute 1 à 8(6-10) Dégâts de Foudre

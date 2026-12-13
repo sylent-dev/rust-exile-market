@@ -1,0 +1,27 @@
+Classe d'objet: Arbalètes
+Rareté: Rare
+ Cœur venteux
+Arbalète encombrante
+--------
+Dégâts Physiques: 72-201 (augmented)
+Chances de Touche critique: 5.00%
+Attaques par seconde: 1.50
+Temps de Rechargement: 0.90
+--------
+Prérequis : Niveau 54, 53 (unmet) For, 53 Dex
+--------
+Châsses: S S 
+--------
+Niveau de l'objet: 57
+--------
+{ Modificateur Implicite }
++1 à la Limite de Totems Baliste
+--------
+{ Préfixe : « Rutilant » (Palier : 5) — Dégâts, Physique, Attaque }
+Ajoute 18(13-20) à 25(23-34) Dégâts Physiques
+{ Préfixe : « Malfaisant » (Palier : 6) — Dégâts, Physique, Attaque }
+75(65-84)% d'Augmentation des Dégâts Physiques
+{ Préfixe : « Fiable » (Palier : 9) — Attaque }
++50(33-60) au Score de Précision
+{ Suffixe : « du Surclassement » (Palier : 4) — Vie }
+Vous gagnez 39(29-40) de Vie par Ennemi Tué

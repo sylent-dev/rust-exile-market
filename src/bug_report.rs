@@ -62,7 +62,7 @@ pub struct Facts<'a> {
     /// None before the leagues arrive at the first session.
     pub league: Option<&'a League>,
     pub always_on_top: bool,
-    /// None on a system without the game (macOS).
+    /// None on a system where the application doesn't work with the game (macOS).
     pub game: Option<GameOnlySettings>,
     pub pseudo_totals: PseudoTotals,
     pub sellers: Sellers,

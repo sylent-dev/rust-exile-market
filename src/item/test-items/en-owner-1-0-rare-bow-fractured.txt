@@ -1,0 +1,32 @@
+Item Class: Bows
+Rarity: Rare
+Miracle Wing
+Cultist Bow
+--------
+Quality: +20% (augmented)
+Physical Damage: 55-92 (augmented)
+Elemental Damage: 4-8 (fire), 1-4 (cold)
+Chaos Damage: 7-19 (chaos)
+Critical Hit Chance: 6.50%
+Attacks per Second: 1.35 (augmented)
+--------
+Requires: Level 33, 60 Dex
+--------
+Sockets: S S 
+--------
+Item Level: 35
+--------
+32% increased Physical Damage (rune)
+--------
+{ Fractured Prefix Modifier "Wicked" (Tier: 6) — Damage, Physical, Attack }
+75(65-84)% increased Physical Damage
+{ Prefix Modifier "Smouldering" (Tier: 9) — Damage, Elemental, Fire, Attack }
+Adds 4(4-6) to 8(7-10) Fire Damage
+{ Prefix Modifier "Frosted" (Tier: 10) — Damage, Elemental, Cold, Attack }
+Adds 1(1-2) to 4(3-4) Cold Damage
+{ Suffix Modifier "of Mastery" (Tier: 3) — Attack, Speed }
+12(11-13)% increased Attack Speed
+{ Suffix Modifier "of Conquest" (Tier: 5) — Life }
+Gain 22(19-28) Life per enemy killed
+--------
+Fractured Item

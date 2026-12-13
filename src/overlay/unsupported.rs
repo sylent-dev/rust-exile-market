@@ -1,6 +1,6 @@
 //! The stand-ins of what a system lacks of the window over the game, with the interface of the
 //! real ones and no state: the activation of Linux elsewhere, and everything on macOS, where
-//! Path of Exile 2 has no client.
+//! nothing is built yet for the client of the game (`backlog.md`, Features).
 
 use std::time::Duration;
 
@@ -57,8 +57,7 @@ impl Activation {
     }
 }
 
-/// No window over the game on this system (macOS, where Path of Exile 2 has no client): no
-/// click to watch.
+/// No window over the game on this system (macOS): no click to watch.
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub struct ClickWatch;
 

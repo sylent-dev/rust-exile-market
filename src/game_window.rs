@@ -6,8 +6,8 @@
 //! The game is open while one of its windows is, not only active, and closed once they have all
 //! been gone for [`CLOSED_AFTER`]. The windows are read on a thread of the system, which tells
 //! what it saw with the instant it saw it; the window takes it in and decides. On Linux from the
-//! window list of X11, on Windows from its top-level windows; never on macOS, where the game has
-//! no client.
+//! window list of X11, on Windows from its top-level windows; never on macOS, where nothing is
+//! built yet for the client of the game (`backlog.md`, Features).
 
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 #[cfg(any(target_os = "linux", target_os = "windows"))]

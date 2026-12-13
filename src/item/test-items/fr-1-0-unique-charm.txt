@@ -1,0 +1,26 @@
+Classe d'objet: Charmes
+Rareté: Unique
+Sanguis Heroum
+Charme de cicatrisation
+--------
+Dure 3 secondes
+Consomme 30 charges sur 40 par utilisation
+Contient actuellement 40 charges
+Octroie l'Immunité au Saignement
+--------
+Prérequis : Niveau 18
+--------
+Niveau de l'objet: 53
+--------
+{ Modificateur Implicite }
+Est utilisé lorsque vous commencez à Saigner
+--------
+{ Modificateur d'Objet unique }
+Gagne 0.20(0.15-0.20) Charges par seconde
+{ Modificateur d'Objet unique — Charme }
+Crée du Sol consacré à l'activation — Valeur fixe
+--------
+Wraeclast a connu trop peu de véritables héros.
+Il se souvient surtout de ceux qui ont fait preuve de bravoure.
+--------
+Utilisé automatiquement lorsque la condition est remplie. Il doit être équipé à votre ceinture pour pouvoir contenir des charges, et se remplit lorsque vous tuez des monstres ou utilisez un Puits.
