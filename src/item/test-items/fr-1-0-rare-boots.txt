@@ -1,0 +1,19 @@
+Classe d'objet: Bottes
+Rareté: Rare
+ Sabots du fléau
+Sandales cloutées
+--------
+Bouclier d'énergie: 58
+--------
+Prérequis : Niveau 54, 72 Int
+--------
+Niveau de l'objet: 56
+--------
+{ Préfixe : « Sarcelle » (Palier : 6) — Mana }
++51(35-54) de Mana maximal
+{ Suffixe : « du Pillage » (Palier : 3) — Cession }
+10(6-10)% d'Augmentation de la Rareté des Objets cédés
+{ Suffixe : « du Yéti » (Palier : 5) — Élémentaire, Froid, Résistance }
++24(21-25)% à la Résistance au froid
+{ Suffixe : « de l'Amortissement » (Palier : 1) — Bouclier d'énergie }
+18(16-19)% d'Augmentation du Taux de recharge du Bouclier d'énergie

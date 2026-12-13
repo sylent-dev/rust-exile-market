@@ -8,7 +8,7 @@ macro_rules! test_items {
 }
 
 /// The name of the file of each copied item, and its text.
-pub const ALL: [(&str, &str); 70] = test_items![
+pub const ALL: [(&str, &str); 75] = test_items![
     "en-currency-uncut-gem.txt",
     "en-magic-mace.txt",
     "en-normal-helmet.txt",
@@ -44,6 +44,11 @@ pub const ALL: [(&str, &str); 70] = test_items![
     "en-rare-crossbow-all-modifiers.txt",
     "en-rare-wand-unidentified.txt",
     "en-unique-focus.txt",
+    "fr-1-0-magic-two-hand-sword.txt",
+    "fr-1-0-rare-boots.txt",
+    "fr-1-0-rare-crossbow.txt",
+    "fr-1-0-rare-quarterstaff.txt",
+    "fr-1-0-rare-staff.txt",
     "fr-currency-stack.txt",
     "fr-currency-uncut-gem.txt",
     "fr-magic-mana-flask.txt",

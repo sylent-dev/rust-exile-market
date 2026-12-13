@@ -114,6 +114,55 @@ fn the_tables_find_the_tier_written_by_the_advanced_copy() {
     assert_eq!(missing, [vec![range(1.0, 4.0), range(46.0, 66.0)]]);
 }
 
+/// The copies of the league of Path of Exile 2 1.0 (`fr-1-0-*`, 1.0b, 2026-12-13) on the
+/// tables generated before it, the export 0.5.5.4.2: how far behind the game they are, to
+/// record again with the data of 1.0 (1.0d), every tier then found.
+#[test]
+fn the_tables_of_before_1_0_are_behind_the_copies_of_1_0() {
+    let mut on_known_bases = Vec::new();
+    let mut found = 0;
+    let mut missing = Vec::new();
+    for (file, base_type) in [
+        ("fr-1-0-magic-two-hand-sword.txt", Some("Claymore")),
+        ("fr-1-0-rare-boots.txt", None),
+        ("fr-1-0-rare-crossbow.txt", None),
+        ("fr-1-0-rare-quarterstaff.txt", None),
+        ("fr-1-0-rare-staff.txt", None),
+    ] {
+        let text = crate::item::test_items::text(file);
+        let item = parse(text);
+        let base = ItemBase {
+            language: item.language(),
+            base_type: base_type.unwrap_or(item.base_type()),
+            item_level: None,
+        };
+        if ItemTables::of_game(base).is_none() {
+            continue;
+        }
+        on_known_bases.push(file);
+        for (tier, (number, ranges)) in tiers_of(text, base_type) {
+            match tier {
+                // A line of one value is written without its range.
+                Some((found_number, _)) if ranges.is_empty() => {
+                    assert_eq!(found_number, number);
+                    found += 1;
+                }
+                Some(tier) => {
+                    assert_eq!(tier, (number, ranges));
+                    found += 1;
+                }
+                None => missing.push((number, ranges)),
+            }
+        }
+    }
+    // The data know one base of the five: no tier is searched on the four others, 13 prefixes
+    // and suffixes.
+    assert_eq!(on_known_bases, ["fr-1-0-rare-quarterstaff.txt"]);
+    assert_eq!(found, 3);
+    // The cold damage of the quarterstaff, whose ranges changed with 1.0.
+    assert_eq!(missing, [(9, vec![range(5.0, 8.0), range(8.0, 13.0)])]);
+}
+
 #[test]
 fn a_sanctified_value_out_of_its_tier_finds_it_by_the_copied_ranges() {
     for text in [

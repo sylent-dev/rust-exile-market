@@ -1,0 +1,20 @@
+Classe d'objet: Bâtons
+Rareté: Rare
+ Impulsion draconique
+Bâton déchirant
+--------
+Prérequis : Niveau 33, 60 Int
+--------
+Niveau de l'objet: 57
+--------
+Octroie l'Aptitude: Niveau 13 Déchirure d'âme
+--------
+{ Préfixe : « Béryl » (Palier : 11) — Mana }
++22(20-28) de Mana maximal
+{ Suffixe : « du Prodige » (Palier : 6) — Attribut }
++15(13-16) d'Intelligence
+{ Suffixe : « de l'Enthousiasme » (Palier : 6) — Mana }
+20(15-29)% d'Augmentation de Taux de Régénération de Mana
+{ Suffixe : « de la Chaleur » (Palier : 3) — Mana }
+10(8-12)% d'Augmentation de Taux de Régénération de Mana
+5% d'Augmentation du Rayonnement lumineux

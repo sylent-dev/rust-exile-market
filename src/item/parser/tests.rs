@@ -198,6 +198,163 @@ fn reads_a_french_rare_body_armour() {
     assert_eq!(first_line(explicit[4]).rolls, [roll(41.0, 41.0, 45.0)]);
 }
 
+/// The copies of the league of Path of Exile 2 1.0 (2026-12-13): the format of the advanced
+/// copy is the one of before, with lines and bases new to the game data.
+#[test]
+fn reads_a_magic_two_hand_sword_of_1_0() {
+    let item = item(test_item!("fr-1-0-magic-two-hand-sword.txt"));
+
+    assert_eq!(item.language(), Language::French);
+    assert_eq!(item.class(), "Épées à deux mains");
+    assert_eq!(item.rarity(), Rarity::Magic);
+    // A magic item has no name of its own: its base is found in it later.
+    assert_eq!(item.name(), None);
+    assert_eq!(item.base_type(), "Claymore Bourdonnante");
+    assert_eq!(item.item_level(), Some(55));
+    assert_eq!(
+        item.requirements(),
+        Requirements {
+            level: Some(51),
+            strength: Some(59),
+            dexterity: Some(42),
+            ..Requirements::default()
+        }
+    );
+    assert!(item.weapon().is_some());
+
+    // An implicit without number.
+    let implicit = of_kind(&item, ModifierKind::Implicit);
+    assert_eq!(implicit.len(), 1);
+    assert_eq!(
+        first_line(implicit[0]).text,
+        "Coup de grâce contre les Ennemis Uniques"
+    );
+    assert_eq!(first_line(implicit[0]).rolls, []);
+
+    let explicit = explicit(&item);
+    assert_eq!(explicit.len(), 1);
+    assert_eq!(explicit[0].kind, PREFIX);
+    assert_eq!(explicit[0].name.as_deref(), Some("Bourdonnante"));
+    assert_eq!(explicit[0].tier, Some(10));
+    // The lowest damage of the tier is one value, written without range.
+    let lightning = first_line(explicit[0]);
+    assert_eq!(lightning.text, "Ajoute 1 à 8 Dégâts de Foudre");
+    assert_eq!(
+        lightning.rolls,
+        [
+            Roll {
+                value: 1.0,
+                range: None
+            },
+            roll(8.0, 6.0, 10.0)
+        ]
+    );
+}
+
+#[test]
+fn keeps_a_line_the_french_client_of_1_0_writes_in_english() {
+    let item = item(test_item!("fr-1-0-rare-quarterstaff.txt"));
+
+    assert_eq!(item.language(), Language::French);
+    assert_eq!(item.name(), Some("Fléau chimérique"));
+    assert_eq!(item.base_type(), "Bâton de combat régulier");
+    assert!(item.properties().contains(&Property {
+        name: "Chances de Touche critique".to_owned(),
+        value: "0.00%".to_owned(),
+        is_augmented: false,
+    }));
+    // The game left the implicit of the base untranslated: kept as written.
+    let implicit = of_kind(&item, ModifierKind::Implicit);
+    assert_eq!(implicit.len(), 1);
+    assert_eq!(
+        first_line(implicit[0]).text,
+        "50% increased Broken Stance Magnitude"
+    );
+    assert_eq!(
+        explicit(&item)
+            .iter()
+            .map(|modifier| (modifier.kind, modifier.tier))
+            .collect::<Vec<_>>(),
+        [
+            (PREFIX, Some(9)),
+            (PREFIX, Some(5)),
+            (SUFFIX, Some(1)),
+            (SUFFIX, Some(6))
+        ]
+    );
+}
+
+#[test]
+fn reads_the_weapons_and_the_boots_of_1_0() {
+    // A staff: its skill, and a hybrid whose second line is one value, without range.
+    let staff = item(test_item!("fr-1-0-rare-staff.txt"));
+    assert_eq!(staff.base_type(), "Bâton déchirant");
+    assert_eq!(staff.granted_skills(), ["Niveau 13 Déchirure d'âme"]);
+    assert!(staff.weapon().is_none());
+    let explicit_of_staff = explicit(&staff);
+    let hybrid = explicit_of_staff.last().expect("its last suffix");
+    assert_eq!(hybrid.name.as_deref(), Some("de la Chaleur"));
+    assert_eq!(hybrid.tier, Some(3));
+    assert_eq!(
+        hybrid
+            .lines
+            .iter()
+            .map(|line| (line.text.as_str(), line.rolls.clone()))
+            .collect::<Vec<_>>(),
+        [
+            (
+                "10% d'Augmentation de Taux de Régénération de Mana",
+                vec![roll(10.0, 8.0, 12.0)]
+            ),
+            (
+                "5% d'Augmentation du Rayonnement lumineux",
+                vec![Roll {
+                    value: 5.0,
+                    range: None
+                }]
+            )
+        ]
+    );
+
+    // A crossbow: its sockets, empty, and its reload time among its properties.
+    let crossbow = item(test_item!("fr-1-0-rare-crossbow.txt"));
+    assert_eq!(crossbow.name(), Some("Cœur venteux"));
+    assert_eq!(crossbow.base_type(), "Arbalète encombrante");
+    assert_eq!(crossbow.sockets(), Some(2));
+    assert!(crossbow.weapon().is_some());
+    assert!(crossbow.properties().contains(&Property {
+        name: "Dégâts Physiques".to_owned(),
+        value: "72-201".to_owned(),
+        is_augmented: true,
+    }));
+    assert!(crossbow.properties().contains(&Property {
+        name: "Temps de Rechargement".to_owned(),
+        value: "0.90".to_owned(),
+        is_augmented: false,
+    }));
+    assert_eq!(of_kind(&crossbow, ModifierKind::Implicit).len(), 1);
+    assert_eq!(explicit(&crossbow).len(), 4);
+
+    // Boots of energy shield, one prefix and three suffixes.
+    let boots = item(test_item!("fr-1-0-rare-boots.txt"));
+    assert_eq!(boots.class(), "Bottes");
+    assert_eq!(boots.name(), Some("Sabots du fléau"));
+    assert_eq!(boots.base_type(), "Sandales cloutées");
+    assert_eq!(boots.defences().energy_shield, Some(58));
+    assert_eq!(
+        explicit(&boots)
+            .iter()
+            .map(|modifier| (modifier.kind, modifier.tier))
+            .collect::<Vec<_>>(),
+        [
+            (PREFIX, Some(6)),
+            (SUFFIX, Some(3)),
+            (SUFFIX, Some(5)),
+            (SUFFIX, Some(1))
+        ]
+    );
+}
+
 #[test]
 fn reads_a_sanctified_item_and_a_range_of_one_value() {
     for (text, requirements) in [

@@ -488,15 +488,26 @@ fn the_parser_and_the_strings_read_the_same_numbers() {
     assert!(strings >= 9_000, "{strings} strings");
 }
 
-/// The lines the game data doesn't know yet: the French data of Exiled Exchange 2 writes
-/// the notable with its English name, `Attribue Paragon` (step 22).
-const UNKNOWN_LINES: [&str; 1] = ["Attribue Parangon"];
+/// The lines the game data don't know yet: the French data of Exiled Exchange 2 write the
+/// notable with its English name, `Attribue Paragon` (step 22). The others came with Path of
+/// Exile 2 1.0, after the data were generated (`fr-1-0-*`, 1.0b; to generate again, 1.0d): two
+/// implicits of its bases, a third the French client writes in English, and the regeneration
+/// of the mana, written `du Taux` before. The trade site knows them in the application.
+const UNKNOWN_LINES: [&str; 6] = [
+    "Attribue Parangon",
+    "Coup de grâce contre les Ennemis Uniques",
+    "+1 à la Limite de Totems Baliste",
+    "50% increased Broken Stance Magnitude",
+    "20% d'Augmentation de Taux de Régénération de Mana",
+    "10% d'Augmentation de Taux de Régénération de Mana",
+];
 
 /// Every modifier line of the copied items (`src/item/test-items/`) finds its stat, and an
-/// id in its group, but the [`UNKNOWN_LINES`].
+/// id in its group, but the [`UNKNOWN_LINES`], none of which does.
 #[test]
 fn every_line_of_the_copied_items_finds_its_stat() {
     let mut missing = Vec::new();
+    let mut unknown = Vec::new();
     let mut found = 0;
     for (name, text) in test_items::ALL {
         let item = Item::parse(&CopiedItem::from_text(text).unwrap()).unwrap();
@@ -510,7 +521,13 @@ fn every_line_of_the_copied_items_finds_its_stat() {
                 match line.stat {
                     Some(stat) if !stat.stat.trade_ids(group).is_empty() => found += 1,
                     Some(_) => missing.push(format!("{name}: no {group:?} id: {texts:?}")),
-                    None if texts.iter().all(|text| UNKNOWN_LINES.contains(text)) => {}
+                    None if texts.iter().all(|text| UNKNOWN_LINES.contains(text)) => {
+                        unknown.extend(
+                            UNKNOWN_LINES
+                                .into_iter()
+                                .filter(|line| texts.contains(line)),
+                        );
+                    }
                     None => missing.push(format!("{name}: {texts:?}")),
                 }
             }
@@ -518,5 +535,11 @@ fn every_line_of_the_copied_items_finds_its_stat() {
     }
 
     assert!(missing.is_empty(), "{missing:#?}");
+    // A line the data know again leaves the list.
+    let known_again: Vec<&str> = UNKNOWN_LINES
+        .into_iter()
+        .filter(|line| !unknown.contains(line))
+        .collect();
+    assert_eq!(known_again, [""; 0]);
     assert!(found >= 325, "{found} lines");
 }
