@@ -27,7 +27,7 @@ The executable isn't signed for now, so Windows may show an alert at the first l
 
 The checksums of the archives are in `SHA256SUMS.txt`, on the page of the release.
 
-The macOS archives (`exile-market-macos-arm64.tar.gz` for an Apple chip, `exile-market-macos-x64.tar.gz` for an Intel one) are for players who run the Windows client through a compatibility layer, the game having no macOS client: there, only Ctrl+C copies an item, without the window over the game, and macOS refuses the unsigned executable at first (System Settings, Privacy & Security, Open Anyway). They are less tested.
+The macOS archives (`exile-market-macos-arm64.tar.gz` for an Apple chip, `exile-market-macos-x64.tar.gz` for an Intel one) do less: there, Exile Market shows the item copied in the game (Ctrl+C), without the price-check hotkey nor the window over the game, and macOS refuses the unsigned executable at first (System Settings, Privacy & Security, Open Anyway). They are less tested: Path of Exile 2 has a macOS client since its version 1.0, which Exile Market hasn't been tried with yet.
 
 ## Set the display mode of the game
 

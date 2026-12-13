@@ -64,8 +64,9 @@ const FOLDER_NAME: &str = APP_ID;
 /// Windows executable has its own, linked by `build.rs`.
 const ICON: &[u8] = include_bytes!("../assets/logo/icon.png");
 
-/// Whether Path of Exile 2 runs on this system: on Linux and Windows, the game having no client
-/// on macOS. The hotkey, the window over the game and Close with the game exist only there.
+/// Whether the application works with the game on this system: on Linux and Windows. The hotkey,
+/// the window over the game and Close with the game exist only there: nothing is built yet for
+/// the macOS client that came with Path of Exile 2 1.0 (`backlog.md`, Features).
 const HAS_THE_GAME: bool = cfg!(any(target_os = "linux", target_os = "windows"));
 
 /// The narrow layout of version 1.

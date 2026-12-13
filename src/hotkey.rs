@@ -3,7 +3,7 @@
 //!
 //! The application sends Ctrl+C to the game itself, and the item arrives through the clipboard
 //! like any copy ([`crate::clipboard`]). On Linux through X11 (XWayland under Wayland), like the
-//! game run by Proton, and on Windows. None on macOS, where Path of Exile 2 has no client.
+//! game run by Proton, and on Windows. None on macOS yet (`backlog.md`, Features).
 //!
 //! The key is grabbed only while the game is the active window, so that Ctrl+D stays to the other
 //! windows.
