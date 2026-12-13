@@ -1,0 +1,22 @@
+Classe d'objet: Pièges
+Rareté: Magique
+Piège en plomb Poli of Calamity
+--------
+Dégâts Physiques: 49-77 (augmented)
+Chances de Touche critique: 14.10% (augmented)
+Attaques par seconde: 1.50
+--------
+Prérequis : Niveau 48, 48 Dex, 48 Int
+--------
+Niveau de l'objet: 49
+--------
+{ Modificateur Implicite }
+Le délai de Réarmement des Pièges est de 4 secondes
+Les Pièges ont 100% de Chances cumulatives de se Réarmer
+--------
+Octroie l'Aptitude: Piège à shrapnel
+--------
+{ Préfixe : « Poli » (Palier : 7) — Dégâts, Physique, Attaque }
+Ajoute 9(7-11) à 16(14-21) Dégâts Physiques
+{ Suffixe : « of Calamity » (Palier : 3) — Attaque, Critique }
+41(37-46)% d'Augmentation des Chances de Touche critique

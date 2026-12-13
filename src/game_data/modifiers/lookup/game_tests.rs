@@ -11,8 +11,9 @@ use crate::item::{Currency, ModifierOrigin, Range};
 type TierRanges = (u32, Vec<Range>);
 
 /// The tier found from the tables for each prefix and suffix of `text`, and the tier the
-/// advanced copy writes, with its ranges: (found, written). A magic item gives its
-/// `base_type`, found among the names of the trade site in the application.
+/// advanced copy writes, with its ranges: (found, written). A value the copy writes without
+/// range is a fixed one, the range of that value alone. A magic item gives its `base_type`,
+/// found among the names of the trade site in the application.
 fn tiers_of(text: &str, base_type: Option<&str>) -> Vec<(Option<TierRanges>, TierRanges)> {
     let item = parse(text);
     let base = ItemBase {
@@ -43,7 +44,10 @@ fn tiers_of(text: &str, base_type: Option<&str>) -> Vec<(Option<TierRanges>, Tie
                     .lines
                     .iter()
                     .flat_map(|line| &line.rolls)
-                    .filter_map(|roll| roll.range)
+                    .map(|roll| {
+                        roll.range
+                            .unwrap_or(range(roll.value.abs(), roll.value.abs()))
+                    })
                     .collect(),
             );
             (found, written)
@@ -114,20 +118,24 @@ fn the_tables_find_the_tier_written_by_the_advanced_copy() {
     assert_eq!(missing, [vec![range(1.0, 4.0), range(46.0, 66.0)]]);
 }
 
-/// The copies of the league of Path of Exile 2 1.0 (`fr-1-0-*`, 1.0b, 2026-12-13) on the
-/// tables generated before it, the export 0.5.5.4.2: how far behind the game they are, to
-/// record again with the data of 1.0 (1.0d), every tier then found.
+/// The copies of the league of Path of Exile 2 1.0 (`fr-1-0-*` and `en-owner-1-0-*`, 1.0b,
+/// 2026-12-13) on the tables generated before it, the export 0.5.5.4.2: how far behind the
+/// game they are, to record again with the data of 1.0 (1.0d), every tier then found.
 #[test]
 fn the_tables_of_before_1_0_are_behind_the_copies_of_1_0() {
     let mut on_known_bases = Vec::new();
     let mut found = 0;
     let mut missing = Vec::new();
     for (file, base_type) in [
+        ("fr-1-0-magic-trap.txt", Some("Piège en plomb")),
         ("fr-1-0-magic-two-hand-sword.txt", Some("Claymore")),
         ("fr-1-0-rare-boots.txt", None),
         ("fr-1-0-rare-crossbow.txt", None),
+        ("fr-1-0-rare-one-hand-mace.txt", None),
         ("fr-1-0-rare-quarterstaff.txt", None),
         ("fr-1-0-rare-staff.txt", None),
+        ("en-owner-1-0-rare-bow-fractured.txt", None),
+        ("en-owner-1-0-magic-charm.txt", Some("Stone Charm")),
     ] {
         let text = crate::item::test_items::text(file);
         let item = parse(text);
@@ -140,27 +148,36 @@ fn the_tables_of_before_1_0_are_behind_the_copies_of_1_0() {
             continue;
         }
         on_known_bases.push(file);
-        for (tier, (number, ranges)) in tiers_of(text, base_type) {
-            match tier {
-                // A line of one value is written without its range.
-                Some((found_number, _)) if ranges.is_empty() => {
-                    assert_eq!(found_number, number);
-                    found += 1;
-                }
-                Some(tier) => {
-                    assert_eq!(tier, (number, ranges));
-                    found += 1;
-                }
-                None => missing.push((number, ranges)),
+        for (tier, written) in tiers_of(text, base_type) {
+            if let Some(tier) = tier {
+                assert_eq!(tier, written);
+                found += 1;
+            } else {
+                missing.push(written);
             }
         }
     }
-    // The data know one base of the five: no tier is searched on the four others, 13 prefixes
-    // and suffixes.
-    assert_eq!(on_known_bases, ["fr-1-0-rare-quarterstaff.txt"]);
-    assert_eq!(found, 3);
-    // The cold damage of the quarterstaff, whose ranges changed with 1.0.
-    assert_eq!(missing, [(9, vec![range(5.0, 8.0), range(8.0, 13.0)])]);
+    // The data know four bases of the nine: no tier is searched on the five others, 15
+    // prefixes and suffixes.
+    assert_eq!(
+        on_known_bases,
+        [
+            "fr-1-0-rare-one-hand-mace.txt",
+            "fr-1-0-rare-quarterstaff.txt",
+            "en-owner-1-0-rare-bow-fractured.txt",
+            "en-owner-1-0-magic-charm.txt"
+        ]
+    );
+    assert_eq!(found, 13);
+    // The cold damage of the quarterstaff, whose ranges changed with 1.0, and the charge of
+    // the charm, whose line the data write otherwise.
+    assert_eq!(
+        missing,
+        [
+            (9, vec![range(5.0, 8.0), range(8.0, 13.0)]),
+            (2, vec![range(26.0, 30.0)])
+        ]
+    );
 }
 
 #[test]

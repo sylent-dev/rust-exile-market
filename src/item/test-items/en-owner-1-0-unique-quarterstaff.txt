@@ -1,0 +1,29 @@
+Item Class: Quarterstaves
+Rarity: Unique
+The Sentry
+Gothic Quarterstaff
+--------
+Fire Damage: 26-47 (fire)
+Critical Hit Chance: 13.00%
+Attacks per Second: 1.30
+--------
+Requires: Level 11, 18 Dex, 9 Int
+--------
+Item Level: 41
+--------
+{ Unique Modifier — Damage, Physical, Attack }
+No Physical Damage
+{ Unique Modifier — Damage, Elemental, Fire, Attack }
+Adds 26(25-32) to 47(40-50) Fire Damage
+{ Unique Modifier — Elemental, Fire, Resistance }
++25(20-30)% to Fire Resistance
+{ Unique Modifier — Elemental, Fire, Ailment }
+100% increased Flammability Magnitude
+{ Unique Modifier }
+30% increased Light Radius
+{ Unique Modifier — Elemental, Fire, Attack, Ailment }
+Ignites you inflict deal Damage 10% faster per Ignite you
+have inflicted Recently, up to a maximum of 200%
+--------
+The night Draven attacked,
+Erian was asleep at his post.

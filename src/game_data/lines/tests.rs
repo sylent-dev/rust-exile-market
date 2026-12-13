@@ -488,18 +488,28 @@ fn the_parser_and_the_strings_read_the_same_numbers() {
     assert!(strings >= 9_000, "{strings} strings");
 }
 
-/// The lines the game data don't know yet: the French data of Exiled Exchange 2 write the
-/// notable with its English name, `Attribue Paragon` (step 22). The others came with Path of
-/// Exile 2 1.0, after the data were generated (`fr-1-0-*`, 1.0b; to generate again, 1.0d): two
-/// implicits of its bases, a third the French client writes in English, and the regeneration
-/// of the mana, written `du Taux` before. The trade site knows them in the application.
-const UNKNOWN_LINES: [&str; 6] = [
+/// The lines the game data don't know yet. The first since step 22: the French data of Exiled
+/// Exchange 2 write the notable with its English name, `Attribue Paragon`. The eleven others
+/// came with Path of Exile 2 1.0, after the data were generated (`fr-1-0-*` and
+/// `en-owner-1-0-*`, 1.0b1; to generate again, 1.0d): four implicits of its bases, two of which
+/// the French client writes in English; the two lines of the implicit of a trap; two stats
+/// written again, the regeneration of the mana, on two modifiers (`du Taux` before), and the
+/// charge of a charm (`a Charge` before); and a stat of a unique, written on two lines. In the
+/// application, the templates of the trade site find these eleven but the delay of the trap
+/// (`docs/game-data.md`, The copies of Path of Exile 2 1.0).
+const UNKNOWN_LINES: [&str; 12] = [
     "Attribue Parangon",
     "Coup de grâce contre les Ennemis Uniques",
     "+1 à la Limite de Totems Baliste",
     "50% increased Broken Stance Magnitude",
+    "Gain 1 Reckoning when Hit by an Enemy",
+    "Le délai de Réarmement des Pièges est de 4 secondes",
+    "Les Pièges ont 100% de Chances cumulatives de se Réarmer",
     "20% d'Augmentation de Taux de Régénération de Mana",
     "10% d'Augmentation de Taux de Régénération de Mana",
+    "29% Chance to gain a charge when you kill an enemy",
+    "Ignites you inflict deal Damage 10% faster per Ignite you",
+    "have inflicted Recently, up to a maximum of 200%",
 ];
 
 /// Every modifier line of the copied items (`src/item/test-items/`) finds its stat, and an
@@ -541,5 +551,5 @@ fn every_line_of_the_copied_items_finds_its_stat() {
         .filter(|line| !unknown.contains(line))
         .collect();
     assert_eq!(known_again, [""; 0]);
-    assert!(found >= 325, "{found} lines");
+    assert!(found >= 360, "{found} lines");
 }
