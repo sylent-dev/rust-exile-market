@@ -22,8 +22,8 @@ const GEM_LEVEL_PROPERTY: u64 = 5;
 // The types of the requirements of `/fetch`, the same in English and in French.
 /// The required level, seen on 2026-11-01.
 const REQUIRED_LEVEL: u64 = 62;
-/// The required strength, not seen yet: between the level and the dexterity, as in the API of
-/// Path of Exile 1, also told by its name (`[Strength|Str]`).
+/// The required strength, first seen on 2026-12-14 (no offer read before then required any),
+/// also told by its name (`[Strength|Str]`, French `[Strength|For]`).
 const REQUIRED_STRENGTH: u64 = 63;
 /// The required dexterity, seen on 2026-11-01.
 const REQUIRED_DEXTERITY: u64 = 64;
