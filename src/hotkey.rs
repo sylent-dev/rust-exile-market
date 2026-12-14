@@ -9,10 +9,11 @@
 //! windows.
 //!
 //! Each hotkey tells the application where it was pressed, so that the item it copied opens the
-//! window over the game there ([`crate::overlay`]). The thread that follows the active window
-//! tells it when the game is left for another window, which closes that window, through the
-//! channel of the presses, so that the application reads both in the order they were told
-//! ([`GameEvent`]).
+//! window over the game there ([`crate::overlay`]). The game left for another window closes that
+//! window: it is told through the channel of the presses, so that the application reads both in
+//! the order they were told ([`GameEvent`]), by the thread that follows the active window on
+//! Linux, and on Windows by the thread of the window, which takes in the foreground window a
+//! thread of its own reads.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
@@ -44,9 +45,10 @@ pub struct Press {
     pub copy: Option<Instant>,
 }
 
-/// What happened in the game, as the hotkey tells the window: its key heard by one thread, the
-/// active window followed by another, both told through one channel, in the order they were
-/// told: a press right before its keys are sent, so a moment after it was heard.
+/// What happened in the game, as the hotkey tells the window: a press of its key and the game
+/// left, told through one channel, in the order they were told, by two threads on Linux (the one
+/// that hears the key, the one that follows the active window) and by the thread of the window
+/// on Windows: a press right before its keys are sent, so a moment after it was heard.
 #[cfg_attr(
     all(not(any(target_os = "linux", target_os = "windows")), not(test)),
     expect(dead_code, reason = "no hotkey on this system")
@@ -57,10 +59,6 @@ pub enum GameEvent {
     Press(Press),
     /// The game was left: another window became the active window of the desktop, which closes
     /// the window over the game (`specs.md`, Closing).
-    #[cfg_attr(
-        all(target_os = "windows", not(test)),
-        expect(dead_code, reason = "told on Windows by step 22ab3 of `roadmap.md`")
-    )]
     GameLeft,
 }
 
@@ -170,8 +168,8 @@ fn connect_hotkey() -> Result<(system::CopySender, GlobalHotKeyManager), Box<dyn
 }
 
 /// Tells the window what happened in the game, and wakes it: one channel for the handler of the
-/// hotkey events and for the thread that follows the active window, so that the window reads
-/// the presses and the game left in the order they were told.
+/// hotkey events and for what follows the active window (`InGame`), so that the window reads the
+/// presses and the game left in the order they were told.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 #[derive(Clone)]
 struct EventSender {
@@ -342,22 +340,25 @@ impl InGame {
 
 /// The hotkey registered only while the game is the foreground window, on the thread of the
 /// window (Windows registers it only for a window of the thread that calls it), followed by
-/// [`PriceCheckHotkey::follow_game`].
+/// [`PriceCheckHotkey::follow_game`], which tells the window when the game is left too.
 #[cfg(target_os = "windows")]
 struct InGame {
     manager: Manager,
     /// The foreground window, read by a thread of its own; none once it can't be followed.
     foreground: Option<Receiver<grab::Foreground>>,
     follow: grab::ForegroundFollow,
+    /// Tells the window when the game is left for another window.
+    events: EventSender,
 }
 
 #[cfg(target_os = "windows")]
 impl InGame {
-    /// Starts following the foreground window, the window woken through `events` at each change;
-    /// when it can't be followed, the key is registered for every window, as before step 14c2.
-    /// The hotkey `on` or off.
+    /// Starts following the foreground window, the window woken through `events` at each change,
+    /// and told through them when the game is left; when it can't be followed, the key is
+    /// registered for every window, as before step 14c2. The hotkey `on` or off.
     fn start(manager: Manager, shortcut: Shortcut, on: bool, events: EventSender) -> Self {
-        let foreground = system::follow_foreground(move || events.wake())
+        let woken = events.clone();
+        let foreground = system::follow_foreground(move || woken.wake())
             .inspect_err(|error| {
                 log::warn!("The price-check hotkey can't follow the game window: {error}");
             })
@@ -370,6 +371,7 @@ impl InGame {
             manager,
             foreground,
             follow,
+            events,
         };
         // At once when the key falls back to every window; otherwise the first window told
         // follows.
@@ -378,7 +380,8 @@ impl InGame {
     }
 
     /// Takes in the changes of the foreground window, then registers or unregisters the key for
-    /// the active window they and `main_focused` make.
+    /// the active window they and `main_focused` make, and tells the window when the game is
+    /// left for it: on this thread, as each press is, so after the presses told so far.
     fn follow(&mut self, main_focused: bool) {
         if let Some(foreground) = &self.foreground {
             loop {
@@ -395,11 +398,14 @@ impl InGame {
             }
         }
         let (manager, hotkey) = (&self.manager, self.follow.keys().hotkey());
-        self.follow.follow(
+        let followed = self.follow.follow(
             main_focused,
             || manager.register(hotkey),
             || manager.unregister(hotkey),
         );
+        if followed.leaves_game {
+            self.events.send(GameEvent::GameLeft);
+        }
     }
 
     /// Turns the hotkey on or off at once.
@@ -435,10 +441,10 @@ impl PriceCheckHotkey {
     /// turned on when it starts `on` off (the settings). A key taken by another application, such
     /// as Exiled Exchange 2, is written to the log and told by [`Self::state`]: the player can
     /// still copy with Ctrl+C.
-    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey, on
-    /// Linux when the game is left for another window and when the key becomes taken or free,
-    /// and on Windows at each change of the foreground window, which [`Self::follow_game`] then
-    /// takes in.
+    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey and
+    /// each time the game is left for another window, on Linux when the key becomes taken or
+    /// free, and on Windows at each change of the foreground window, which [`Self::follow_game`]
+    /// then takes in.
     ///
     /// Called once: the handler of the hotkey events can only be set once. Called on the thread
     /// of the window: on Windows, the hotkey is heard by a hidden window of that thread, through
@@ -556,8 +562,10 @@ impl PriceCheckHotkey {
 
     /// At each frame, on the thread of the window: on Windows, registers the key while the game
     /// is the foreground window, or the window over the game after a click in it; unregisters it
-    /// otherwise, as for the main window when it has the keyboard (`main_focused`). Nothing on the
-    /// other systems, which follow the game on a thread of their own.
+    /// otherwise, as for the main window when it has the keyboard (`main_focused`), and tells
+    /// the game left for such a window, which the next [`Self::receive`] gives: called before
+    /// it, the window over the game closes in the same frame. Nothing on the other systems,
+    /// which follow the game on a thread of their own.
     #[cfg_attr(
         not(target_os = "windows"),
         expect(clippy::unused_self, reason = "the same call on every system")
@@ -742,7 +750,7 @@ mod tests {
     #[test]
     fn the_window_reads_the_presses_and_the_game_left_in_the_order_they_were_told() {
         let (mut hotkey, copier, wakes) = hotkey_told();
-        // The thread that follows the active window tells through the same channel.
+        // What follows the active window tells through the same channel.
         let follower = copier.clone();
         let press = Press {
             target: None,

@@ -404,11 +404,15 @@ impl App for ExileMarketApp {
     fn logic(&mut self, ctx: &Context, _frame: &mut Frame) {
         let now = Instant::now();
         // In this order, so that each comes after what happened before it: the events of the
-        // clipboard read so far, then the presses of the hotkey and the clicks, and only then
-        // the items; last the windows of the game gone, which close the window over the game
-        // these items opened: a game takes far longer than a frame to open again.
+        // clipboard read so far; then the foreground window of Windows, so that the game left
+        // it tells is read in this frame, after the presses told before it; then these
+        // presses and the clicks, and only then the items; last the windows of the game gone,
+        // which close the window over the game these items opened: a game takes far longer
+        // than a frame to open again.
         let mut events = Vec::new();
         self.clipboard.receive(|event| events.push(event));
+        let main_focused = ctx.input(|input| input.viewport().focused.unwrap_or(false));
+        self.hotkey.follow_game(main_focused);
         self.overlay_window.receive(&mut self.hotkey, now);
         for event in events {
             self.apply_clipboard_event(event, now);
@@ -418,8 +422,6 @@ impl App for ExileMarketApp {
             self.overlay_window.game_left();
         }
         self.overlay_window.follow(ctx, &self.hotkey, now);
-        let main_focused = ctx.input(|input| input.viewport().focused.unwrap_or(false));
-        self.hotkey.follow_game(main_focused);
         if quits_with_the_game(&game_changes, &self.settings) {
             log::info!("Closing with the game");
             // As the Close of the title bar: eframe saves the window on the way out.

@@ -1,7 +1,7 @@
 //! The copy sent to the game under Windows: C pressed through `SendInput`, as the player would
 //! press it, in the window that has the focus, with Ctrl when the player already released it;
 //! and the foreground window followed, so that the hotkey is registered only while it is the
-//! game.
+//! game, and the window over the game closes once the game is left.
 
 use std::collections::HashSet;
 use std::error::Error;
@@ -154,8 +154,8 @@ impl CopySender {
 
 /// Follows the foreground window on a thread of its own, and sends what it is: at the start, then
 /// at each change, calling `wake` after each, so that the thread of the window registers or
-/// unregisters the hotkey (Windows allows it only there). The thread ends at the first change
-/// after the receiver is dropped.
+/// unregisters the hotkey (Windows allows it only there) and tells when the game is left. The
+/// thread ends at the first change after the receiver is dropped.
 ///
 /// # Errors
 ///
