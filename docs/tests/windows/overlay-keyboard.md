@@ -32,7 +32,7 @@ Pour chaque test : ouvre l'inventaire, **Ctrl+D** sur un objet **rare**, puis cl
    ✅ La fenêtre montre le nouvel objet, la feuille de personnage du jeu (touche `C`) ne s'ouvre pas, et `I` ferme ensuite l'inventaire. Refais-le une dizaine de fois, Ctrl et D tapés le plus vite possible : ✅ même chose à chaque fois.
 
 7. **Alt+Tab pendant la saisie** : clique dans un champ min, tape `5`, puis **Alt+Tab** vers une autre application (le navigateur), tape quelques lettres dedans, puis reviens au jeu (Alt+Tab ou clic).
-   ✅ Les lettres vont dans l'autre application, pas dans le champ ; de retour dans le jeu, ses touches marchent (`I`).
+   ✅ La fenêtre par-dessus le jeu se ferme à l'Alt+Tab, et les lettres vont dans l'autre application ; de retour dans le jeu, ses touches marchent (`I`).
 
 8. **Fenêtre principale pendant la saisie** : clique dans un champ min de la fenêtre par-dessus le jeu, tape `5`, puis clique dans la **fenêtre principale** d'Exile Market (si elle est cachée par le jeu, passe ce test).
    ✅ La fenêtre par-dessus le jeu se ferme, et la fenêtre principale passe devant.

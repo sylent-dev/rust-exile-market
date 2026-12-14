@@ -41,17 +41,17 @@ Pour le testeur Windows. Fais les tests d'affilée. Un ✅ suffit quand ça marc
 10. **Fenêtre principale réduite** : réduis la fenêtre principale d'Exile Market (son bouton –), retourne dans le jeu, **Ctrl+D** sur un objet, puis un clic dans le jeu.
     ✅ La fenêtre par-dessus le jeu s'ouvre quand même, puis se ferme au clic. L'application ne plante pas.
 
-11. **Barre des tâches** : pendant que la fenêtre par-dessus le jeu est ouverte, regarde la barre des tâches (Alt+Tab si le jeu la cache). Ferme-la d'un clic dans le jeu, rouvre-la avec Ctrl+D sur un autre objet, et regarde encore.
+11. **Barre des tâches** : pendant que la fenêtre par-dessus le jeu est ouverte, regarde la barre des tâches **sans quitter le jeu** : celle d'un second écran si elle y est affichée, ou passe le jeu en mode **fenêtré** le temps du test (un Alt+Tab fermerait la fenêtre) ; sinon, passe ce test. Ferme-la d'un clic dans le jeu, rouvre-la avec Ctrl+D sur un autre objet, et regarde encore.
     ✅ Une seule entrée Exile Market, pas deux, les deux fois.
 
 12. **Ctrl+C ferme la fenêtre** : ouvre la fenêtre avec Ctrl+D sur un objet, puis fais **Ctrl+C** (pas D) sur un autre objet.
     ✅ La fenêtre par-dessus le jeu se ferme, et le nouvel objet s'affiche dans la fenêtre principale.
 
 13. **Voir sur l'échange** : ouvre la fenêtre (Ctrl+D), puis clique sur la pastille **« Check on trade »** en haut à droite.
-    ✅ Le navigateur s'ouvre **devant** le jeu, sur la recherche de l'objet (pas derrière, avec juste un clignotement dans la barre des tâches). Clique ensuite dans le jeu : il repasse devant le navigateur, et ses touches marchent (`I`).
+    ✅ Le navigateur s'ouvre **devant** le jeu, sur la recherche de l'objet (pas derrière, avec juste un clignotement dans la barre des tâches), et la fenêtre par-dessus le jeu se ferme. Clique ensuite dans le jeu : il repasse devant le navigateur, et ses touches marchent (`I`).
 
 14. **Alt+Tab** : la fenêtre par-dessus le jeu ouverte, maintiens Alt et appuie sur Tab.
-    ✅ Note combien d'entrées « Exile Market » tu vois (une ou deux), puis relâche sur le jeu : la fenêtre par-dessus le jeu est toujours là.
+    ✅ La fenêtre par-dessus le jeu se ferme dès que le sélecteur de fenêtres s'affiche. Relâche sur le jeu : la fenêtre reste fermée, et un Ctrl+D sur un objet la rouvre.
 
 15. **Le jeu reste dessous** : fenêtre ouverte, clique dans la fenêtre (une case à cocher), puis attends 5 secondes.
     ✅ La fenêtre reste visible par-dessus le jeu, elle ne passe pas derrière.
@@ -102,7 +102,7 @@ Pour le testeur Windows. Fais les tests d'affilée. Un ✅ suffit quand ça marc
 | 11. Barre des tâches |  |  |
 | 12. Ctrl+C ferme la fenêtre |  |  |
 | 13. Voir sur l'échange |  |  |
-| 14. Alt+Tab (combien d'entrées ?) |  |  |
+| 14. Alt+Tab |  |  |
 | 15. Le jeu reste dessous |  |  |
 | 16. Deux écrans (si possible) |  |  |
 | 17. Jeu en administrateur (facultatif) |  |  |
