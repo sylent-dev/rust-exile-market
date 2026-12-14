@@ -11,6 +11,7 @@ They may be written in French, the language of the testers (an exception to the 
 
 - [Window over the game](linux/overlay-window.md) (14b1; a single screen since the fix after 17a; the beat of the search block, 22n)
 - [Keyboard in the window over the game](linux/overlay-keyboard.md) (14b2)
+- [Window over the game closed when the game is left](linux/overlay-game-left.md) (22ab2)
 - [Filters of the last items remembered](linux/remembered-filters.md) (#155)
 - [Prices in other currencies](linux/prices-other-currencies.md) (#156)
 - [Ctrl+D in the game only](linux/hotkey-game-only.md) (14c1)
