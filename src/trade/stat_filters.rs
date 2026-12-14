@@ -18,7 +18,7 @@
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
 use crate::filters::{Filter, FilterKey, Property, StatKey};
-use crate::game_data::{self, AffixLimits, TradeGroup, TradeStats};
+use crate::game_data::{self, AffixLimits, TradeStats};
 use crate::item::{
     Affix, BaseDps, Item, Modifier, ModifierKind, Range, Rarity, StatLine, USUAL_QUALITY,
     WeaponLines,
@@ -105,23 +105,21 @@ impl TradeValue {
 }
 
 impl TradeStat {
-    /// The stat `found` of `searched`, in `group`; none when it has no id there, or is an
-    /// option stat whose option isn't known.
-    fn new(
-        found: &game_data::StatMatch,
-        group: TradeGroup,
-        searched: SearchedLine<'_>,
-    ) -> Option<Self> {
-        let ids = found.stat.trade_ids(group);
+    /// The stat `found` of `searched`; none when it has no id in the group of its line, or is
+    /// an option stat whose option isn't known.
+    fn new(found: &game_data::StatMatch, searched: SearchedLine<'_>) -> Option<Self> {
+        let ids: Vec<String> = if found.stat.option {
+            let option = found.matcher_value?;
+            found
+                .trade_ids()
+                .map(|id| format!("{id}|{option}"))
+                .collect()
+        } else {
+            found.trade_ids().map(str::to_owned).collect()
+        };
         if ids.is_empty() {
             return None;
         }
-        let ids = if found.stat.option {
-            let option = found.matcher_value?;
-            ids.iter().map(|id| format!("{id}|{option}")).collect()
-        } else {
-            ids.to_vec()
-        };
         Some(Self {
             ids,
             value: trade_value(found, searched),
@@ -388,7 +386,6 @@ impl LineStats {
         let mut lines = Vec::new();
         let (mut prefixes_allowed, mut suffixes_allowed) = (0.0, 0.0);
         for (index, modifier) in modifiers.iter().enumerate() {
-            let group = TradeGroup::of(modifier);
             let source = Source::of(modifier.kind);
             for found in game_data::modifier_stats(language, modifier, trade) {
                 let numbers = found.counted_numbers(modifier);
@@ -409,7 +406,7 @@ impl LineStats {
                     .stat
                     .as_ref()
                     .zip(searched)
-                    .and_then(|(stat, searched)| TradeStat::new(stat, group, searched));
+                    .and_then(|(stat, searched)| TradeStat::new(stat, searched));
                 // A line without number gives a total nothing.
                 let reach = stat
                     .as_ref()

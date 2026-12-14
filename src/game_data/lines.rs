@@ -30,6 +30,8 @@ pub enum StatSource {
 pub struct StatMatch<'a> {
     pub stat: &'a Stat,
     pub source: StatSource,
+    /// The ids of the stat in the group of its line, read by [`Self::trade_ids`] only.
+    ids: &'a [String],
     /// The values of the line in the order of its `#`, with the sign of the stat: the line
     /// `20% reduced Charm Charges used` gives -20 (a stat of the trade site writes the side
     /// of its template: 20 for `#% reduced Charm Charges used`).
@@ -49,7 +51,21 @@ pub struct StatMatch<'a> {
     matcher_index: usize,
 }
 
-impl StatMatch<'_> {
+impl<'a> StatMatch<'a> {
+    /// The ids the stat is searched by on the trade site, in the group of its line: none when
+    /// it can't be there; two for a stat that is local on some items and global on others
+    /// (`# to Accuracy Rating` of a weapon or of a ring), which the copied text doesn't tell
+    /// apart.
+    pub fn trade_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+        self.ids.iter().map(String::as_str)
+    }
+
+    /// Whether the trade site can search the stat in the group of its line.
+    #[must_use]
+    pub fn has_trade_id(&self) -> bool {
+        self.trade_ids().next().is_some()
+    }
+
     /// Of `numbers`, one for each number of the lines of the stat in their order, those the
     /// stat counts: its `#`, not a number its string writes. Numbers that don't line up with
     /// those the stat read stop at the fewer of both.
@@ -100,18 +116,21 @@ impl LineMatch<'_> {
     }
 }
 
-/// Where the lines of a language are looked up.
+/// Where the lines of a modifier are looked up: the stats of its language, and the group of
+/// the trade site its lines are searched in.
 struct Lookup<'a> {
     game: &'static Stats,
     /// None until the trade site gave its templates.
     trade: Option<&'a Stats>,
+    group: TradeGroup,
 }
 
 impl<'a> Lookup<'a> {
-    fn new(language: Language, trade: Option<&'a TradeStats>) -> Self {
+    fn new(language: Language, trade: Option<&'a TradeStats>, group: TradeGroup) -> Self {
         Self {
             game: Stats::of(language),
             trade: trade.map(|trade| trade.of(language)),
+            group,
         }
     }
 
@@ -125,7 +144,7 @@ impl<'a> Lookup<'a> {
     /// string with `#` can be a stat of another group (`#% of Armour also applies to
     /// Lightning Damage` is a rune) while the line is a stat that writes its number (`100% of
     /// Armour…`). The stats of the game data come first, then those of the trade site.
-    fn find(&self, text: &str, group: TradeGroup) -> Option<StatMatch<'a>> {
+    fn find(&self, text: &str) -> Option<StatMatch<'a>> {
         let numbers = numbers(text);
         let sources = iter::once((self.game, StatSource::GameData))
             .chain(self.trade.map(|trade| (trade, StatSource::TradeSite)));
@@ -133,12 +152,32 @@ impl<'a> Lookup<'a> {
             templates(text, &numbers).flat_map(move |template| {
                 stats
                     .find(&template.string)
-                    .filter_map(move |(stat, matcher_index)| {
-                        stat_match(stat, source, matcher_index, &template)
-                    })
+                    .filter_map(move |found| self.stat_match(found, source, &template))
             })
         });
-        first_with_id(found, |stat| has_id(stat, group))
+        first_with_id(found, StatMatch::has_trade_id)
+    }
+
+    /// The match of the line `template` writes with a stat of `source` found by its strings:
+    /// the stat, and the index of its matcher.
+    fn stat_match(
+        &self,
+        (stat, matcher_index): (&'a Stat, usize),
+        source: StatSource,
+        template: &Template,
+    ) -> Option<StatMatch<'a>> {
+        let matcher = stat.matchers.get(matcher_index)?;
+        let sign = if matcher.negate { -1.0 } else { 1.0 };
+        Some(StatMatch {
+            stat,
+            source,
+            ids: stat.trade_ids(self.group),
+            values: template.values.iter().map(|value| value * sign).collect(),
+            is_counted: template.counted.clone(),
+            matcher_value: matcher.value,
+            negate: matcher.negate,
+            matcher_index,
+        })
     }
 }
 
@@ -158,8 +197,7 @@ pub fn modifier_stats<'a>(
     modifier: &Modifier,
     trade: Option<&'a TradeStats>,
 ) -> Vec<LineMatch<'a>> {
-    let lookup = Lookup::new(language, trade);
-    let group = TradeGroup::of(modifier);
+    let lookup = Lookup::new(language, trade, TradeGroup::of(modifier));
     let texts: Vec<String> = modifier
         .lines
         .iter()
@@ -171,9 +209,9 @@ pub fn modifier_stats<'a>(
         let most = lookup.max_lines().min(texts.len() - first);
         let windows = (1..=most).rev().filter_map(|count| {
             let text = texts.get(first..first + count)?.join("\n");
-            Some((count, lookup.find(&text, group)?))
+            Some((count, lookup.find(&text)?))
         });
-        let found = first_with_id(windows, |(_, stat)| has_id(stat, group));
+        let found = first_with_id(windows, |(_, stat)| stat.has_trade_id());
         let (count, stat) = found.map_or((1, None), |(count, stat)| (count, Some(stat)));
         matches.push(LineMatch {
             lines: first..first + count,
@@ -182,25 +220,6 @@ pub fn modifier_stats<'a>(
         first += count;
     }
     matches
-}
-
-fn stat_match<'a>(
-    stat: &'a Stat,
-    source: StatSource,
-    matcher_index: usize,
-    template: &Template,
-) -> Option<StatMatch<'a>> {
-    let matcher = stat.matchers.get(matcher_index)?;
-    let sign = if matcher.negate { -1.0 } else { 1.0 };
-    Some(StatMatch {
-        stat,
-        source,
-        values: template.values.iter().map(|value| value * sign).collect(),
-        is_counted: template.counted.clone(),
-        matcher_value: matcher.value,
-        negate: matcher.negate,
-        matcher_index,
-    })
 }
 
 /// The English string of the stat of the line `text` written in `language`, at the same place
@@ -218,7 +237,7 @@ pub fn english_string<'a>(
     if language == Language::English {
         return None;
     }
-    let found = Lookup::new(language, trade).find(&normalize(text), group)?;
+    let found = Lookup::new(language, trade, group).find(&normalize(text))?;
     match found.source {
         StatSource::GameData => {
             let twin = Stats::of(Language::English).twin(found.stat, found.matcher_index)?;
@@ -226,10 +245,6 @@ pub fn english_string<'a>(
         }
         StatSource::TradeSite => Some(&found.stat.reference),
     }
-}
-
-fn has_id(stat: &StatMatch, group: TradeGroup) -> bool {
-    !stat.stat.trade_ids(group).is_empty()
 }
 
 /// The first item that has an id in its group, or else the first item.

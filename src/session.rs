@@ -692,7 +692,7 @@ fn log_unknown_stats(item: &Item, trade: Option<&TradeStats>) {
             let text = logging::plain(&text.collect::<Vec<_>>().join(" / "));
             match found.stat {
                 None => log::warn!("Stat not found: {text}"),
-                Some(stat) if stat.stat.trade_ids(group).is_empty() => {
+                Some(stat) if !stat.has_trade_id() => {
                     log::warn!("No {group:?} trade id for the stat: {text}");
                 }
                 Some(stat) if stat.source == StatSource::TradeSite => {

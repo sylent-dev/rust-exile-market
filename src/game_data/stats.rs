@@ -117,8 +117,7 @@ impl Stat {
     /// The ids of the stat in `group`: none when it can't be there; two for a stat that is
     /// local on some items and global on others (`# to Accuracy Rating` of a weapon or of a
     /// ring), which the copied text doesn't tell apart.
-    #[must_use]
-    pub fn trade_ids(&self, group: TradeGroup) -> &[String] {
+    pub(super) fn trade_ids(&self, group: TradeGroup) -> &[String] {
         self.ids.get(&group).map_or(&[], Vec::as_slice)
     }
 
