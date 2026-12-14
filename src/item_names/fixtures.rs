@@ -13,7 +13,9 @@ pub(super) fn unique(name: &str, base_type: &str) -> UniqueName {
     }
 }
 
-/// Names of a few items, as the trade site gives them on 2026-10-25.
+/// Names of a few items, as the trade site gives them on 2026-10-25, without any stat
+/// template, which the trade site never gives: once applied, no stat of the game data has an
+/// id listed, and no modifier line can be searched.
 pub fn item_names() -> ItemNames {
     let names = |exchange: &[(&str, &str)], base_types: &[&str]| Names {
         exchange: exchange

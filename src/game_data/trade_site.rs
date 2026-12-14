@@ -7,6 +7,9 @@
 //! Rating (Local)`). A template is looked up without its note, and with it in case a line
 //! writes it; the stats of the same template are one stat with all their ids, like a local and
 //! a global stat in Exiled Exchange 2.
+//!
+//! Its ids are kept too ([`ListedIds`]): a stat of the game data is searched only by an id the
+//! trade site lists, which refuses a search that sends another one.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
@@ -17,7 +20,57 @@ use crate::language::{Language, PerLanguage};
 
 /// The stats of the trade site in English and in French.
 pub struct TradeStats {
-    stats: PerLanguage<Stats>,
+    stats: PerLanguage<ListedStats>,
+}
+
+/// The stats the trade site lists in one language.
+pub(super) struct ListedStats {
+    /// Found by the strings of their templates.
+    pub stats: Stats,
+    /// Their ids, which tell whether the trade site lists the id of a stat of the game data.
+    pub ids: ListedIds,
+}
+
+/// The ids of the modifier lines the trade site lists in one language. A search that sends
+/// another one is refused whole, and counted by the limits (`400`, `Unknown stat provided:
+/// explicit.stat_3563080185`, measured on 2026-12-14: `docs/game-data.md`, Checks on the copied
+/// items): the id of a stat of game data older than the game, renumbered or taken out since.
+#[derive(PartialEq)]
+pub(super) struct ListedIds(HashSet<String>);
+
+impl ListedIds {
+    /// The ids of `templates`, as a stat writes its own. An option stat writes its id without
+    /// the option, which its line tells (`enchant.stat_2954116742`, for the template
+    /// `enchant.stat_2954116742|57190`); a stat of one option writes it in its id
+    /// (`explicit.stat_3418580811|24`, the tribute of a timeless jewel in the game data). So
+    /// each id is kept without its option, and the id of the template of an option whole too,
+    /// whatever its option is: an option the stats can't read (not a number) still lists its
+    /// id.
+    fn of(templates: &[StatTemplate]) -> Self {
+        let mut ids = HashSet::new();
+        for template in templates {
+            let id = template.id.as_str();
+            if line_group(id).is_none() {
+                continue;
+            }
+            if let Some((without_option, _)) = id.split_once('|') {
+                ids.insert(without_option.to_owned());
+            }
+            ids.insert(id.to_owned());
+        }
+        Self(ids)
+    }
+
+    /// Whether the trade site lists `id`, written as a stat writes it.
+    pub fn holds(&self, id: &str) -> bool {
+        self.0.contains(id)
+    }
+}
+
+impl fmt::Debug for ListedIds {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "ListedIds({})", self.0.len())
+    }
 }
 
 impl TradeStats {
@@ -28,15 +81,19 @@ impl TradeStats {
             .iter()
             .map(|template| (template.id.as_str(), string(&template.text)))
             .collect();
+        let listed = |templates| ListedStats {
+            stats: stats(templates, &english_strings),
+            ids: ListedIds::of(templates),
+        };
         Self {
             stats: PerLanguage {
-                english: stats(english, &english_strings),
-                french: stats(french, &english_strings),
+                english: listed(english),
+                french: listed(french),
             },
         }
     }
 
-    pub(super) fn of(&self, language: Language) -> &Stats {
+    pub(super) fn of(&self, language: Language) -> &ListedStats {
         self.stats.of(language)
     }
 }
@@ -45,8 +102,8 @@ impl fmt::Debug for TradeStats {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
             .debug_struct("TradeStats")
-            .field("english", &self.stats.english.len())
-            .field("french", &self.stats.french.len())
+            .field("english", &self.stats.english.stats.len())
+            .field("french", &self.stats.french.stats.len())
             .finish()
     }
 }
@@ -105,12 +162,18 @@ fn stats(templates: &[StatTemplate], english: &HashMap<&str, String>) -> Stats {
 /// option 46224 of `enchant.stat_2954116742`. None for a group without modifier lines, or an
 /// option that isn't a number.
 fn parse_id(id: &str) -> Option<(TradeGroup, String, Option<i32>)> {
-    let (name, _) = id.split_once('.')?;
-    let group = TradeGroup::of_line(name)?;
+    let group = line_group(id)?;
     match id.split_once('|') {
         Some((id, option)) => Some((group, id.to_owned(), Some(option.parse().ok()?))),
         None => Some((group, id.to_owned(), None)),
     }
+}
+
+/// The group of the modifier lines the trade id `id` is of, told by its prefix
+/// (`rune.stat_1992191903`); none for another group.
+fn line_group(id: &str) -> Option<TradeGroup> {
+    let (name, _) = id.split_once('.')?;
+    TradeGroup::of_line(name)
 }
 
 /// A template as a line is looked up: normalized, without the note that ends some of them
@@ -127,5 +190,7 @@ fn string(text: &str) -> String {
 
 #[cfg(test)]
 pub(super) mod fixtures;
+#[cfg(test)]
+mod game_tests;
 #[cfg(test)]
 mod tests;

@@ -16,9 +16,16 @@ pub(super) fn templates(pairs: &[(&str, &str)]) -> Vec<StatTemplate> {
         .collect()
 }
 
+/// The trade site listing the templates of `pairs` of id and text in English, and none in
+/// French.
+pub fn english_trade_stats(pairs: &[(&str, &str)]) -> TradeStats {
+    TradeStats::new(&templates(pairs), &[])
+}
+
 /// A few templates of the trade site on 2026-10-26, which Exiled Exchange 2 doesn't know (the
 /// Sacrifice), or not in their group (the Mark skills and the prefixes allowed as a rune), and
-/// fake new modifiers; one it knows (the maximum Life).
+/// fake new modifiers; one it knows (the maximum Life). They are all the trade site lists: any
+/// other stat of the game data has no id listed, and its lines can't be searched.
 pub fn trade_stats() -> TradeStats {
     TradeStats::new(
         &templates(&[

@@ -459,7 +459,7 @@ mod tests {
     }
 
     /// When two stats write the same string, each with an id in the group of the line, the
-    /// first of the file is taken (`first_with_id` in `lines.rs`): the keystones a unique
+    /// first of the file is taken (`Lookup::find` in `lines.rs`): the keystones a unique
     /// grants, also written by one stat of that unique. A new string would change in silence
     /// the id a line is searched with.
     #[test]

@@ -823,3 +823,83 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
             .is_some()
     );
 }
+
+/// What the log tells of `line`, the one modifier under `header` of a unique ring, with the
+/// stats of the trade site `trade`.
+fn line_note<'a>(header: &str, line: &str, trade: Option<&'a TradeStats>) -> Option<LineNote<'a>> {
+    let text = format!(
+        "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring\n--------\n\
+         Item Level: 80\n--------\n{{ {header} }}\n{line}"
+    );
+    let item = Item::parse(&CopiedItem::from_text(&text).expect("an item")).expect("read");
+    let found = game_data::modifier_stats(item.language(), &item.modifiers()[0], trade);
+    let [found] = found.as_slice() else {
+        panic!("{found:?}");
+    };
+    LineNote::of(found)
+}
+
+#[test]
+fn the_log_tells_a_line_no_stat_writes_and_one_the_trade_site_alone_knows() {
+    let trade = game_data::trade_stats();
+    let patch = "20% reduced Damage per Patch";
+
+    assert_eq!(
+        line_note("Unique Modifier", patch, None),
+        Some(LineNote::NotFound)
+    );
+    assert_eq!(
+        line_note("Unique Modifier", patch, Some(&trade)),
+        Some(LineNote::TradeSiteOnly)
+    );
+}
+
+#[test]
+fn the_log_names_the_ids_the_trade_site_doesnt_list() {
+    // The trade site lists the maximum Life and one of the two ids of the Accuracy Rating.
+    let trade = game_data::english_trade_stats(&[
+        ("explicit.stat_3299347043", "# to maximum Life"),
+        ("explicit.stat_803737631", "# to Accuracy Rating"),
+    ]);
+
+    assert_eq!(
+        line_note("Unique Modifier", "+30 to maximum Mana", Some(&trade)),
+        Some(LineNote::Unlisted {
+            ids: vec!["explicit.stat_1050105434"],
+            is_searched: false
+        })
+    );
+    assert_eq!(
+        line_note("Unique Modifier", "+150 to Accuracy Rating", Some(&trade)),
+        Some(LineNote::Unlisted {
+            ids: vec!["explicit.stat_691932474"],
+            is_searched: true
+        })
+    );
+}
+
+#[test]
+fn the_log_tells_a_stat_without_id_in_the_group_of_its_line() {
+    // The Mark skills are a rune, in the game data and on the trade site.
+    let trade = game_data::trade_stats();
+    let marks = "+2 to Level of all Mark Skills";
+
+    for trade in [None, Some(&trade)] {
+        assert_eq!(
+            line_note("Implicit Modifier", marks, trade),
+            Some(LineNote::NoGroupId)
+        );
+    }
+}
+
+#[test]
+fn the_log_tells_nothing_of_a_line_searched_as_the_game_data_know_it() {
+    let trade = game_data::trade_stats();
+
+    for trade in [None, Some(&trade)] {
+        assert_eq!(
+            line_note("Unique Modifier", "+42 to maximum Life", trade),
+            None
+        );
+    }
+}

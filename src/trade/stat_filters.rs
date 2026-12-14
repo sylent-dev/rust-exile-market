@@ -61,8 +61,9 @@ pub enum LineStat {
     /// Another line of a stat written on several lines: the first line with a number of the
     /// stat searches it, or else the first line ([`LineStats::searched_line`]).
     Continued,
-    /// A line without trade id in its group: a modifier added by a patch the game data
-    /// doesn't know yet, or a line the parser read wrong.
+    /// A line without trade id in its group, or none the trade site lists: a modifier a
+    /// patch added, which the game data don't know yet, or reworded or took out, or a line
+    /// the parser read wrong.
     Unsearchable,
 }
 
@@ -105,8 +106,9 @@ impl TradeValue {
 }
 
 impl TradeStat {
-    /// The stat `found` of `searched`; none when it has no id in the group of its line, or is
-    /// an option stat whose option isn't known.
+    /// The stat `found` of `searched`; none when the trade site can't search it in the group
+    /// of its line (no id there, or none it lists: `StatMatch::trade_ids`), or for an option
+    /// stat whose option isn't known.
     fn new(found: &game_data::StatMatch, searched: SearchedLine<'_>) -> Option<Self> {
         let ids: Vec<String> = if found.stat.option {
             let option = found.matcher_value?;

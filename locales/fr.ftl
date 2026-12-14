@@ -265,7 +265,7 @@ pseudo-intelligence = +{ $value } d'Intelligence au total
 pseudo-all-attributes = +{ $value } à tous les Attributs au total
 # Dans le groupe Objet : le nombre de modificateurs non révélés cherché.
 pseudo-unrevealed-modifiers = Modificateurs non révélés : { $value }
-# L'infobulle d'une ligne que le site d'échange ne peut pas chercher (un modificateur ajouté par un patch), sur deux lignes.
+# L'infobulle d'une ligne que le site d'échange ne peut pas chercher (un modificateur ajouté, reformulé ou retiré par un patch), sur deux lignes.
 filter-unsearchable = Le site d'échange ne peut pas chercher cette ligne.
 filter-unsearchable-hint = Il se peut que les offres ne l'aient pas.
 # L'infobulle du filtre de la qualité d'un catalyseur : le site d'échange ne distingue pas les types.

@@ -1,5 +1,5 @@
 use super::*;
-use crate::game_data::trade_stats;
+use crate::game_data::{english_trade_stats, trade_stats};
 use crate::item::{
     Affix, CopiedItem, Item, ModifierKind, ModifierOrigin, Roll, StatLine, test_items,
 };
@@ -40,6 +40,16 @@ fn stat_with<'a>(
         ] => stat.clone(),
         other => panic!("{modifier:?}: {other:?}"),
     }
+}
+
+/// The ids `found` is searched by.
+fn searched_ids<'a>(found: &StatMatch<'a>) -> Vec<&'a str> {
+    found.trade_ids().collect()
+}
+
+/// The ids of `found` the trade site doesn't list.
+fn unlisted_ids<'a>(found: &StatMatch<'a>) -> Vec<&'a str> {
+    found.unlisted_trade_ids().collect()
 }
 
 #[test]
@@ -170,7 +180,7 @@ fn a_stat_with_an_id_in_the_group_is_preferred_to_a_string_with_more_hashes() {
         let found = stat(language, &explicit(&[line]));
 
         assert_eq!(
-            found.stat.trade_ids(TradeGroup::Explicit),
+            searched_ids(&found),
             ["explicit.stat_2134207902"],
             "{language:?}"
         );
@@ -248,7 +258,7 @@ fn the_group_of_the_line_picks_its_trade_id() {
     );
     let found = stat(Language::English, &fractured);
     assert_eq!(
-        found.stat.trade_ids(TradeGroup::of(&fractured)),
+        searched_ids(&found),
         ["explicit.stat_3299347043"],
         "a fractured line is searched by its explicit id: it finds the plain lines too"
     );
@@ -268,11 +278,8 @@ fn the_group_of_the_line_picks_its_trade_id() {
     let rune = modifier(ModifierKind::Rune, None, &["+12% to Fire Resistance"]);
     assert_eq!(TradeGroup::of(&rune), TradeGroup::Rune);
     assert_eq!(
-        stat(Language::English, &rune)
-            .stat
-            .trade_ids(TradeGroup::Rune)
-            .len(),
-        1
+        searched_ids(&stat(Language::English, &rune)),
+        ["rune.stat_3372524247"]
     );
     let corruption = modifier(ModifierKind::Corruption, None, &[]);
     assert_eq!(TradeGroup::of(&corruption), TradeGroup::Enchant);
@@ -282,7 +289,255 @@ fn the_group_of_the_line_picks_its_trade_id() {
 fn a_local_and_a_global_stat_keep_both_ids() {
     let found = stat(Language::English, &explicit(&["+120 to Accuracy Rating"]));
 
-    assert_eq!(found.stat.trade_ids(TradeGroup::Explicit).len(), 2);
+    assert_eq!(
+        searched_ids(&found),
+        ["explicit.stat_691932474", "explicit.stat_803737631"]
+    );
+    assert_eq!(
+        unlisted_ids(&found),
+        [""; 0],
+        "none told before the trade site gave its stats"
+    );
+}
+
+/// The game data older than the game: on 2026-12-14, three of their stats were on the trade
+/// site under another id, their text unchanged (`#% increased Culling Strike Threshold`,
+/// `explicit.stat_3563080185` then `explicit.stat_2830644599`), and a search with the old id
+/// was refused whole (`docs/game-data.md`, Checks on the copied items). Tried here on the
+/// maximum Life, which game data generated later still hold under its id.
+#[test]
+fn a_stat_the_trade_site_renumbered_is_found_under_its_new_id() {
+    let trade = english_trade_stats(&[("explicit.stat_1000000009", "# to maximum Life")]);
+
+    let found = stat_with(
+        Language::English,
+        &explicit(&["+42 to maximum Life"]),
+        Some(&trade),
+    );
+
+    assert_eq!(found.source, StatSource::TradeSite);
+    assert_eq!(searched_ids(&found), ["explicit.stat_1000000009"]);
+    assert_eq!(unlisted_ids(&found), [""; 0]);
+    assert_eq!(found.values, [42.0]);
+}
+
+#[test]
+fn a_stat_whose_id_the_trade_site_doesnt_list_isnt_searched() {
+    // The maximum Mana is listed as a rune only, and the maximum Life as an explicit too.
+    let trade = english_trade_stats(&[
+        ("explicit.stat_3299347043", "# to maximum Life"),
+        ("rune.stat_1050105434", "# to maximum Mana"),
+    ]);
+    let found = |line: &str| stat_with(Language::English, &explicit(&[line]), Some(&trade));
+
+    let mana = found("+42 to maximum Mana");
+    assert_eq!(mana.source, StatSource::GameData);
+    assert_eq!(mana.stat.id.as_deref(), Some("base_maximum_mana"));
+    assert_eq!(searched_ids(&mana), [""; 0]);
+    assert!(!mana.has_trade_id());
+    assert_eq!(unlisted_ids(&mana), ["explicit.stat_1050105434"]);
+
+    let life = found("+42 to maximum Life");
+    assert_eq!(life.source, StatSource::GameData);
+    assert_eq!(searched_ids(&life), ["explicit.stat_3299347043"]);
+    assert_eq!(unlisted_ids(&life), [""; 0]);
+}
+
+#[test]
+fn a_stat_of_two_ids_keeps_the_one_the_trade_site_lists() {
+    let trade = english_trade_stats(&[("explicit.stat_803737631", "# to Accuracy Rating")]);
+
+    let found = stat_with(
+        Language::English,
+        &explicit(&["+120 to Accuracy Rating"]),
+        Some(&trade),
+    );
+
+    assert_eq!(found.source, StatSource::GameData);
+    assert_eq!(searched_ids(&found), ["explicit.stat_803737631"]);
+    assert_eq!(unlisted_ids(&found), ["explicit.stat_691932474"]);
+}
+
+/// The unique gloves whose rarity is written on two lines, their first line being the ordinary
+/// rarity too, which the trade site lists here.
+#[test]
+fn a_stat_on_several_lines_whose_id_isnt_listed_keeps_its_lines() {
+    let trade = english_trade_stats(&[(
+        "explicit.stat_3917489142",
+        "#% increased Rarity of Items found",
+    )]);
+    let gloves = explicit(&[
+        "25% increased Rarity of Items found",
+        "Your other Modifiers to Rarity of Items found do not apply",
+    ]);
+
+    let matches = modifier_stats(Language::English, &gloves, Some(&trade));
+
+    let [found] = matches.as_slice() else {
+        panic!("{matches:?}");
+    };
+    assert_eq!(found.lines, 0..2);
+    let stat = found.stat.as_ref().unwrap();
+    assert_eq!(
+        stat.stat.id.as_deref(),
+        Some("unique_gloves_item_rarity_only_+%")
+    );
+    assert_eq!(searched_ids(stat), [""; 0]);
+    assert_eq!(
+        unlisted_ids(stat),
+        ["explicit.stat_1602191394", "explicit.stat_2261942307"]
+    );
+}
+
+/// The two lines of the rarity of the unique gloves, an explicit stat, read as a rune: their
+/// stat isn't of that group, and the first line alone is the ordinary rarity, which is.
+#[test]
+fn a_run_of_lines_outside_the_group_gives_way_to_a_shorter_one_of_the_group() {
+    let rune = modifier(
+        ModifierKind::Rune,
+        None,
+        &[
+            "25% increased Rarity of Items found",
+            "Your other Modifiers to Rarity of Items found do not apply",
+        ],
+    );
+
+    let matches = modifier_stats(Language::English, &rune, None);
+
+    let [first, second] = matches.as_slice() else {
+        panic!("{matches:?}");
+    };
+    assert_eq!(first.lines, 0..1);
+    let stat = first.stat.as_ref().unwrap();
+    assert_eq!(stat.stat.id.as_deref(), Some("base_item_found_rarity_+%"));
+    assert_eq!(searched_ids(stat), ["rune.stat_3917489142"]);
+    assert_eq!((second.lines.clone(), &second.stat), (1..2, &None));
+}
+
+/// `Vaal Pact`, a keystone two stats of the game data write the same: the first of the file,
+/// whose ids aren't listed here, and the stat of its own id, which is.
+#[test]
+fn a_stat_whose_id_isnt_listed_gives_way_to_a_stat_of_the_game_data_written_the_same() {
+    let vaal_pact = explicit(&["Vaal Pact"]);
+    let trade = english_trade_stats(&[("explicit.stat_2257118425", "Vaal Pact")]);
+
+    let alone = stat(Language::English, &vaal_pact);
+    let found = stat_with(Language::English, &vaal_pact, Some(&trade));
+
+    assert_ne!(alone.stat.id, found.stat.id);
+    assert_eq!(found.source, StatSource::GameData);
+    assert_eq!(found.stat.id.as_deref(), Some("keystone_vaal_pact"));
+    assert_eq!(searched_ids(&found), ["explicit.stat_2257118425"]);
+}
+
+#[test]
+fn the_first_of_the_highest_rank_is_taken_and_the_best_rank_ends_the_search() {
+    let rank = |&(rank, _): &(u8, char)| rank;
+
+    let none_of_the_best = [(1, 'a'), (2, 'b'), (2, 'c'), (1, 'd')];
+    assert_eq!(
+        first_of_best_rank(none_of_the_best.into_iter(), rank, &3),
+        Some((2, 'b'))
+    );
+
+    let mut read = 0;
+    let one_of_the_best = [(1, 'a'), (3, 'b'), (2, 'c')];
+    let items = one_of_the_best.into_iter().inspect(|_| read += 1);
+    assert_eq!(first_of_best_rank(items, rank, &3), Some((3, 'b')));
+    assert_eq!(read, 2, "the items after the best one aren't read");
+
+    assert_eq!(first_of_best_rank([].into_iter(), rank, &3), None);
+}
+
+/// `100% of Armour also applies to Lightning Damage`, an explicit stat that writes its number,
+/// and the stat of a rune written the same with `#`, looked up first.
+#[test]
+fn a_stat_whose_id_isnt_listed_is_preferred_to_a_stat_of_another_group() {
+    let trade = english_trade_stats(&[(
+        "rune.stat_2200571612",
+        "#% of Armour also applies to Lightning Damage",
+    )]);
+
+    let found = stat_with(
+        Language::English,
+        &explicit(&["100% of Armour also applies to Lightning Damage"]),
+        Some(&trade),
+    );
+
+    assert_eq!(
+        found.stat.id.as_deref(),
+        Some("base_armour_applies_to_lightning_damage")
+    );
+    assert_eq!(searched_ids(&found), [""; 0]);
+    assert_eq!(unlisted_ids(&found), ["explicit.stat_2134207902"]);
+}
+
+/// The trade site writes one side of a stat: the `reduced` side of a stat it renumbered has no
+/// template there, and can't be searched. Tried on the Cast Speed, as the maximum Life above.
+#[test]
+fn the_reduced_side_of_a_stat_the_trade_site_renumbered_isnt_searched() {
+    let trade = english_trade_stats(&[("explicit.stat_1000000009", "#% increased Cast Speed")]);
+    let found = |line: &str| stat_with(Language::English, &explicit(&[line]), Some(&trade));
+
+    let increased = found("10% increased Cast Speed");
+    assert_eq!(increased.source, StatSource::TradeSite);
+    assert_eq!(searched_ids(&increased), ["explicit.stat_1000000009"]);
+
+    let reduced = found("10% reduced Cast Speed");
+    assert_eq!(reduced.source, StatSource::GameData);
+    assert_eq!(searched_ids(&reduced), [""; 0]);
+    assert_eq!(unlisted_ids(&reduced), ["explicit.stat_2891184298"]);
+}
+
+/// The tribute of a timeless jewel, whose id the game data write with its option
+/// (`explicit.stat_3418580811|24`), as its template of the trade site (read on 2026-12-14, with
+/// that of Kulemak, another option of the same number).
+#[test]
+fn an_id_the_game_data_write_with_its_option_is_listed_with_it() {
+    let tribute = |name: &str| {
+        format!(
+            "Glorifying the defilement of # souls in tribute to {name}\n\
+             Passives in radius are Conquered by the Abyssals\n\
+             Desecration makes this item unstable"
+        )
+    };
+    let lines = [
+        "Glorifying the defilement of 5000 souls in tribute to Amanamu",
+        "Passives in radius are Conquered by the Abyssals",
+        "Desecration makes this item unstable",
+    ];
+    let searched = |id, name| {
+        let trade = english_trade_stats(&[(id, &tribute(name))]);
+        let found = stat_with(Language::English, &explicit(&lines), Some(&trade));
+        assert_eq!(found.source, StatSource::GameData);
+        found.trade_ids().map(str::to_owned).collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        searched("explicit.stat_3418580811|24", "Amanamu"),
+        ["explicit.stat_3418580811|24"]
+    );
+    assert_eq!(
+        searched("explicit.stat_3418580811|25", "Kulemak"),
+        [""; 0],
+        "another option of its number"
+    );
+}
+
+/// An option stat, whose id the game data write without its option, told by the line: listed
+/// once the trade site lists one of its options, whichever the line has. On 2026-12-14, the
+/// trade site listed 3,554 of the 3,844 options the game data hold for the ids it lists, at the
+/// start of a league, and what it answers to an option it doesn't list isn't measured.
+#[test]
+fn an_option_stat_is_listed_by_any_of_its_options() {
+    let trade = english_trade_stats(&[("enchant.stat_2954116742|57190", "Allocates Doomsayer")]);
+    let allocation = modifier(ModifierKind::Enchant, None, &["Allocates High Alert"]);
+
+    let found = stat_with(Language::English, &allocation, Some(&trade));
+
+    assert_eq!(found.source, StatSource::GameData);
+    assert_eq!(found.matcher_value, Some(30456.0));
+    assert_eq!(searched_ids(&found), ["enchant.stat_2954116742"]);
 }
 
 /// The English stats of Exiled Exchange 2 hold the rarity of the items found with that of
@@ -292,12 +547,7 @@ fn a_local_and_a_global_stat_keep_both_ids() {
 /// since no equipment rolls the rarity of a map.
 #[test]
 fn the_rarity_of_the_items_found_has_the_id_of_a_map_too_in_english() {
-    let ids = |language, line| {
-        stat(language, &explicit(&[line]))
-            .stat
-            .trade_ids(TradeGroup::Explicit)
-            .to_vec()
-    };
+    let ids = |language, line| searched_ids(&stat(language, &explicit(&[line])));
 
     assert_eq!(
         ids(Language::English, "16% increased Rarity of Items found"),
@@ -329,10 +579,7 @@ fn a_line_the_game_data_doesnt_know_is_found_on_the_trade_site() {
 
     let found = stat_with(Language::English, &explicit(&[line]), Some(&trade));
     assert_eq!(found.source, StatSource::TradeSite);
-    assert_eq!(
-        found.stat.trade_ids(TradeGroup::Explicit),
-        ["explicit.stat_3076483222"]
-    );
+    assert_eq!(searched_ids(&found), ["explicit.stat_3076483222"]);
     assert_eq!(found.values, Vec::<f64>::new());
     assert_eq!(found.matcher_value, Some(49977.0), "its option");
 }
@@ -348,14 +595,11 @@ fn a_line_without_id_in_its_group_takes_the_one_of_the_trade_site() {
 
     let known = stat(Language::English, &rune);
     assert_eq!(known.source, StatSource::GameData);
-    assert_eq!(known.stat.trade_ids(TradeGroup::Rune), [] as [String; 0]);
+    assert_eq!(searched_ids(&known), [""; 0]);
 
     let found = stat_with(Language::English, &rune, Some(&trade));
     assert_eq!(found.source, StatSource::TradeSite);
-    assert_eq!(
-        found.stat.trade_ids(TradeGroup::Rune),
-        ["rune.stat_1992191903"]
-    );
+    assert_eq!(searched_ids(&found), ["rune.stat_1992191903"]);
     assert_eq!(found.values, [2.0]);
 }
 
@@ -372,10 +616,7 @@ fn a_line_without_id_in_its_group_in_both_keeps_the_stat_of_the_game_data() {
     let found = stat_with(Language::English, &implicit, Some(&trade));
 
     assert_eq!(found.source, StatSource::GameData);
-    assert_eq!(
-        found.stat.trade_ids(TradeGroup::Implicit),
-        [] as [String; 0]
-    );
+    assert_eq!(searched_ids(&found), [""; 0]);
 }
 
 #[test]
@@ -529,7 +770,7 @@ fn every_line_of_the_copied_items_finds_its_stat() {
                     .map(|line| line.text.as_str())
                     .collect();
                 match line.stat {
-                    Some(stat) if !stat.stat.trade_ids(group).is_empty() => found += 1,
+                    Some(stat) if stat.has_trade_id() => found += 1,
                     Some(_) => missing.push(format!("{name}: no {group:?} id: {texts:?}")),
                     None if texts.iter().all(|text| UNKNOWN_LINES.contains(text)) => {
                         unknown.extend(

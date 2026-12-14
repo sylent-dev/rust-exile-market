@@ -4,7 +4,7 @@
 use std::time::{Duration, SystemTime};
 
 use crate::clipboard::ClipboardEvent;
-use crate::game_data::{self, ItemBase, StatSource, TradeGroup, TradeItem, TradeStats};
+use crate::game_data::{self, ItemBase, LineMatch, StatSource, TradeGroup, TradeItem, TradeStats};
 use crate::item::{CopiedItem, Item, ItemState, Modifier, ParseError, Rarity, RollsSource};
 use crate::item_names::ItemNames;
 use crate::language::PerLanguage;
@@ -272,7 +272,8 @@ pub struct Session {
     /// The names of the items of the trade site, which find the prices of a French item.
     item_names: Option<ItemNames>,
     /// The stats of the trade site, from the templates given with the names: the stats of
-    /// a modifier line the game data doesn't know yet.
+    /// a modifier line the game data don't know yet, and the ids it lists, by which alone a
+    /// line is searched.
     trade_stats: Option<TradeStats>,
     /// Shown until another item is copied.
     item: Option<ShownItem>,
@@ -455,7 +456,7 @@ impl Session {
                 let shown = ShownItem::new(&copied, service_data);
                 if let Ok(item) = shown.parsed() {
                     self.log_price(item);
-                    log_unknown_stats(item, service_data.trade_stats);
+                    log_line_notes(item, service_data.trade_stats);
                 }
                 self.item = Some(shown);
             }
@@ -680,25 +681,75 @@ impl<'a> ItemTrade<'a> {
     }
 }
 
-/// Logs the modifier lines of `item` whose stat isn't known, has no trade id in their group,
-/// or is known by the trade site only: a modifier added by a patch of the game, or a line the
-/// parser read wrong.
-fn log_unknown_stats(item: &Item, trade: Option<&TradeStats>) {
+/// What the log tells of a modifier line the trade site doesn't search as the game data know
+/// it: a modifier a patch of the game added, renumbered or took out, or a line the parser read
+/// wrong.
+#[derive(Debug, PartialEq)]
+enum LineNote<'a> {
+    /// No stat writes the line.
+    NotFound,
+    /// Its stat has `ids` in the group of the line that the trade site doesn't list, which no
+    /// search sends; `is_searched` by another id of the stat.
+    Unlisted {
+        ids: Vec<&'a str>,
+        is_searched: bool,
+    },
+    /// Its stat has no id in the group of the line.
+    NoGroupId,
+    /// Its stat is of the templates of the trade site.
+    TradeSiteOnly,
+}
+
+impl<'a> LineNote<'a> {
+    /// What the log tells of the lines of `found`; none for a line searched as the game data
+    /// know it.
+    fn of(found: &LineMatch<'a>) -> Option<Self> {
+        let Some(stat) = &found.stat else {
+            return Some(Self::NotFound);
+        };
+        let unlisted: Vec<&str> = stat.unlisted_trade_ids().collect();
+        if !unlisted.is_empty() {
+            Some(Self::Unlisted {
+                ids: unlisted,
+                is_searched: stat.has_trade_id(),
+            })
+        } else if !stat.has_trade_id() {
+            Some(Self::NoGroupId)
+        } else if stat.source == StatSource::TradeSite {
+            Some(Self::TradeSiteOnly)
+        } else {
+            None
+        }
+    }
+}
+
+/// Logs the modifier lines of `item` that have a [`LineNote`], as the item is copied: an item
+/// copied before the trade site gave its stats isn't told again once they arrive.
+fn log_line_notes(item: &Item, trade: Option<&TradeStats>) {
     for modifier in item.modifiers() {
         let group = TradeGroup::of(modifier);
         for found in game_data::modifier_stats(item.language(), modifier, trade) {
+            let Some(note) = LineNote::of(&found) else {
+                continue;
+            };
             let lines = modifier.lines.get(found.lines).unwrap_or_default();
             let text = lines.iter().map(|line| line.text.as_str());
             let text = logging::plain(&text.collect::<Vec<_>>().join(" / "));
-            match found.stat {
-                None => log::warn!("Stat not found: {text}"),
-                Some(stat) if !stat.has_trade_id() => {
-                    log::warn!("No {group:?} trade id for the stat: {text}");
+            match note {
+                LineNote::NotFound => log::warn!("Stat not found: {text}"),
+                LineNote::Unlisted { ids, is_searched } => {
+                    let ids = ids.join(", ");
+                    let kept = if is_searched {
+                        ", the line searched by its other id"
+                    } else {
+                        ""
+                    };
+                    log::warn!("Trade id the trade site doesn't list, {ids}{kept}: {text}");
                 }
-                Some(stat) if stat.source == StatSource::TradeSite => {
+                LineNote::NoGroupId => log::warn!("No {group:?} trade id for the stat: {text}"),
+                LineNote::TradeSiteOnly => {
                     log::info!("Stat known by the trade site only: {text}");
                 }
-                Some(_) => {}
             }
         }
     }
