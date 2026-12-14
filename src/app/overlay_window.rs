@@ -214,7 +214,8 @@ impl OverlayWindow {
     /// active window, before winit tells it). No field is edited then, so that the status bar
     /// doesn't say the keys go to the window, and a window that opens again doesn't take the
     /// keyboard; the number typed in `desk` is settled, as leaving its field does. On Windows,
-    /// the window closed gives the keyboard back to the game.
+    /// the window closed no longer counts as holding the keyboard; nothing is given back to the
+    /// game.
     fn leave_field_without_keyboard(&mut self, ui: &Ui, desk: &mut Desk) {
         let is_closed = self.place.is_none();
         let given_back = self.overlay.take_leave_field();

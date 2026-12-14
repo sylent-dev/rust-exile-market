@@ -32,13 +32,15 @@ pub enum Active {
 /// class or title. Never while no active window is told, nor once it can't be followed: the
 /// window over the game then stays as it was, like the key (`specs.md`, Closing).
 ///
-/// `before` is the active window read before, not the one before each change: the thread that
-/// follows it waits for the copy under way before it reads again (the key is released by the
-/// thread of `global-hotkey`, busy with the press; its 0.9.0 read on 2026-12-14). Back in the
-/// game and away again within that copy, the second leave isn't told, and the item of a press
+/// `before` is the active window read before, not the one before each change. On Linux, the
+/// thread that follows it waits for the copy under way before it reads again (the key is released
+/// by the thread of `global-hotkey`, busy with the press; its 0.9.0 read on 2026-12-14). Back in
+/// the game and away again within that copy, the second leave isn't told, and the item of a press
 /// told in between opens the window over the other window, until the game is the active window
-/// again. It takes a clipboard that is slow to answer and three changes of window meanwhile.
-#[cfg(any(target_os = "linux", test))]
+/// again. It takes a clipboard that is slow to answer and three changes of window meanwhile. On
+/// Windows, the foreground window is read 20 times a second and taken in once per frame
+/// (`ForegroundFollow`): the game left and found again in between isn't told, the player being
+/// back in the game, where the window stays open.
 pub fn leaves_game(before: Option<Active>, active: Active) -> bool {
     match active {
         Active::Other => before != Some(Active::Other),
@@ -64,11 +66,12 @@ pub enum Foreground {
 
 #[cfg(any(target_os = "windows", test))]
 impl Foreground {
-    /// The active window it is for the hotkey, the main window having the keyboard or not
-    /// (`main_focused`, as egui tells it): a window of this application in front while the main
-    /// window hasn't the keyboard is the window over the game, which leaves the key as it is, so
-    /// that Ctrl+D still copies while one of its fields is edited (giving the keyboard back to the
-    /// game first); the main window in front releases the key, as another window.
+    /// The active window it is for the hotkey and for the window over the game, the main window
+    /// having the keyboard or not (`main_focused`, as egui tells it): a window of this application
+    /// in front while the main window hasn't the keyboard is the window over the game, which
+    /// leaves the key as it is, so that Ctrl+D still copies while one of its fields is edited
+    /// (giving the keyboard back to the game first), and stays open; the main window in front
+    /// releases the key and closes the window over the game, as another window.
     pub fn active(self, main_focused: bool) -> Active {
         match self {
             Self::Game => Active::Game,
@@ -326,9 +329,23 @@ impl Grab {
     }
 }
 
+/// What a change of the foreground window did on Windows.
+#[cfg(any(target_os = "windows", test))]
+#[derive(Debug, Clone, Copy)]
+pub struct Followed {
+    /// What it did to the key.
+    #[cfg_attr(not(test), expect(dead_code, reason = "read by the tests only"))]
+    pub key: Change,
+    /// Whether it leaves the game for another window ([`leaves_game`]), which closes the window
+    /// over the game.
+    pub leaves_game: bool,
+}
+
 /// The foreground window followed on Windows, on the thread of the window: the changes the thread
 /// that reads it sends are taken in, then the key follows the active window they make, once per
-/// change (a failed grab is tried again at the next change, as on Linux, not at each frame).
+/// change (a failed grab is tried again at the next change, as on Linux, not at each frame), and
+/// the game left is told ([`Followed`]). On that thread, since only egui tells the main window,
+/// which leaves the game, from the window over the game, which doesn't ([`Foreground::active`]).
 #[cfg(any(target_os = "windows", test))]
 #[derive(Debug)]
 pub struct ForegroundFollow {
@@ -336,8 +353,8 @@ pub struct ForegroundFollow {
     last: Foreground,
     /// The foreground window can no longer be followed: the key is grabbed for every window.
     lost: bool,
-    /// The active window the key last followed.
-    followed: Option<Active>,
+    /// The active window last followed, none before the first.
+    last_active: Option<Active>,
     grab: Grab,
 }
 
@@ -355,7 +372,7 @@ impl ForegroundFollow {
         Self {
             last: Foreground::NoWindow,
             lost: false,
-            followed: None,
+            last_active: None,
             grab: Grab::new(on, keys),
         }
     }
@@ -405,23 +422,30 @@ impl ForegroundFollow {
         self.grab.turn(on, grab, release)
     }
 
-    /// Grabs or releases the key for the active window that the last foreground window told and
-    /// `main_focused` make, when it changed since the last call.
+    /// Follows the active window that the last foreground window told and `main_focused` make:
+    /// when it changed since the last call, grabs or releases the key for it, and tells whether
+    /// it leaves the game.
     pub fn follow<E: Display>(
         &mut self,
         main_focused: bool,
         grab: impl FnOnce() -> Result<(), E>,
         release: impl FnOnce() -> Result<(), E>,
-    ) -> Change {
+    ) -> Followed {
         let active = if self.lost {
             Active::NotFollowed
         } else {
             self.last.active(main_focused)
         };
-        if self.followed.replace(active) == Some(active) {
-            return Change::Nothing;
+        let before = self.last_active.replace(active);
+        let key = if before == Some(active) {
+            Change::Nothing
+        } else {
+            self.grab.follow(active, grab, release)
+        };
+        Followed {
+            key,
+            leaves_game: leaves_game(before, active),
         }
-        self.grab.follow(active, grab, release)
     }
 }
 

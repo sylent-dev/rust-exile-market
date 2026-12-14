@@ -166,9 +166,9 @@ fn grabs_the_key_for_every_window_once_the_active_window_cant_be_followed() {
     );
 }
 
-/// What `follow` does when the foreground window told is `foreground`, the main window
-/// `main_focused` or not, the grab and the release giving `result`, and how many times each
-/// was called.
+/// What `follow` does to the key when the foreground window told is `foreground`, the main
+/// window `main_focused` or not, the grab and the release giving `result`, and how many times
+/// each was called.
 fn follow_foreground(
     follow: &mut ForegroundFollow,
     foreground: Foreground,
@@ -177,7 +177,7 @@ fn follow_foreground(
 ) -> (Change, u32, u32) {
     follow.told(foreground);
     let (mut grabs, mut releases) = (0, 0);
-    let change = follow.follow(
+    let followed = follow.follow(
         main_focused,
         || {
             grabs += 1;
@@ -188,7 +188,20 @@ fn follow_foreground(
             result
         },
     );
-    (change, grabs, releases)
+    (followed.key, grabs, releases)
+}
+
+/// Whether the game is left when the foreground window told is `foreground`, the main window
+/// `main_focused` or not.
+fn leaves_game_for(
+    follow: &mut ForegroundFollow,
+    foreground: Foreground,
+    main_focused: bool,
+) -> bool {
+    follow.told(foreground);
+    follow
+        .follow(main_focused, || Ok::<(), &str>(()), || Ok(()))
+        .leaves_game
 }
 
 #[test]
@@ -301,6 +314,96 @@ fn grabs_the_key_for_every_window_once_the_foreground_window_is_lost() {
         follow_foreground(&mut follow, Foreground::Ours, true, Ok(())),
         (Change::Nothing, 0, 0)
     );
+}
+
+#[test]
+fn another_window_in_front_leaves_the_game_once_on_windows() {
+    let mut follow = ForegroundFollow::default();
+    assert!(!leaves_game_for(&mut follow, Foreground::Game, false));
+
+    // Alt+Tab: its task switcher, then the window chosen, and the next frames.
+    assert!(leaves_game_for(&mut follow, Foreground::Other, false));
+    assert!(!leaves_game_for(&mut follow, Foreground::Other, false));
+    assert!(!leaves_game_for(&mut follow, Foreground::Other, false));
+
+    // Back in the game, then away again.
+    assert!(!leaves_game_for(&mut follow, Foreground::Game, false));
+    assert!(leaves_game_for(&mut follow, Foreground::Other, false));
+}
+
+#[test]
+fn the_main_window_in_front_leaves_the_game_once_it_has_the_keyboard() {
+    let mut follow = ForegroundFollow::default();
+    leaves_game_for(&mut follow, Foreground::Game, false);
+
+    // Alt+Tab to the main window: in front, then its keyboard told by egui.
+    assert!(!leaves_game_for(&mut follow, Foreground::Ours, false));
+    assert!(leaves_game_for(&mut follow, Foreground::Ours, true));
+    // The browser its bug report opens: egui tells its keyboard lost at once, the thread that
+    // reads the foreground window up to 50 ms later. The game left is told again, which
+    // changes nothing: no window over the game is open.
+    assert!(!leaves_game_for(&mut follow, Foreground::Ours, false));
+    assert!(leaves_game_for(&mut follow, Foreground::Other, false));
+}
+
+#[test]
+fn the_game_is_left_whatever_happens_to_the_key() {
+    // The hotkey off: no key to release.
+    let mut follow = ForegroundFollow::new(false, Shortcut::default());
+    leaves_game_for(&mut follow, Foreground::Game, false);
+    assert!(leaves_game_for(&mut follow, Foreground::Other, false));
+
+    // A release Windows refuses: the key stays held, the game is left all the same.
+    let mut follow = ForegroundFollow::default();
+    leaves_game_for(&mut follow, Foreground::Game, false);
+    follow.told(Foreground::Other);
+    let followed = follow.follow(false, || Ok(()), || Err("refused"));
+    assert_eq!((followed.key, followed.leaves_game), (Change::Failed, true));
+}
+
+#[test]
+fn the_window_over_the_game_in_front_never_leaves_the_game() {
+    let mut follow = ForegroundFollow::default();
+    leaves_game_for(&mut follow, Foreground::Game, false);
+
+    // A click in it, the focus given back to the game, then one of its fields edited, and no
+    // foreground window for a moment each time the foreground changes.
+    for foreground in [
+        Foreground::NoWindow,
+        Foreground::Ours,
+        Foreground::NoWindow,
+        Foreground::Game,
+        Foreground::Ours,
+    ] {
+        assert!(
+            !leaves_game_for(&mut follow, foreground, false),
+            "{foreground:?}"
+        );
+    }
+    // Alt+Tab from the field edited.
+    assert!(leaves_game_for(&mut follow, Foreground::Other, false));
+}
+
+#[test]
+fn the_game_left_and_found_again_between_two_frames_isnt_told() {
+    let mut follow = ForegroundFollow::default();
+    leaves_game_for(&mut follow, Foreground::Game, false);
+
+    follow.told(Foreground::Other);
+
+    assert!(!leaves_game_for(&mut follow, Foreground::Game, false));
+}
+
+#[test]
+fn the_game_is_never_left_once_the_foreground_window_is_lost() {
+    let mut follow = ForegroundFollow::default();
+    leaves_game_for(&mut follow, Foreground::Game, false);
+
+    follow.lose();
+
+    // The window over the game then closes on a click outside it only.
+    assert!(!leaves_game_for(&mut follow, Foreground::Other, false));
+    assert!(!leaves_game_for(&mut follow, Foreground::Ours, true));
 }
 
 /// What turning the hotkey `on` or off does, the grab and the release giving `result`.
