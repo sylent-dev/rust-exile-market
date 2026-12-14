@@ -19,6 +19,10 @@ const QUALITY_PROPERTY: u64 = 6;
 /// The type of the level of a gem among the properties of `/fetch`, `Level` (French `Niveau`),
 /// seen on 2026-11-01.
 const GEM_LEVEL_PROPERTY: u64 = 5;
+/// The type of the level of the monsters among the properties of a waystone of `/fetch`,
+/// `Monster Level` on the English and on the French trade site, first seen on 2026-12-14 (Path
+/// of Exile 2 1.0; 65 for a tier 1).
+const MONSTER_LEVEL_PROPERTY: u64 = 30;
 // The types of the requirements of `/fetch`, the same in English and in French.
 /// The required level, seen on 2026-11-01.
 const REQUIRED_LEVEL: u64 = 62;
@@ -38,8 +42,10 @@ pub(super) struct ApiProperty {
     name: String,
     #[serde(default)]
     values: Vec<Value>,
-    /// 6 for the quality, 5 for the level of a gem, 62 to 65 for the requirements; none for
-    /// most of the others. Read loosely: a type of another form mustn't fail the whole answer.
+    /// 6 for the quality, 5 for the level of a gem, 30 for the level of the monsters of a
+    /// waystone, 62 to 65 for the requirements; the others carry one the application doesn't
+    /// read (16 for the armour, 98 for the revives of a waystone) or none (the keywords of a
+    /// gem). Read loosely: a type of another form mustn't fail the whole answer.
     #[serde(rename = "type", default)]
     property_type: Value,
 }
@@ -86,6 +92,11 @@ impl ApiProperty {
         self.property_type() == Some(QUALITY_PROPERTY)
     }
 
+    /// Whether it is the level of the monsters of a waystone, by its type.
+    fn is_monster_level(&self) -> bool {
+        self.property_type() == Some(MONSTER_LEVEL_PROPERTY)
+    }
+
     /// Its type, a number or a text: `6`, `"6"`.
     fn property_type(&self) -> Option<u64> {
         self.property_type
@@ -124,14 +135,19 @@ pub(super) fn quality(
 }
 
 /// The properties of a waystone among its `properties`, named as the game writes them in
-/// `language`, and those that can't be read, to log.
+/// `language`, and those that can't be read, to log. The level of its monsters is neither: it
+/// follows the tier, as far as measured (65 for a tier 1, the only tier seen;
+/// `docs/game-data.md`, Checks on the copied items).
 pub(super) fn waystone_properties(
     properties: &[ApiProperty],
     language: Language,
 ) -> (Vec<WaystoneValue>, Vec<UnreadProperty>) {
     let mut read = Vec::new();
     let mut unread = Vec::new();
-    for property in properties {
+    for property in properties
+        .iter()
+        .filter(|property| !property.is_monster_level())
+    {
         match property.waystone(language) {
             Ok(value) => read.push(value),
             Err(error) => unread.push(error),
