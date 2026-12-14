@@ -318,6 +318,48 @@ fn a_click_in_the_game_closes_it_and_a_click_in_it_doesnt() {
 }
 
 #[test]
+fn the_game_left_closes_it() {
+    let mut overlay = Overlay::default();
+    let now = Instant::now();
+    overlay.hotkey(Some(target(4557, 966)), Some(now), now);
+    overlay.copied(Some(now));
+
+    overlay.game_left();
+
+    assert_eq!(overlay.shown(), None);
+    assert_eq!(overlay.opened(), None);
+}
+
+#[test]
+fn the_item_of_a_hotkey_pressed_before_the_game_was_left_only_shows_in_the_main_window() {
+    let mut overlay = Overlay::default();
+    let now = Instant::now();
+    overlay.hotkey(Some(target(4557, 966)), Some(now), now);
+
+    // Alt+Tab right after Ctrl+D.
+    overlay.game_left();
+
+    assert!(!overlay.waiting());
+    assert!(!overlay.copied(Some(now)));
+    assert_eq!(overlay.shown(), None);
+}
+
+#[test]
+fn a_hotkey_pressed_once_back_in_the_game_opens_it_again() {
+    let mut overlay = Overlay::default();
+    let now = Instant::now();
+    overlay.hotkey(Some(target(4557, 966)), Some(now), now);
+    overlay.copied(Some(now));
+    overlay.game_left();
+
+    let later = now + Duration::from_secs(3);
+    overlay.hotkey(Some(target(3000, 400)), Some(later), later);
+
+    assert!(overlay.copied(Some(later)));
+    assert_eq!(overlay.shown(), Some(target(3000, 400)));
+}
+
+#[test]
 fn a_click_before_the_window_was_drawn_closes_it() {
     let mut overlay = Overlay::default();
     let now = Instant::now();

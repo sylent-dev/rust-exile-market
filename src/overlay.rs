@@ -1,5 +1,6 @@
 //! The window over the game: the price beside the panel of the game the item is in, opened by
-//! the price-check hotkey and closed by a click in the game (`specs.md`, Window over the game).
+//! the price-check hotkey and closed by a click in the game, or once the game is left
+//! (`specs.md`, Window over the game).
 //!
 //! This module decides where the window goes, and when it opens and closes, without the system:
 //! the pointer and the game window come with the hotkey ([`crate::hotkey`]), the clicks from a
@@ -138,7 +139,8 @@ struct Pending {
     told: Instant,
 }
 
-/// When the window shows: from the item the hotkey copied until a click in the game.
+/// When the window shows: from the item the hotkey copied until a click in the game, or the
+/// game left.
 #[derive(Debug, Default)]
 pub struct Overlay {
     /// Where the window shows, while it is open.
@@ -225,6 +227,20 @@ impl Overlay {
     pub fn clicked(&mut self, point: Point, window: Option<ScreenRect>) {
         if self.shown.is_some() && !window.is_some_and(|window| window.contains(point)) {
             self.shown = None;
+        }
+    }
+
+    /// The game is left: its windows are gone, or another window became the active window of the
+    /// desktop. The window closes, and the hotkey that waits for its item is forgotten, so that
+    /// its item only shows in the main window (`specs.md`, Closing).
+    pub fn game_left(&mut self) {
+        if self.shown.take().is_some() {
+            log::info!("The game was left: the window over the game closes");
+        }
+        if self.pending.take().is_some() {
+            log::info!(
+                "The game was left: the item of the price-check hotkey only shows in the main window"
+            );
         }
     }
 

@@ -71,6 +71,12 @@ impl OverlayWindow {
         }
     }
 
+    /// The game is left, its windows gone: the window closes at once, and gives nothing back to
+    /// a game that is no longer there.
+    pub(super) fn game_left(&mut self) {
+        self.overlay.game_left();
+    }
+
     /// An item arrived, which the hotkey that prepared the clipboard at `hotkey` copied, if any:
     /// the window opens on the item of the last hotkey, and closes on any other.
     pub(super) fn copied(&mut self, hotkey: Option<Instant>) {

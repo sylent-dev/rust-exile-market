@@ -62,11 +62,40 @@ fn the_application_quits_when_the_game_closes_once_close_with_the_game_is_checke
         &settings
     ));
     assert!(!quits_with_the_game(&[Change::Opened], &settings));
+    // Its windows gone, not long enough: the game may make its window again.
+    assert!(!quits_with_the_game(
+        &[Change::Opened, Change::Gone],
+        &settings
+    ));
+    assert!(quits_with_the_game(
+        &[Change::Gone, Change::Closed],
+        &settings
+    ));
     assert!(!quits_with_the_game(
         &[Change::Closed, Change::Opened],
         &settings
     ));
     assert!(!quits_with_the_game(&[], &settings));
+}
+
+#[test]
+fn the_window_over_the_game_closes_once_the_windows_of_the_game_are_gone() {
+    use game_window::Change;
+
+    assert!(closes_the_window_over_the_game(&[Change::Gone]));
+    assert!(closes_the_window_over_the_game(&[
+        Change::Opened,
+        Change::Gone
+    ]));
+    // Gone five seconds without a frame: told closed in the same reading.
+    assert!(closes_the_window_over_the_game(&[
+        Change::Gone,
+        Change::Closed
+    ]));
+    assert!(!closes_the_window_over_the_game(&[Change::Opened]));
+    // The window closed when they went, five seconds before.
+    assert!(!closes_the_window_over_the_game(&[Change::Closed]));
+    assert!(!closes_the_window_over_the_game(&[]));
 }
 
 #[test]

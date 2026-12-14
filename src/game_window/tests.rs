@@ -73,13 +73,26 @@ fn a_game_seen_open_is_told_opened_once() {
 }
 
 #[test]
+fn the_windows_of_the_game_gone_are_told_at_once_and_once() {
+    let start = Instant::now();
+    let readings = [(0.0, true), (10.0, false), (11.0, false)];
+    assert_eq!(
+        changes(start, &readings, 11.0),
+        [Change::Opened, Change::Gone]
+    );
+}
+
+#[test]
 fn a_game_is_told_closed_once_its_windows_have_been_gone_for_five_seconds() {
     let start = Instant::now();
     let readings = [(0.0, true), (10.0, false)];
-    assert_eq!(changes(start, &readings, 14.9), [Change::Opened]);
+    assert_eq!(
+        changes(start, &readings, 14.9),
+        [Change::Opened, Change::Gone]
+    );
     assert_eq!(
         changes(start, &readings, 15.0),
-        [Change::Opened, Change::Closed]
+        [Change::Opened, Change::Gone, Change::Closed]
     );
 }
 
@@ -87,7 +100,20 @@ fn a_game_is_told_closed_once_its_windows_have_been_gone_for_five_seconds() {
 fn a_window_of_the_game_back_within_five_seconds_is_the_same_game() {
     let start = Instant::now();
     let readings = [(0.0, true), (10.0, false), (14.0, true)];
-    assert_eq!(changes(start, &readings, 60.0), [Change::Opened]);
+    assert_eq!(
+        changes(start, &readings, 60.0),
+        [Change::Opened, Change::Gone]
+    );
+}
+
+#[test]
+fn the_windows_of_the_same_game_gone_again_are_told_again() {
+    let start = Instant::now();
+    let readings = [(0.0, true), (10.0, false), (14.0, true), (20.0, false)];
+    assert_eq!(
+        changes(start, &readings, 21.0),
+        [Change::Opened, Change::Gone, Change::Gone]
+    );
 }
 
 #[test]
@@ -103,7 +129,7 @@ fn a_game_opened_again_after_its_closing_is_told_closed_then_opened() {
     let readings = [(0.0, true), (10.0, false), (20.0, true)];
     assert_eq!(
         changes(start, &readings, 21.0),
-        [Change::Opened, Change::Closed, Change::Opened]
+        [Change::Opened, Change::Gone, Change::Closed, Change::Opened]
     );
 }
 
@@ -120,7 +146,7 @@ fn the_window_wakes_when_the_closing_is_due_only_while_the_game_is_gone() {
     assert_eq!(watch.follow(at(1)), [Change::Opened]);
     assert_eq!(watch.next_check(at(1)), None);
     sender.send(reading(start, 10.0, false)).unwrap();
-    assert_eq!(watch.follow(at(11)), []);
+    assert_eq!(watch.follow(at(11)), [Change::Gone]);
     assert_eq!(watch.next_check(at(11)), Some(Duration::from_secs(4)));
     assert_eq!(watch.follow(at(15)), [Change::Closed]);
     assert_eq!(watch.next_check(at(15)), None);
@@ -140,7 +166,7 @@ fn the_game_is_never_told_closed_once_its_windows_can_no_longer_be_read() {
     drop(sender);
     assert_eq!(
         watch.follow(start + Duration::from_secs(11)),
-        [Change::Opened]
+        [Change::Opened, Change::Gone]
     );
     assert_eq!(watch.follow(start + Duration::from_secs(60)), []);
     assert_eq!(watch.next_check(start + Duration::from_secs(60)), None);

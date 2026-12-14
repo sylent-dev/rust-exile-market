@@ -405,17 +405,22 @@ impl App for ExileMarketApp {
         let now = Instant::now();
         // In this order, so that each comes after what happened before it: the events of the
         // clipboard read so far, then the presses of the hotkey and the clicks, and only then
-        // the items.
+        // the items; last the windows of the game gone, which close the window over the game
+        // these items opened: a game takes far longer than a frame to open again.
         let mut events = Vec::new();
         self.clipboard.receive(|event| events.push(event));
         self.overlay_window.receive(&mut self.hotkey, now);
         for event in events {
             self.apply_clipboard_event(event, now);
         }
+        let game_changes = self.game_window.follow(now);
+        if closes_the_window_over_the_game(&game_changes) {
+            self.overlay_window.game_left();
+        }
         self.overlay_window.follow(ctx, &self.hotkey, now);
         let main_focused = ctx.input(|input| input.viewport().focused.unwrap_or(false));
         self.hotkey.follow_game(main_focused);
-        if quits_with_the_game(&self.game_window.follow(now), &self.settings) {
+        if quits_with_the_game(&game_changes, &self.settings) {
             log::info!("Closing with the game");
             // As the Close of the title bar: eframe saves the window on the way out.
             ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -608,6 +613,12 @@ fn random_quote() -> usize {
     // Each `RandomState` has its own keys: enough to draw a sentence.
     let [byte, ..] = RandomState::new().hash_one(()).to_le_bytes();
     usize::from(byte) % DOWNLOAD_QUOTE_COUNT
+}
+
+/// Whether the `changes` of the game close the window over the game: once its windows are gone,
+/// even for a moment, whatever the changes around it.
+fn closes_the_window_over_the_game(changes: &[game_window::Change]) -> bool {
+    changes.contains(&game_window::Change::Gone)
 }
 
 /// Whether the application quits after the `changes` of the game: when the last one is its
