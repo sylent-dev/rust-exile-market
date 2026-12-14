@@ -1,6 +1,7 @@
 //! The hotkey grabbed only while the game is the active window, so that Ctrl+D stays to the other
 //! windows (`specs.md`, Item detection): grabbed when the game becomes the active window, released
-//! when another one does; registered and unregistered on Windows alike.
+//! when another one does; registered and unregistered on Windows alike. The same active window
+//! tells when the game is left, which closes the window over the game ([`leaves_game`]).
 //!
 //! Without the system, so that the rules are tested: the grab and the release come as closures.
 
@@ -15,14 +16,34 @@ pub enum Active {
     Game,
     /// Another window.
     Other,
-    /// No active window told: a window outside X11 (Wayland), or maybe the window over the game
-    /// keeping the keyboard on a desktop other than `KWin`; on Windows, no foreground window for
-    /// a moment, or the window over the game in front (a field edited).
+    /// No active window told (a window outside X11, under Wayland), or the window over the game
+    /// itself, named by a desktop other than `KWin` once one of its fields is edited; on Windows,
+    /// no foreground window for a moment, or the window over the game in front (a field edited).
+    /// The key and the window over the game stay as they were.
     Unknown,
     /// The active window can't be followed (a desktop that doesn't tell it, the X server lost):
     /// the key falls back to every window, as before it followed the game, rather than never
     /// working.
     NotFollowed,
+}
+
+/// Whether the game is left when `active` becomes the active window after `before` (none at the
+/// start): for another window, once, when it becomes the active one, not at each change of its
+/// class or title. Never while no active window is told, nor once it can't be followed: the
+/// window over the game then stays as it was, like the key (`specs.md`, Closing).
+///
+/// `before` is the active window read before, not the one before each change: the thread that
+/// follows it waits for the copy under way before it reads again (the key is released by the
+/// thread of `global-hotkey`, busy with the press; its 0.9.0 read on 2026-12-14). Back in the
+/// game and away again within that copy, the second leave isn't told, and the item of a press
+/// told in between opens the window over the other window, until the game is the active window
+/// again. It takes a clipboard that is slow to answer and three changes of window meanwhile.
+#[cfg(any(target_os = "linux", test))]
+pub fn leaves_game(before: Option<Active>, active: Active) -> bool {
+    match active {
+        Active::Other => before != Some(Active::Other),
+        Active::Game | Active::Unknown | Active::NotFollowed => false,
+    }
 }
 
 /// The foreground window on Windows, as the thread that follows it reads it.

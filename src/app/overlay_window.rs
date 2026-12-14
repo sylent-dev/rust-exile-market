@@ -47,15 +47,13 @@ impl OverlayWindow {
         }
     }
 
-    /// Takes in the presses of the hotkey, then the clicks, at `now`: each press is told before
-    /// its keys, so before its item, and the clicks, pressed before the items not taken in yet,
-    /// close the window as it was, not the one these items open.
+    /// Takes in what the hotkey tells of the game, in its order, then the clicks, at `now`: each
+    /// press is told before its keys, so before its item; the game left for another window
+    /// closes the window, and forgets the press told before it; and the clicks, pressed before
+    /// the items not taken in yet, close the window as it was, not the one these items open.
     pub(super) fn receive(&mut self, hotkey: &mut PriceCheckHotkey, now: Instant) {
         let mut pressed = false;
-        hotkey.receive(|press| {
-            self.overlay.hotkey(press.target, press.copy, now);
-            pressed = true;
-        });
+        hotkey.receive(|event| pressed |= self.overlay.told(event, now));
         if pressed {
             self.activation.hotkey();
         }
@@ -72,7 +70,8 @@ impl OverlayWindow {
     }
 
     /// The game is left, its windows gone: the window closes at once, and gives nothing back to
-    /// a game that is no longer there.
+    /// a game that is no longer there. Left for another window, it is told with the presses of
+    /// the hotkey ([`Self::receive`]).
     pub(super) fn game_left(&mut self) {
         self.overlay.game_left();
     }

@@ -48,7 +48,7 @@ pub use self::windows::{KeyboardFocus, give_keyboard_back, is_ours};
 
 use std::time::{Duration, Instant};
 
-use crate::hotkey::COPY_WAIT;
+use crate::hotkey::{COPY_WAIT, GameEvent};
 
 /// How long a hotkey waits for its item before it is forgotten: the clipboard watching takes an
 /// item for its copy within [`COPY_WAIT`], then the item reaches the window at the next frame, up
@@ -157,12 +157,27 @@ pub struct Overlay {
 }
 
 impl Overlay {
+    /// Takes in what the hotkey tells of the game, at `now`: a press, or the game left for
+    /// another window ([`Self::game_left`]). Whether it is a press.
+    pub fn told(&mut self, event: GameEvent, now: Instant) -> bool {
+        match event {
+            GameEvent::Press(press) => {
+                self.hotkey(press.target, press.copy, now);
+                true
+            }
+            GameEvent::GameLeft => {
+                self.game_left();
+                false
+            }
+        }
+    }
+
     /// The hotkey, told at `now`, prepared the clipboard for its copy at `copy`: the window
     /// opens at `target` when its item arrives. Without target (the pointer or the game couldn't
     /// be read) or without copy (the clipboard couldn't be prepared), its item only shows in
     /// the main window; it replaces the hotkey before it all the same, whose item would
     /// otherwise open the window at the wrong place.
-    pub fn hotkey(&mut self, target: Option<Target>, copy: Option<Instant>, now: Instant) {
+    fn hotkey(&mut self, target: Option<Target>, copy: Option<Instant>, now: Instant) {
         self.leave_field = true;
         self.pending = copy.map(|copy| Pending {
             target,

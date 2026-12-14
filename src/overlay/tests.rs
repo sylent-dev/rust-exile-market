@@ -1,4 +1,5 @@
 use super::*;
+use crate::hotkey::Press;
 
 /// The owner's game on 2026-11-01: 2560 × 1440, on the second screen, right of the first.
 const GAME: ScreenRect = ScreenRect {
@@ -330,14 +331,22 @@ fn the_game_left_closes_it() {
     assert_eq!(overlay.opened(), None);
 }
 
+/// A press of the hotkey at `target`, as the hotkey tells it at `now`.
+fn press(target: Target, now: Instant) -> GameEvent {
+    GameEvent::Press(Press {
+        target: Some(target),
+        copy: Some(now),
+    })
+}
+
 #[test]
 fn the_item_of_a_hotkey_pressed_before_the_game_was_left_only_shows_in_the_main_window() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
-    overlay.hotkey(Some(target(4557, 966)), Some(now), now);
 
-    // Alt+Tab right after Ctrl+D.
-    overlay.game_left();
+    // Alt+Tab right after Ctrl+D, as the hotkey tells them.
+    assert!(overlay.told(press(target(4557, 966), now), now));
+    assert!(!overlay.told(GameEvent::GameLeft, now));
 
     assert!(!overlay.waiting());
     assert!(!overlay.copied(Some(now)));
@@ -348,12 +357,14 @@ fn the_item_of_a_hotkey_pressed_before_the_game_was_left_only_shows_in_the_main_
 fn a_hotkey_pressed_once_back_in_the_game_opens_it_again() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
-    overlay.hotkey(Some(target(4557, 966)), Some(now), now);
+    overlay.told(press(target(4557, 966), now), now);
     overlay.copied(Some(now));
-    overlay.game_left();
 
+    // Alt+Tab, then Ctrl+D once back, as the hotkey tells them.
     let later = now + Duration::from_secs(3);
-    overlay.hotkey(Some(target(3000, 400)), Some(later), later);
+    assert!(!overlay.told(GameEvent::GameLeft, later));
+    assert_eq!(overlay.shown(), None);
+    assert!(overlay.told(press(target(3000, 400), later), later));
 
     assert!(overlay.copied(Some(later)));
     assert_eq!(overlay.shown(), Some(target(3000, 400)));

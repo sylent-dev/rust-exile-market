@@ -550,6 +550,27 @@ fn another_window_made_active_lets_the_keys_go_there() {
     assert_eq!(desk.activated, [HELPER]);
 }
 
+/// The game left for another window closes the window over the game (`super::super::Overlay`):
+/// the desktop keeps the window the player went to.
+#[test]
+fn closed_by_the_game_left_for_another_window_nothing_is_given_back() {
+    let (mut activation, desk, now) = opened_active();
+    // Alt+Tab.
+    desk.borrow_mut().active = Some(MAIN);
+
+    assert_eq!(activation.follow(None, || false, now), None);
+
+    assert!(!activation.holds());
+    // A field edited is left at once, before winit tells the window lost the keyboard.
+    assert!(activation.lost());
+    let desk = desk.borrow();
+    assert_eq!(desk.helper, None);
+    assert_eq!(desk.active, Some(MAIN));
+    assert_eq!(desk.activated, [HELPER]);
+}
+
+/// A window still open while another window is the active one: the active window no longer
+/// followed.
 #[test]
 fn back_in_the_game_the_window_becomes_the_active_one_again() {
     let (mut activation, desk, now) = opened_active();

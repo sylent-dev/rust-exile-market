@@ -214,6 +214,16 @@ impl Session {
         Ok(game)
     }
 
+    /// Whether `window` is the window over the game: a window of this application that the
+    /// window manager doesn't manage (override-redirect). A window gone isn't.
+    pub fn is_overlay(&self, window: Window) -> Result<bool> {
+        if !self.is_ours(window)? {
+            return Ok(false);
+        }
+        let attributes = unless_gone(self.connection.get_window_attributes(window)?.reply())?;
+        Ok(attributes.is_some_and(|attributes| attributes.override_redirect))
+    }
+
     /// Asks the desktop to make `window` the active window (`_NET_ACTIVE_WINDOW`), as a pager
     /// does (source 2), which the focus stealing prevention of `KWin` lets through.
     pub fn activate(&self, window: Window) -> Result<()> {
