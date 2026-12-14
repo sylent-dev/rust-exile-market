@@ -322,7 +322,7 @@ pub const WAYSTONES_OF_1_0: &str = r#"{"result": [
 ]}"#;
 
 #[test]
-fn the_properties_of_a_waystone_of_1_0_are_read_in_both_languages_but_the_level_of_its_monsters() {
+fn a_waystone_of_1_0_is_read_in_both_languages_without_the_level_of_its_monsters() {
     use crate::item::WaystoneProperty::{
         DropChance, ItemRarity, MonsterEffectiveness, MonsterRarity, PackSize, Revives,
     };
@@ -354,13 +354,29 @@ fn the_properties_of_a_waystone_of_1_0_are_read_in_both_languages_but_the_level_
         (MonsterEffectiveness, 13),
         (DropChance, 75),
     ];
-    // The level of the monsters isn't a property the application knows yet (1.0c2): every
-    // waystone of 1.0 is told to have a property that couldn't be read.
-    let unread = vec![UnreadProperty::Name("Monster Level".to_owned())];
+    // The level of the monsters is left out, not told as a property that couldn't be read.
+    assert_eq!(read(Language::English, 0), (known.clone(), false, vec![]));
+    assert_eq!(read(Language::French, 1), (known, false, vec![]));
+}
 
+#[test]
+fn the_level_of_the_monsters_of_a_waystone_is_told_by_its_type_alone() {
+    let unread = |answer: &str| {
+        let fetch: ApiFetch = serde_json::from_str(answer).expect("read");
+        let listed = fetch.result.into_iter().next().expect("an offer");
+        listed.offer(Language::English).1.waystone_properties
+    };
+
+    // The same answer, the level of the monsters under another name: left out all the same.
+    let renamed = WAYSTONES_OF_1_0.replace("Monster Level", "Area Level");
+    assert_ne!(renamed, WAYSTONES_OF_1_0);
+    assert_eq!(unread(&renamed), vec![]);
+
+    // The same answer, its type changed: a property the application doesn't know, to log.
+    let retyped = WAYSTONES_OF_1_0.replace(r#""type": 30"#, r#""type": 31"#);
+    assert_ne!(retyped, WAYSTONES_OF_1_0);
     assert_eq!(
-        read(Language::English, 0),
-        (known.clone(), true, unread.clone())
+        unread(&retyped),
+        vec![UnreadProperty::Name("Monster Level".to_owned())]
     );
-    assert_eq!(read(Language::French, 1), (known, true, unread));
 }

@@ -210,8 +210,8 @@ struct Unreadable {
     /// The line of its quality.
     quality: Option<String>,
     /// The properties of an offer of waystone that can't be read. Every property of a
-    /// waystone listed by the trade site is one of the properties the application knows: one
-    /// it doesn't read was renamed, or its value changed form.
+    /// waystone listed by the trade site is one of the six the application reads, or the level
+    /// of its monsters, left out: one it doesn't read was renamed, or its value changed form.
     waystone_properties: Vec<UnreadProperty>,
 }
 
