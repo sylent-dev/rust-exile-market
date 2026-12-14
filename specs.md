@@ -296,7 +296,7 @@ Step 14b, mock-up section "Window over the game (14b1)", the owner's choices on 
 ##### Filters and lines the trade site can't search
 
 - for filters, a checkbox on the left and the range field on the right (see [Stat filters](#stat-filters)); the runes and the enchantment are filters too (the trade site searches them), unchecked by default, a rune being easy to change;
-- a line the trade site can't search (no trade id: a modifier added by a patch the data doesn't know yet, or a line the parser read wrong) isn't a filter: a circle struck through (the "not allowed" sign) in place of its checkbox, in the warning color, without range field, not counted in the active filters; its tooltip, on two lines: "The trade site can't search this line." / "The offers may not have it." (like Exiled Exchange 2, which shows a warning and "Not recognized modifier").
+- a line the trade site can't search (no trade id, or none the trade site lists: a modifier added by a patch the data doesn't know yet, one a patch reworded or took out, or a line the parser read wrong) isn't a filter: a circle struck through (the "not allowed" sign) in place of its checkbox, in the warning color, without range field, not counted in the active filters; its tooltip, on two lines: "The trade site can't search this line." / "The offers may not have it." (like Exiled Exchange 2, which shows a warning and "Not recognized modifier").
 
 ### Price block
 
@@ -518,7 +518,7 @@ A bug icon in the title bar, left of the gear (the "bug" icon of Lucide, tooltip
 
 - The prices of the fixed-name items, their offer counts and their history come from a public price database of the Path of Exile 2 economy (see [the technical choices](docs/technical-choices.md)). The application downloads the prices of the selected league at startup and when the league changes, then refreshes them every hour. A copied item is priced instantly from these local data, without a network request. During the download of a league without cache, the prices arrive category by category, the currency first, then the other items of the currency exchange, then the uniques: a copied orb is priced after a few seconds, without waiting for the whole download (about 26 seconds, one request per second).
 - The offers, the estimates and the item names in English and French come from the official trade site. The application searches only when the player clicks the search or refresh block, never in the background, and respects the limits announced by the trade site.
-- The trade id of each modifier line and the range of every tier of a modifier come from data of the game embedded in the application, generated again after each patch of the game (see [Game data](docs/game-data.md)): they work offline, without a request. A line this data doesn't know yet (a modifier added by a patch) is looked up among the templates of the stats of the trade site, downloaded with the item names.
+- The trade id of each modifier line and the range of every tier of a modifier come from data of the game embedded in the application, generated again after each patch of the game (see [Game data](docs/game-data.md)): they work offline, without a request. A line this data doesn't know yet (a modifier added by a patch) is looked up among the templates of the stats of the trade site, downloaded with the item names, and a line is searched only by the ids these templates list, once downloaded.
 - The application identifies itself to both, and keeps its requests to a minimum.
 
 ## Local files
