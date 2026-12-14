@@ -21,8 +21,9 @@ use crate::trade::search::{Answer, Failure, NextSearch, Outcome, Rest, WaitCause
 
 /// The default width of the window, and the narrowest the player can give it (`main.rs`).
 const WIDTHS: [f32; 2] = [420.0, 360.0];
-/// Tall enough for every block to be drawn whole.
-const HEIGHT: f32 = 1600.0;
+/// Tall enough for every block to be drawn whole, and for the pointer to reach the last row of
+/// offers: each frame checks it.
+const HEIGHT: f32 = 2400.0;
 /// Between two places of the pointer going down the window: less than a row of offers.
 const POINTER_STEP: f32 = 18.0;
 
@@ -203,6 +204,11 @@ impl Scene {
             shown.request, None,
             "a pointer that only moves asks for nothing"
         );
+        assert!(
+            shown.height <= HEIGHT,
+            "blocks {} points tall, their last rows out of a window of {HEIGHT}",
+            shown.height
+        );
         drawn.frames += 1;
         let above = ctx.memory(|memory| {
             let layers = memory.areas().visible_layer_ids();
@@ -278,7 +284,7 @@ impl Scene {
         };
         let height = self.draw(ctx, drawn, setup);
         let mut pointer_height = 0.0;
-        while pointer_height < height.min(HEIGHT) {
+        while pointer_height < height {
             let under_the_pointer = FrameSetup {
                 pointer_height: Some(pointer_height),
                 ..setup

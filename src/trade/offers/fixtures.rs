@@ -9,6 +9,9 @@
 use std::time::SystemTime;
 
 use super::exchange::tests::EXCHANGE;
+use super::fetch::tests::answers_of_1_0::{
+    GEMS_OF_STRENGTH, RUNES_AND_ENCHANTMENTS, WAYSTONES_OF_1_0,
+};
 use super::fetch::tests::{FETCH, FRENCH_QUALITY, GEMS_AND_ARMOURS, QUALITIES, WAYSTONES};
 use super::{
     ApiExchange, ApiFetch, ExchangeOffer, ItemOffer, OfferItem, Price, Sale, SellerStatus,
@@ -72,7 +75,8 @@ pub fn exchange_offer() -> ExchangeOffer {
 }
 
 /// The offers of items of every answer of the tests of `/fetch`, as read on the trade site of
-/// `language`: rings, qualities, waystones, gems and armours, for the tests that draw offers.
+/// `language`: rings, qualities, waystones, gems and armours, those of Path of Exile 2 1.0 with
+/// their runes and enchantments among them, for the tests that draw offers.
 pub fn every_item_offer(language: Language) -> Vec<ItemOffer> {
     [
         FETCH,
@@ -80,6 +84,9 @@ pub fn every_item_offer(language: Language) -> Vec<ItemOffer> {
         FRENCH_QUALITY,
         WAYSTONES,
         GEMS_AND_ARMOURS,
+        RUNES_AND_ENCHANTMENTS,
+        GEMS_OF_STRENGTH,
+        WAYSTONES_OF_1_0,
     ]
     .into_iter()
     .flat_map(|answer| {

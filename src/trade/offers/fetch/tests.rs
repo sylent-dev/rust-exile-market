@@ -2,6 +2,8 @@ use super::*;
 use crate::item::{Catalyst, QualityKind, Requirements};
 use crate::trade::offers::OfferQuality;
 
+pub mod answers_of_1_0;
+
 /// Two offers of `/fetch` on 2026-10-26, shortened, and an offer gone since the search.
 pub const FETCH: &str = r#"{"result": [
     {"id": "c03d", "listing": {
