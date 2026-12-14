@@ -26,7 +26,7 @@ Le raccourci et la fenêtre par-dessus le jeu n'ont été essayés que sur KDE (
    ✅ Une ligne **« Window manager: … »** nomme le bureau (par exemple `Mutter` ou `GNOME Shell`), pas `unknown`.
 
 2. **Le jeu reste la fenêtre active pendant la saisie** (hypothèse 1) : **Ctrl+D** sur un objet rare, **« Show N stats »**, clique dans un champ **min**, tape `12`, puis **Ctrl+D sur un autre objet**.
-   ✅ La fenêtre montre l'autre objet. Le journal dit **« The price-check hotkey gave the keyboard back to the game »**, puis **« Copy sent by the price-check hotkey to the window of class … »**. ❌ Si rien ne s'ouvre, ou si le journal dit « The copy can't be sent: … ».
+   ✅ La fenêtre reste ouverte quand tu cliques dans le champ et pendant que tu tapes (22ab2), puis montre l'autre objet. Si le journal dit « The desktop names the window over the game the active window: the hotkey and the window stay as they are », note-le : c'est prévu sur un bureau qui nomme la fenêtre qui a le clavier. Le journal dit **« The price-check hotkey gave the keyboard back to the game »**, puis **« Copy sent by the price-check hotkey to the window of class … »**. ❌ Si rien ne s'ouvre, ou si le journal dit « The copy can't be sent: … ».
 
 3. **Le clavier reste dans la fenêtre** (hypothèse 2) : clique dans un champ **min**, tape `1`, attends cinq secondes, tape `2`.
    ✅ Le champ montre `12` et aucun flacon n'est bu : le bureau n'a pas repris le clavier.

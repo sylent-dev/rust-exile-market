@@ -7,7 +7,7 @@
 //! window meanwhile (`_NET_ACTIVE_WINDOW`), and doesn't take the keyboard back, which a probe in
 //! the owner's game checked on 2026-11-01 (Bazzite KDE, windowed fullscreen).
 
-use x11rb::protocol::xproto::{ConnectionExt as _, Window};
+use x11rb::protocol::xproto::Window;
 
 use crate::x11::{self as shared, LazyConnection, Result, Session};
 
@@ -175,17 +175,10 @@ impl Focus for XFocus {
         // The window over the game is a child of the root window, without the frame of the
         // window manager.
         let window = self.session.pointer()?.child;
-        if window == x11rb::NONE
-            || !self
-                .session
-                .connection()
-                .get_window_attributes(window)?
-                .reply()?
-                .override_redirect
-        {
+        if window == x11rb::NONE {
             return Ok(None);
         }
-        Ok(self.session.is_ours(window)?.then_some(window))
+        Ok(self.session.is_overlay(window)?.then_some(window))
     }
 
     fn active(&mut self) -> Result<Option<Window>> {

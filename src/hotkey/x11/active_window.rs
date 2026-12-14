@@ -1,5 +1,5 @@
 //! The active window of the desktop followed, so that the hotkey is grabbed only while it is
-//! the game.
+//! the game, and the window over the game closed once it is another window.
 
 use std::collections::HashSet;
 
@@ -91,6 +91,8 @@ impl ActiveWindow {
         let mut followed = None;
         // The classes of the windows already written to the log.
         let mut classes_told = HashSet::new();
+        // Whether the log already said that the desktop names the window over the game.
+        let mut overlay_told = false;
         loop {
             let active = known_active(self.session.active_window()?, self.session.root());
             if active != followed {
@@ -107,9 +109,16 @@ impl ActiveWindow {
             // None: the desktop tells no active window, which may be the window over the game
             // keeping the keyboard (`crate::overlay::keyboard`), or a window outside X11.
             let kind = active.map_or(Active::Unknown, |window| {
-                match self.is_game(window, &mut classes_told) {
-                    Ok(true) => Active::Game,
-                    Ok(false) => Active::Other,
+                match self.named(window, &mut classes_told) {
+                    Ok(named) => {
+                        if named == Named::Overlay && !std::mem::replace(&mut overlay_told, true) {
+                            log::info!(
+                                "The desktop names the window over the game the active window: \
+                                 the hotkey and the window stay as they are"
+                            );
+                        }
+                        named.active()
+                    }
                     Err(error) => {
                         log::info!("The active window can't be read: {error}");
                         Active::Other
@@ -173,19 +182,20 @@ impl ActiveWindow {
         )?)
     }
 
-    /// Whether `window` is the game, by its class or its title; the class of a window told by its
-    /// title, the game or not, is written to the log the first time it is active, never its
-    /// title (the page of a browser), so that the class of a client of the game not known yet can
-    /// be found there.
-    fn is_game(&self, window: Window, classes_told: &mut HashSet<String>) -> Result<bool> {
-        // The helper of the window over the game, active in its place on a single screen
-        // (`crate::overlay`): the hotkey stays grabbed, and its copy gives the game back first.
+    /// What `window`, named active, is: a window of this application first, then the game by its
+    /// class or its title. The class of a window told by its title, the game or not, is written
+    /// to the log the first time it is active, never its title (the page of a browser), so that
+    /// the class of a client of the game not known yet can be found there.
+    fn named(&self, window: Window, classes_told: &mut HashSet<String>) -> Result<Named> {
         if self.session.game_behind(window)?.is_some() {
-            return Ok(true);
+            return Ok(Named::Helper);
+        }
+        if self.session.is_overlay(window)? {
+            return Ok(Named::Overlay);
         }
         let class = self.session.window_class(window)?;
         if is_game_class(&class) {
-            return Ok(true);
+            return Ok(Named::Game);
         }
         let is_game = is_game_title(&self.session.window_title(window)?);
         let class = window_class(&class);
@@ -199,7 +209,39 @@ impl ActiveWindow {
             }
             classes_told.insert(class);
         }
-        Ok(is_game)
+        Ok(if is_game { Named::Game } else { Named::Other })
+    }
+}
+
+/// The window the desktop names active (`_NET_ACTIVE_WINDOW`), as read on the X server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Named {
+    /// The game, by its class or its title.
+    Game,
+    /// The helper of the window over the game, active in the place of the game on a single
+    /// screen ([`crate::overlay`]).
+    Helper,
+    /// The window over the game itself, which the desktop doesn't manage. `KWin` never names it
+    /// (measured on 2026-12-14, a field of the window edited); a desktop that names the window
+    /// that has the keyboard would, once a field is edited (Mutter hands such a focus to its
+    /// focus window, by its source read on 2026-12-14, `src/x11/events.c`; not tried).
+    Overlay,
+    /// Another window, the main window of this application included.
+    Other,
+}
+
+impl Named {
+    /// The active window it is for the hotkey and for the window over the game.
+    fn active(self) -> Active {
+        match self {
+            // The hotkey stays grabbed for the helper, and its copy gives the game back first.
+            Self::Game | Self::Helper => Active::Game,
+            // Neither the game nor the game left: the key stays grabbed, so that Ctrl+D still
+            // copies from a field edited, and the window never closes because of itself
+            // (`specs.md`, Closing).
+            Self::Overlay => Active::Unknown,
+            Self::Other => Active::Other,
+        }
     }
 }
 
@@ -242,6 +284,7 @@ fn window_manager_name(name: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hotkey::grab::leaves_game;
     use x11rb::protocol::xproto;
 
     const ROOT: Window = 0x410;
@@ -329,6 +372,27 @@ mod tests {
         assert_eq!(known_active(Some(ROOT), ROOT), None);
         assert_eq!(known_active(Some(FOLLOWED), ROOT), Some(FOLLOWED));
         assert_eq!(known_active(None, ROOT), None);
+    }
+
+    #[test]
+    fn the_window_over_the_game_named_active_leaves_the_key_and_the_window_as_they_were() {
+        // A field of the window edited, then left, on a desktop that names the window that has
+        // the keyboard.
+        let told = [Named::Game, Named::Overlay, Named::Game].map(Named::active);
+
+        assert_eq!(told, [Active::Game, Active::Unknown, Active::Game]);
+        let mut before = None;
+        for active in told {
+            assert!(!leaves_game(before.replace(active), active), "{active:?}");
+        }
+    }
+
+    #[test]
+    fn the_helper_is_taken_for_the_game_and_the_main_window_for_another_window() {
+        assert_eq!(Named::Helper.active(), Active::Game);
+        assert_eq!(Named::Other.active(), Active::Other);
+        // The game left for the main window, as for any other.
+        assert!(leaves_game(Some(Active::Game), Named::Other.active()));
     }
 
     #[test]

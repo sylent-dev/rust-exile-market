@@ -1,5 +1,6 @@
 //! The window over the game: the price beside the panel of the game the item is in, opened by
-//! the price-check hotkey and closed by a click in the game (`specs.md`, Window over the game).
+//! the price-check hotkey and closed by a click in the game, or once the game is left
+//! (`specs.md`, Window over the game).
 //!
 //! This module decides where the window goes, and when it opens and closes, without the system:
 //! the pointer and the game window come with the hotkey ([`crate::hotkey`]), the clicks from a
@@ -47,7 +48,7 @@ pub use self::windows::{KeyboardFocus, give_keyboard_back, is_ours};
 
 use std::time::{Duration, Instant};
 
-use crate::hotkey::COPY_WAIT;
+use crate::hotkey::{COPY_WAIT, GameEvent};
 
 /// How long a hotkey waits for its item before it is forgotten: the clipboard watching takes an
 /// item for its copy within [`COPY_WAIT`], then the item reaches the window at the next frame, up
@@ -138,7 +139,8 @@ struct Pending {
     told: Instant,
 }
 
-/// When the window shows: from the item the hotkey copied until a click in the game.
+/// When the window shows: from the item the hotkey copied until a click in the game, or the
+/// game left.
 #[derive(Debug, Default)]
 pub struct Overlay {
     /// Where the window shows, while it is open.
@@ -155,12 +157,27 @@ pub struct Overlay {
 }
 
 impl Overlay {
+    /// Takes in what the hotkey tells of the game, at `now`: a press, or the game left for
+    /// another window ([`Self::game_left`]). Whether it is a press.
+    pub fn told(&mut self, event: GameEvent, now: Instant) -> bool {
+        match event {
+            GameEvent::Press(press) => {
+                self.hotkey(press.target, press.copy, now);
+                true
+            }
+            GameEvent::GameLeft => {
+                self.game_left();
+                false
+            }
+        }
+    }
+
     /// The hotkey, told at `now`, prepared the clipboard for its copy at `copy`: the window
     /// opens at `target` when its item arrives. Without target (the pointer or the game couldn't
     /// be read) or without copy (the clipboard couldn't be prepared), its item only shows in
     /// the main window; it replaces the hotkey before it all the same, whose item would
     /// otherwise open the window at the wrong place.
-    pub fn hotkey(&mut self, target: Option<Target>, copy: Option<Instant>, now: Instant) {
+    fn hotkey(&mut self, target: Option<Target>, copy: Option<Instant>, now: Instant) {
         self.leave_field = true;
         self.pending = copy.map(|copy| Pending {
             target,
@@ -225,6 +242,20 @@ impl Overlay {
     pub fn clicked(&mut self, point: Point, window: Option<ScreenRect>) {
         if self.shown.is_some() && !window.is_some_and(|window| window.contains(point)) {
             self.shown = None;
+        }
+    }
+
+    /// The game is left: its windows are gone, or another window became the active window of the
+    /// desktop. The window closes, and the hotkey that waits for its item is forgotten, so that
+    /// its item only shows in the main window (`specs.md`, Closing).
+    pub fn game_left(&mut self) {
+        if self.shown.take().is_some() {
+            log::info!("The game was left: the window over the game closes");
+        }
+        if self.pending.take().is_some() {
+            log::info!(
+                "The game was left: the item of the price-check hotkey only shows in the main window"
+            );
         }
     }
 

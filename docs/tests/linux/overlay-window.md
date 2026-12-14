@@ -81,19 +81,18 @@ Débranche ou désactive ton deuxième écran (ou fais ces tests sur une machine
 20. **Clic dans le jeu** : **Ctrl+D** sur un objet, puis clique dans le jeu, hors de la fenêtre, puis appuie sur `1`.
    ✅ La fenêtre se ferme, et la flasque part.
 
-21. **Clic dans la fenêtre principale** : **Ctrl+D** sur un objet, puis clique dans la fenêtre principale d'Exile Market (à côté du jeu, ou après Alt+Tab).
+21. **Clic dans la fenêtre principale** : coche **« Toujours au premier plan »** dans les réglages d'Exile Market, pour que sa fenêtre principale reste visible par-dessus le jeu (un Alt+Tab fermerait la fenêtre par-dessus le jeu avant le clic, 22ab2). **Ctrl+D** sur un objet, puis clique dans la fenêtre principale. Décoche ensuite le réglage.
    ✅ La fenêtre par-dessus le jeu se ferme, et la fenêtre principale reste au premier plan : le jeu ne revient pas devant elle.
 
 22. **Case vide** : **Ctrl+D** sur un objet, puis, la fenêtre ouverte, **Ctrl+D** sur une case vide de l'inventaire. Attends 3 secondes, puis survole les offres.
    ✅ La fenêtre reste sur le premier objet, et la souris y marche toujours après un instant. La barre d'état dit de nouveau « Les touches vont ici… ».
    Puis, toujours la fenêtre ouverte, **Ctrl+D** sur une case vide et aussitôt **Alt+Tab** vers une autre fenêtre ; attends 3 secondes.
-   ✅ L'autre fenêtre reste devant : le jeu ne revient pas par-dessus. Pendant au plus deux secondes, la barre d'état dit encore « Les touches vont ici… », puis elle montre de nouveau l'âge des sources.
+   ✅ La fenêtre par-dessus le jeu se ferme à l'Alt+Tab (22ab2), et l'autre fenêtre reste devant : le jeu ne revient pas par-dessus.
 
 23. **Infobulle épinglée** : **Ctrl+D** sur un objet qui a des offres, clique sur une offre pour épingler son infobulle, puis appuie sur **Échap**, puis encore sur **Échap**.
    ✅ Le premier Échap ferme l'infobulle seulement ; le second ferme la fenêtre.
 
-24. **Alt+Tab** : **Ctrl+D** sur un objet, puis **Alt+Tab** vers une autre fenêtre, puis reviens tout de suite au jeu (Alt+Tab) et survole la fenêtre.
-   ✅ Pendant l'Alt+Tab, la barre d'état montre de nouveau l'âge des sources. Revenu dans le jeu, après un instant, la souris marche dans la fenêtre, et la barre d'état dit « Les touches vont ici… ».
+24. **Alt+Tab** : remplacé par le test 6 du guide [Fenêtre par-dessus le jeu fermée quand on quitte le jeu](overlay-game-left.md) (22ab2 : la fenêtre se ferme à l'Alt+Tab). Rien à faire ici.
 
 25. **Ctrl+D aussitôt revenu** : **Alt+Tab** vers une autre fenêtre, reviens au jeu, et fais aussitôt (moins d'une seconde) **Ctrl+D** sur un objet ; attends 2 secondes, puis survole la fenêtre.
    ✅ La souris marche dans la fenêtre, et la barre d'état dit « Les touches vont ici… ».
@@ -107,8 +106,7 @@ Débranche ou désactive ton deuxième écran (ou fais ces tests sur une machine
 28. **L'application tuée la fenêtre ouverte** : dans un second onglet de Konsole, lance `sleep 8; pkill -x exile-market`, retourne aussitôt dans le jeu, fais **Ctrl+D** sur un objet, attends que l'application s'arrête (8 secondes), puis appuie sur `1`. Ce test regarde ce que fait le bureau quand l'application disparaît sans se fermer : son résultat dépend de KWin, pas d'Exile Market.
    ✅ Le jeu reste au premier plan (pas de barre des tâches), et la flasque part, au besoin après un clic dans le jeu.
 
-29. **Alt+Tab, dix secondes ailleurs** (revue de qualité du 2026-11-10) : **Ctrl+D** sur un objet, puis **Alt+Tab** vers une autre fenêtre, restes-y au moins **dix secondes** sans cliquer, puis reviens au jeu par **Alt+Tab** et survole la fenêtre.
-   ✅ Comme au test 24 : après un instant, la souris marche dans la fenêtre, et la barre d'état dit « Les touches vont ici… ». (Avant, passé trois secondes ailleurs, la fenêtre restait sans survol ni clic.)
+29. **Alt+Tab, dix secondes ailleurs** : sans objet depuis 22ab2, la fenêtre étant fermée à l'Alt+Tab (test 6 du même guide). Rien à faire ici.
 
 30. **Ctrl+D frappé vite** (revue de qualité du 2026-11-10) : dix fois de suite, sur des objets différents, frappe **Ctrl+D** en relâchant les deux touches aussitôt ; puis cinq fois en gardant **Ctrl** enfoncé une seconde après le D. Regarde ensuite la première ligne du journal qui commence par « Window manager ».
    ✅ Chaque frappe copie l'objet et ouvre la fenêtre ; aucune touche du jeu ne part (pas de flasque, pas de panneau ouvert par C), aucune touche ne reste enfoncée ensuite. Le journal dit « Window manager: KWin ».
@@ -149,12 +147,12 @@ Débranche ou désactive ton deuxième écran (ou fais ces tests sur une machine
 | 21. Clic dans la fenêtre principale |  |  |
 | 22. Case vide |  |  |
 | 23. Infobulle épinglée |  |  |
-| 24. Alt+Tab |  |  |
+| 24. Alt+Tab (voir `overlay-game-left.md`, test 6) |  |  |
 | 25. Ctrl+D aussitôt revenu |  |  |
 | 26. Fenêtre principale réduite |  |  |
 | 27. Alt+F4 |  |  |
 | 28. L'application tuée la fenêtre ouverte |  |  |
-| 29. Alt+Tab, dix secondes ailleurs |  |  |
+| 29. Alt+Tab, dix secondes ailleurs (sans objet) |  |  |
 | 30. Ctrl+D frappé vite |  |  |
 | 31. L'infobulle d'une orbe |  |  |
 | 32. Le battement de la loupe |  |  |

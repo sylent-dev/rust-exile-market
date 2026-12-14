@@ -4,10 +4,11 @@
 //! it (`specs.md`, Settings).
 //!
 //! The game is open while one of its windows is, not only active, and closed once they have all
-//! been gone for [`CLOSED_AFTER`]. The windows are read on a thread of the system, which tells
-//! what it saw with the instant it saw it; the window takes it in and decides. On Linux from the
-//! window list of X11, on Windows from its top-level windows; never on macOS, where nothing is
-//! built yet for the client of the game (`backlog.md`, Features).
+//! been gone for [`CLOSED_AFTER`]; its windows gone are told at once, which closes the window
+//! over the game (`specs.md`, Closing). The windows are read on a thread of the system, which
+//! tells what it saw with the instant it saw it; the window takes it in and decides. On Linux
+//! from the window list of X11, on Windows from its top-level windows; never on macOS, where
+//! nothing is built yet for the client of the game (`backlog.md`, Features).
 
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -120,6 +121,9 @@ impl<W: Fn()> ReadingSender<W> {
 pub enum Change {
     /// A window of the game opened, the first since the start or since it closed.
     Opened,
+    /// Its windows are gone, maybe for a moment: told closed once they have stayed gone for
+    /// [`CLOSED_AFTER`], and never told opened again when one is back before.
+    Gone,
     /// Its windows have been gone for [`CLOSED_AFTER`].
     Closed,
 }
@@ -146,7 +150,7 @@ impl Presence {
     }
 
     /// Takes in whether the game is open in `reading`: opened when it was closed; open again, the
-    /// same game, when it was gone; gone, not yet closed, when its windows are.
+    /// same game, when it was gone; gone, not yet closed, when its windows no longer are.
     fn apply(&mut self, reading: Reading) -> Option<Change> {
         match (*self, reading.is_open) {
             (Self::Closed, true) => {
@@ -160,7 +164,7 @@ impl Presence {
             }
             (Self::Open, false) => {
                 *self = Self::Gone { since: reading.at };
-                None
+                Some(Change::Gone)
             }
             (Self::Open, true) | (Self::Closed | Self::Gone { .. }, false) => None,
         }
@@ -235,6 +239,7 @@ impl GameWindowWatch {
         for change in &changes {
             match change {
                 Change::Opened => log::info!("Path of Exile 2 opened"),
+                Change::Gone => log::info!("The windows of Path of Exile 2 are gone"),
                 Change::Closed => log::info!("Path of Exile 2 closed"),
             }
         }

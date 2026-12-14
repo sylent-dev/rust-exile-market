@@ -1,4 +1,5 @@
 use super::*;
+use crate::hotkey::Press;
 
 /// The owner's game on 2026-11-01: 2560 × 1440, on the second screen, right of the first.
 const GAME: ScreenRect = ScreenRect {
@@ -315,6 +316,58 @@ fn a_click_in_the_game_closes_it_and_a_click_in_it_doesnt() {
     assert!(overlay.shown().is_some());
     overlay.clicked(Point { x: 4557, y: 966 }, Some(window));
     assert_eq!(overlay.shown(), None);
+}
+
+#[test]
+fn the_game_left_closes_it() {
+    let mut overlay = Overlay::default();
+    let now = Instant::now();
+    overlay.hotkey(Some(target(4557, 966)), Some(now), now);
+    overlay.copied(Some(now));
+
+    overlay.game_left();
+
+    assert_eq!(overlay.shown(), None);
+    assert_eq!(overlay.opened(), None);
+}
+
+/// A press of the hotkey at `target`, as the hotkey tells it at `now`.
+fn press(target: Target, now: Instant) -> GameEvent {
+    GameEvent::Press(Press {
+        target: Some(target),
+        copy: Some(now),
+    })
+}
+
+#[test]
+fn the_item_of_a_hotkey_pressed_before_the_game_was_left_only_shows_in_the_main_window() {
+    let mut overlay = Overlay::default();
+    let now = Instant::now();
+
+    // Alt+Tab right after Ctrl+D, as the hotkey tells them.
+    assert!(overlay.told(press(target(4557, 966), now), now));
+    assert!(!overlay.told(GameEvent::GameLeft, now));
+
+    assert!(!overlay.waiting());
+    assert!(!overlay.copied(Some(now)));
+    assert_eq!(overlay.shown(), None);
+}
+
+#[test]
+fn a_hotkey_pressed_once_back_in_the_game_opens_it_again() {
+    let mut overlay = Overlay::default();
+    let now = Instant::now();
+    overlay.told(press(target(4557, 966), now), now);
+    overlay.copied(Some(now));
+
+    // Alt+Tab, then Ctrl+D once back, as the hotkey tells them.
+    let later = now + Duration::from_secs(3);
+    assert!(!overlay.told(GameEvent::GameLeft, later));
+    assert_eq!(overlay.shown(), None);
+    assert!(overlay.told(press(target(3000, 400), later), later));
+
+    assert!(overlay.copied(Some(later)));
+    assert_eq!(overlay.shown(), Some(target(3000, 400)));
 }
 
 #[test]

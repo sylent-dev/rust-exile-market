@@ -113,6 +113,34 @@ fn keeps_the_key_as_it_is_while_the_desktop_tells_no_active_window() {
 }
 
 #[test]
+fn the_game_is_left_once_each_time_another_window_becomes_the_active_one() {
+    // Alt+Tab from the game; from its helper, which counts as the game; after a moment without
+    // any window told; another window active at the start.
+    assert!(leaves_game(Some(Active::Game), Active::Other));
+    assert!(leaves_game(Some(Active::Unknown), Active::Other));
+    assert!(leaves_game(None, Active::Other));
+    // The title of the other window changed, or the player went on to a third window.
+    assert!(!leaves_game(Some(Active::Other), Active::Other));
+}
+
+#[test]
+fn the_game_isnt_left_while_no_other_window_is_told_active() {
+    for before in [
+        None,
+        Some(Active::Game),
+        Some(Active::Other),
+        Some(Active::Unknown),
+        Some(Active::NotFollowed),
+    ] {
+        // Back in the game; no active window told (the window over the game keeping the
+        // keyboard, maybe); the active window no longer followed.
+        for active in [Active::Game, Active::Unknown, Active::NotFollowed] {
+            assert!(!leaves_game(before, active), "{before:?} then {active:?}");
+        }
+    }
+}
+
+#[test]
 fn grabs_the_key_for_every_window_once_the_active_window_cant_be_followed() {
     let mut grab = Grab::default();
     assert_eq!(

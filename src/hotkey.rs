@@ -9,10 +9,15 @@
 //! windows.
 //!
 //! Each hotkey tells the application where it was pressed, so that the item it copied opens the
-//! window over the game there ([`crate::overlay`]).
+//! window over the game there ([`crate::overlay`]). The thread that follows the active window
+//! tells it when the game is left for another window, which closes that window, through the
+//! channel of the presses, so that the application reads both in the order they were told
+//! ([`GameEvent`]).
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -37,6 +42,26 @@ pub struct Press {
     /// with the item it copied ([`crate::clipboard::ClipboardEvent::Copied`]); none when it
     /// couldn't be prepared (then its item only shows in the main window).
     pub copy: Option<Instant>,
+}
+
+/// What happened in the game, as the hotkey tells the window: its key heard by one thread, the
+/// active window followed by another, both told through one channel, in the order they were
+/// told: a press right before its keys are sent, so a moment after it was heard.
+#[cfg_attr(
+    all(not(any(target_os = "linux", target_os = "windows")), not(test)),
+    expect(dead_code, reason = "no hotkey on this system")
+)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameEvent {
+    /// The hotkey was pressed.
+    Press(Press),
+    /// The game was left: another window became the active window of the desktop, which closes
+    /// the window over the game (`specs.md`, Closing).
+    #[cfg_attr(
+        all(target_os = "windows", not(test)),
+        expect(dead_code, reason = "told on Windows by step 22ab3 of `roadmap.md`")
+    )]
+    GameLeft,
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -89,8 +114,9 @@ pub struct PriceCheckHotkey {
     /// none when it couldn't start.
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     in_game: Option<InGame>,
-    /// Each press of the hotkey.
-    presses: Option<Receiver<Press>>,
+    /// Each press of the hotkey and each time the game was left, in their order; none when it
+    /// couldn't start.
+    events: Option<Receiver<GameEvent>>,
     /// The presses on their way: counted by the handler of the hotkey events before it touches
     /// the active window (on a single screen, it makes the game active again), and until the
     /// window receives them, so that the window over the game doesn't take the game made active
@@ -143,16 +169,43 @@ fn connect_hotkey() -> Result<(system::CopySender, GlobalHotKeyManager), Box<dyn
     Ok((system::CopySender::connect()?, GlobalHotKeyManager::new()?))
 }
 
+/// Tells the window what happened in the game, and wakes it: one channel for the handler of the
+/// hotkey events and for the thread that follows the active window, so that the window reads
+/// the presses and the game left in the order they were told.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[derive(Clone)]
+struct EventSender {
+    events: Sender<GameEvent>,
+    wake: Arc<dyn Fn() + Send + Sync>,
+}
+
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+impl EventSender {
+    /// Sends `event` and wakes the window; `false` once the application stopped listening.
+    fn send(&self, event: GameEvent) -> bool {
+        let is_heard = self.events.send(event).is_ok();
+        if is_heard {
+            self.wake();
+        }
+        is_heard
+    }
+
+    /// Wakes the window, which reads what changed besides the events: whether the key is taken,
+    /// the foreground window on Windows.
+    fn wake(&self) {
+        (self.wake)();
+    }
+}
+
 /// What a press of the hotkey copies with, kept by the handler of the hotkey events: the keys of
-/// the copy, the clipboard prepared before them, the channel that tells the window, the count of
-/// the presses on their way and the wake of the window.
+/// the copy, the clipboard prepared before them, what tells and wakes the window, and the count
+/// of the presses on their way.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 struct Copier {
     copy_sender: system::CopySender,
     marker: CopyMarker,
-    presses: std::sync::mpsc::Sender<Press>,
+    events: EventSender,
     on_their_way: OnTheirWay,
-    wake: Arc<dyn Fn() + Send + Sync>,
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -163,9 +216,8 @@ impl Copier {
         let Self {
             copy_sender,
             marker,
-            presses,
+            events,
             on_their_way,
-            wake,
         } = self;
         // Counted before the active window changes, until its keys are sent and the window
         // received it.
@@ -178,9 +230,8 @@ impl Copier {
             |target, copy| {
                 // The application stopped listening: nothing left to tell, and no window to give
                 // the count of the press back (the guard gives both).
-                if presses.send(Press { target, copy }).is_ok() {
+                if events.send(GameEvent::Press(Press { target, copy })) {
                     on_its_way.told();
-                    wake();
                 }
             },
         );
@@ -231,18 +282,18 @@ type SharedTaken = Arc<AtomicBool>;
 
 #[cfg(target_os = "linux")]
 impl InGame {
-    /// Starts following the active window, the hotkey `on` or off, `wake` called when its key
-    /// becomes taken or free.
+    /// Starts following the active window, the hotkey `on` or off: the window is told through
+    /// `events` when the game is left, and woken when its key becomes taken or free.
     fn start(
         manager: GlobalHotKeyManager,
         shortcut: Shortcut,
         on: bool,
-        wake: impl Fn() + Send + 'static,
+        events: EventSender,
     ) -> Self {
         let manager = Arc::new(manager);
         let grab = Arc::new(Mutex::new(grab::Grab::new(on, shortcut)));
         let taken = SharedTaken::default();
-        grab_in_game(&manager, &grab, &taken, wake);
+        grab_in_game(&manager, &grab, &taken, events);
         Self {
             manager,
             grab,
@@ -302,16 +353,11 @@ struct InGame {
 
 #[cfg(target_os = "windows")]
 impl InGame {
-    /// Starts following the foreground window, `wake` called at each change; when it can't be
-    /// followed, the key is registered for every window, as before step 14c2. The hotkey `on` or
-    /// off.
-    fn start(
-        manager: Manager,
-        shortcut: Shortcut,
-        on: bool,
-        wake: impl Fn() + Send + 'static,
-    ) -> Self {
-        let foreground = system::follow_foreground(wake)
+    /// Starts following the foreground window, the window woken through `events` at each change;
+    /// when it can't be followed, the key is registered for every window, as before step 14c2.
+    /// The hotkey `on` or off.
+    fn start(manager: Manager, shortcut: Shortcut, on: bool, events: EventSender) -> Self {
+        let foreground = system::follow_foreground(move || events.wake())
             .inspect_err(|error| {
                 log::warn!("The price-check hotkey can't follow the game window: {error}");
             })
@@ -389,9 +435,10 @@ impl PriceCheckHotkey {
     /// turned on when it starts `on` off (the settings). A key taken by another application, such
     /// as Exiled Exchange 2, is written to the log and told by [`Self::state`]: the player can
     /// still copy with Ctrl+C.
-    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey, when
-    /// the key becomes taken or free on Linux, and on Windows at each change of the foreground
-    /// window, which [`Self::follow_game`] then takes in.
+    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey, on
+    /// Linux when the game is left for another window and when the key becomes taken or free,
+    /// and on Windows at each change of the foreground window, which [`Self::follow_game`] then
+    /// takes in.
     ///
     /// Called once: the handler of the hotkey events can only be set once. Called on the thread
     /// of the window: on Windows, the hotkey is heard by a hidden window of that thread, through
@@ -415,24 +462,23 @@ impl PriceCheckHotkey {
         let on = Arc::new(AtomicBool::new(on));
         let keys = Arc::new(Mutex::new(shortcut));
         let on_their_way = OnTheirWay::default();
-        let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(wake);
-        let wake_in_game = Arc::clone(&wake);
-        let (presses, receiver) = std::sync::mpsc::channel();
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let events = EventSender {
+            events: sender,
+            wake: Arc::new(wake),
+        };
         Copier {
             copy_sender,
             marker,
-            presses,
+            events: events.clone(),
             on_their_way: Arc::clone(&on_their_way),
-            wake,
         }
         .listen(Arc::clone(&on), Arc::clone(&keys));
-        let in_game = InGame::start(manager, shortcut, on.load(Ordering::Relaxed), move || {
-            wake_in_game();
-        });
+        let in_game = InGame::start(manager, shortcut, on.load(Ordering::Relaxed), events);
         Self {
             on,
             in_game: Some(in_game),
-            presses: Some(receiver),
+            events: Some(receiver),
             on_their_way,
             shortcut: keys,
         }
@@ -458,7 +504,7 @@ impl PriceCheckHotkey {
             on: Arc::new(AtomicBool::new(on)),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             in_game: None,
-            presses: None,
+            events: None,
             on_their_way: OnTheirWay::default(),
             shortcut: Arc::new(Mutex::new(shortcut)),
         }
@@ -503,7 +549,7 @@ impl PriceCheckHotkey {
         let taken = self.in_game.as_ref().is_some_and(InGame::taken);
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let taken = false;
-        let available = self.presses.is_some();
+        let available = self.events.is_some();
         let on = self.on.load(Ordering::Relaxed);
         state_of(available, on, taken)
     }
@@ -525,14 +571,21 @@ impl PriceCheckHotkey {
         let _ = main_focused;
     }
 
-    /// Gives each press of the hotkey since the last call to `handle`, without waiting.
-    pub fn receive(&mut self, mut handle: impl FnMut(Press)) {
-        if let Some(presses) = &self.presses {
-            // Never disconnected: its sender lives in the handler of the hotkey events, which
+    /// Gives what happened in the game since the last call to `handle`, in its order, without
+    /// waiting: each press of the hotkey, and each time the game was left.
+    pub fn receive(&mut self, mut handle: impl FnMut(GameEvent)) {
+        if let Some(events) = &self.events {
+            // Never disconnected: a sender lives in the handler of the hotkey events, which
             // `global-hotkey` keeps in a static, set once and never dropped.
-            while let Ok(press) = presses.try_recv() {
-                self.on_their_way.fetch_sub(1, Ordering::SeqCst);
-                handle(press);
+            while let Ok(event) = events.try_recv() {
+                match event {
+                    // The window received it: only its keys may still be on their way.
+                    GameEvent::Press(_) => {
+                        self.on_their_way.fetch_sub(1, Ordering::SeqCst);
+                    }
+                    GameEvent::GameLeft => {}
+                }
+                handle(event);
             }
         }
     }
@@ -557,24 +610,27 @@ fn state_of(available: bool, on: bool, taken: bool) -> HotkeyState {
 }
 
 /// Grabs the keys of `grab` only while the game is the active window, followed on a thread of its
-/// own until `manager` is dropped, so that Ctrl+D stays to the other windows; `wake` is called
-/// when its key becomes taken or free, which the window tells. When the X server can't be
-/// reached, the hotkey stays off, written to the log; when the desktop doesn't tell its active
-/// window, it is grabbed for every window.
+/// own until `manager` is dropped, so that Ctrl+D stays to the other windows; the window is told
+/// through `events` when the game is left for another window ([`grab::leaves_game`]), which
+/// closes the window over the game, and woken when its key becomes taken or free, which it
+/// tells. When the X server can't be reached, the hotkey stays off, written to the log; when
+/// the desktop doesn't tell its active window, it is grabbed for every window.
 #[cfg(target_os = "linux")]
-fn grab_in_game(
-    manager: &Manager,
-    grab: &SharedGrab,
-    taken: &SharedTaken,
-    wake: impl Fn() + Send + 'static,
-) {
+fn grab_in_game(manager: &Manager, grab: &SharedGrab, taken: &SharedTaken, events: EventSender) {
     let manager = Arc::downgrade(manager);
     let grab = Arc::clone(grab);
     let taken = Arc::clone(taken);
+    // The active window told before this one, none at the start.
+    let mut before = None;
     let followed = system::follow_game(move |active| {
         let Some(manager) = manager.upgrade() else {
             return false;
         };
+        // Told before the key is released, which waits for `global-hotkey`: the window over the
+        // game closes at once. A press heard meanwhile is told after it.
+        if grab::leaves_game(before.replace(active), active) {
+            events.send(GameEvent::GameLeft);
+        }
         // The window woken once the grab is released (see `SharedGrab`).
         let changed = {
             let mut grab = grab.lock().unwrap_or_else(PoisonError::into_inner);
@@ -589,7 +645,7 @@ fn grab_in_game(
             taken.swap(now, Ordering::Relaxed) != now
         };
         if changed {
-            wake();
+            events.wake();
         }
         true
     });
@@ -663,6 +719,69 @@ mod tests {
 
         assert!(panicked.is_err());
         assert_eq!(count.load(Ordering::SeqCst), 0);
+    }
+
+    /// A hotkey that started, told through the sender, which counts its wakes.
+    fn hotkey_told() -> (PriceCheckHotkey, EventSender, Arc<AtomicUsize>) {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let wakes = Arc::new(AtomicUsize::new(0));
+        let woken = Arc::clone(&wakes);
+        let events = EventSender {
+            events: sender,
+            wake: Arc::new(move || {
+                woken.fetch_add(1, Ordering::SeqCst);
+            }),
+        };
+        let hotkey = PriceCheckHotkey {
+            events: Some(receiver),
+            ..PriceCheckHotkey::unavailable(true, Shortcut::default())
+        };
+        (hotkey, events, wakes)
+    }
+
+    #[test]
+    fn the_window_reads_the_presses_and_the_game_left_in_the_order_they_were_told() {
+        let (mut hotkey, copier, wakes) = hotkey_told();
+        // The thread that follows the active window tells through the same channel.
+        let follower = copier.clone();
+        let press = Press {
+            target: None,
+            copy: Some(Instant::now()),
+        };
+
+        // Alt+Tab away from the game, a press once back, Alt+Tab again before its item.
+        follower.send(GameEvent::GameLeft);
+        {
+            let mut on_its_way = OnItsWay::new(&hotkey.on_their_way);
+            assert!(copier.send(GameEvent::Press(press)));
+            on_its_way.told();
+        }
+        follower.send(GameEvent::GameLeft);
+        assert!(hotkey.on_its_way(), "the window hasn't received the press");
+
+        let mut received = Vec::new();
+        hotkey.receive(|event| received.push(event));
+
+        assert_eq!(
+            received,
+            [
+                GameEvent::GameLeft,
+                GameEvent::Press(press),
+                GameEvent::GameLeft
+            ]
+        );
+        // Only a press was on its way: the game left gives no count back.
+        assert!(!hotkey.on_its_way());
+        assert_eq!(wakes.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn nothing_is_told_once_the_application_stopped_listening() {
+        let (hotkey, events, wakes) = hotkey_told();
+        drop(hotkey);
+
+        assert!(!events.send(GameEvent::GameLeft));
+        assert_eq!(wakes.load(Ordering::SeqCst), 0);
     }
 
     #[test]

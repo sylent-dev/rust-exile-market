@@ -21,6 +21,13 @@
 //! while after the window opens, or after another window became the active one, the window looks
 //! for it again.
 //!
+//! The game left for another window closes the window over the game, which the thread that
+//! follows the active window tells ([`super::Overlay::game_left`]): nothing is given back to the
+//! game then. What this module does while another window is the active one only lasts until
+//! that is taken in, or for a window that stays open because the active window is no longer
+//! followed, though still read here (the desktop started after the application, the thread
+//! that follows it stopped).
+//!
 //! The hotkey makes the game the active window again for its copy: while a press is on its way,
 //! the window neither takes the game made active for a window the player went to, nor becomes
 //! the active window, which would take the keys of the copy.
@@ -447,9 +454,10 @@ fn watch(screen: &mut impl Screen, watching: Watching, moment: Moment<'_>) -> Re
         return Ok(next_poll);
     };
     if game.is_some_and(|game| game != active) {
-        // Away from the game: the wait counts from the return to it, where Wine takes the
-        // pointer again. Counted from the leave, the window was left without hover nor click
-        // after more than `WATCH` elsewhere.
+        // Away from the game, the window still open (the active window no longer followed):
+        // the wait counts from the return to it, where Wine takes the pointer again. Counted
+        // from the leave, the window was left without hover nor click after more than `WATCH`
+        // elsewhere.
         return Ok(State::watching(now, game));
     }
     // Confirmed by a try of the grab, once the window is seen.
@@ -552,9 +560,10 @@ fn stay_active(
     if moment.carry {
         return Ok(State::waiting(game, now, Some(helper)));
     }
-    // The player went to another window (Alt+Tab, a click in the game or the main window): the
-    // window stays open, and becomes the active one again if the game holds the pointer once
-    // more.
+    // The player went to another window (Alt+Tab, a click in the game or the main window), which
+    // closes the window over the game once it is taken in. Until then, and where the active
+    // window is no longer followed, the window lets the keys go there, and becomes the active
+    // one again if the game holds the pointer once more.
     log::info!("Another window became the active window: the window over the game lets it be");
     Ok(State::watching(now, Some(game)))
 }

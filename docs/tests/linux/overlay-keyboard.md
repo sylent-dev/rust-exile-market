@@ -46,8 +46,8 @@ La sonde a montré que le clavier peut aller à la fenêtre et revenir au jeu. V
 9. **Clic dans la fenêtre principale** : clique dans un champ de la fenêtre par-dessus le jeu, puis clique dans la **fenêtre principale** d'Exile Market (sur un autre écran, ou par-dessus le jeu si elle y est).
    ✅ La fenêtre par-dessus le jeu se ferme, et la fenêtre principale garde le clavier (par exemple, tu peux taper dans l'un de ses champs).
 
-10. **Alt+Tab pendant la saisie** : rouvre la fenêtre, clique dans un champ, tape `7`, fais **Alt+Tab** vers une autre fenêtre, puis reviens au jeu (Alt+Tab ou un clic), puis appuie sur `1`.
-    ✅ La ligne a disparu, `1` boit le flacon ; un nouveau clic dans un champ fait réapparaître la ligne, et les chiffres s'y écrivent.
+10. **Alt+Tab pendant la saisie** (22ab2) : rouvre la fenêtre, clique dans un champ, tape `7`, fais **Alt+Tab** vers une autre fenêtre, puis reviens au jeu (Alt+Tab ou un clic), appuie sur `1`, puis fais **Ctrl+D** sur le même objet.
+    ✅ La fenêtre se ferme à l'Alt+Tab ; revenu dans le jeu, `1` boit le flacon. Le Ctrl+D la rouvre **sans** la ligne ; un nouveau clic dans un champ fait réapparaître la ligne, et les chiffres s'y écrivent.
 
 11. **Un nombre trop grand, fenêtre fermée en pleine saisie** : clique dans le champ **min** d'une stat qui a une fourchette (par exemple `T2 135–154`), tape `999`, puis clique **dans le jeu** sans appuyer sur Entrée. Regarde la même stat dans la **fenêtre principale**.
     ✅ Le champ n'y montre pas `999`, mais le plus grand nombre que la stat accepte, comme quand tu quittes un champ avec Entrée.
