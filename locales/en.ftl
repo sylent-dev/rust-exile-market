@@ -259,7 +259,7 @@ pseudo-intelligence = +{ $value } total to Intelligence
 pseudo-all-attributes = +{ $value } total to all Attributes
 # In the Item group: the number of unrevealed modifiers searched.
 pseudo-unrevealed-modifiers = Unrevealed modifiers: { $value }
-# The tooltip of a line the trade site can't search (a modifier added by a patch), on two lines.
+# The tooltip of a line the trade site can't search (a modifier a patch added, reworded or took out), on two lines.
 filter-unsearchable = The trade site can't search this line.
 filter-unsearchable-hint = The offers may not have it.
 # The tooltip of the filter of the quality of a catalyst: the trade site doesn't tell the kinds apart.

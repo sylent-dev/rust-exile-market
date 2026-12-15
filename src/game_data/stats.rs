@@ -117,8 +117,7 @@ impl Stat {
     /// The ids of the stat in `group`: none when it can't be there; two for a stat that is
     /// local on some items and global on others (`# to Accuracy Rating` of a weapon or of a
     /// ring), which the copied text doesn't tell apart.
-    #[must_use]
-    pub fn trade_ids(&self, group: TradeGroup) -> &[String] {
+    pub(super) fn trade_ids(&self, group: TradeGroup) -> &[String] {
         self.ids.get(&group).map_or(&[], Vec::as_slice)
     }
 
@@ -460,7 +459,7 @@ mod tests {
     }
 
     /// When two stats write the same string, each with an id in the group of the line, the
-    /// first of the file is taken (`first_with_id` in `lines.rs`): the keystones a unique
+    /// first of the file is taken (`Lookup::find` in `lines.rs`): the keystones a unique
     /// grants, also written by one stat of that unique. A new string would change in silence
     /// the id a line is searched with.
     #[test]

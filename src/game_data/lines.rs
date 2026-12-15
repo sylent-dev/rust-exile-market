@@ -2,13 +2,13 @@
 //! or stay written for the strings that write one (`retain 40% of Glory`), and the string is
 //! looked up among the stats of the language of the item: those of Exiled Exchange 2, then
 //! those of the trade site, for a line the first ones don't know or have no id for in its
-//! group.
+//! group, or none the trade site lists.
 
 use std::iter;
 use std::ops::Range;
 
 use super::stats::{Stat, Stats, TradeGroup, normalize};
-use super::trade_site::TradeStats;
+use super::trade_site::{ListedIds, ListedStats, TradeStats};
 use crate::item::Modifier;
 use crate::language::Language;
 
@@ -21,7 +21,8 @@ const MAX_NUMBERS: usize = 6;
 pub enum StatSource {
     /// The stats of Exiled Exchange 2, embedded.
     GameData,
-    /// The templates of the trade site: a line the game data doesn't know yet.
+    /// The templates of the trade site: a line the game data don't know yet, or know under
+    /// an id the trade site doesn't list.
     TradeSite,
 }
 
@@ -30,6 +31,11 @@ pub enum StatSource {
 pub struct StatMatch<'a> {
     pub stat: &'a Stat,
     pub source: StatSource,
+    /// The ids of the stat in the group of its line, read through [`Self::group_ids`] and
+    /// [`Self::group_fit`] only.
+    ids: &'a [String],
+    /// The ids the trade site lists in the language of the line; none until it gave its stats.
+    listed: Option<&'a ListedIds>,
     /// The values of the line in the order of its `#`, with the sign of the stat: the line
     /// `20% reduced Charm Charges used` gives -20 (a stat of the trade site writes the side
     /// of its template: 20 for `#% reduced Charm Charges used`).
@@ -49,7 +55,47 @@ pub struct StatMatch<'a> {
     matcher_index: usize,
 }
 
-impl StatMatch<'_> {
+impl<'a> StatMatch<'a> {
+    /// The ids the stat is searched by on the trade site, in the group of its line: none when
+    /// it can't be there; two for a stat that is local on some items and global on others
+    /// (`# to Accuracy Rating` of a weapon or of a ring), which the copied text doesn't tell
+    /// apart. Once the trade site gave its stats, those it lists only ([`ListedIds`]): the
+    /// others are told by [`Self::unlisted_trade_ids`].
+    pub fn trade_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+        let listed = self.listed;
+        self.group_ids().filter(move |id| may_be_sent(listed, id))
+    }
+
+    /// The ids of the stat in the group of its line that the trade site doesn't list, which
+    /// no search sends: none until the trade site gave its stats.
+    pub fn unlisted_trade_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+        let listed = self.listed;
+        self.group_ids().filter(move |id| !may_be_sent(listed, id))
+    }
+
+    /// The ids of the stat in the group of its line, listed by the trade site or not.
+    fn group_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+        self.ids.iter().map(String::as_str)
+    }
+
+    /// Whether the trade site can search the stat in the group of its line: it has an id
+    /// there that a search may send ([`Self::trade_ids`]).
+    #[must_use]
+    pub fn has_trade_id(&self) -> bool {
+        self.trade_ids().next().is_some()
+    }
+
+    /// How the stat fits the group of its line.
+    fn group_fit(&self) -> GroupFit {
+        if self.has_trade_id() {
+            GroupFit::Searched
+        } else if self.ids.is_empty() {
+            GroupFit::Outside
+        } else {
+            GroupFit::Unlisted
+        }
+    }
+
     /// Of `numbers`, one for each number of the lines of the stat in their order, those the
     /// stat counts: its `#`, not a number its string writes. Numbers that don't line up with
     /// those the stat read stop at the fewer of both.
@@ -58,6 +104,29 @@ impl StatMatch<'_> {
             .into_iter()
             .zip(&self.is_counted)
             .filter_map(|(number, &counted)| counted.then_some(number))
+    }
+}
+
+/// How a stat fits the group of the line it was found by, the best fit last: the lookup of a
+/// line prefers the best one ([`Lookup::find`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum GroupFit {
+    /// No id in the group: a stat of another group written the same.
+    Outside,
+    /// An id in the group, none that the trade site lists: the stat of the line, which can't
+    /// be searched.
+    Unlisted,
+    /// An id in the group that a search may send.
+    Searched,
+}
+
+impl GroupFit {
+    /// Whether the stat has an id in the group, listed by the trade site or not.
+    const fn is_of_the_group(self) -> bool {
+        match self {
+            Self::Outside => false,
+            Self::Unlisted | Self::Searched => true,
+        }
     }
 }
 
@@ -100,45 +169,75 @@ impl LineMatch<'_> {
     }
 }
 
-/// Where the lines of a language are looked up.
+/// Where the lines of a modifier are looked up: the stats of its language, and the group of
+/// the trade site its lines are searched in.
 struct Lookup<'a> {
     game: &'static Stats,
     /// None until the trade site gave its templates.
-    trade: Option<&'a Stats>,
+    trade: Option<&'a ListedStats>,
+    group: TradeGroup,
 }
 
 impl<'a> Lookup<'a> {
-    fn new(language: Language, trade: Option<&'a TradeStats>) -> Self {
+    fn new(language: Language, trade: Option<&'a TradeStats>, group: TradeGroup) -> Self {
         Self {
             game: Stats::of(language),
             trade: trade.map(|trade| trade.of(language)),
+            group,
         }
     }
 
     /// The most lines a string has.
     fn max_lines(&self) -> usize {
-        let trade = self.trade.map_or(1, |trade| trade.max_lines);
+        let trade = self.trade.map_or(1, |trade| trade.stats.max_lines);
         self.game.max_lines.max(trade)
     }
 
     /// The stat written `text`, preferably one with an id in the group of the line: a
     /// string with `#` can be a stat of another group (`#% of Armour also applies to
     /// Lightning Damage` is a rune) while the line is a stat that writes its number (`100% of
-    /// Armour…`). The stats of the game data come first, then those of the trade site.
-    fn find(&self, text: &str, group: TradeGroup) -> Option<StatMatch<'a>> {
+    /// Armour…`). The stats of the game data come first, then those of the trade site, and
+    /// the first of the best fit is taken ([`GroupFit`]): a stat none of whose ids the trade
+    /// site lists gives way to the first stat written the same that a search may send, of the
+    /// game data or of the trade site (the same stat under the id it has since a patch of the
+    /// game), and to no stat of another group.
+    fn find(&self, text: &str) -> Option<StatMatch<'a>> {
         let numbers = numbers(text);
-        let sources = iter::once((self.game, StatSource::GameData))
-            .chain(self.trade.map(|trade| (trade, StatSource::TradeSite)));
+        let sources = iter::once((self.game, StatSource::GameData)).chain(
+            self.trade
+                .map(|trade| (&trade.stats, StatSource::TradeSite)),
+        );
         let found = sources.flat_map(|(stats, source)| {
             templates(text, &numbers).flat_map(move |template| {
                 stats
                     .find(&template.string)
-                    .filter_map(move |(stat, matcher_index)| {
-                        stat_match(stat, source, matcher_index, &template)
-                    })
+                    .filter_map(move |found| self.stat_match(found, source, &template))
             })
         });
-        first_with_id(found, |stat| has_id(stat, group))
+        first_of_best_rank(found, StatMatch::group_fit, &GroupFit::Searched)
+    }
+
+    /// The match of the line `template` writes with a stat of `source` found by its strings:
+    /// the stat, and the index of its matcher.
+    fn stat_match(
+        &self,
+        (stat, matcher_index): (&'a Stat, usize),
+        source: StatSource,
+        template: &Template,
+    ) -> Option<StatMatch<'a>> {
+        let matcher = stat.matchers.get(matcher_index)?;
+        let sign = if matcher.negate { -1.0 } else { 1.0 };
+        Some(StatMatch {
+            stat,
+            source,
+            ids: stat.trade_ids(self.group),
+            listed: self.trade.map(|trade| &trade.ids),
+            values: template.values.iter().map(|value| value * sign).collect(),
+            is_counted: template.counted.clone(),
+            matcher_value: matcher.value,
+            negate: matcher.negate,
+            matcher_index,
+        })
     }
 }
 
@@ -158,8 +257,7 @@ pub fn modifier_stats<'a>(
     modifier: &Modifier,
     trade: Option<&'a TradeStats>,
 ) -> Vec<LineMatch<'a>> {
-    let lookup = Lookup::new(language, trade);
-    let group = TradeGroup::of(modifier);
+    let lookup = Lookup::new(language, trade, TradeGroup::of(modifier));
     let texts: Vec<String> = modifier
         .lines
         .iter()
@@ -171,9 +269,15 @@ pub fn modifier_stats<'a>(
         let most = lookup.max_lines().min(texts.len() - first);
         let windows = (1..=most).rev().filter_map(|count| {
             let text = texts.get(first..first + count)?.join("\n");
-            Some((count, lookup.find(&text, group)?))
+            Some((count, lookup.find(&text)?))
         });
-        let found = first_with_id(windows, |(_, stat)| has_id(stat, group));
+        // The longest run of lines whose stat is of the group, or else the longest found: a
+        // run whose stat is of another group gives way to a shorter one of the group. Whether
+        // the trade site lists its id or not: a stat written on several lines keeps them when
+        // its id isn't listed, rather than give its first line to another stat, searched in
+        // its place.
+        let is_of_the_group = |(_, stat): &(usize, StatMatch)| stat.group_fit().is_of_the_group();
+        let found = first_of_best_rank(windows, is_of_the_group, &true);
         let (count, stat) = found.map_or((1, None), |(count, stat)| (count, Some(stat)));
         matches.push(LineMatch {
             lines: first..first + count,
@@ -182,25 +286,6 @@ pub fn modifier_stats<'a>(
         first += count;
     }
     matches
-}
-
-fn stat_match<'a>(
-    stat: &'a Stat,
-    source: StatSource,
-    matcher_index: usize,
-    template: &Template,
-) -> Option<StatMatch<'a>> {
-    let matcher = stat.matchers.get(matcher_index)?;
-    let sign = if matcher.negate { -1.0 } else { 1.0 };
-    Some(StatMatch {
-        stat,
-        source,
-        values: template.values.iter().map(|value| value * sign).collect(),
-        is_counted: template.counted.clone(),
-        matcher_value: matcher.value,
-        negate: matcher.negate,
-        matcher_index,
-    })
 }
 
 /// The English string of the stat of the line `text` written in `language`, at the same place
@@ -218,7 +303,7 @@ pub fn english_string<'a>(
     if language == Language::English {
         return None;
     }
-    let found = Lookup::new(language, trade).find(&normalize(text), group)?;
+    let found = Lookup::new(language, trade, group).find(&normalize(text))?;
     match found.source {
         StatSource::GameData => {
             let twin = Stats::of(Language::English).twin(found.stat, found.matcher_index)?;
@@ -228,20 +313,33 @@ pub fn english_string<'a>(
     }
 }
 
-fn has_id(stat: &StatMatch, group: TradeGroup) -> bool {
-    !stat.stat.trade_ids(group).is_empty()
+/// Whether a search may send `id`, an id of a stat: any id until the trade site gave the ids
+/// it lists (`listed`), then those only.
+fn may_be_sent(listed: Option<&ListedIds>, id: &str) -> bool {
+    listed.is_none_or(|listed| listed.holds(id))
 }
 
-/// The first item that has an id in its group, or else the first item.
-fn first_with_id<T>(items: impl Iterator<Item = T>, has_id: impl Fn(&T) -> bool) -> Option<T> {
-    let mut first = None;
+/// The first of `items` of the rank `best`, the highest, where the search stops; or else the
+/// first of the highest rank met.
+fn first_of_best_rank<T, R: Ord>(
+    items: impl Iterator<Item = T>,
+    rank: impl Fn(&T) -> R,
+    best: &R,
+) -> Option<T> {
+    let mut found: Option<(R, T)> = None;
     for item in items {
-        if has_id(&item) {
+        let item_rank = rank(&item);
+        if item_rank == *best {
             return Some(item);
         }
-        first = first.or(Some(item));
+        if found
+            .as_ref()
+            .is_none_or(|(highest, _)| item_rank > *highest)
+        {
+            found = Some((item_rank, item));
+        }
     }
-    first
+    found.map(|(_, item)| item)
 }
 
 /// A number of a line, with its sign when it has one.

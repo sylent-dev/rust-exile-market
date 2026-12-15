@@ -4,7 +4,8 @@
 //!
 //! The price database only knows the English names: these names find the price of an item
 //! copied in French. The templates find the trade id of a modifier line the data of the game
-//! doesn't know yet ([`crate::game_data::TradeStats`]).
+//! don't know yet, and tell the ids the trade site lists, by which alone a line is searched
+//! ([`crate::game_data::TradeStats`]).
 
 use std::collections::HashMap;
 use std::time::{Duration, SystemTime};

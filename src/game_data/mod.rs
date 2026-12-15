@@ -40,7 +40,7 @@ pub use modifiers::{
 pub use stats::TradeGroup;
 pub use trade_site::TradeStats;
 #[cfg(test)]
-pub use trade_site::fixtures::trade_stats;
+pub use trade_site::fixtures::{english_trade_stats, trade_stats};
 #[cfg(test)]
 pub use unique_rolls::fixtures::soul_tether_modifiers;
 pub use unique_rolls::{UniqueModifiers, with_unique_rolls};

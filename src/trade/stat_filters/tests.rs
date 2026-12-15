@@ -223,6 +223,54 @@ fn a_stat_of_the_trade_site_is_searched_as_its_template_writes_it() {
     );
 }
 
+/// Once the trade site gave its stats, a search sends the ids it lists only, since it refuses
+/// whole a search with another one (`docs/game-data.md`, Checks on the copied items): here it
+/// lists the maximum Life under a new id, one of the two ids of the Accuracy Rating, and
+/// nothing for the maximum Mana.
+#[test]
+fn a_search_sends_the_ids_the_trade_site_lists_only() {
+    let trade = game_data::english_trade_stats(&[
+        ("explicit.stat_1000000009", "# to maximum Life"),
+        ("explicit.stat_803737631", "# to Accuracy Rating"),
+    ]);
+    let item = unique("+42 to maximum Life\n+30 to maximum Mana\n+150 to Accuracy Rating");
+    let filters = |trade| {
+        LineStats::new(&item, item.modifiers(), trade).stat_filters(refs(&[
+            (key(0, 0), filter("42", "")),
+            (key(1, 0), filter("30", "")),
+            (key(2, 0), filter("150", "")),
+        ]))
+    };
+    let both = |ids: [&str; 2], minimum| StatFilter {
+        ids: ids.map(str::to_owned).to_vec(),
+        ..stat("", Some(minimum), None)
+    };
+
+    assert_eq!(
+        filters(Some(&trade)),
+        [
+            stat("explicit.stat_1000000009", Some(42.0), None),
+            stat("explicit.stat_803737631", Some(150.0), None),
+        ]
+    );
+    assert_eq!(
+        LineStats::new(&item, item.modifiers(), Some(&trade)).get(key(1, 0)),
+        Some(&LineStat::Unsearchable)
+    );
+    // Until then, every id of the game data.
+    assert_eq!(
+        filters(None),
+        [
+            stat("explicit.stat_3299347043", Some(42.0), None),
+            stat("explicit.stat_1050105434", Some(30.0), None),
+            both(
+                ["explicit.stat_691932474", "explicit.stat_803737631"],
+                150.0
+            ),
+        ]
+    );
+}
+
 #[test]
 fn a_local_and_a_global_stat_are_both_searched() {
     assert_eq!(
