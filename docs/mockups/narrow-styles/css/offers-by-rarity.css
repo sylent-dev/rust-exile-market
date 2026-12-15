@@ -1,4 +1,5 @@
-/* 22w: the offers listed by rarity, three leads to choose from (owner, 2026-12-13). */
+/* 22w: the offers listed by rarity (owner, 2026-12-13); A1 with C1 chosen (owner, 2026-12-15), the other leads
+   kept as rejected. */
 /* The color of the rarity of an offer, as the name of an item. */
 .row-o.app-rb-normal { --rb-color: var(--rarity-normal); }
 .row-o.app-rb-magic { --rb-color: var(--rarity-magic); }

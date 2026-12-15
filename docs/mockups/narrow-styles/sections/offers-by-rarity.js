@@ -1,17 +1,20 @@
 // Section Offers by rarity (22w, owner, 2026-12-13, while playing the league of 1.0): the offers of a normal, magic
-// or rare item come mixed, the search asking for any item of the base that isn't unique, and the row of an offer
-// doesn't tell its rarity, which only the color of the name in its tooltip does.
+// or rare item came mixed, the search asking for any item of the base that isn't unique, and the row of an offer
+// didn't tell its rarity, which only the color of the name in its tooltip did.
 // Measured on 2026-12-15 (docs/trade-site-usage.md): of the 5,708 offers of a bow base, 162 are normal, 535 magic
 // and 5,010 rare; its 10 cheapest are 8 rare and 2 magic, the first normal one the 24th. Of a ring base, the 10
 // cheapest are 5 magic, 3 normal and 2 rare: no rarity is the cheapest everywhere. The counts and the order of the
 // rarities below are those of the bow; the prices are sample values, none was read.
-// Three leads, which may combine:
-// A. a filter Rarity in the group Item, one search for the rarity chosen: A1, a checkbox as the base (the rarity
-//    of the copied item, or any); A2, a choice among four (any, normal, magic, rare).
-// B. the list in three parts, the cheapest offers of each rarity: three searches a click.
-// C. the rarity of each offer told in its row, the search as today, no request more: C1, a bar on the left edge
-//    of the row, in the color of the rarity; C2, a column of its own, the word in that color.
-// To decide with them: the rarity searched at first, any as today or that of the copied item.
+// Chosen (owner, 2026-12-15), A1 with C1:
+// A1. a filter of the rarity in the group Item, a checkbox after the base: "Rarity: Normal", the name in the
+//     color of the rarity. Checked at first on every normal, magic or rare item: the offers of its rarity alone.
+//     Unchecked: any rarity that isn't unique, as before, with no line under the box, which says it.
+// C1. the rarity of each offer told by a bar on the left edge of its row, in the color of the rarity; the search
+//     sends no request more.
+// Rejected: A2, a choice among four (any, normal, magic, rare); B, the list in three parts, the cheapest offers
+// of each rarity, three searches a click; C2, a column of its own with the word in the color of the rarity; the
+// line "Rarity searched: any" under the unchecked box; the box checked at first on a normal item only (Claude
+// Code's advice).
 
 const RB_TEXT = {
   en: { names: { normal: "Normal", magic: "Magic", rare: "Rare" }, any: "Any", column: "Rarity", label: "Rarity:",
@@ -21,8 +24,6 @@ const RB_TEXT = {
     searched: "Rareté cherchée : toutes", columns: ["Prix", "Niv.", "Publiée"], currency: "Orbe exalté",
     median: "Médiane des 5 offres similaires les moins chères." },
 };
-// The copied item: the normal helmet of the item filters (13h), ilvl 81.
-const RB_LEVEL = 81;
 const RB_CROWN_FR = { ...CROWN, name: "Couronne divine supérieure", cls: "Casques", props: [["Armure", "174"], ["Bouclier d'énergie", "60"]],
   req: "Niveau requis 75 · 67 For · 67 Int", tags: ["Q 9%", "1 châsse", "niv. 81"], statsLabel: "Statistiques (0)", filters: "3 filtres",
   tradeLabel: "Voir sur l'échange", tradeTitle: "Ouvrir la recherche sur le site d'échange" };
@@ -46,13 +47,27 @@ const RB_NORMAL = [["5", "1h", "normal", 81], ["6", "2d", "normal", 82], ["8", "
 // The three cheapest of each rarity (B).
 const RB_PARTS = { normal: [RB_NORMAL.slice(0, 3), "162"], magic: [[RB_MIXED[0], RB_MIXED[1], ["2", "7h", "magic", 81]], "535"],
   rare: [RB_MIXED.slice(2, 5), "5010"] };
-const RB_PRICE = { mixed: ["0.003", "0.03", "1"], normal: ["0.02", "0.2", "8"] };
+// The rare ones alone, of the rare jacket with its filters.
+const RB_RARE = [["1", "2h", "rare", 46], ["1", "1d", "rare", 45], ["2", "30min", "rare", 52], ["2", "4h", "rare", 44, true],
+  ["3", "1d", "rare", 47], ["3", "3h", "rare", 45], ["5", "6h", "rare", 49]];
+// What a search found: its offers, their count and the estimate (sample values).
+const RB_FOUND = {
+  mixed: { rows: RB_MIXED, count: "5708", price: ["0.003", "0.03", "1"] },
+  normal: { rows: RB_NORMAL, count: "162", price: ["0.02", "0.2", "8"] },
+  rare: { rows: RB_RARE, count: "37", price: ["0.006", "0.06", "2"] },
+};
+// The copied items, of the item filters (13h): a normal helmet, ilvl 81, and a rare jacket, ilvl 45; `counted`,
+// their filters checked before that of the rarity.
+const RB_ITEMS = {
+  crown: { en: [CROWN, CROWN_FILTERS], fr: [RB_CROWN_FR, RB_CROWN_FILTERS_FR], rarity: "normal", level: 81, counted: 3 },
+  jacket: { en: [JACKET, jacketFilters()], rarity: "rare", level: 45, counted: 4 },
+};
 
-// The offers block of `rows`, each with its level (22v); `form`, how a row tells its rarity: "none" as today, "bar"
-// (C1) or "word" (C2).
-const rbBlock = (rows, { form = "none", count, lang = "en" }) => {
+// The offers block of `rows`, each with its level (22v) next to the `level` of the copied item; `form`, how a row
+// tells its rarity: "none" as before, "bar" (C1) or "word" (C2).
+const rbBlock = (rows, { form = "none", count, lang = "en", level: copied = RB_ITEMS.crown.level }) => {
   const text = RB_TEXT[lang];
-  const level = r => ilColumnLevel(r.level, RB_LEVEL);
+  const level = r => ilColumnLevel(r.level, copied);
   const pair = (word, number) => `<span class="app-rb-pair">${word}${number}</span>`;
   const words = form === "word";
   const columns = words ? [text.columns[0], pair(`<span>${text.column}</span>`, `<span>${text.columns[1]}</span>`), text.columns[2]] : text.columns;
@@ -70,11 +85,12 @@ const rbPartsBlock = () => {
 };
 
 // The filter of the rarity of the copied item, a row of the group Item after the base (A1): checked, its rarity
-// alone; unchecked, any rarity, told in faint under it as the class searched of a base unchecked (13j3).
-const rbCheckRow = (checked, lang = "en") => {
+// alone; unchecked, any rarity. `note`, the line rejected under the unchecked box, in faint as the class searched
+// of a base unchecked (13j3).
+const rbCheckRow = (checked, { lang = "en", rarity = "normal", note = false } = {}) => {
   const text = RB_TEXT[lang];
-  const row = `${text.label} <span class="rarity-normal">${text.names.normal}</span>`;
-  return { mod: checked ? row : `${row}<br><span class="app-sub">${text.searched}</span>`, check: checked };
+  const row = `${text.label} <span class="rarity-${rarity}">${text.names[rarity]}</span>`;
+  return { mod: note ? `${row}<br><span class="app-sub">${text.searched}</span>` : row, check: checked };
 };
 // A2: the rarity searched chosen among four, the pills live under the pointer.
 const rbChoiceRow = chosen => ({ cls: "app-rb-choice", plain: "Rarity", counted: chosen !== "any", mod: `Rarity<span class="app-rb-segmented">${
@@ -85,31 +101,29 @@ document.getElementById("sheet").addEventListener("click", event => {
   pill.parentElement.querySelectorAll("span").forEach(other => other.classList.toggle("on", other === pill));
 });
 
-// The window of the crown: `row`, the filter of the rarity in its group Item, unfolded then; `searched`, the offers
-// found ("mixed" or "normal"); `form`, how their rows tell their rarity.
-const rbWin = ({ row, searched = "mixed", form = "none", lang = "en", block }) => {
+// The window of the item `copied`: `row`, the filter of the rarity in its group Item, unfolded then; `searched`,
+// the offers found ("mixed", "normal" or "rare"); `form`, how their rows tell their rarity.
+const rbWin = ({ copied = "crown", row, searched = "mixed", form = "none", lang = "en", block }) => {
   const fr = lang === "fr";
-  const filters = fr ? RB_CROWN_FILTERS_FR : CROWN_FILTERS;
-  const crown = fr ? RB_CROWN_FR : CROWN;
-  const counted = 3 + (row && (row.check || row.counted) ? 1 : 0);
-  const shown = row ? { ...crown, filters: fr ? `${counted} filtres` : `${counted} filters`, stats: [...filters.slice(0, 2), row, ...filters.slice(2)] } : crown;
-  const count = searched === "normal" ? "162" : "5708";
-  const rows = rbRows(searched === "normal" ? RB_NORMAL : RB_MIXED, lang);
+  const { level, counted: before } = RB_ITEMS[copied];
+  const [shownItem, filters] = RB_ITEMS[copied][lang];
+  const counted = before + (row && (row.check || row.counted) ? 1 : 0);
+  const shown = row ? { ...shownItem, filters: fr ? `${counted} filtres` : `${counted} filters`, stats: [...filters.slice(0, 2), row, ...filters.slice(2)] } : shownItem;
+  const found = RB_FOUND[searched];
   return win(topBar(), item(shown, Boolean(row)),
-    price({ estimate: true, values: RB_PRICE[searched], offers: fr ? `${count} similaires` : `${count} similar`, note: RB_TEXT[lang].median }, lang),
-    block || rbBlock(rows, { form, count, lang }), foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    price({ estimate: true, values: found.price, offers: fr ? `${found.count} similaires` : `${found.count} similar`, note: RB_TEXT[lang].median }, lang),
+    block || rbBlock(rbRows(found.rows, lang), { form, count: found.count, lang, level }), foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
 };
 
-SECTIONS.unshift(["Offers by rarity (22w): three leads to choose from, and the rarity searched at first", [
-  ["Today · a normal helmet: its cheapest offers are magic and rare ones, as measured, and no row tells it", rbWin({})],
-  ["Lead C1 · the rarity of each offer told by a bar on the left of its row, in its color; the search as today, no request more", rbWin({ form: "bar" })],
-  ["Lead C2 · a column of its own, the word in the color of the rarity; the name of the currency has less room", rbWin({ form: "word" })],
-  ["Lead C2 · en français, « Magique » the longest word", rbWin({ form: "word", lang: "fr" })],
-  ["Lead A1 · a checkbox in the group Item, as the base: checked, the normal ones alone (sample prices, none measured)", rbWin({ row: rbCheckRow(true), searched: "normal" })],
-  ["Lead A1 · unchecked: any rarity, as today, told in faint under it", rbWin({ row: rbCheckRow(false) })],
-  ["Lead A2 · a choice among four, to search another rarity than that of the copied item too; click the pills", rbWin({ row: rbChoiceRow("normal"), searched: "normal" })],
-  ["Lead B · the list in three parts: three searches a click, 10 items per 5 minutes where the limits allow 30", rbWin({ block: rbPartsBlock() })],
-  ["Claude Code's advice · A1 with C1 · the filter unchecked, the bars tell what came", rbWin({ row: rbCheckRow(false), form: "bar" })],
-  ["Claude Code's advice · A1 with C1 · checked at first for a normal item, whose offers are then all normal", rbWin({ row: rbCheckRow(true), searched: "normal", form: "bar" })],
-  ["Claude Code's advice · A1 with C1 · en français", rbWin({ row: rbCheckRow(false, "fr"), form: "bar", lang: "fr" })],
+SECTIONS.unshift(["Offers by rarity (22w): A1 with C1 chosen, the rarity of the item checked at first, a bar on each row", [
+  ["Chosen · A1 with C1 · a normal helmet: its rarity checked at first, its offers all normal (sample prices, none measured)", rbWin({ row: rbCheckRow(true), searched: "normal", form: "bar" })],
+  ["Chosen · unchecked: any rarity, as before; the bars tell what came, no line under the box", rbWin({ row: rbCheckRow(false), form: "bar" })],
+  ["Chosen · a rare item: its rarity checked at first too, its offers all rare", rbWin({ copied: "jacket", row: rbCheckRow(true, { rarity: "rare" }), searched: "rare", form: "bar" })],
+  ["Chosen · en français", rbWin({ row: rbCheckRow(true, { lang: "fr" }), searched: "normal", form: "bar", lang: "fr" })],
+  ["Before · a normal helmet: its cheapest offers were magic and rare ones, as measured, and no row told it", rbWin({})],
+  ["Rejected · a line under the unchecked box, \"Rarity searched: any\": the box says it", rbWin({ row: rbCheckRow(false, { note: true }), form: "bar" })],
+  ["Rejected · C2 · a column of its own, the word in the color of the rarity; the name of the currency has less room", rbWin({ form: "word" })],
+  ["Rejected · C2 · en français, « Magique » the longest word", rbWin({ form: "word", lang: "fr" })],
+  ["Rejected · A2 · a choice among four, to search another rarity than that of the copied item too; click the pills", rbWin({ row: rbChoiceRow("normal"), searched: "normal" })],
+  ["Rejected · B · the list in three parts: three searches a click, 10 items per 5 minutes where the limits allow 30", rbWin({ block: rbPartsBlock() })],
 ]]);
