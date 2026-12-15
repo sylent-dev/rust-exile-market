@@ -67,8 +67,9 @@ function offers(o, lang = "en") {
     ? `<div class="again ready" title="Search again">${ICON.refresh(18)}</div>`
     : `<div class="again waiting" title="Next search in 8s">8s</div>`;
   // An offer of another kind of quality (13k4, `r.other`: the kind): its price faint, the kind after it; `r.faint`, faint
-  // without a word (22b).
-  const rows = o.rows.map((r, i) => `<div class="row-o ${r.sus ? "sus" : ""} ${r.other || r.kindTag || r.faint ? "is-other" : ""} ${o.hover === i ? "hovered" : ""}">
+  // without a word (22b). `r.cls`, a class of its own on the row, and `r.before`, what comes before it in the list
+  // (22w: the rarity of an offer, the title of a part).
+  const rows = o.rows.map((r, i) => `${r.before || ""}<div class="row-o ${r.cls || ""} ${r.sus ? "sus" : ""} ${r.other || r.kindTag || r.faint ? "is-other" : ""} ${o.hover === i ? "hovered" : ""}">
       <span class="p"><span class="app-amount">${r.v}</span> ${currencyMark(r)}${r.other ? `<span class="app-other-kind">${r.other}</span>` : ""}${r.kindTag ? `<span class="app-kind-dot">·</span><span class="app-kind-tag">${r.kindTag}</span>` : ""}</span>${three ? `<span>${r.stock}</span>` : ""}<span>${r.mark !== undefined ? r.mark : `<i class="online ${r.away ? "away" : ""}"></i>`}${r.when}</span>${o.hover === i ? offerTooltip(o.tooltip) : ""}</div>`).join("");
   return `<div class="band b">
     <div class="head flat-head"><span class="title-stack"><span class="label">${label}</span><span class="age">${o.age || "searched 2min ago"}</span></span><span class="right">${o.count}</span>${again}</div>

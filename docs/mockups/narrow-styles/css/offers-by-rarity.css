@@ -1,0 +1,26 @@
+/* 22w: the offers listed by rarity, three leads to choose from (owner, 2026-12-13). */
+/* The color of the rarity of an offer, as the name of an item. */
+.row-o.app-rb-normal { --rb-color: var(--rarity-normal); }
+.row-o.app-rb-magic { --rb-color: var(--rarity-magic); }
+.row-o.app-rb-rare { --rb-color: var(--rarity-rare); }
+/* C1: a bar on the left edge of the row, in the color of its rarity. */
+.offers.app-rb-bars .row-o::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--rb-color); }
+/* C2: a column of its own before the level, the word in the color of its rarity. The helper of the mock-up has
+   one middle cell, which holds both here; the application draws two columns. */
+.offers.three.app-rb-words .cols, .offers.three.app-rb-words .row-o { grid-template-columns: 1fr 104px 90px; }
+.app-rb-pair { display: grid; grid-template-columns: 56px 36px; gap: 12px; }
+.offers .row-o .app-rb-word { color: var(--rb-color); font-size: 12.5px; }
+/* B: the list in three parts, each under the name of its rarity, with the count of its offers; the rows of a part
+   alternate from its first one. */
+.app-rb-part { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 14px 3px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.app-rb-part span:last-child { color: var(--faint); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.offers.app-rb-parts .row-o:nth-child(even) { background: none; }
+.offers.app-rb-parts .row-o.is-alt { background: var(--row-alt); }
+/* A2: the rarity chosen among four, pills joined on the dark of the controls, the chosen one white, as the choice
+   of the log of the bug report (16b2); its label starts where the text of a filter does, after its checkbox. */
+.mod2.wide.app-rb-choice { padding-left: 28px; }
+.mod2.app-rb-choice .text { display: flex; align-items: center; justify-content: space-between; overflow: visible; }
+.app-rb-segmented { display: flex; padding: 2px; border-radius: var(--radius); background: var(--control); font-size: 11.5px; font-weight: 600; }
+.app-rb-segmented span { padding: 3px 9px; border-radius: var(--radius); color: var(--weak); white-space: nowrap; cursor: pointer; }
+.app-rb-segmented span:hover { color: var(--text); }
+.app-rb-segmented span.on { background: var(--accent); color: var(--on-accent, var(--bg-a)); cursor: default; }
