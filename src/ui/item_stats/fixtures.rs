@@ -188,6 +188,7 @@ fn stat_text(stat: Stat<'_>) -> String {
         StatText::Line(line) | StatText::RadiusLine { line, .. } => line.to_owned(),
         StatText::Lines(lines) => lines_text(lines),
         StatText::BaseType { base_type, .. } => format!("Base: {base_type}"),
+        StatText::Rarity(rarity) => format!("Rarity: {rarity:?}"),
         StatText::Property(property, value) => {
             format!("{property:?}: {}", format::number(value))
         }

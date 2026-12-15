@@ -16,7 +16,7 @@ use egui::{
 use super::Stats;
 use super::model::{
     AffixFill, AffixRoom, Filtering, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter,
-    StatRoll, StatText, TierRow, WordTip, radius_word, tier_word,
+    StatRoll, StatText, TierRow, WordTip, radius_word, rarity_words, tier_word,
 };
 use super::rolls::ranges_text;
 use crate::filters::{Filters, Window};
@@ -310,7 +310,7 @@ fn text_column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
 /// The text of a stat and its roll, the tag of the passive skills of its radius after it (alone
 /// under a line without roll).
 fn stat_text(ui: &mut Ui, stat: &Stat, i18n: &Translator) {
-    let response = ui.add(Label::new(clamped(&stat.text.text(i18n))).wrap());
+    let response = ui.add(Label::new(stat_job(stat.text, i18n)).wrap());
     if let Some(tip) = stat.text.tip() {
         tooltips::wrapped(response, &i18n.text(tip));
     }
@@ -333,6 +333,27 @@ fn faint_note(ui: &mut Ui, note: &str, width: f32) {
     let response = widgets::galley_label(ui, galley, color::FAINT);
     if is_cut {
         response.on_hover_text(note);
+    }
+}
+
+/// The text of a `stat`, cut with "…" past its last line: the name of a rarity in its color,
+/// as the name of an item.
+fn stat_job(stat: StatText<'_>, i18n: &Translator) -> LayoutJob {
+    match stat {
+        StatText::Rarity(rarity) => {
+            let (label, name) = rarity_words(rarity, i18n);
+            let mut job = clamped(&label);
+            widgets::append(&mut job, &name, &text::body(), game_colors::rarity(rarity));
+            job
+        }
+        StatText::Line(_)
+        | StatText::Lines(_)
+        | StatText::RadiusLine { .. }
+        | StatText::BaseType { .. }
+        | StatText::Property(..)
+        | StatText::CatalystQuality(..)
+        | StatText::Pseudo(..)
+        | StatText::Unrevealed(_) => clamped(&stat.text(i18n)),
     }
 }
 

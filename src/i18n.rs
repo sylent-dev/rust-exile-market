@@ -10,7 +10,7 @@ use std::time::Duration;
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
 
 use crate::filters::Property;
-use crate::item::{Affix, Catalyst, Lord, QualityKind, WaystoneProperty};
+use crate::item::{Affix, Catalyst, Lord, QualityKind, Rarity, WaystoneProperty};
 use crate::language::{Language, PerLanguage};
 use crate::market::Failure;
 use crate::price::Direction;
@@ -317,6 +317,20 @@ impl Translator {
     #[must_use]
     pub fn filter_item_class(&self, class: &str) -> String {
         self.format_with(FILTER_ITEM_CLASS, "class", class)
+    }
+
+    /// The name of `rarity`, as the game writes it: "Magic", French "Magique".
+    #[must_use]
+    pub fn rarity(&self, rarity: Rarity) -> String {
+        let id = match rarity {
+            Rarity::Normal => "normal",
+            Rarity::Magic => "magic",
+            Rarity::Rare => "rare",
+            Rarity::Unique => "unique",
+            Rarity::Currency => "currency",
+            Rarity::Gem => "gem",
+        };
+        self.format_with(RARITY, "rarity", id)
     }
 
     /// The filter of a property of an item, with its `value` written by

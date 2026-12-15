@@ -1,4 +1,5 @@
 use super::*;
+use crate::item::{CopiedItem, Item};
 use std::collections::BTreeSet;
 
 fn file_ids(language: Language) -> BTreeSet<String> {
@@ -67,6 +68,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             HYBRID_PART,
             FILTER_BASE_TYPE,
             FILTER_ITEM_CLASS,
+            RARITY,
             FILTER_ITEM_LEVEL,
             FILTER_SOCKETS,
             FILTER_GEM_LEVEL,
@@ -163,6 +165,32 @@ fn the_affix_of_a_lord_names_him_in_each_language() {
         french.lord_affix(Affix::Suffix, Lord::Amanamu),
         "Suffixe d'Amanamu"
     );
+}
+
+#[test]
+fn every_rarity_is_named_as_the_game_writes_it() {
+    // The parser of the copies reads each name back: the words of `src/item/labels.rs`
+    // and of `locales/` can't drift apart.
+    for (language, header) in [
+        (Language::English, "Item Class: Rings\nRarity: "),
+        (Language::French, "Classe d'objet: Anneaux\nRareté: "),
+    ] {
+        let translator = Translator::new(language);
+        for rarity in [
+            Rarity::Normal,
+            Rarity::Magic,
+            Rarity::Rare,
+            Rarity::Unique,
+            Rarity::Currency,
+            Rarity::Gem,
+        ] {
+            let name = translator.rarity(rarity);
+            let text = format!("{header}{name}\nSome Name\nGold Ring");
+            let copied = CopiedItem::from_text(&text).expect("an item");
+            let item = Item::parse(&copied).expect("read");
+            assert_eq!(item.rarity(), rarity, "{language:?}: {name}");
+        }
+    }
 }
 
 /// The messages of the dialogs of the system: a window that can't open, a launch already open.

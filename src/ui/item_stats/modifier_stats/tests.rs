@@ -30,6 +30,7 @@ fn the_pseudo_totals_are_checked_and_the_lines_they_add_up_unchecked() {
         [
             "Item",
             "■ Base: Sapphire Ring",
+            "■ Rarity: Rare",
             "□ ItemLevel: 77 ≥77",
             "Pseudo",
             "■ ElementalResistance: 83 ≥75",
@@ -71,6 +72,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
         [
             "Item",
             "■ Base: Sapphire Ring",
+            "■ Rarity: Magic",
             "□ ItemLevel: 77 ≥77",
             "Pseudo",
             "■ ElementalResistance: 38 ≥34",
@@ -86,6 +88,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
         [
             "Item",
             "■ Base: Sapphire Ring",
+            "■ Rarity: Magic",
             "□ ItemLevel: 77 ≥77",
             "Prefixes 1/1",
             "■ +65 to maximum Life ≥59 [0.50 T4 60–69]",
@@ -93,8 +96,8 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
             "■ +38% to Fire Resistance ≥34 [0.82 T2 36–40]",
         ]
     );
-    // A rare: its modifiers unchecked, the base checked alone, and the price block asks for a
-    // stat ("Check a stat that sets this item apart to estimate it.").
+    // A rare: its modifiers unchecked, the base and its rarity checked alone, and the price
+    // block asks for a stat ("Check a stat that sets this item apart to estimate it.").
     let rare = ring("Rare", "Storm Spiral\n");
     assert_eq!(default_checks(&rare), crate::ui::StatChecks::Checked);
     assert_eq!(
@@ -106,6 +109,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
         [
             "Item",
             "■ Base: Sapphire Ring",
+            "■ Rarity: Rare",
             "□ ItemLevel: 77 ≥77",
             "Prefixes 1/3",
             "□ +65 to maximum Life ≥59 [0.50 T4 60–69]",
@@ -132,7 +136,7 @@ fn every_modifier_of_a_rare_starts_unchecked_and_those_of_a_magic_item_checked()
     let modifiers = |texts: Vec<String>| -> Vec<String> {
         texts
             .into_iter()
-            .filter(|text| text.contains("Evasion") || text.contains("Rarity"))
+            .filter(|text| text.contains("Evasion") || text.contains("Rarity of Items"))
             .collect()
     };
 
@@ -238,6 +242,7 @@ fn the_attack_speed_of_an_item_that_isnt_a_weapon_stays_checked() {
         [
             "Item",
             "■ Base: Quick Broadhead Quiver",
+            "■ Rarity: Magic",
             "Suffixes 1/1",
             "■ 8% increased Attack Speed ≥7 [T4 7–9]",
         ]
@@ -272,6 +277,7 @@ fn a_line_better_lower_is_searched_with_a_maximum() {
         [
             "Item",
             "■ Base: Ruby Ring",
+            "■ Rarity: Rare",
             "Implicit",
             "□ 12% increased Charm Charges used ≤13 [10–15 0.40]",
             "Suffixes 1/3",

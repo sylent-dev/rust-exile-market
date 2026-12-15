@@ -273,7 +273,7 @@ fn a_line_that_can_be_a_prefix_is_one_once_the_suffixes_are_full() {
     let texts = texts(&resistances);
     let rarity = texts
         .iter()
-        .position(|text| text.contains("Rarity"))
+        .position(|text| text.contains("Rarity of Items"))
         .expect("the rarity");
     let suffixes = texts
         .iter()
@@ -414,6 +414,7 @@ fn a_modifier_whose_header_is_unknown_is_explicit_without_tier() {
         [
             "Item",
             "■ Base: Prismatic Ring",
+            "■ Rarity: Rare",
             "□ ItemLevel: 79 ≥79",
             // The totals in place of the lines they add up: each element of the
             // resistances counts.
@@ -479,6 +480,7 @@ fn a_fixed_implicit_of_a_rare_is_a_filter_without_bar_after_those_that_vary() {
         [
             "Item",
             "■ Base: Lattice Sandals",
+            "■ Rarity: Rare",
             "Pseudo",
             "■ Life: 86 ≥77",
             // Of its implicit only, which comes with the base.
@@ -601,6 +603,7 @@ fn a_jewel_has_two_prefixes_and_two_suffixes_at_most() {
         [
             "Item",
             "■ Base: Ruby",
+            "■ Rarity: Rare",
             "Prefixes 1/2",
             "□ Minions have 12% increased maximum Life ≥11 [0.70 5–15]"
         ]
@@ -610,6 +613,7 @@ fn a_jewel_has_two_prefixes_and_two_suffixes_at_most() {
         [
             "Item",
             "■ Base: Rubis",
+            "■ Rarity: Rare",
             "Prefixes 1/2",
             "□ Les Créatures ont 12% d'Augmentation de Vie maximale ≥11 [0.70 5–15]"
         ]
@@ -688,6 +692,7 @@ fn a_magic_item_has_one_prefix_and_one_suffix_at_most() {
             // the trade site.
             "Item",
             "■ Base: Crackling Temple Maul of the Brute",
+            "■ Rarity: Magic",
             "□ ItemLevel: 32 ≥32",
             "Weapon",
             // The physical DPS of its base, which every maul passes.
