@@ -638,6 +638,35 @@ fn the_filters_of_a_search_are_those_checked_and_any_base_when_it_is_unchecked()
 }
 
 #[test]
+fn the_rarity_is_searched_while_its_filter_is_checked_and_rules_out_nothing() {
+    let item = rare_ring(Language::English);
+    let stats = line_stats(&item);
+    let rarity = |checked| {
+        let filters = [(
+            FilterKey::Rarity,
+            Filter {
+                checked,
+                ..filter("", "")
+            },
+        )];
+        stats.search_filters(&filters)
+    };
+
+    assert_eq!(
+        rarity(true),
+        SearchFilters {
+            searches_rarity: true,
+            ..SearchFilters::default()
+        }
+    );
+    assert_eq!(rarity(false), SearchFilters::default());
+    // It neither compares the item nor narrows a search of any base (`specs.md`).
+    assert_eq!(stats.rules_out(FilterKey::Rarity, None), RulesOut::Nothing);
+    assert!(!rarity(true).narrows());
+    assert!(!rarity(true).compares_stats());
+}
+
+#[test]
 fn counts_the_affixes_a_rune_or_an_implicit_allows() {
     for text in [
         include_str!("../../item/test-items/en-owner-trade-rare-bow-mirrored.txt"),
