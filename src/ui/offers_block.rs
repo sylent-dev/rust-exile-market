@@ -28,7 +28,7 @@ use crate::trade::offers::{ExchangeOffer, ItemOffer};
 use crate::trade::query::{EXCHANGE_SELLERS, SearchKind, Sellers};
 use crate::trade::search::Failure;
 use head::{Block, Head, block, failure_lines, failure_message, limited_lines};
-use rows::{ColumnSet, Counting, Row, compared_level, exchange_rows, item_rows};
+use rows::{ColumnSet, Counting, OfferFacts, Row, exchange_rows, item_rows};
 pub(super) use rows::{RowPrice, offer_price};
 
 /// The space above and under the content of the band, and between the label and a message.
@@ -143,9 +143,10 @@ impl OffersBlock<'_> {
                     estimate_worth: self.estimate_worth,
                     searched_catalyst: self.offers.searched_catalyst(self.item),
                 };
-                let level = compared_level(self.item);
-                let rows = item_rows(&items.offers, counting, level, now);
-                self.results(ui, &List::of_items(items, &rows, level), wait)
+                let facts = OfferFacts::of(self.item);
+                let rows = item_rows(&items.offers, counting, facts, now);
+                let list = List::of_items(items, &rows, facts.compared_level);
+                self.results(ui, &list, wait)
             }
             OffersState::Exchange {
                 offers,

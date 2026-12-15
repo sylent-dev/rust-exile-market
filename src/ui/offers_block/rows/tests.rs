@@ -20,6 +20,20 @@ const REFERENCE: Reference = Reference {
     worth: WORTH,
 };
 
+/// The rows of an item that shows neither the levels nor the rarities of its offers.
+const NO_FACTS: OfferFacts = OfferFacts {
+    compared_level: None,
+    has_rarity_bars: false,
+};
+
+/// The rows of an item of the `compared_level`, without the rarities of its offers.
+fn of_level(compared_level: Option<u32>) -> OfferFacts {
+    OfferFacts {
+        compared_level,
+        ..NO_FACTS
+    }
+}
+
 /// How the offers count with the `reference` and the `searched_catalyst`, for an item with a
 /// fixed price.
 fn counting(reference: Option<Reference>, searched_catalyst: Option<Catalyst>) -> Counting {
@@ -43,7 +57,7 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
     ];
     let now = SystemTime::UNIX_EPOCH + Duration::from_hours(2);
 
-    let rows = item_rows(&offers, counting(Some(REFERENCE), None), None, now);
+    let rows = item_rows(&offers, counting(Some(REFERENCE), None), NO_FACTS, now);
 
     let suspicious: Vec<bool> = rows.iter().map(|row| row.is_suspicious).collect();
     assert_eq!(suspicious, [true, true, true, false]);
@@ -59,10 +73,11 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
             middle: None,
             sale: Sale::InPerson(SellerStatus::Away),
             listed: Some(Duration::from_hours(2)),
+            rarity: None,
         }
     );
     assert!(
-        item_rows(&offers, counting(None, None), None, now)
+        item_rows(&offers, counting(None, None), NO_FACTS, now)
             .iter()
             .all(|row| !row.is_suspicious),
         "without a market price, nothing tells"
@@ -96,10 +111,10 @@ fn an_offer_of_another_kind_of_quality_is_marked_while_the_quality_is_searched()
     let searched = item_rows(
         &offers,
         counting(Some(REFERENCE), Some(Catalyst::Mana)),
-        None,
+        NO_FACTS,
         now,
     );
-    let unsearched = item_rows(&offers, counting(Some(REFERENCE), None), None, now);
+    let unsearched = item_rows(&offers, counting(Some(REFERENCE), None), NO_FACTS, now);
 
     assert_eq!(
         searched[0].not_counted,
@@ -116,7 +131,7 @@ fn another_currency_has_its_icon_and_its_name_and_isnt_suspicious_without_price(
     let rows = item_rows(
         &[item_offer(1.0, "annul")],
         counting(Some(REFERENCE), None),
-        None,
+        NO_FACTS,
         SystemTime::UNIX_EPOCH,
     );
 
@@ -154,7 +169,7 @@ fn an_offer_in_a_currency_of_the_price_database_may_be_suspicious() {
     let rows = item_rows(
         &offers,
         counting(Some(reference), None),
-        None,
+        NO_FACTS,
         SystemTime::UNIX_EPOCH,
     );
 
@@ -229,6 +244,7 @@ fn an_offer_of_the_exchange_shows_the_price_of_one_item_and_its_stock() {
             middle: Some(Middle::Stock(40)),
             sale: Sale::InPerson(SellerStatus::Online),
             listed: None,
+            rarity: None,
         }]
     );
 }
@@ -273,7 +289,7 @@ fn an_offer_in_a_currency_the_estimate_doesnt_count_is_marked_for_an_item_priced
             estimate_worth,
             searched_catalyst: None,
         };
-        item_rows(&offers, counting, None, SystemTime::UNIX_EPOCH)
+        item_rows(&offers, counting, NO_FACTS, SystemTime::UNIX_EPOCH)
             .into_iter()
             .map(|row| row.not_counted)
             .collect::<Vec<_>>()
@@ -314,7 +330,7 @@ fn another_kind_of_quality_comes_before_a_currency_not_counted() {
         searched_catalyst: Some(Catalyst::Mana),
     };
 
-    let rows = item_rows(&[offer], counting, None, SystemTime::UNIX_EPOCH);
+    let rows = item_rows(&[offer], counting, NO_FACTS, SystemTime::UNIX_EPOCH);
 
     assert_eq!(
         rows[0].not_counted,
@@ -345,7 +361,7 @@ fn each_row_tells_how_its_offer_is_bought() {
         sales(item_rows(
             &offers,
             counting(None, None),
-            None,
+            NO_FACTS,
             SystemTime::UNIX_EPOCH
         )),
         [
@@ -394,11 +410,15 @@ fn a_screen_reader_tells_an_offer_of_instant_buyout() {
     ];
     let i18n = Translator::new(Language::English);
 
-    let labels: Vec<String> =
-        item_rows(&offers, counting(None, None), None, SystemTime::UNIX_EPOCH)
-            .iter()
-            .map(|row| row.label(Language::English, &i18n))
-            .collect();
+    let labels: Vec<String> = item_rows(
+        &offers,
+        counting(None, None),
+        NO_FACTS,
+        SystemTime::UNIX_EPOCH,
+    )
+    .iter()
+    .map(|row| row.label(Language::English, &i18n))
+    .collect();
 
     assert_eq!(labels, ["2 Divine Orb, Instant buyout", "3 Divine Orb"]);
 }
@@ -456,7 +476,7 @@ fn each_offer_shows_the_level_of_its_item_faint_below_the_copied_one() {
         item_rows(
             &offers,
             counting(None, None),
-            compared_level,
+            of_level(compared_level),
             SystemTime::UNIX_EPOCH,
         )
         .iter()
@@ -519,7 +539,7 @@ fn a_screen_reader_reads_the_level_of_the_item_after_the_price() {
         item_rows(
             &offers,
             counting(None, None),
-            Some(81),
+            of_level(Some(81)),
             SystemTime::UNIX_EPOCH,
         )
         .iter()
@@ -541,6 +561,104 @@ fn a_screen_reader_reads_the_level_of_the_item_after_the_price() {
             "1 Orbe divin, niv.\u{a0}82, Achat immédiat",
             "1 Orbe divin",
             "niv.\u{a0}80"
+        ]
+    );
+}
+
+#[test]
+fn only_the_offers_of_a_normal_magic_or_rare_item_show_their_rarity() {
+    let bars = [
+        "en-rare-bow-fractured.txt",
+        "en-normal-helmet.txt",
+        "en-magic-mace.txt",
+        "en-plain-magic-jewel-unidentified.txt",
+        "en-owner-magic-tablet.txt",
+        "en-owner-rare-waystone.txt",
+        "en-unique-focus.txt",
+        "en-owner-skill-gem.txt",
+        "en-currency-uncut-gem.txt",
+    ]
+    .map(|name| OfferFacts::of(&copied(name)).has_rarity_bars);
+
+    assert_eq!(
+        bars,
+        [true, true, true, true, true, true, false, false, false]
+    );
+}
+
+/// An offer of 1 Divine Orb whose item is of `rarity`, of level 82.
+fn offer_of_rarity(rarity: Option<Rarity>) -> ItemOffer {
+    let mut offer = offer_of_level(Some(82));
+    offer.item.rarity = rarity;
+    offer
+}
+
+#[test]
+fn each_row_tells_the_rarity_of_its_item_also_when_its_price_is_faint() {
+    let offers = [
+        Some(Rarity::Normal),
+        Some(Rarity::Magic),
+        Some(Rarity::Rare),
+        None,
+    ]
+    .map(offer_of_rarity);
+    // Far below the reference: every price faint.
+    let rows = |has_rarity_bars| {
+        let facts = OfferFacts {
+            has_rarity_bars,
+            ..NO_FACTS
+        };
+        item_rows(
+            &offers,
+            counting(Some(REFERENCE), None),
+            facts,
+            SystemTime::UNIX_EPOCH,
+        )
+    };
+
+    let with_bars = rows(true);
+    assert!(with_bars.iter().all(Row::is_faint));
+    assert_eq!(
+        with_bars.iter().map(|row| row.rarity).collect::<Vec<_>>(),
+        [
+            Some(Rarity::Normal),
+            Some(Rarity::Magic),
+            Some(Rarity::Rare),
+            None
+        ]
+    );
+    assert!(rows(false).iter().all(|row| row.rarity.is_none()));
+}
+
+#[test]
+fn a_screen_reader_reads_the_rarity_of_the_item_after_the_price() {
+    let offers = [Some(Rarity::Rare), Some(Rarity::Magic), None].map(offer_of_rarity);
+    let facts = OfferFacts {
+        compared_level: Some(81),
+        has_rarity_bars: true,
+    };
+    let label = |language| {
+        let i18n = Translator::new(language);
+        item_rows(&offers, counting(None, None), facts, SystemTime::UNIX_EPOCH)
+            .iter()
+            .map(|row| row.label(language, &i18n))
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        label(Language::English),
+        [
+            "1 Divine Orb, rare, ilvl 82",
+            "1 Divine Orb, magic, ilvl 82",
+            "1 Divine Orb, ilvl 82"
+        ]
+    );
+    assert_eq!(
+        label(Language::French),
+        [
+            "1 Orbe divin, rare, niv.\u{a0}82",
+            "1 Orbe divin, magique, niv.\u{a0}82",
+            "1 Orbe divin, niv.\u{a0}82"
         ]
     );
 }
