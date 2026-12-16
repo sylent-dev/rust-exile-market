@@ -156,8 +156,12 @@ function item(it, unfolded = false) {
       // the line of the rolls, "Rolls 10 T13 to 214 T1" read badly, the owner found).
       const tiers = row.boundTiers ? `<span class="app-tip-tiers">T${row.boundTiers[0]}–T${row.boundTiers[1]}</span>` : "";
       const lowerNote = row.lower ? (fr ? "Plus c'est bas, mieux c'est" : "Lower is better") : null;
-      const fieldTip = [rolls && `<span>${rolls}</span>${tiers}`, lowerNote && `<span>${lowerNote}</span>`].filter(Boolean).join("");
-      const half = (value, name) => `<input value="${value ?? ""}" inputmode="decimal" aria-label="${name}">`;
+      // Where the number of the field comes from, first (22y, `row.startNote`: "90 % of 76"); `row.start`, the value
+      // of the item, which the slider of the section moves the minimum from.
+      const startNote = row.startNote ? `<span class="app-fs-note">${row.startNote}</span>` : null;
+      const fieldTip = [startNote, rolls && `<span>${rolls}</span>${tiers}`, lowerNote && `<span>${lowerNote}</span>`].filter(Boolean).join("");
+      const start = row.start === undefined ? "" : ` data-start="${row.start}"`;
+      const half = (value, name) => `<input value="${value ?? ""}" inputmode="decimal" aria-label="${name}"${name === "Minimum" ? start : ""}>`;
       const hovered = row.hover ? " is-hovered" : "";
       const fields = row.min === undefined ? "" : `<span class="input app-range${hovered}">${half(low, "Minimum")}<i>–</i>${half(row.max, "Maximum")}<span class="app-tip">${fieldTip}</span></span>`;
       const plain = row.plain ?? mod.replace(/<br>/g, " ").replace(/<[^>]+>/g, "");
