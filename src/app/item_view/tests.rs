@@ -495,11 +495,13 @@ fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
         let fixed = Err(NoFixedPrice::NotFixedName);
         let estimate_worth = estimate_worth(offers, &amulet, &fixed, Some(WORTH));
         let price = ShownPrice {
+            item: &amulet,
             fixed,
             estimate_worth,
             estimate: shown_estimate(offers, &amulet, estimate_worth),
+            never_searched: never_searched(offers),
         };
-        price.asks_first_search(&amulet, offers, checks)
+        price.asks_first_search(checks)
     };
     // The offers after a search answered by `outcome`.
     let searched_with = |outcome| {

@@ -9,7 +9,8 @@ use crate::league::League;
 use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::answer;
 use crate::settings::{PseudoTotals, SettingChange};
-use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search};
+use crate::trade::query::Sellers;
+use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search, WaitCause};
 
 #[test]
 fn copied_again_holds_only_for_the_item_shown_copied_by_the_hotkey() {
@@ -117,17 +118,17 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
         };
         let mut desk = Desk::new(Some(League::new("Standard")));
 
-        desk.show_copied(copied(&first), Instant::now());
+        desk.take_in(copied(&first), Instant::now());
         assert!(
             desk.session
                 .item()
                 .is_some_and(|shown| shown.parsed().is_ok())
         );
         desk.search.filters.set(life, filter(true, "25"));
-        desk.show_copied(copied(&second), Instant::now());
+        desk.take_in(copied(&second), Instant::now());
         let on_second = desk.search.filters.get(life, by_default);
         let _ = desk.take_scroll_to_top();
-        desk.show_copied(copied(&first), Instant::now());
+        desk.take_in(copied(&first), Instant::now());
 
         assert_eq!(on_second, by_default(), "{hotkey:?}");
         assert_eq!(
@@ -151,7 +152,7 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
         line: 0,
     });
     let mut desk = Desk::new(Some(League::new("Standard")));
-    desk.show_copied(
+    desk.take_in(
         ClipboardEvent::Copied {
             item: ring.clone(),
             hotkey: None,
@@ -162,7 +163,7 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
     let _ = desk.take_scroll_to_top();
 
     let again = Instant::now() + Duration::from_secs(5);
-    desk.show_copied(
+    desk.take_in(
         ClipboardEvent::Copied {
             item: ring,
             hotkey: Some(again),
@@ -178,14 +179,13 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
     assert_eq!(desk.copied_at, again, "the search block beats again");
 }
 
-/// A desk showing Standard, and the price-check hotkey copying items into it with the
-/// `settings`.
-struct Hotkey {
+/// A player of Standard: the desk their copies and their clicks reach, with their `settings`.
+struct Player {
     desk: Desk,
     settings: Settings,
 }
 
-impl Hotkey {
+impl Player {
     fn new() -> Self {
         Self {
             desk: Desk::new(Some(league())),
@@ -217,9 +217,15 @@ impl Hotkey {
             .shown_search(self.settings.filter_settings(), self.settings.sellers())
     }
 
+    /// The order sent when the search block of the item shown is clicked at `at`.
+    fn click(&mut self, at: Instant) -> Option<Order> {
+        let search = self.clicked_search()?;
+        self.desk.search.offers.search(search, at)
+    }
+
     /// The trade site answers the order awaited with `outcome`, the next search allowed at
     /// `next`.
-    fn answer(&mut self, outcome: Outcome, next: Instant) {
+    fn site_answers(&mut self, outcome: Outcome, next: Instant) {
         let next_search = NextSearch {
             items: next,
             exchange: next,
@@ -245,137 +251,137 @@ fn no_offers() -> Outcome {
 #[test]
 fn the_hotkey_starts_the_first_search_of_an_item_to_estimate() {
     let now = Instant::now();
-    let mut hotkey = Hotkey::new();
+    let mut player = Player::new();
 
-    let order = hotkey.press(&rare_ring("Woe Loop"), now);
+    let order = player.press(&rare_ring("Woe Loop"), now);
 
     // The search a click would send, with the filters as they start.
-    let clicked = hotkey.clicked_search().expect("an item to search");
+    let clicked = player.clicked_search().expect("an item to search");
     assert!(clicked.query.compares_stats(), "not its base alone");
     assert_eq!(order, Some(Order::Search(clicked)));
-    assert_eq!(hotkey.offers(), &OffersState::Searching);
+    assert_eq!(player.offers(), &OffersState::Searching);
 }
 
 #[test]
 fn a_copy_with_ctrl_c_never_searches_by_itself() {
     let now = Instant::now();
-    let mut hotkey = Hotkey::new();
+    let mut player = Player::new();
     let ring = rare_ring("Woe Loop");
 
-    assert_eq!(hotkey.ctrl_c(&ring, now), None);
+    assert_eq!(player.ctrl_c(&ring, now), None);
 
-    assert_eq!(hotkey.offers(), &OffersState::Idle);
-    // The same item, by the hotkey.
-    assert!(hotkey.press(&ring, now).is_some());
+    assert_eq!(player.offers(), &OffersState::Idle);
+    // The same item, by the player.
+    assert!(player.press(&ring, now).is_some());
 }
 
 #[test]
 fn the_hotkey_searches_nothing_while_its_setting_is_off() {
     let now = Instant::now();
-    let mut hotkey = Hotkey::new();
+    let mut player = Player::new();
     let ring = rare_ring("Woe Loop");
-    hotkey.settings.apply(SettingChange::HotkeySearches(false));
+    player.settings.apply(SettingChange::HotkeySearches(false));
 
-    assert_eq!(hotkey.press(&ring, now), None);
+    assert_eq!(player.press(&ring, now), None);
 
-    assert_eq!(hotkey.offers(), &OffersState::Idle);
+    assert_eq!(player.offers(), &OffersState::Idle);
     // Checked again, it applies to the next copy.
-    hotkey.settings.apply(SettingChange::HotkeySearches(true));
-    assert!(hotkey.press(&ring, now).is_some());
+    player.settings.apply(SettingChange::HotkeySearches(true));
+    assert!(player.press(&ring, now).is_some());
 }
 
 #[test]
 fn before_the_league_is_known_the_hotkey_searches_nothing() {
-    let mut hotkey = Hotkey::new();
-    hotkey.desk = Desk::new(None);
+    let mut player = Player::new();
+    player.desk = Desk::new(None);
 
-    assert_eq!(hotkey.press(&rare_ring("Woe Loop"), Instant::now()), None);
-    assert_eq!(hotkey.offers(), &OffersState::Idle);
+    assert_eq!(player.press(&rare_ring("Woe Loop"), Instant::now()), None);
+    assert_eq!(player.offers(), &OffersState::Idle);
 }
 
 #[test]
 fn a_wait_holds_the_search_of_the_hotkey_back_until_the_next_press() {
     let now = Instant::now();
     let after = |seconds| now + Duration::from_secs(seconds);
-    let mut hotkey = Hotkey::new();
+    let mut player = Player::new();
     let second = rare_ring("Doom Band");
-    assert!(hotkey.press(&rare_ring("Woe Loop"), now).is_some());
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
     // The 10 seconds after a search.
-    hotkey.answer(no_offers(), after(10));
+    player.site_answers(no_offers(), after(10));
 
     // Copied within the wait: as after a click, the countdown in the block.
-    assert_eq!(hotkey.press(&second, after(2)), None);
-    assert_eq!(hotkey.offers(), &OffersState::Idle);
-    assert_eq!(hotkey.press(&second, after(9)), None);
+    assert_eq!(player.press(&second, after(2)), None);
+    assert_eq!(player.offers(), &OffersState::Idle);
+    assert_eq!(player.press(&second, after(9)), None);
     // Its block white again, the item copied again is searched.
-    let order = hotkey.press(&second, after(10));
-    assert_eq!(order, hotkey.clicked_search().map(Order::Search));
-    assert_eq!(hotkey.offers(), &OffersState::Searching);
+    let order = player.press(&second, after(10));
+    assert_eq!(order, player.clicked_search().map(Order::Search));
+    assert_eq!(player.offers(), &OffersState::Searching);
 }
 
 #[test]
 fn an_answer_awaited_holds_the_search_of_the_hotkey_back() {
     let now = Instant::now();
-    let mut hotkey = Hotkey::new();
-    assert!(hotkey.press(&rare_ring("Woe Loop"), now).is_some());
+    let mut player = Player::new();
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
 
-    assert_eq!(hotkey.press(&rare_ring("Doom Band"), now), None);
+    assert_eq!(player.press(&rare_ring("Doom Band"), now), None);
 
-    assert_eq!(hotkey.offers(), &OffersState::Idle);
+    assert_eq!(player.offers(), &OffersState::Idle);
     // The answer of the item left starts nothing for the item shown.
-    hotkey.answer(no_offers(), now);
-    assert_eq!(hotkey.offers(), &OffersState::Idle);
+    player.site_answers(no_offers(), now);
+    assert_eq!(player.offers(), &OffersState::Idle);
 }
 
 #[test]
 fn an_item_remembered_with_its_offers_shows_them_and_isnt_searched_again() {
     let now = Instant::now();
-    let mut hotkey = Hotkey::new();
+    let mut player = Player::new();
     let (first, second) = (rare_ring("Woe Loop"), rare_ring("Doom Band"));
-    assert!(hotkey.press(&first, now).is_some());
-    hotkey.answer(no_offers(), now);
+    assert!(player.press(&first, now).is_some());
+    player.site_answers(no_offers(), now);
     // No wait left: the next item is searched too.
-    assert!(hotkey.press(&second, now).is_some());
-    hotkey.answer(no_offers(), now);
+    assert!(player.press(&second, now).is_some());
+    player.site_answers(no_offers(), now);
 
-    assert_eq!(hotkey.press(&first, now), None);
+    assert_eq!(player.press(&first, now), None);
 
     assert!(
-        matches!(hotkey.offers(), OffersState::Items(_)),
+        matches!(player.offers(), OffersState::Items(_)),
         "{:?}",
-        hotkey.offers()
+        player.offers()
     );
 }
 
 #[test]
 fn after_a_failure_the_hotkey_leaves_the_search_to_a_click() {
     let now = Instant::now();
-    let mut hotkey = Hotkey::new();
+    let mut player = Player::new();
     let ring = rare_ring("Woe Loop");
-    assert!(hotkey.press(&ring, now).is_some());
+    assert!(player.press(&ring, now).is_some());
     let failed = Outcome::Failed(Failure::Unreachable);
-    hotkey.answer(failed, now);
+    player.site_answers(failed, now);
 
     // The item shown, copied again: its search block no longer beats.
-    assert_eq!(hotkey.press(&ring, now), None);
+    assert_eq!(player.press(&ring, now), None);
 
-    assert_eq!(hotkey.offers(), &OffersState::Failed(Failure::Unreachable));
-    assert!(hotkey.clicked_search().is_some());
+    assert_eq!(player.offers(), &OffersState::Failed(Failure::Unreachable));
+    assert!(player.clicked_search().is_some());
 }
 
 #[test]
 fn an_item_none_of_whose_filters_compares_it_isnt_searched_by_the_hotkey() {
-    let mut hotkey = Hotkey::new();
+    let mut player = Player::new();
     // Without its total of life, a rare ring of life alone has only its base checked.
-    hotkey
+    player
         .settings
         .apply(SettingChange::PseudoTotals(PseudoTotals::Hidden));
 
-    assert_eq!(hotkey.press(&rare_ring("Woe Loop"), Instant::now()), None);
+    assert_eq!(player.press(&rare_ring("Woe Loop"), Instant::now()), None);
 
-    assert_eq!(hotkey.offers(), &OffersState::Idle);
+    assert_eq!(player.offers(), &OffersState::Idle);
     // A click still searches its base.
-    let clicked = hotkey.clicked_search().expect("an item to search");
+    let clicked = player.clicked_search().expect("an item to search");
     assert!(!clicked.query.compares_stats());
 }
 
@@ -388,15 +394,140 @@ fn an_item_with_a_fixed_name_is_never_searched_by_the_hotkey() {
     ] {
         let copied = CopiedItem::from_text(text).expect("an item");
         let item = Item::parse(&copied).expect("an item the parser reads");
-        let mut hotkey = Hotkey::new();
+        let mut player = Player::new();
 
         // Before the prices of the league, then with its price.
-        assert_eq!(hotkey.press(&copied, now), None, "{text}");
+        assert_eq!(player.press(&copied, now), None, "{text}");
         let prices = MarketEvent::Prices(prices_of(&item, 500));
-        let _ = hotkey.desk.apply_market(prices, &[]);
-        assert_eq!(hotkey.press(&copied, now), None, "{text}");
+        let _ = player.desk.apply_market(prices, &[]);
+        assert_eq!(player.press(&copied, now), None, "{text}");
 
-        assert_eq!(hotkey.offers(), &OffersState::Idle, "{text}");
-        assert!(hotkey.clicked_search().is_some(), "{text}: on a click");
+        assert_eq!(player.offers(), &OffersState::Idle, "{text}");
+        assert!(player.clicked_search().is_some(), "{text}: on a click");
     }
+}
+
+#[test]
+fn a_change_of_readability_of_the_clipboard_never_searches() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    // Shown by Ctrl+C: its first search is asked for, its block beats.
+    assert_eq!(player.ctrl_c(&rare_ring("Woe Loop"), now), None);
+
+    for event in [ClipboardEvent::Unreadable, ClipboardEvent::Readable] {
+        let order = player
+            .desk
+            .apply_clipboard_event(event, now, &player.settings);
+        assert_eq!(order, None);
+    }
+
+    assert_eq!(player.offers(), &OffersState::Idle);
+    // The hotkey would search it.
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
+}
+
+#[test]
+fn the_item_shown_copied_again_while_its_search_runs_isnt_searched_twice() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    let ring = rare_ring("Woe Loop");
+    assert!(player.press(&ring, now).is_some());
+
+    assert_eq!(player.press(&ring, now), None);
+
+    assert_eq!(player.offers(), &OffersState::Searching);
+    // Nor once its offers came.
+    player.site_answers(no_offers(), now);
+    assert_eq!(player.press(&ring, now), None);
+}
+
+#[test]
+fn the_hotkey_sends_the_search_a_click_would_with_the_settings_and_the_filters_of_the_player() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    let ring = rare_ring("Woe Loop");
+    let by_default = {
+        // Shown by Ctrl+C first, which searches nothing.
+        assert_eq!(player.ctrl_c(&ring, now), None);
+        player.clicked_search().expect("an item to search")
+    };
+    player
+        .settings
+        .apply(SettingChange::Sellers(Sellers::InPerson));
+    let life = FilterKey::Stat(StatKey {
+        modifier: 0,
+        line: 0,
+    });
+    player.desk.search.filters.set(life, filter(true, "25"));
+
+    let order = player.press(&ring, now);
+
+    let clicked = player.clicked_search().expect("an item to search");
+    assert_eq!(clicked.query.sellers(), Sellers::InPerson);
+    assert_ne!(clicked, by_default, "the filter of the player is searched");
+    assert_eq!(order, Some(Order::Search(clicked)));
+}
+
+#[test]
+fn after_a_refusal_the_hotkey_leaves_every_search_to_a_click_until_one_succeeds() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
+    // The trade site refuses the search, the wait of its refusal already over.
+    let refused = Outcome::Limited {
+        until: now,
+        cause: WaitCause::TooManyRequests,
+    };
+    player.site_answers(refused, now);
+
+    // Another item, never searched, no wait left: its block beats, and nothing leaves.
+    assert_eq!(player.press(&rare_ring("Doom Band"), now), None);
+    assert_eq!(player.offers(), &OffersState::Idle);
+
+    // A click searches it, and the trade site answers: the hotkey searches again.
+    assert!(player.click(now).is_some());
+    player.site_answers(no_offers(), now);
+    assert!(player.press(&rare_ring("Grim Coil"), now).is_some());
+}
+
+#[test]
+fn an_item_left_after_a_failure_isnt_searched_by_the_hotkey_when_it_comes_back() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    let (first, second) = (rare_ring("Woe Loop"), rare_ring("Doom Band"));
+    assert!(player.press(&first, now).is_some());
+    player.site_answers(Outcome::Failed(Failure::Unreachable), now);
+    assert_eq!(player.press(&second, now), None);
+
+    // Its failure forgotten, its search block beats again: for a click, not for the hotkey.
+    assert_eq!(player.press(&first, now), None);
+
+    assert_eq!(player.offers(), &OffersState::Idle);
+    assert!(player.click(now).is_some());
+}
+
+#[test]
+fn the_hotkey_searches_each_kind_of_item_to_estimate_whose_search_block_would_beat() {
+    let now = Instant::now();
+    // A skill gem and a waystone, compared by their own filters, and a normal item, by its base.
+    for text in [
+        include_str!("../../item/test-items/en-owner-skill-gem.txt"),
+        include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
+        include_str!("../../item/test-items/en-normal-helmet.txt"),
+    ] {
+        let mut player = Player::new();
+        let copied = CopiedItem::from_text(text).expect("an item");
+
+        let order = player.press(&copied, now);
+
+        assert!(order.is_some(), "{text}");
+        assert_eq!(order, player.clicked_search().map(Order::Search), "{text}");
+    }
+
+    // A rare jewel starts with no stat checked: its price block asks for one first.
+    let jewel = include_str!("../../item/test-items/en-owner-rare-jewel-time-lost.txt");
+    let mut player = Player::new();
+    let copied = CopiedItem::from_text(jewel).expect("an item");
+    assert_eq!(player.press(&copied, now), None);
+    assert!(player.clicked_search().is_some(), "on a click");
 }

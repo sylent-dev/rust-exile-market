@@ -699,3 +699,88 @@ fn the_offers_keep_the_search_that_found_them_for_check_on_trade() {
     );
     assert_eq!(offers.found_by(), None, "the currency exchange");
 }
+
+#[test]
+fn a_search_by_the_hotkey_isnt_sent_after_a_failure_or_a_refusal() {
+    let now = Instant::now();
+    let at = SystemTime::UNIX_EPOCH;
+    // The wait of a refusal already over: only the rule holds the hotkey back.
+    let limited = |cause| Outcome::Limited { until: now, cause };
+    let failed = || Outcome::Failed(Failure::Unreachable);
+    let exchange = Outcome::Exchange {
+        offers: vec![exchange_offer()],
+        total: 1,
+    };
+    // The answers of the trade site in turn, and whether the hotkey searches after them.
+    let cases = [
+        (Vec::new(), true),
+        (vec![items(&["a"], false)], true),
+        (vec![failed()], false),
+        (vec![Outcome::Failed(Failure::Refused)], false),
+        (vec![Outcome::Failed(Failure::Unreadable)], false),
+        (vec![limited(WaitCause::TooManyRequests)], false),
+        (vec![limited(WaitCause::Forbidden)], false),
+        // Held back by the limits known: nothing was sent, the trade site told nothing.
+        (vec![limited(WaitCause::Limits)], true),
+        (vec![failed(), limited(WaitCause::Limits)], false),
+        // An answer with offers: the trade site answers again.
+        (vec![failed(), items(&["a"], false)], true),
+        (vec![limited(WaitCause::Forbidden), exchange], true),
+    ];
+    for (outcomes, searched) in cases {
+        let mut offers = Offers::default();
+        for outcome in &outcomes {
+            let _ = offers.search(item_search(), now);
+            offers.apply(answer(outcome.clone(), after(now, 0)), at);
+        }
+
+        // No wait left: a click searches in every case.
+        let mut clicked = offers.clone();
+        assert!(clicked.search(item_search(), now).is_some(), "{outcomes:?}");
+        let order = offers.search_by_hotkey(item_search(), now);
+        assert_eq!(order.is_some(), searched, "{outcomes:?}");
+    }
+}
+
+#[test]
+fn the_next_offers_tell_too_whether_the_hotkey_searches() {
+    let now = Instant::now();
+    let at = SystemTime::UNIX_EPOCH;
+    let mut offers = Offers::default();
+    let _ = offers.search(item_search(), now);
+    offers.apply(answer(items(&["a"], true), after(now, 0)), at);
+
+    // Asked by a click, their failure holds the hotkey back as that of a search.
+    let _ = offers.more();
+    let failed = Outcome::Failed(Failure::Unreachable);
+    offers.apply(answer(failed, after(now, 0)), at);
+    assert_eq!(offers.clone().search_by_hotkey(item_search(), now), None);
+
+    // Fetched again, they tell that the trade site answers.
+    let _ = offers.more();
+    let next = Outcome::More {
+        offers: vec![offer("b")],
+        rest: rest(false),
+    };
+    offers.apply(answer(next, after(now, 0)), at);
+    assert!(offers.search_by_hotkey(item_search(), now).is_some());
+}
+
+#[test]
+fn the_answer_to_an_item_left_tells_too_whether_the_hotkey_searches() {
+    let now = Instant::now();
+    let mut offers = Offers::default();
+    let _ = offers.search(item_search(), now);
+    // Another item is shown before the answer.
+    let _ = offers.swap(OffersState::Idle);
+
+    let refused = Outcome::Limited {
+        until: now,
+        cause: WaitCause::Forbidden,
+    };
+    offers.apply(answer(refused, after(now, 0)), SystemTime::UNIX_EPOCH);
+
+    assert_eq!(offers.state(), &OffersState::Idle);
+    assert_eq!(offers.clone().search_by_hotkey(item_search(), now), None);
+    assert!(offers.search(item_search(), now).is_some(), "on a click");
+}

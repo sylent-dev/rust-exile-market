@@ -17,7 +17,6 @@ use crate::recent_items::ShownSearch;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
-use crate::trade::search::Search;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
     ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock, ShownLeague,
@@ -37,26 +36,26 @@ pub(super) fn search_filters(
     search
 }
 
-/// The first search of the item shown by `session`, where it is asked for
-/// ([`ShownPrice::asks_first_search`]): the search a click on its search block would send among
-/// `sellers`, with the filters of `search` as they are, shaped by the `settings`. None anywhere
-/// else: an item that isn't to estimate, searched already, or none of whose filters compares it.
-pub(super) fn first_search_asked(
+/// Whether the first search of the item shown by `session` is asked for
+/// ([`ShownPrice::asks_first_search`]), with the filters of `search` as they are, shaped by the
+/// `settings`: an item to estimate, never searched, that its filters compare. The price-check
+/// hotkey searches by itself there, and nowhere else.
+pub(super) fn shown_item_asks_first_search(
     session: &Session,
     search: &ShownSearch,
     settings: FilterSettings,
-    sellers: Sellers,
-) -> Option<Search> {
-    let shown = session.item()?;
-    let item = shown.parsed().ok()?;
+) -> bool {
+    let Some(shown) = session.item() else {
+        return false;
+    };
+    let Ok(item) = shown.parsed() else {
+        return false;
+    };
     let trade = session.trade(item);
     let stats = shown_stats(&trade, shown, settings);
     let (all, searched) = every_filter(&stats, shown.line_stats(), &search.filters);
     let checks = StatChecks::of(&searched, shown.line_stats(), &all);
-    ShownPrice::of(session, item, &search.offers)
-        .asks_first_search(item, &search.offers, checks)
-        .then(|| trade.search(searched, sellers))
-        .flatten()
+    ShownPrice::of(session, item, &search.offers).asks_first_search(checks)
 }
 
 /// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:
@@ -150,7 +149,7 @@ impl ItemView<'_> {
         {
             ui.ctx().open_url(OpenUrl::new_tab(url));
         }
-        let asks_first_search = price.asks_first_search(item, offers, checks);
+        let asks_first_search = price.asks_first_search(checks);
         PriceBlock {
             item,
             price: price.fixed,
@@ -189,44 +188,53 @@ impl ItemView<'_> {
 /// The price of the item shown, as its price block shows it: fixed, or else estimated from its
 /// offers.
 struct ShownPrice<'a> {
+    item: &'a Item,
     /// Its fixed price with the rates of its prices, or why it has none.
     fixed: Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
     /// What the currencies are worth to its estimate, when it is priced by its offers.
     estimate_worth: Option<Worth<'a>>,
     /// Its estimate from its offers, or why it has none.
     estimate: Result<Estimate<'a>, NoEstimate>,
+    /// No offers were searched for it yet.
+    never_searched: bool,
 }
 
 impl<'a> ShownPrice<'a> {
     /// The price of `item`, the item shown, with the prices of the league of `session` and its
     /// `offers`.
-    fn of(session: &'a Session, item: &Item, offers: &Offers) -> Self {
+    fn of(session: &'a Session, item: &'a Item, offers: &Offers) -> Self {
         let fixed = session.fixed_price(item);
         let estimate_worth = estimate_worth(offers, item, &fixed, session.worth());
         let estimate = shown_estimate(offers, item, estimate_worth);
         Self {
+            item,
             fixed,
             estimate_worth,
             estimate,
+            never_searched: never_searched(offers),
         }
     }
 
-    /// Whether the first search of `item` is asked for: none was searched for it yet (its
-    /// `offers`), and its price block asks to search them, with the `checks` of its filters
+    /// Whether the first search of the item is asked for: none was searched for it yet, and
+    /// its price block asks to search them, with the `checks` of its filters
     /// ([`PriceBlock::asks_to_search`]). The search block beats there, and the price-check
-    /// hotkey searches by itself there ([`first_search_asked`]).
-    fn asks_first_search(&self, item: &Item, offers: &Offers, checks: StatChecks) -> bool {
-        match offers.state() {
-            OffersState::Idle => {
-                PriceBlock::asks_to_search(item, &self.fixed, &self.estimate, checks)
-            }
-            // Searched once: the search block of a failure or of a wait beats no more.
-            OffersState::Searching
-            | OffersState::Items(_)
-            | OffersState::Exchange { .. }
-            | OffersState::Failed(_)
-            | OffersState::Limited(_) => false,
-        }
+    /// hotkey searches by itself there ([`shown_item_asks_first_search`]).
+    fn asks_first_search(&self, checks: StatChecks) -> bool {
+        self.never_searched
+            && PriceBlock::asks_to_search(self.item, &self.fixed, &self.estimate, checks)
+    }
+}
+
+/// Whether no offers were searched yet for the item of `offers`: once searched, the search
+/// block of a failure or of a wait beats no more, nor the refresh block of its offers.
+fn never_searched(offers: &Offers) -> bool {
+    match offers.state() {
+        OffersState::Idle => true,
+        OffersState::Searching
+        | OffersState::Items(_)
+        | OffersState::Exchange { .. }
+        | OffersState::Failed(_)
+        | OffersState::Limited(_) => false,
     }
 }
 

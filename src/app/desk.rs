@@ -6,7 +6,7 @@ use std::time::{Instant, SystemTime};
 
 use egui::Ui;
 
-use super::item_view::{ItemView, first_search_asked, search_filters};
+use super::item_view::{ItemView, search_filters, shown_item_asks_first_search};
 use crate::clipboard::ClipboardEvent;
 use crate::filters::Window;
 use crate::i18n::Translator;
@@ -40,7 +40,7 @@ pub(super) struct Surroundings {
     pub(super) sellers: Sellers,
 }
 
-/// What the drawing of the item shown asks of the application.
+/// What the desk asks of the application.
 #[derive(Debug, PartialEq)]
 pub(super) enum DeskRequest {
     /// The order to send to the thread of the searches.
@@ -101,15 +101,17 @@ impl Desk {
         self.recent.shown()
     }
 
-    /// Takes in an event of the clipboard watching, received at `now`, and shows the item it
-    /// copied ([`Self::show_copied`]). The order of the first search of that item, when the
-    /// price-check hotkey copied it and the `settings` let the hotkey search (`specs.md`, The
-    /// first search started by the hotkey): only where its search block would beat
-    /// ([`first_search_asked`]), and through the gate of every search ([`Offers::search`]), so
-    /// that a wait left or an answer awaited leaves it to a click. Never for a Ctrl+C, which
-    /// may be no request at all.
+    /// Takes in an event of the clipboard watching, received at `now` ([`Self::take_in`]). The
+    /// order of the first search of the item it copied, when the price-check hotkey copied it
+    /// and the `settings` let the hotkey search (`specs.md`, The first search started by the
+    /// hotkey): only where its search block would beat ([`shown_item_asks_first_search`]), and
+    /// through the gate of the searches no click asked ([`Offers::search_by_hotkey`]), so that
+    /// a wait left or an answer awaited leaves it to a click or to the hotkey pressed again,
+    /// and a failure or a refusal of the trade site to a click alone. Never for a Ctrl+C,
+    /// which may be no request at all.
     ///
-    /// [`Offers::search`]: crate::offers_state::Offers::search
+    /// [`Offers::search_by_hotkey`]: crate::offers_state::Offers::search_by_hotkey
+    #[must_use = "the order is awaited from now on: unsent, it holds every later search back"]
     pub(super) fn apply_clipboard_event(
         &mut self,
         event: ClipboardEvent,
@@ -120,17 +122,17 @@ impl Desk {
             ClipboardEvent::Copied { hotkey, .. } => hotkey.is_some(),
             ClipboardEvent::Unreadable | ClipboardEvent::Readable => false,
         };
-        self.show_copied(event, now);
+        self.take_in(event, now);
         if !by_hotkey || !settings.hotkey().searches {
             return None;
         }
-        let search = first_search_asked(
-            &self.session,
-            &self.search,
-            settings.filter_settings(),
-            settings.sellers(),
-        )?;
-        let order = self.search.offers.search(search, now);
+        let filters = settings.filter_settings();
+        if !shown_item_asks_first_search(&self.session, &self.search, filters) {
+            return None;
+        }
+        // The search of a click, built by its function: the two can't differ.
+        let first_search = self.shown_search(filters, settings.sellers())?;
+        let order = self.search.offers.search_by_hotkey(first_search, now);
         if order.is_some() {
             // In the log of a bug report, it tells a search the player didn't click. Asked,
             // not sent: the thread of the searches may still hold it back, and says so.
@@ -142,7 +144,7 @@ impl Desk {
     /// Takes in an event of the clipboard watching, received at `now`. The item shown, copied
     /// again, keeps its filters and offers; another item copied leaves them to the items
     /// remembered, and shows its own.
-    fn show_copied(&mut self, event: ClipboardEvent, now: Instant) {
+    fn take_in(&mut self, event: ClipboardEvent, now: Instant) {
         let mut back = None;
         if let ClipboardEvent::Copied { item, hotkey } = &event {
             self.copied_at = now;

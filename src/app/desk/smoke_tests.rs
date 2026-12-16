@@ -29,7 +29,7 @@ const POINTER_STEP: f32 = 18.0;
 /// A desk showing the copied item `text`.
 fn desk_showing(text: &str) -> Desk {
     let mut desk = Desk::new(Some(league()));
-    desk.show_copied(
+    desk.take_in(
         ClipboardEvent::Copied {
             item: CopiedItem::from_text(text).expect("an item"),
             hotkey: None,

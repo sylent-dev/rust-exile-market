@@ -168,6 +168,9 @@ pub struct Offers {
     unread_limits: UnreadLimits,
     /// The thread of the searches is gone: no answer will come, and no order is sent.
     lost: bool,
+    /// The trade site failed or refused its last answer: until it answers with offers, each
+    /// search is left to a click ([`Self::search_by_hotkey`]).
+    left_to_a_click: bool,
 }
 
 impl Offers {
@@ -286,6 +289,18 @@ impl Offers {
         Some(Order::Search(search))
     }
 
+    /// Asks `search` at `now` for the price-check hotkey, which no click asked: as
+    /// [`Self::search`], and never from a failure or a refusal of the trade site until it
+    /// answers with offers, whatever the item copied. The hotkey then sends nothing by itself
+    /// to a trade site that may be turning the application down: a click searches.
+    #[must_use]
+    pub fn search_by_hotkey(&mut self, search: Search, now: Instant) -> Option<Order> {
+        if self.left_to_a_click {
+            return None;
+        }
+        self.search(search, now)
+    }
+
     /// Shows [`PAGE`] more offers: those of the currency exchange are all known, those of a
     /// search of items are fetched with the order returned.
     #[must_use]
@@ -354,6 +369,20 @@ impl Offers {
         });
     }
 
+    /// Whether each search is left to a click once the trade site answered `outcome`: from a
+    /// failure or a refusal, until an answer with offers.
+    fn left_to_a_click_after(&self, outcome: &Outcome) -> bool {
+        match outcome {
+            Outcome::Items { .. } | Outcome::Exchange { .. } | Outcome::More { .. } => false,
+            Outcome::Failed(_) => true,
+            Outcome::Limited { cause, .. } => match cause {
+                WaitCause::TooManyRequests | WaitCause::Forbidden => true,
+                // Nothing was sent: the trade site told nothing new.
+                WaitCause::Limits => self.left_to_a_click,
+            },
+        }
+    }
+
     /// Takes in the answer of the last order, received at `now`.
     pub fn apply(&mut self, answer: Answer, now: SystemTime) {
         let pending = self.pending.take();
@@ -361,6 +390,8 @@ impl Offers {
         self.wait_after(&answer, pending.as_ref());
         // Whatever the order too: the answer tells all of it since the launch.
         self.unread_limits = answer.unread_limits;
+        // And whatever the item the order was for: it tells how the trade site answers.
+        self.left_to_a_click = self.left_to_a_click_after(&answer.outcome);
         if matches!(
             answer.outcome,
             Outcome::Items { .. } | Outcome::Exchange { .. }
