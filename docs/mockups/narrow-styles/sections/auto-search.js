@@ -22,6 +22,7 @@
 // 5. The line before the first search, "One search per click, within the limits of the trade site.": H1, kept
 //    wherever the block waits for a click (still true there); H2, "The hotkey searches at once, then one search per
 //    click." while the setting is on.
+// Chosen (owner, 2026-12-16): every advice, A, P1, W1, N1 and H1.
 
 const AS_TEXT = {
   en: {
@@ -61,27 +62,27 @@ const asWin = (block, offersHtml, sample = BOW_RARE) => win(topBar(), item(sampl
 const AS_BASE_ROWS = [{ v: "1", k: "ex", when: "3h ago" }, { v: "1", k: "ex", when: "1d ago" }, { v: "2", k: "ex", when: "5h ago" },
   { v: "3", k: "ex", when: "2d ago", away: true }, { v: "5", k: "ex", when: "6h ago" }];
 
-SECTIONS.unshift(["Auto-search (22aa): the hotkey starts the first search of an item to estimate", [
+SECTIONS.unshift(["Auto-search (22aa): A, P1, W1, N1 and H1 chosen, the hotkey starts the first search of an item to estimate", [
   // 1. The setting.
-  ["Lead A (advice) · the setting first under Search, on at first: it names what starts the search", asSettings()],
-  ["Lead A · en français", asSettings({ fr: true })],
-  ["Lead B · « Auto-search offers », the owner's example", asSettings({ lead: "b" })],
-  ["Lead C · « Estimate at once », the gain", asSettings({ lead: "c" })],
+  ["Chosen · A · the setting first under Search, on at first: it names what starts the search", asSettings()],
+  ["Chosen · A · en français", asSettings({ fr: true })],
+  ["Rejected · B · « Auto-search offers », the owner's example", asSettings({ lead: "b" })],
+  ["Rejected · C · « Estimate at once », the gain", asSettings({ lead: "c" })],
   // 2. The search under way.
-  ["P1 (advice) · the hotkey on a rare: the search leaves at once, no beat; the dashes alone in the price block", asWin(asDashes("en"), offers({ state: "loading" }))],
-  ["P2 · the line of a click kept while the search runs: it asks for what is under way", asWin(ecPrice("en"), offers({ state: "loading" }))],
-  ["Then · the estimate, without a click (the owner's Breach ring, measured in 22y)", fsRingWin(90, { found: FS_FOUND[90] })],
+  ["Chosen · P1 · the hotkey on a rare: the search leaves at once, no beat; the dashes alone in the price block", asWin(asDashes("en"), offers({ state: "loading" }))],
+  ["Rejected · P2 · the line of a click kept while the search runs: it asks for what is under way", asWin(ecPrice("en"), offers({ state: "loading" }))],
+  ["Chosen · then the estimate, without a click (the owner's Breach ring, measured in 22y)", fsRingWin(90, { found: FS_FOUND[90] })],
   // 3. A wait that holds the search back.
-  ["W1 (advice) · copied 2 s after a search: as a click today, the countdown, then the white block, a click to search", asWin(ecPrice("en"), asHead(AS_TEXT.en.hint, "8s"))],
-  ["W2 · the search starts by itself at the end of the wait, if the item is still shown", asWin(asDashes("en"), asHead(AS_TEXT.en.held("8s"), "8s"))],
-  ["W1 and W2 · a long limit of the trade site: as today, never searched by itself at its end with W1", asWin(ecPrice("en"), offers({ state: "wait" }))],
+  ["Chosen · W1 · copied 2 s after a search: as a click today, the countdown, then the white block, a click to search", asWin(ecPrice("en"), asHead(AS_TEXT.en.hint, "8s"))],
+  ["Rejected · W2 · the search starts by itself at the end of the wait, if the item is still shown", asWin(asDashes("en"), asHead(AS_TEXT.en.held("8s"), "8s"))],
+  ["Chosen · W1 · a long limit of the trade site: as today, never searched by itself at its end", asWin(ecPrice("en"), offers({ state: "wait" }))],
   // 4. No filter compares the item.
-  ["N1 (advice) · nothing compares the bow: not searched, the line asks for a stat, as today", asWin(ecPrice("en", { line: "check" }), offers({ state: "idle" }))],
-  ["N2 · its base searched: any bow of its base, no estimate", asWin(ecPrice("en", { line: "check" }),
+  ["Chosen · N1 · nothing compares the bow: not searched, the line asks for a stat, as today", asWin(ecPrice("en", { line: "check" }), offers({ state: "idle" }))],
+  ["Rejected · N2 · its base searched: any bow of its base, no estimate", asWin(ecPrice("en", { line: "check" }),
     offers({ count: "10 of 2,431", columns: ["Price", "Listed"], rows: AS_BASE_ROWS, age: "searched just now" }))],
   // 5. The line before the first search.
-  ["H1 (advice) · Ctrl+C in the main window: as today, the line, the block beating twice (click to play it again)", ecWin(BOW_RARE, "en", ecPrice("en"), "ring")],
-  ["H2 · the line while the setting is on", ecWin(BOW_RARE, "en", ecPrice("en"), "ring").replace(AS_TEXT.en.hint, AS_TEXT.en.hintOn)],
+  ["Chosen · H1 · Ctrl+C in the main window: as today, the line, the block beating twice (click to play it again)", ecWin(BOW_RARE, "en", ecPrice("en"), "ring")],
+  ["Rejected · H2 · the line while the setting is on", ecWin(BOW_RARE, "en", ecPrice("en"), "ring").replace(AS_TEXT.en.hint, AS_TEXT.en.hintOn)],
   ["Unchanged and the cost", ssCard("What the hotkey doesn't search, and what it costs", [
     "Never searched by itself: a currency and a unique (their price of poe2scout shows at once), an item copied by Ctrl+C, an item remembered with its offers (its last offers show), the setting off.",
     "Each search goes through the gate of a click: nothing leaves while a wait is left or an answer awaited, so never more than the limits allow a click (30 searches per 5 minutes).",

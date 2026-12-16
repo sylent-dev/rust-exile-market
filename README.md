@@ -40,7 +40,7 @@ Exile Market reads the clipboard while it runs, and keeps only what looks like a
 - **Ctrl+D**, with the pointer over an item in the game (Windows and Linux): the item is copied and its price shows in a small window beside the panel of the game. A click outside it closes it, and so does Esc when the game fills your only screen. If another application already uses Ctrl+D, the window says so: choose another key in the settings.
 - **Ctrl+C**, the copy of the game: the price shows in the main window of Exile Market.
 
-A search on the trade site only runs when you click it.
+A search on the trade site runs when you click it, and by itself the first time Ctrl+D shows a rare, magic or normal item, a jewel or a skill gem, within the limits of the trade site: uncheck **Search the offers on the hotkey** in the settings to search on a click only.
 
 ## Troubleshooting
 
@@ -60,7 +60,7 @@ If it stays, report it with the bug icon of the title bar.
 ## What it connects to
 
 - **[poe2scout](https://poe2scout.com)**: the prices of the selected league, at launch, when you change the league, and every hour.
-- **The official trade site** (pathofexile.com): the names of the items and of the stats, once a day; the offers, only when you click a search. Never with an account or a cookie.
+- **The official trade site** (pathofexile.com): the names of the items and of the stats, once a day; the offers, when you click a search, and the first ones of an item to estimate shown by Ctrl+D (a setting turns it off). Never with an account or a cookie.
 - **GitHub**: at launch, to see whether a new version is out. The bug report opens in your browser, once you have seen what it holds; nothing is sent without you.
 
 It doesn't modify the game nor read its memory. Ctrl+D sends the game the Ctrl+C of one copy, once per press.
