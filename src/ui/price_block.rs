@@ -196,7 +196,8 @@ impl EstimateHint {
 /// filters and why it has `no_estimate`: an item priced by its stats ([`Item::is_priced_by_stats`]) is
 /// estimated only from a search that compares some, so that it asks for one to be checked, and
 /// says nothing when none can be (the offers of any item of its base would say nothing of its
-/// price); once searched, why no offer is counted, or nothing when the offers block says it.
+/// price); nothing while its search runs, which the line would ask for; once searched, why no
+/// offer is counted, or nothing when the offers block says it.
 fn estimate_hint(
     is_priced_by_stats: bool,
     checks: StatChecks,
@@ -211,7 +212,7 @@ fn estimate_hint(
     }
     match no_estimate {
         NoEstimate::NotSearched => Some(EstimateHint::Search),
-        NoEstimate::NothingCounted => None,
+        NoEstimate::Searching | NoEstimate::NothingCounted => None,
         NoEstimate::UnpricedCurrencies => Some(EstimateHint::UnpricedCurrencies),
     }
 }

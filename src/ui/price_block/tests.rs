@@ -73,6 +73,22 @@ fn a_rare_or_magic_item_asks_for_a_stat_to_estimate_it_and_says_nothing_when_non
 }
 
 #[test]
+fn while_searching_the_line_that_asks_for_the_search_is_left_out() {
+    use NoEstimate::Searching;
+    use StatChecks::{Checked, NoneToCheck, Unchecked};
+
+    assert_eq!(estimate_hint(true, Checked, Searching), None);
+    for checks in [Checked, Unchecked, NoneToCheck] {
+        assert_eq!(estimate_hint(false, checks, Searching), None, "{checks:?}");
+    }
+    // Still true while a search that compares none of its stats runs, and after it.
+    assert_eq!(
+        estimate_hint(true, Unchecked, Searching),
+        Some(EstimateHint::CheckStat)
+    );
+}
+
+#[test]
 fn after_a_search_without_estimate_the_hint_says_why_or_leaves_it_to_the_offers() {
     use NoEstimate::{NothingCounted, UnpricedCurrencies};
     use StatChecks::{Checked, Unchecked};
@@ -102,7 +118,7 @@ fn item_of(text: &str) -> Item {
 
 #[test]
 fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
-    use NoEstimate::{NotSearched, UnpricedCurrencies};
+    use NoEstimate::{NotSearched, Searching, UnpricedCurrencies};
     use StatChecks::{Checked, Unchecked};
 
     let i18n = Translator::new(Language::English);
@@ -135,6 +151,8 @@ fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
     assert!(!asks(&rare, to_estimate(), NotSearched, Unchecked));
     // A skill gem is priced by its level and its quality: nothing to check.
     assert!(asks(&gem, to_estimate(), NotSearched, Unchecked));
+    // Its search is under way.
+    assert!(!asks(&rare, to_estimate(), Searching, Checked));
     // Searched, no offer counted.
     assert!(!asks(&rare, to_estimate(), UnpricedCurrencies, Checked));
     // A fixed price.

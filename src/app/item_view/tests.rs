@@ -505,6 +505,15 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
         Some(NoEstimate::NotSearched)
     );
     let _ = offers.search(searched(Vec::new()), now);
+    assert_eq!(
+        no_estimate(&offers, Some(WORTH)),
+        Some(NoEstimate::Searching)
+    );
+    assert_eq!(
+        no_estimate(&offers, None),
+        Some(NoEstimate::Searching),
+        "searching before the prices of the league are known"
+    );
     // A Wombgift has no price.
     offers.apply(
         answer(vec![item_offer(3.0, "banded-wombgift")], 1, false, now),

@@ -206,13 +206,21 @@ fn estimate_worth<'a>(
 
 /// The estimated price of `item`, the item shown, from the first page of the `offers` of its
 /// search, with the `estimate_worth` of the currencies when it is priced by its offers; or why
-/// it has none.
+/// it has none, a search under way first, whatever it will find.
 fn shown_estimate<'a>(
     offers: &Offers,
     item: &Item,
     estimate_worth: Option<Worth<'a>>,
 ) -> Result<Estimate<'a>, NoEstimate> {
-    let (Some(worth), OffersState::Items(items)) = (estimate_worth, offers.state()) else {
+    let items = match offers.state() {
+        OffersState::Items(items) => items,
+        OffersState::Searching => return Err(NoEstimate::Searching),
+        OffersState::Idle
+        | OffersState::Exchange { .. }
+        | OffersState::Failed(_)
+        | OffersState::Limited(_) => return Err(NoEstimate::NotSearched),
+    };
+    let Some(worth) = estimate_worth else {
         return Err(NoEstimate::NotSearched);
     };
     let searched_catalyst = offers.searched_catalyst(item);
