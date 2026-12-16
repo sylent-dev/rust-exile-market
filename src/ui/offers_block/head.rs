@@ -16,6 +16,7 @@ use super::{
     overshoot,
 };
 use crate::i18n::{Linked, Message, Translator};
+use crate::offers_state::Offers;
 use crate::trade::search::{Failure, WaitCause};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{icons, widgets};
@@ -130,16 +131,17 @@ pub(super) fn failure_lines(
 }
 
 /// The line of the title row while nothing may be sent for `cause`, `wait` left, and what to
-/// do under the row: the line before the first search once the wait is over.
+/// do under the row; none once the wait is over, the line before a search showing again
+/// ([`search_hint`]).
 pub(super) fn limited_lines(
     i18n: &Translator,
     cause: WaitCause,
     wait: Duration,
-) -> ((String, Color32), Option<Linked>) {
+) -> Option<((String, Color32), Option<Linked>)> {
     if wait.is_zero() {
-        return ((i18n.text(Message::OffersSearchHint), color::FAINT), None);
+        return None;
     }
-    match cause {
+    Some(match cause {
         WaitCause::Limits | WaitCause::TooManyRequests => {
             ((i18n.offers_limit(wait), color::WARNING), None)
         }
@@ -147,7 +149,25 @@ pub(super) fn limited_lines(
             (i18n.offers_forbidden(wait), color::WARNING),
             Some(i18n.offers_forbidden_hint()),
         ),
-    }
+    })
+}
+
+/// The line of the title row before a search, in its color: one search per click; or, while
+/// the price-check hotkey that would search by itself (`hotkey_searches`) leaves the searches
+/// of `offers` to a click, what happened and what to do, since the search block looks ready
+/// and the player expects the hotkey to search (`specs.md`, The first search started by the
+/// hotkey).
+pub(super) fn search_hint(
+    i18n: &Translator,
+    offers: &Offers,
+    hotkey_searches: bool,
+) -> (String, Color32) {
+    let message = if hotkey_searches && offers.left_to_a_click() {
+        Message::OffersLeftToClick
+    } else {
+        Message::OffersSearchHint
+    };
+    (i18n.text(message), color::FAINT)
 }
 
 /// What a search, or the fetch of its next offers, that failed for `failure` says.

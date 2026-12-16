@@ -101,6 +101,8 @@ pub(super) struct ItemView<'a> {
     pub(super) filter_settings: FilterSettings,
     /// The sellers whose offers the link of Check on trade asks for.
     pub(super) sellers: Sellers,
+    /// The price-check hotkey starts by itself the first search of the items it copies.
+    pub(super) hotkey_searches: bool,
     pub(super) prices: PricesState,
     pub(super) kind: Option<SearchKind>,
     /// The window has the bug report, which the hint of a failed search opens: the main
@@ -124,6 +126,7 @@ impl ItemView<'_> {
             stats_open,
             filter_settings,
             sellers,
+            hotkey_searches,
             prices,
             kind,
             has_bug_report,
@@ -172,6 +175,7 @@ impl ItemView<'_> {
                 lines: shown.lines(),
                 has_bug_report,
                 first_search_asked_since_copy: asks_first_search.then_some(since_copy),
+                hotkey_searches,
                 i18n,
             }
             .show(ui)

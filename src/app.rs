@@ -500,6 +500,7 @@ impl App for ExileMarketApp {
             window: Window::Main,
             filter_settings: self.settings.filter_settings(),
             sellers: self.settings.sellers(),
+            hotkey_searches: self.settings.hotkey_searches(),
         };
         self.show_overlay(
             &ctx,

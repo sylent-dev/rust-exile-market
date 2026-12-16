@@ -434,6 +434,9 @@ no-price-found = No price found for this item in { $league }.
 offers-label = Offers
 # Before the first search of the item, beside the search block.
 offers-search-hint = One search per click, within the limits of the trade site.
+# In place of the line above, while the price-check hotkey leaves the searches to a click: the
+# trade site failed or refused its last answer.
+offers-left-to-click = The last search failed: click to search.
 offers-search-tooltip = Search the offers
 offers-searching = Searching the trade site…
 # Under the title, e.g. "searched 2min ago".

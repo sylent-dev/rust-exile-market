@@ -169,6 +169,7 @@ impl HintWindow {
             lines: &self.lines,
             has_bug_report: self.has_bug_report,
             first_search_asked_since_copy: None,
+            hotkey_searches: false,
             i18n: &self.i18n,
         }
     }

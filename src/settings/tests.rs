@@ -712,3 +712,17 @@ fn a_failed_write_keeps_the_settings_of_the_session_without_a_panic() {
     assert_eq!(file.load(), Settings::default());
     assert_eq!(fs::read(directory.0.join("blocked")).unwrap(), b"");
 }
+
+#[test]
+fn the_hotkey_searches_by_itself_only_turned_on_with_its_setting_where_the_game_runs() {
+    let mut settings = Settings::default();
+    assert_eq!(settings.hotkey_searches(), crate::HAS_THE_GAME);
+
+    settings.apply(SettingChange::HotkeySearches(false));
+    assert!(!settings.hotkey_searches());
+    settings.apply(SettingChange::HotkeySearches(true));
+    settings.apply(SettingChange::HotkeyOn(false));
+    assert!(!settings.hotkey_searches(), "no hotkey copies anything");
+    settings.apply(SettingChange::HotkeyOn(true));
+    assert_eq!(settings.hotkey_searches(), crate::HAS_THE_GAME);
+}

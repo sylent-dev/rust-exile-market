@@ -27,7 +27,7 @@ use crate::roll_difference::CopiedLines;
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
 use crate::trade::query::{EXCHANGE_SELLERS, SearchKind, Sellers};
 use crate::trade::search::Failure;
-use head::{Block, Head, block, failure_lines, failure_message, limited_lines};
+use head::{Block, Head, block, failure_lines, failure_message, limited_lines, search_hint};
 use rows::{ColumnSet, Counting, OfferFacts, Row, exchange_rows, item_rows};
 pub(super) use rows::{RowPrice, offer_price};
 
@@ -84,6 +84,9 @@ pub struct OffersBlock<'a> {
     /// How long ago the item was copied, when its first search is asked for (its price block
     /// asks to search its offers, none searched yet): the search block beats for it.
     pub first_search_asked_since_copy: Option<Duration>,
+    /// The price-check hotkey starts by itself the first search of the items it copies: the
+    /// line before a search says when it leaves the searches to a click instead.
+    pub hotkey_searches: bool,
     pub i18n: &'a Translator,
 }
 
@@ -111,6 +114,11 @@ impl OffersBlock<'_> {
         });
     }
 
+    /// The line before a search, in its color ([`search_hint`]).
+    fn search_hint(&self) -> (String, Color32) {
+        search_hint(self.i18n, self.offers, self.hotkey_searches)
+    }
+
     /// Draws the block, the whole width of `ui`.
     pub fn show(self, ui: &mut Ui) -> Option<OffersAction> {
         let now = SystemTime::now();
@@ -120,8 +128,8 @@ impl OffersBlock<'_> {
         let i18n = self.i18n;
         match self.offers.state() {
             OffersState::Idle => {
-                let line = (i18n.text(Message::OffersSearchHint), color::FAINT);
-                self.title_row(ui, &Head::of(line, block(Block::Search, wait, busy)), None)
+                let head = Head::of(self.search_hint(), block(Block::Search, wait, busy));
+                self.title_row(ui, &head, None)
             }
             &OffersState::Failed(failure) => {
                 let (line, hint) = failure_lines(i18n, failure);
@@ -129,7 +137,9 @@ impl OffersBlock<'_> {
                 self.title_row(ui, &head, hint.as_ref())
             }
             &OffersState::Limited(cause) => {
-                let (line, hint) = limited_lines(i18n, cause, wait);
+                // The wait over, the line before a search.
+                let (line, hint) =
+                    limited_lines(i18n, cause, wait).unwrap_or_else(|| (self.search_hint(), None));
                 let head = Head::of(line, block(Block::Search, wait, busy));
                 self.title_row(ui, &head, hint.as_ref())
             }

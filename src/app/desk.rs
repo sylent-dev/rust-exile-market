@@ -38,6 +38,9 @@ pub(super) struct Surroundings {
     pub(super) filter_settings: FilterSettings,
     /// The sellers whose offers the search and the link of Check on trade ask for.
     pub(super) sellers: Sellers,
+    /// The price-check hotkey starts by itself the first search of the items it copies: the
+    /// offers block says when it leaves the searches to a click instead.
+    pub(super) hotkey_searches: bool,
 }
 
 /// What the desk asks of the application.
@@ -305,6 +308,7 @@ impl Desk {
             stats_open: self.stats_open,
             filter_settings: around.filter_settings,
             sellers: around.sellers,
+            hotkey_searches: around.hotkey_searches,
             prices: around.prices,
             kind: around.kind,
             has_bug_report: around.window == Window::Main,

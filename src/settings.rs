@@ -352,6 +352,13 @@ impl Settings {
         self.hotkey
     }
 
+    /// Whether the price-check hotkey starts by itself the first search of the items it will
+    /// copy: where the game runs, turned on, with its setting.
+    #[must_use]
+    pub fn hotkey_searches(&self) -> bool {
+        crate::HAS_THE_GAME && self.hotkey.on && self.hotkey.searches
+    }
+
     /// Whether the pseudo totals are among the filters of a rare or magic item.
     #[must_use]
     pub fn pseudo_totals(&self) -> PseudoTotals {

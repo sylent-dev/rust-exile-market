@@ -301,6 +301,13 @@ impl Offers {
         self.search(search, now)
     }
 
+    /// Each search is left to a click: the trade site failed or refused its last answer, and
+    /// none came with offers since ([`Self::search_by_hotkey`]).
+    #[must_use]
+    pub fn left_to_a_click(&self) -> bool {
+        self.left_to_a_click
+    }
+
     /// Shows [`PAGE`] more offers: those of the currency exchange are all known, those of a
     /// search of items are fetched with the order returned.
     #[must_use]

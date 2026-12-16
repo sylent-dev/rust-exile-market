@@ -215,6 +215,7 @@ messages! {
     HybridSuffix => "hybrid-suffix",
     OffersLabel => "offers-label",
     OffersSearchHint => "offers-search-hint",
+    OffersLeftToClick => "offers-left-to-click",
     OffersSearchTooltip => "offers-search-tooltip",
     OffersSearching => "offers-searching",
     OffersColumnPrice => "offers-column-price",

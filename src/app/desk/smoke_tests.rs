@@ -159,6 +159,7 @@ impl Scene {
             window: Window::Main,
             filter_settings: FilterSettings::default(),
             sellers: Sellers::default(),
+            hotkey_searches: true,
         };
         self.desk.stats_open = stats_open;
         let mut shown = None;
