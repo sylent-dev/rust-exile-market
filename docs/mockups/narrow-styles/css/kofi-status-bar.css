@@ -1,0 +1,14 @@
+/* Section Ko-fi in the status bar (22ac): the link of the donation page in the status bar of the settings. */
+/* One line: the author cut with "…" first, the links kept whole. */
+.app-kf-bar { display: flex; min-width: 0; white-space: nowrap; }
+.app-kf-bar > * { flex: none; }
+.app-kf-bar > .app-kf-author { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.app-kf-push { flex: 1 1 auto; min-width: 8px; }
+/* Gray, white under the pointer, never underlined: like the link of a newer version beside it. */
+.app-kf-link.is-hovered { color: var(--accent); }
+/* The narrowest window of the application. */
+.win.is-kf-narrow { width: 360px; }
+/* The first size of the window: the settings scroll between the title bar and the status bar. */
+.win.is-kf-first { height: 720px; display: flex; flex-direction: column; }
+.win.is-kf-first > * { flex: none; }
+.win.is-kf-first > .settings { flex: 1 1 auto; min-height: 0; overflow-y: auto; }

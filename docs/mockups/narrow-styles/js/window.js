@@ -43,3 +43,29 @@ const settings = `<div class="band b settings">
   </div>`;
 
 const win = (...parts) => `<div class="win">${parts.join("")}</div>`;
+
+// The scroll bar of the application over an area `.app-scroller` of a window, drawn by `.app-scroll-bar` beside
+// it: its handle follows the scroll, shown while the pointer is over the area, wide when the pointer is near it.
+const SCROLL_NEAR = 10;
+const placeScrollBar = (scroller, pointerX) => {
+  const bar = scroller.parentElement.querySelector(":scope > .app-scroll-bar");
+  if (!bar) return;
+  const { clientHeight: view, scrollHeight: full, scrollTop: top } = scroller;
+  const scrolls = full > view + 1;
+  const length = Math.max(12, view * view / full);
+  bar.style.height = `${length}px`;
+  bar.style.top = `${scroller.offsetTop + (full > view ? top / (full - view) : 0) * (view - length)}px`;
+  const box = scroller.getBoundingClientRect();
+  bar.classList.toggle("is-active", scrolls && pointerX !== null);
+  bar.classList.toggle("is-near", scrolls && pointerX !== null && pointerX >= box.right - SCROLL_NEAR);
+};
+document.addEventListener("mousemove", event => {
+  document.querySelectorAll(".app-scroller").forEach(scroller => {
+    const box = scroller.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    placeScrollBar(scroller, inside ? event.clientX : null);
+  });
+});
+document.addEventListener("scroll", event => {
+  if (event.target.classList?.contains("app-scroller")) placeScrollBar(event.target, event.target.getBoundingClientRect().right - SCROLL_NEAR - 1);
+}, true);

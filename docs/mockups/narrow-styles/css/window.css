@@ -78,3 +78,16 @@
 .app-update.is-below:not(.is-right) { top: 82px; }
 .app-update.is-right.is-below { top: 82px; }
 .app-update-link { color: var(--text) !important; }
+
+/* The scroll bar of the application (egui's floating bar, specs.md, Style): over the content at its right edge,
+   2 px wide and rounded, hidden at rest; shown in the color of the text while the pointer is over the area that
+   scrolls, and widened to 10 px, its ends nearly square, when the pointer comes near it. The bar of the browser
+   is hidden in that area. */
+.app-scroller { scrollbar-width: none; }
+.app-scroller::-webkit-scrollbar { display: none; }
+.app-scroll-bar {
+  position: absolute; right: 0; width: 2px; border-radius: 1px; background: var(--text); opacity: 0;
+  pointer-events: none; transition: opacity .15s, width .1s;
+}
+.app-scroll-bar.is-active { opacity: .6; }
+.app-scroll-bar.is-near { width: 10px; opacity: 1; }
