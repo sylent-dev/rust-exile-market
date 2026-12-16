@@ -266,6 +266,7 @@ impl ExileMarketApp {
             // the next search.
             SettingChange::CloseWithGame(_)
             | SettingChange::PseudoTotals(_)
+            | SettingChange::FilterStart(_)
             | SettingChange::Sellers(_) => {}
             SettingChange::HotkeyOn(on) => self.hotkey.turn(on),
             SettingChange::HotkeyKeys(keys) => self.hotkey.change_keys(keys),

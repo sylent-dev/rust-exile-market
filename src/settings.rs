@@ -68,6 +68,64 @@ pub enum PseudoTotals {
     Hidden,
 }
 
+/// The share of the values of a rare, magic or normal item and of a jewel its filters start at
+/// (`specs.md`, Settings, Filters start at): one of [`Self::ALL`], written in the file as a whole
+/// number of per cent; 90 % by default, the rule before the setting, and for a number of the
+/// file that isn't among them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "u8", into = "u8")]
+pub struct FilterStart(u8);
+
+impl FilterStart {
+    /// Every share, in the order of the settings panel: from 70 % to 100 % in steps of 5 %
+    /// (owner, 2026-12-14).
+    pub const ALL: [Self; 7] = [
+        Self(70),
+        Self(75),
+        Self(80),
+        Self(85),
+        Self(90),
+        Self(95),
+        Self(100),
+    ];
+
+    /// The share in per cent: `90`.
+    #[must_use]
+    pub fn percent(self) -> u8 {
+        self.0
+    }
+
+    /// What a filter leaves below the value of the item for a minimum, above it for a maximum,
+    /// as a fraction of that value: `0.1` at 90 %, none at 100 %.
+    #[must_use]
+    pub fn margin(self) -> f64 {
+        f64::from(100 - self.0) / 100.0
+    }
+}
+
+impl Default for FilterStart {
+    fn default() -> Self {
+        Self(90)
+    }
+}
+
+impl TryFrom<u8> for FilterStart {
+    type Error = String;
+
+    fn try_from(percent: u8) -> Result<Self, Self::Error> {
+        Self::ALL
+            .into_iter()
+            .find(|start| start.0 == percent)
+            .ok_or_else(|| format!("{percent} % isn't one of the shares"))
+    }
+}
+
+impl From<FilterStart> for u8 {
+    fn from(start: FilterStart) -> Self {
+        start.0
+    }
+}
+
 /// The price-check hotkey (`specs.md`, Settings): on by default, so that a file written before
 /// it existed keeps it on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,6 +232,7 @@ or_default!(close_with_game_or_default, "close_with_game");
 or_default!(hotkey_or_default, "hotkey");
 or_default!(pseudo_totals_or_default, "pseudo_totals");
 or_default!(sellers_or_default, "sellers");
+or_default!(filter_start_or_default, "filter_start");
 or_default!(league_or_default, "league");
 or_default!(closed_new_leagues_or_default, "closed_new_leagues");
 or_default!(closed_update_or_default, "closed_update");
@@ -195,6 +254,14 @@ pub enum SettingChange {
     HotkeyKeys(Shortcut),
     PseudoTotals(PseudoTotals),
     Sellers(Sellers),
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "chosen by the pills of the settings panel, from step 22y3"
+        )
+    )]
+    FilterStart(FilterStart),
 }
 
 /// The settings of the player. A missing value takes its default, so that a file written by
@@ -216,6 +283,8 @@ pub struct Settings {
     pseudo_totals: PseudoTotals,
     #[serde(deserialize_with = "sellers_or_default")]
     sellers: Sellers,
+    #[serde(deserialize_with = "filter_start_or_default")]
+    filter_start: FilterStart,
     /// The chosen league; none until the player or the default chooses one.
     #[serde(deserialize_with = "league_or_default")]
     league: Option<League>,
@@ -262,6 +331,19 @@ impl Settings {
     #[must_use]
     pub fn sellers(&self) -> Sellers {
         self.sellers
+    }
+
+    /// The share of the values of an item its filters start at.
+    #[must_use]
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "read by the filters of the item shown, from the next commit"
+        )
+    )]
+    pub fn filter_start(&self) -> FilterStart {
+        self.filter_start
     }
 
     /// The league chosen at the last session, if any.
@@ -347,6 +429,9 @@ impl Settings {
                 mem::replace(&mut self.pseudo_totals, pseudo_totals) != pseudo_totals
             }
             SettingChange::Sellers(sellers) => mem::replace(&mut self.sellers, sellers) != sellers,
+            SettingChange::FilterStart(start) => {
+                mem::replace(&mut self.filter_start, start) != start
+            }
         }
     }
 }
