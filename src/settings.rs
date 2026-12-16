@@ -89,6 +89,15 @@ impl FilterStart {
         Self(100),
     ];
 
+    /// Its place in [`Self::ALL`], from 0 for 70 % to 6 for 100 %.
+    #[must_use]
+    pub fn index(self) -> usize {
+        Self::ALL
+            .iter()
+            .position(|&start| start == self)
+            .expect("a share is built from one of `ALL` only")
+    }
+
     /// The share in per cent: `90`.
     #[must_use]
     pub fn percent(self) -> u8 {

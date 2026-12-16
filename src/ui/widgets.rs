@@ -545,6 +545,31 @@ pub struct Pill<'a> {
     pub spoken: &'a str,
 }
 
+/// Tells a screen reader that the pill of `response`, `pill`, is a radio, selected when
+/// `is_chosen`.
+fn speak_pill(response: &Response, pill: &Pill<'_>, is_chosen: bool) {
+    response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, is_chosen, pill.spoken));
+}
+
+/// The white of the pill chosen, dimmed a little when it has the focus of the keyboard.
+fn chosen_fill(response: &Response) -> Color32 {
+    if response.has_focus() {
+        color::ACCENT_DIMMED
+    } else {
+        color::ACCENT
+    }
+}
+
+/// The text of a pill not chosen: faint, lighter under the pointer or with the focus of the
+/// keyboard.
+fn resting_tint(response: &Response) -> Color32 {
+    if response.hovered() || response.has_focus() {
+        color::TEXT
+    } else {
+        color::WEAK
+    }
+}
+
 /// A row of `pills` on the dark of the controls, one per choice, the one of `chosen` white like
 /// the main action with dark text, the others in faint text, lighter under the pointer or with
 /// the focus of the keyboard; the pill clicked, if another one. Placed at once, without the slide
@@ -580,22 +605,13 @@ pub fn pill_row(ui: &mut Ui, id: egui::Id, pills: &[Pill<'_>], chosen: usize) ->
         left += width + GAP;
         let is_chosen = index == chosen;
         let response = ui.interact(rect, id.with(index), Sense::click());
-        response.widget_info(|| {
-            WidgetInfo::selected(Role::RadioButton, true, is_chosen, pills[index].spoken)
-        });
+        speak_pill(&response, &pills[index], is_chosen);
         let tint = if is_chosen {
-            // Dimmed a little when it has the focus of the keyboard, as two pills joined.
-            let fill = if response.has_focus() {
-                color::ACCENT_DIMMED
-            } else {
-                color::ACCENT
-            };
-            ui.painter().rect_filled(rect, radius, fill);
+            ui.painter()
+                .rect_filled(rect, radius, chosen_fill(&response));
             color::ON_ACCENT
-        } else if response.hovered() || response.has_focus() {
-            color::TEXT
         } else {
-            color::WEAK
+            resting_tint(&response)
         };
         ui.painter().galley(rect.min + PADDING, galley, tint);
         if !is_chosen && response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
@@ -631,14 +647,7 @@ pub fn segmented(ui: &mut Ui, id: egui::Id, pills: &[Pill; 2], chosen: usize) ->
     ];
     let responses = [0, 1].map(|index| {
         let response = ui.interact(rects[index], id.with(index), Sense::click());
-        response.widget_info(|| {
-            WidgetInfo::selected(
-                Role::RadioButton,
-                true,
-                index == chosen,
-                pills[index].spoken,
-            )
-        });
+        speak_pill(&response, &pills[index], index == chosen);
         response
     });
 
@@ -662,24 +671,13 @@ pub fn segmented(ui: &mut Ui, id: egui::Id, pills: &[Pill; 2], chosen: usize) ->
         rects[0].min.lerp(rects[1].min, t),
         rects[0].max.lerp(rects[1].max, t),
     );
-    // Dimmed a little when the pill chosen has the focus of the keyboard.
-    let fill = if responses[chosen.min(1)].has_focus() {
-        color::ACCENT_DIMMED
-    } else {
-        color::ACCENT
-    };
-    painter.rect_filled(white, radius, fill);
+    painter.rect_filled(white, radius, chosen_fill(&responses[chosen.min(1)]));
 
     let mut clicked = None;
     for (index, (galley, response)) in galleys.into_iter().zip(responses).enumerate() {
         // How much of the white pill is under this one: its text dark on it, and fading back.
         let under = if index == 1 { t } else { 1.0 - t };
-        let rest = if response.hovered() || response.has_focus() {
-            color::TEXT
-        } else {
-            color::WEAK
-        };
-        let tint = rest.lerp_to_gamma(color::ON_ACCENT, under);
+        let tint = resting_tint(&response).lerp_to_gamma(color::ON_ACCENT, under);
         ui.painter()
             .galley(rects[index].min + PADDING, galley, tint);
         if index != chosen && response.on_hover_cursor(CursorIcon::PointingHand).clicked() {

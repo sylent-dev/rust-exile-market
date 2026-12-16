@@ -115,6 +115,10 @@ fn the_shares_go_from_70_to_100_percent_in_steps_of_5() {
 
     assert_eq!(percents, [70, 75, 80, 85, 90, 95, 100]);
     assert_eq!(
+        FilterStart::ALL.map(FilterStart::index),
+        [0, 1, 2, 3, 4, 5, 6]
+    );
+    assert_eq!(
         FilterStart::try_from(92),
         Err("92 % isn't one of the shares".to_owned())
     );

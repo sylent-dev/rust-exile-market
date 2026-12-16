@@ -299,12 +299,11 @@ impl<'a> SettingsPanel<'a> {
         let pills = labels
             .each_ref()
             .map(|(label, spoken)| Pill { label, spoken });
-        let index = FilterStart::ALL.iter().position(|&start| start == chosen);
         let clicked = widgets::pill_row(
             ui,
             ui.make_persistent_id("filter-start"),
             &pills,
-            index.unwrap_or_default(),
+            chosen.index(),
         );
         clicked.map(|index| FilterStart::ALL[index])
     }
