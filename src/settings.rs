@@ -269,13 +269,6 @@ pub enum SettingChange {
     HotkeyKeys(Shortcut),
     PseudoTotals(PseudoTotals),
     Sellers(Sellers),
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "chosen by the pills of the settings panel, from step 22y3"
-        )
-    )]
     FilterStart(FilterStart),
 }
 

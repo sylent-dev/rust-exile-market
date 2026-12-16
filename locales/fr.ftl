@@ -555,6 +555,16 @@ settings-sellers-instant-buyout = Achat immédiat
 settings-sellers-in-person = En personne
 # La ligne sous les choix des vendeurs.
 settings-sellers-help = Une offre à achat immédiat est un vrai prix, même vendeur hors ligne.
+# Titre au-dessus des sept pilules de la part des valeurs d'un objet dont partent ses filtres, sous les vendeurs.
+settings-filter-start = Les filtres partent de
+# Une pilule de cette part, en pour cent.
+settings-filter-start-share = { $share } %
+# Ce qu'un lecteur d'écran dit d'une pilule de cette part.
+settings-filter-start-spoken = Les filtres partent de { $share } %
+# La ligne sous les pilules, sous 100 %.
+settings-filter-start-help = Une part des valeurs de l'objet : des objets proches, pas seulement identiques. Plus bas, plus d'offres, moins bonnes en tête.
+# La ligne sous les pilules, à 100 %.
+settings-filter-start-exact-help = Les valeurs de l'objet : chaque offre le vaut au moins sur chaque filtre, mais on en trouve moins.
 # Libellé au-dessus du raccourci d'estimation du prix.
 settings-hotkey = Raccourci
 # Le raccourci activé ou non, ses touches après lui, dans un bouton qui ouvre la liste des touches.

@@ -544,6 +544,16 @@ settings-sellers-instant-buyout = Instant buyout
 settings-sellers-in-person = In person
 # The line under the choices of the sellers.
 settings-sellers-help = An offer of instant buyout is a real price, even with its seller offline.
+# Title above the seven pills of the share of the values of an item its filters start at, under the sellers.
+settings-filter-start = Filters start at
+# A pill of that share, in per cent.
+settings-filter-start-share = { $share } %
+# What a screen reader says of a pill of that share.
+settings-filter-start-spoken = Filters start at { $share } %
+# The line under the pills, under 100 %.
+settings-filter-start-help = A share of the item's values: similar items, not only identical ones. Lower finds more offers, weaker ones first.
+# The line under the pills, at 100 %.
+settings-filter-start-exact-help = The values of the item: every offer is at least as good on each filter, but fewer are found.
 # Label above the price-check hotkey.
 settings-hotkey = Hotkey
 # The hotkey turned on or off; its keys are drawn after it, in a button that opens the list of the keys.

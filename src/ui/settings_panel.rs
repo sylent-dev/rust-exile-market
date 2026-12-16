@@ -1,6 +1,7 @@
 //! The settings, in place of the content of the window: the language; under Game, always on top
-//! and close with the game; the price-check hotkey; under Search, the pseudo totals and the
-//! sellers searched; and at the bottom the link to the donation page and the disclaimer.
+//! and close with the game; the price-check hotkey; under Search, the pseudo totals, the sellers
+//! searched and the share of the values of an item its filters start at; and at the bottom the
+//! link to the donation page and the disclaimer.
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Align, CentralPanel, Frame, Label, Layout, RichText, Sense, Ui, UiBuilder, Vec2, vec2};
@@ -8,19 +9,20 @@ use egui::{Align, CentralPanel, Frame, Label, Layout, RichText, Sense, Ui, UiBui
 use super::hotkey_list::{self, HotkeyList, HotkeyListAction, KeysButton};
 use super::keys::{self, Emphasis};
 use super::theme::{color, size, text};
-use super::widgets::{self, Mark};
+use super::widgets::{self, Mark, Pill};
 use crate::hotkey::{HotkeyState, Shortcut};
 use crate::i18n::{Message, Translator};
-use crate::settings::{LanguageSetting, PseudoTotals, SettingChange, Settings};
+use crate::settings::{FilterStart, LanguageSetting, PseudoTotals, SettingChange, Settings};
 use crate::trade::query::Sellers;
 
 /// The space above and under the settings.
 const PADDING_Y: f32 = 12.0;
 /// The space above the first group of choices, under the title.
 const FIRST_GROUP_GAP: f32 = 16.0;
-/// The space above the title of the sellers, under the line of the pseudo totals (mock-up
-/// section "Seller status (22s)", S1).
-const SELLERS_GAP: f32 = 16.0;
+/// The space above the title of a setting whose choices are under it, the sellers and the share
+/// the filters start at, under the line of the setting before it (mock-up section "Seller status
+/// (22s)", S1).
+const TITLED_SETTING_GAP: f32 = 16.0;
 /// The space above the line over each group but the first (mock-up section "Seller status
 /// (22s)", the labels D).
 const GROUP_LINE_GAP: f32 = 6.0;
@@ -232,7 +234,8 @@ impl<'a> SettingsPanel<'a> {
         always_on_top.or(close_with_game)
     }
 
-    /// The group Search: the pseudo totals shown or hidden, then the sellers searched.
+    /// The group Search: the pseudo totals shown or hidden, the sellers searched, then the share
+    /// the filters start at.
     fn search(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.group_label(ui, Message::SettingsSearch);
         ui.add_space(CHOICE_GAP);
@@ -246,13 +249,56 @@ impl<'a> SettingsPanel<'a> {
             .check_row(ui, shown, &PSEUDO_TOTALS)
             .then_some(SettingChange::PseudoTotals(toggled));
         let sellers = self.sellers(ui).map(SettingChange::Sellers);
-        pseudo_totals.or(sellers)
+        let filter_start = self.filter_start(ui).map(SettingChange::FilterStart);
+        pseudo_totals.or(sellers).or(filter_start)
+    }
+
+    /// The share of the values of an item its filters start at: its title, a pill for each
+    /// share on one row, then the line under them, which says what the share chosen costs
+    /// (mock-up section "Filter start values (22y)", F2); the share clicked, if another one.
+    fn filter_start(&self, ui: &mut Ui) -> Option<FilterStart> {
+        ui.add_space(TITLED_SETTING_GAP);
+        ui.label(
+            RichText::new(self.i18n.text(Message::SettingsFilterStart))
+                .font(text::body())
+                .color(color::TEXT),
+        );
+        ui.add_space(CHOICE_GAP);
+        let clicked = self.filter_start_pills(ui);
+        ui.add_space(CHOICE_GAP);
+        let help = filter_start_help(self.settings.filter_settings().start);
+        ui.add(Label::new(faint_line(self.i18n.text(help))).wrap());
+        clicked
+    }
+
+    /// The pills of the share the filters start at, on one row, the one of the settings white;
+    /// the share clicked, if another one.
+    fn filter_start_pills(&self, ui: &mut Ui) -> Option<FilterStart> {
+        let chosen = self.settings.filter_settings().start;
+        let labels = FilterStart::ALL.map(|start| {
+            let share = start.percent();
+            (
+                self.i18n.filter_start_share(share),
+                self.i18n.filter_start_spoken(share),
+            )
+        });
+        let pills = labels
+            .each_ref()
+            .map(|(label, spoken)| Pill { label, spoken });
+        let index = FilterStart::ALL.iter().position(|&start| start == chosen);
+        let clicked = widgets::pill_row(
+            ui,
+            ui.make_persistent_id("filter-start"),
+            &pills,
+            index.unwrap_or_default(),
+        );
+        clicked.map(|index| FilterStart::ALL[index])
     }
 
     /// The sellers searched: their title, a radio for each choice, then the line under them,
     /// from the left edge of the settings (mock-up section "Seller status (22s)", S1).
     fn sellers(&self, ui: &mut Ui) -> Option<Sellers> {
-        ui.add_space(SELLERS_GAP);
+        ui.add_space(TITLED_SETTING_GAP);
         ui.label(
             RichText::new(self.i18n.text(Message::SettingsSellers))
                 .font(text::body())
@@ -369,6 +415,15 @@ fn line_under_title(ui: &mut Ui, line: LayoutJob) {
     ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
         ui.add(Label::new(line).wrap());
     });
+}
+
+/// The line under the pills of the share the filters start at, `start`: what it costs.
+fn filter_start_help(start: FilterStart) -> Message {
+    if start.is_exact() {
+        Message::SettingsFilterStartExactHelp
+    } else {
+        Message::SettingsFilterStartHelp
+    }
 }
 
 /// What a checkbox does, in faint text.
@@ -542,6 +597,103 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The pills of the share the filters start at, drawn frame after frame in one context with
+    /// the interface in `language`: their row, and the share each frame's `events` click.
+    struct FilterStartPills {
+        ctx: egui::Context,
+        settings: Settings,
+        i18n: Translator,
+    }
+
+    impl FilterStartPills {
+        fn new(language: crate::language::Language) -> Self {
+            let ctx = egui::Context::default();
+            crate::ui::install(&ctx);
+            Self {
+                ctx,
+                settings: Settings::default(),
+                i18n: Translator::new(language),
+            }
+        }
+
+        fn frame(&self, events: Vec<egui::Event>) -> (egui::Rect, Option<FilterStart>) {
+            let panel = SettingsPanel::new(&self.settings, &self.i18n, HotkeyState::Off);
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let (mut row, mut clicked) = (egui::Rect::NOTHING, None);
+            crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
+                ui.vertical(|ui| {
+                    clicked = panel.filter_start_pills(ui);
+                    row = ui.min_rect();
+                });
+            });
+            (row, clicked)
+        }
+
+        /// The share a click at `at` chooses.
+        fn click(&self, at: egui::Pos2) -> Option<FilterStart> {
+            let button = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            self.frame(vec![egui::Event::PointerMoved(at)]);
+            self.frame(vec![button(true)]);
+            self.frame(vec![button(false)]).1
+        }
+    }
+
+    #[test]
+    fn a_click_on_a_pill_chooses_its_share_and_the_share_chosen_changes_nothing() {
+        let mut pills = FilterStartPills::new(crate::language::Language::English);
+        let (row, _) = pills.frame(vec![]);
+        let y = row.center().y;
+
+        // The first pill, 70 %, then the last, 100 %.
+        let first = egui::pos2(row.left() + 6.0, y);
+        assert_eq!(pills.click(first), FilterStart::try_from(70).ok());
+        let last = egui::pos2(row.right() - 6.0, y);
+        assert_eq!(pills.click(last), FilterStart::try_from(100).ok());
+        // 90 %, the share of the settings: past the middle of the row, the last pill being wider.
+        let middle = egui::pos2(row.left() + row.width() * 0.62, y);
+        assert_eq!(pills.click(middle), None);
+        // The same pill, another share chosen.
+        let seventy = FilterStart::try_from(70).expect("a share");
+        pills.settings.apply(SettingChange::FilterStart(seventy));
+        assert_eq!(pills.click(middle), FilterStart::try_from(90).ok());
+    }
+
+    #[test]
+    fn the_pills_of_the_share_hold_on_one_row_in_the_narrow_window() {
+        // The narrowest window, less the padding of the settings on both sides.
+        let width = crate::MIN_WINDOW_SIZE[0] - 2.0 * size::BAND_PADDING;
+        for language in crate::language::Language::ALL {
+            let (row, _) = FilterStartPills::new(language).frame(vec![]);
+            assert!(
+                row.width() <= width,
+                "{} of {width} in {language:?}",
+                row.width()
+            );
+        }
+    }
+
+    #[test]
+    fn the_line_under_the_pills_says_what_the_exact_values_cost_at_100_percent() {
+        let help = |percent| filter_start_help(FilterStart::try_from(percent).expect("a share"));
+
+        for percent in [70, 75, 80, 85, 90, 95] {
+            assert_eq!(
+                help(percent),
+                Message::SettingsFilterStartHelp,
+                "{percent} %"
+            );
+        }
+        assert_eq!(help(100), Message::SettingsFilterStartExactHelp);
     }
 
     #[test]

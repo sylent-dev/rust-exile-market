@@ -634,6 +634,19 @@ impl Translator {
         self.around(BUG_REPORT_JOIN_ITEM, "name", FluentArgs::new())
     }
 
+    /// A pill of the share of the values of an item its filters start at: "90 %".
+    #[must_use]
+    pub fn filter_start_share(&self, share: u8) -> String {
+        self.format_with(SETTINGS_FILTER_START_SHARE, "share", share.to_string())
+    }
+
+    /// What a screen reader says of a pill of the share the filters start at: "Filters start at
+    /// 90 %".
+    #[must_use]
+    pub fn filter_start_spoken(&self, share: u8) -> String {
+        self.format_with(SETTINGS_FILTER_START_SPOKEN, "share", share.to_string())
+    }
+
     /// What a screen reader says of a pill of the choice of the log, `session` its word.
     #[must_use]
     pub fn bug_report_log_session(&self, session: &str) -> String {

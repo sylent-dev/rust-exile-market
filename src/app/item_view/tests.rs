@@ -94,6 +94,57 @@ fn hidden_pseudo_totals_are_not_searched_and_come_back_as_the_player_left_them()
     assert_eq!(searched, 2);
 }
 
+/// A new share of the settings (22y) applies at once to the item shown: its filters the player
+/// left start again at that share, a filter they changed is kept.
+#[test]
+fn a_new_share_starts_the_filters_left_again_and_keeps_those_the_player_changed() {
+    use crate::settings::FilterStart;
+
+    let mut session = Session::new(Some(League::new("Standard")));
+    session.apply(ClipboardEvent::Copied {
+        item: CopiedItem::from_text(include_str!(
+            "../../item/test-items/en-owner-rare-ring-breach.txt"
+        ))
+        .unwrap(),
+        hotkey: None,
+    });
+    let shown = session.item().expect("an item");
+    let trade = session.trade(shown.parsed().expect("read"));
+    // The minimums of the pseudo totals, the filters starting at `percent`.
+    let minimums = |filters: &Filters, percent| -> Vec<String> {
+        let settings = FilterSettings {
+            start: FilterStart::try_from(percent).expect("a share"),
+            ..FilterSettings::default()
+        };
+        let stats = shown_stats(&trade, shown, settings);
+        let (all, _) = every_filter(&stats, shown.line_stats(), filters);
+        all.into_iter()
+            .filter(|(key, _)| matches!(key, FilterKey::Pseudo(_)))
+            .map(|(_, filter)| filter.minimum)
+            .collect()
+    };
+    let mut filters = Filters::default();
+
+    // The totals of chaos resistance, of mana and of dexterity: 18, 76 and 20.
+    assert_eq!(minimums(&filters, 90), ["16", "68", "18"]);
+    assert_eq!(minimums(&filters, 100), ["18", "76", "20"]);
+
+    let stats = shown_stats(&trade, shown, FilterSettings::default());
+    let (all, _) = every_filter(&stats, shown.line_stats(), &filters);
+    let (key, filter) = all
+        .into_iter()
+        .find(|(key, _)| matches!(key, FilterKey::Pseudo(_)))
+        .expect("a total");
+    filters.set(
+        key,
+        Filter {
+            minimum: "10".to_owned(),
+            ..filter
+        },
+    );
+    assert_eq!(minimums(&filters, 70), ["10", "53", "14"]);
+}
+
 const RATES: Rates = Rates {
     chaos: 70.0,
     divine: 700.0,
