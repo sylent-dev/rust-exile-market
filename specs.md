@@ -460,7 +460,7 @@ The offers search uses the stats of the copied item as filters, like the trade s
 
 #### Opening, language and window
 
-The gear opens the settings, which replace the content of the window in the narrow layout; the gear stays lit while they are open. A second click on the gear, or Escape, closes them. An item copied in the game closes them too, so that its price shows up.
+The gear opens the settings, which replace the content of the window in the narrow layout; the gear stays lit while they are open. A second click on the gear, or Escape, closes them. An item copied in the game closes them too, so that its price shows up. In a window too low for them, they scroll, like the bug report, from the top at each opening; the wheel closes the list of the keys of the hotkey, which would otherwise stay without its button.
 
 - **Language**: *System* (default), *English* or *Français*.
   - *System*: the language of the system, when the interface has it (one of the preferred languages of the system, in their order); English otherwise.

@@ -118,27 +118,32 @@ impl<'a> SettingsPanel<'a> {
     }
 
     /// The settings no longer drawn: the list of the keys forgets its animation, so that it
-    /// doesn't fade out when they open again.
+    /// doesn't fade out when they open again, and they open again at the top.
     pub fn forget(ctx: &egui::Context) {
         hotkey_list::forget(ctx);
+        ctx.data_mut(|data| data.insert_temp(closed_id(), true));
     }
 
     /// Draws the settings; what the player did, if anything. They scroll in a window too low for
-    /// them, like the bug report.
+    /// them, like the bug report, from the top at each opening.
     pub fn show(self, ui: &mut Ui) -> Option<SettingsAction> {
+        let opening = ui.data_mut(|data| data.remove_temp::<bool>(closed_id()).is_some());
         CentralPanel::no_frame()
             .frame(Frame::NONE.fill(color::BAND_B))
             .show(ui, |ui| {
-                ScrollArea::vertical()
+                let mut area = ScrollArea::vertical()
                     .id_salt("settings")
-                    .auto_shrink(false)
-                    .show(ui, |ui| {
-                        Frame::NONE
-                            .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
-                            .show(ui, |ui| self.content(ui))
-                            .inner
-                    })
-                    .inner
+                    .auto_shrink(false);
+                if opening {
+                    area = area.vertical_scroll_offset(0.0);
+                }
+                area.show(ui, |ui| {
+                    Frame::NONE
+                        .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
+                        .show(ui, |ui| self.content(ui))
+                        .inner
+                })
+                .inner
             })
             .inner
     }
@@ -430,6 +435,11 @@ fn line_under_title(ui: &mut Ui, line: LayoutJob) {
     });
 }
 
+/// Where the settings remember that they were closed, to open again at the top.
+fn closed_id() -> egui::Id {
+    egui::Id::NULL.with("settings-closed")
+}
+
 /// The line under the pills of the share the filters start at, `start`: what it costs.
 fn filter_start_help(start: FilterStart) -> Message {
     if start.is_exact() {
@@ -707,6 +717,82 @@ mod tests {
             );
         }
         assert_eq!(help(100), Message::SettingsFilterStartExactHelp);
+    }
+
+    /// The bottom of the disclaimer in the window of the lowest height, drawn at `time` with
+    /// `events`; none while it is below the window, where egui doesn't draw a label.
+    fn disclaimer_bottom(
+        ctx: &egui::Context,
+        panel: SettingsPanel<'_>,
+        time: f64,
+        events: Vec<egui::Event>,
+    ) -> Option<f32> {
+        let [width, height] = crate::MIN_WINDOW_SIZE;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                vec2(width, height),
+            )),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let mut panel = Some(panel);
+        let output = crate::ui::fixtures::run_frame(ctx, input, |ui| {
+            if let Some(panel) = panel.take() {
+                panel.show(ui);
+            }
+        });
+        output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(text) if text.galley.text().contains("isn't affiliated") => {
+                    Some(text.pos.y + text.galley.size().y)
+                }
+                _ => None,
+            })
+    }
+
+    #[test]
+    fn the_settings_scroll_to_their_disclaimer_and_open_again_at_the_top() {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let (settings, i18n) = (
+            Settings::default(),
+            Translator::new(crate::language::Language::English),
+        );
+        let panel = || SettingsPanel::new(&settings, &i18n, HotkeyState::Off);
+        let height = crate::MIN_WINDOW_SIZE[1];
+        let wheel = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, -400.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let over = egui::Event::PointerMoved(egui::pos2(100.0, 200.0));
+
+        assert_eq!(
+            disclaimer_bottom(&ctx, panel(), 0.0, vec![over.clone()]),
+            None
+        );
+        let mut bottom = None;
+        for frame in 1..=40 {
+            let events = if frame <= 4 {
+                vec![over.clone(), wheel.clone()]
+            } else {
+                vec![]
+            };
+            bottom = disclaimer_bottom(&ctx, panel(), f64::from(frame) * 0.05, events);
+        }
+        assert!(
+            bottom.is_some_and(|bottom| bottom <= height),
+            "{bottom:?} of {height}"
+        );
+
+        SettingsPanel::forget(&ctx);
+        assert_eq!(disclaimer_bottom(&ctx, panel(), 3.0, vec![]), None);
     }
 
     #[test]

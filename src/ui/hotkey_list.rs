@@ -181,6 +181,17 @@ impl<'a> HotkeyList<'a> {
             }
             return None;
         }
+        // The settings scroll under the list, which would stay without its button, out of the
+        // window: the wheel closes it, as a menu of the system.
+        let scrolled = ctx.input(|input| {
+            input
+                .events
+                .iter()
+                .any(|event| matches!(event, egui::Event::MouseWheel { .. }))
+        });
+        if open && scrolled {
+            return Some(HotkeyListAction::Close);
+        }
         let button = button.rect;
         let rows = self.rows(ctx);
         let width = list_width(&rows);
@@ -489,6 +500,25 @@ mod tests {
         let actions = Window::new().click(true, pos2(200.0, 600.0));
 
         assert_eq!(actions.last(), Some(&Some(HotkeyListAction::Close)));
+    }
+
+    #[test]
+    fn the_wheel_closes_the_list() {
+        let window = Window::new();
+        window.frame(true, vec![]);
+        window.frame(true, vec![]);
+        let wheel = Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: vec2(0.0, -1.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers: Modifiers::NONE,
+        };
+
+        assert_eq!(
+            window.frame(true, vec![Event::PointerMoved(pos2(40.0, 600.0)), wheel]),
+            Some(HotkeyListAction::Close)
+        );
     }
 
     #[test]
