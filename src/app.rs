@@ -204,7 +204,7 @@ impl ExileMarketApp {
                 close_with_game: self.settings.close_with_game(),
                 hotkey: self.settings.hotkey(),
             }),
-            pseudo_totals: self.settings.pseudo_totals(),
+            filter_settings: self.settings.filter_settings(),
             sellers: self.settings.sellers(),
             unread_limits: self.desk.unread_limits(),
         };

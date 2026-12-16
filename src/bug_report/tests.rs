@@ -1,5 +1,6 @@
 use super::*;
 use crate::hotkey::Shortcut;
+use crate::settings::FilterStart;
 
 /// The limits of the trade site all read: the summary of every session so far.
 const ALL_READ: &UnreadLimits = &UnreadLimits {
@@ -21,7 +22,10 @@ fn facts(league: Option<&League>) -> Facts<'_> {
                 keys: "F4".parse::<Shortcut>().expect("keys"),
             },
         }),
-        pseudo_totals: PseudoTotals::Hidden,
+        filter_settings: FilterSettings {
+            pseudo_totals: PseudoTotals::Hidden,
+            start: FilterStart::try_from(75).expect("a share"),
+        },
         sellers: Sellers::InstantBuyout,
         unread_limits: ALL_READ,
     }
@@ -84,7 +88,7 @@ fn the_summary_tells_the_version_the_system_the_languages_the_league_and_the_set
         format!(
             "Exile Market {}\nLinux · KDE Plasma · X11\nInterface: French · Items: French\n\
              League: Forbidden Rites (softcore)\nAlways on top: off · Close with the game: on · Hotkey: on, F4 · \
-             Pseudo totals: hidden · Sellers: instant buyout",
+             Pseudo totals: hidden · Sellers: instant buyout · Filters start at: 75 %",
             crate::VERSION
         )
     );
@@ -96,7 +100,7 @@ fn the_summary_before_the_first_item_and_the_leagues() {
         items: None,
         game: None,
         always_on_top: true,
-        pseudo_totals: PseudoTotals::Shown,
+        filter_settings: FilterSettings::default(),
         sellers: Sellers::InPerson,
         ..facts(None)
     };
@@ -105,7 +109,9 @@ fn the_summary_before_the_first_item_and_the_leagues() {
     assert!(summary.contains("\nInterface: French\n"), "{summary}");
     assert!(summary.contains("\nLeague: not known yet\n"), "{summary}");
     assert!(
-        summary.ends_with("\nAlways on top: on · Pseudo totals: shown · Sellers: in person"),
+        summary.ends_with(
+            "\nAlways on top: on · Pseudo totals: shown · Sellers: in person · Filters start at: 90 %"
+        ),
         "{summary}"
     );
 }
