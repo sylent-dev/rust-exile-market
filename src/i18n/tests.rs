@@ -24,7 +24,6 @@ fn the_code_and_every_file_have_the_same_messages() {
             STATUS_BAR,
             LEAGUE_TOOLTIP,
             STATUS_MADE_BY,
-            DONATION_INTRO,
             NEW_LEAGUE,
             UPDATE_AVAILABLE,
             STATUS_UPDATE,
@@ -322,10 +321,6 @@ fn every_message_formats_without_errors() {
             assert_ne!(translator.download_quote(index), "", "{language:?}");
         }
         assert!(translator.made_by().contains(crate::AUTHOR), "{language:?}");
-        assert!(
-            translator.donation_intro().contains(crate::APP_NAME),
-            "{language:?}"
-        );
     }
 }
 

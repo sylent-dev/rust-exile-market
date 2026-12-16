@@ -706,13 +706,6 @@ impl Translator {
         self.format_with(STATUS_MADE_BY, "author", crate::AUTHOR)
     }
 
-    /// The sentence of the settings before the link to the donation page: "Exile Market is
-    /// free."
-    #[must_use]
-    pub fn donation_intro(&self) -> String {
-        self.format_with(DONATION_INTRO, "app", crate::APP_NAME)
-    }
-
     /// The state of the trade site in the status bar: the age of its last search.
     #[must_use]
     pub fn status_trade(&self, age: &str) -> String {

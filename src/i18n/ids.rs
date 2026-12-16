@@ -250,7 +250,6 @@ messages! {
 pub(super) const STATUS_BAR: &str = "status-bar";
 pub(super) const LEAGUE_TOOLTIP: &str = "league-tooltip";
 pub(super) const STATUS_MADE_BY: &str = "status-made-by";
-pub(super) const DONATION_INTRO: &str = "donation-intro";
 pub(super) const NEW_LEAGUE: &str = "new-league";
 pub(super) const UPDATE_AVAILABLE: &str = "update-available";
 pub(super) const STATUS_UPDATE: &str = "status-update";

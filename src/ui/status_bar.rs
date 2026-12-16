@@ -1,5 +1,6 @@
-//! The status bar: the age of each data source, or, while the settings are open, the version
-//! and the author (with a link to a newer version, when one is out).
+//! The status bar: the age of each data source, or, while the settings are open, the version,
+//! the author and the link to the donation page (with a link to a newer version, when one is
+//! out).
 //! In the window over the game, the league on its right, and while it has the keyboard (one of
 //! its fields edited, or the active window on a single screen), a line that says so in place of
 //! the ages.
@@ -40,7 +41,8 @@ pub struct KeyboardOwner {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Line<'a> {
     Sources(PricesState, TradeStatus),
-    /// With the newer version, if one is out.
+    /// The version, the author and the link to the donation page, with the newer version, if one
+    /// is out.
     Author(Option<&'a Release>),
     /// The keys go to the window over the game, not to the game.
     Keyboard,
@@ -92,8 +94,8 @@ impl<'a> StatusBar<'a> {
         self
     }
 
-    /// The version and the author, while the settings are open, and `update`, a newer version
-    /// out, as a link after the running one.
+    /// The version, the author and the link to the donation page, while the settings are open,
+    /// and `update`, a newer version out, as a link after the running one.
     #[must_use]
     pub fn author(i18n: &'a Translator, update: Option<&'a Release>) -> Self {
         Self {
@@ -183,8 +185,9 @@ impl<'a> StatusBar<'a> {
         ui.add(Label::new(faint(line)).truncate());
     }
 
-    /// The version, `update`, a newer version, as a link after it, then the author, cut with
-    /// "…" in a narrow window.
+    /// The version, `update`, a newer version, as a link after it, the author, then the link to
+    /// the donation page: in a narrow window, the author is cut with "…", the links kept whole
+    /// (the mock-up, section "Ko-fi in the status bar (22ac)").
     fn author_line(&self, ui: &mut Ui, update: Option<&Release>) {
         ui.add(Label::new(faint(format!(
             "{} {}",
@@ -196,8 +199,20 @@ impl<'a> StatusBar<'a> {
             let label = self.i18n.status_update(&release.version.to_string());
             widgets::link(ui, &label, &release.page);
         }
+        let donation = self.i18n.text(Message::DonationLink);
+        // The separator and the link drawn after the author, measured as one text: the bar puts
+        // no space between its items (`show`), so that the author is cut before them.
+        let donation_width =
+            widgets::text_line(ui, format!("{}{donation}", text::SEPARATOR), text::small())
+                .size()
+                .x;
         let author = format!("{}{}", text::SEPARATOR, self.i18n.made_by());
-        ui.add(Label::new(faint(author)).truncate());
+        ui.scope(|ui| {
+            ui.set_max_width((ui.available_width() - donation_width).max(0.0));
+            ui.add(Label::new(faint(author)).truncate());
+        });
+        ui.add(Label::new(faint(text::SEPARATOR)));
+        widgets::link(ui, &donation, crate::DONATION_PAGE);
     }
 }
 
@@ -299,38 +314,172 @@ mod tests {
         assert!(block < bar / 2.0);
     }
 
-    /// The width of the line of the settings with a newer version, in a bar of `width`.
-    fn author_line_width(width: f32) -> f32 {
-        let ctx = Context::default();
-        crate::ui::install(&ctx);
-        let i18n = Translator::new(crate::language::Language::French);
-        // A version of two digits, the longest of the next ones.
-        let release = Release {
-            version: crate::update::Version::parse("0.10.1").expect("a version"),
-            page: String::new(),
-        };
-        let mut line = 0.0;
-        crate::ui::fixtures::run_frame(&ctx, RawInput::default(), |ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                ui.set_max_width(width);
-                StatusBar::author(&i18n, Some(&release)).author_line(ui, Some(&release));
-                line = ui.min_rect().width();
+    /// The line of the settings alone, in `language`, with `update` out, drawn frame after frame
+    /// in one context.
+    struct AuthorLine {
+        ctx: Context,
+        i18n: Translator,
+        update: Option<Release>,
+    }
+
+    impl AuthorLine {
+        fn new(language: crate::language::Language, update: Option<&str>) -> Self {
+            let ctx = Context::default();
+            crate::ui::install(&ctx);
+            let update = update.map(|version| Release {
+                version: crate::update::Version::parse(version).expect("a version"),
+                page: RELEASE_PAGE.to_owned(),
             });
-        });
-        line
+            Self {
+                ctx,
+                i18n: Translator::new(language),
+                update,
+            }
+        }
+
+        /// One frame with `events`, in a bar of `width`: the rectangle of the line, and the
+        /// addresses the frame opens.
+        fn frame(&self, events: Vec<egui::Event>, width: f32) -> (Rect, Vec<String>) {
+            let input = RawInput {
+                events,
+                ..Default::default()
+            };
+            let update = self.update.as_ref();
+            let mut line = Rect::NOTHING;
+            let output = crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                // On top rather than centered as in the bar, so that the rectangle of the line is
+                // as high as its text, not as the screen.
+                ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
+                    ui.set_max_width(width);
+                    StatusBar::author(&self.i18n, update).author_line(ui, update);
+                    line = ui.min_rect();
+                });
+            });
+            let opened = output
+                .platform_output
+                .commands
+                .into_iter()
+                .filter_map(|command| match command {
+                    egui::OutputCommand::OpenUrl(open) => Some(open.url),
+                    _ => None,
+                })
+                .collect();
+            (line, opened)
+        }
+
+        /// The addresses opened by a click at `at`, in a bar of `width`.
+        fn click(&self, at: egui::Pos2, width: f32) -> Vec<String> {
+            let button = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            self.frame(vec![egui::Event::PointerMoved(at)], width);
+            self.frame(vec![button(true)], width);
+            self.frame(vec![button(false)], width).1
+        }
+
+        /// The addresses opened by `key`, pressed then released.
+        fn press(&self, key: egui::Key) -> Vec<String> {
+            let event = |pressed| egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let mut opened = self.frame(vec![event(true)], FIRST_WIDTH).1;
+            opened.extend(self.frame(vec![event(false)], FIRST_WIDTH).1);
+            opened
+        }
+    }
+
+    /// The bar of the window at its first size, less the padding of the band on both sides.
+    const FIRST_WIDTH: f32 = crate::WINDOW_SIZE[0] - 2.0 * size::BAND_PADDING;
+    /// The bar of the narrowest window, less the padding of the band on both sides.
+    const NARROWEST_WIDTH: f32 = crate::MIN_WINDOW_SIZE[0] - 2.0 * size::BAND_PADDING;
+    /// A version of two digits, the longest of the next ones.
+    const LONG_VERSION: &str = "0.10.1";
+    /// The page of the newer version of the tests.
+    const RELEASE_PAGE: &str =
+        "https://github.com/sylent-dev/rust-exile-market/releases/tag/v0.10.1";
+
+    #[test]
+    fn a_click_on_the_link_at_the_end_of_the_line_opens_the_donation_page() {
+        let bar = AuthorLine::new(crate::language::Language::English, None);
+        let (rect, _) = bar.frame(vec![], FIRST_WIDTH);
+
+        let link = pos2(rect.right() - 4.0, rect.center().y);
+        assert_eq!(
+            bar.click(link, FIRST_WIDTH),
+            vec![crate::DONATION_PAGE.to_owned()]
+        );
+        let version = pos2(rect.left() + 4.0, rect.center().y);
+        assert_eq!(bar.click(version, FIRST_WIDTH), Vec::<String>::new());
     }
 
     #[test]
-    fn the_line_of_the_settings_with_an_update_fits_the_narrow_window() {
-        // The narrowest window, less the padding of the band on both sides.
-        let width = crate::MIN_WINDOW_SIZE[0] - 2.0 * size::BAND_PADDING;
+    fn the_link_reached_with_the_keyboard_opens_the_donation_page_with_enter() {
+        let bar = AuthorLine::new(crate::language::Language::English, None);
+        bar.frame(vec![], FIRST_WIDTH);
 
-        let line = author_line_width(width);
-        assert!(line <= width + 0.5, "{line} of {width}");
-        // Narrower still, the author is cut.
-        let narrow = author_line_width(200.0);
-        assert!(narrow <= 200.5, "{narrow}");
+        assert_eq!(bar.press(egui::Key::Tab), Vec::<String>::new());
+        assert_eq!(
+            bar.press(egui::Key::Enter),
+            vec![crate::DONATION_PAGE.to_owned()]
+        );
+    }
+
+    #[test]
+    fn the_link_of_a_newer_version_comes_before_the_donation_page_and_opens_its_page() {
+        let bar = AuthorLine::new(crate::language::Language::English, Some(LONG_VERSION));
+        bar.frame(vec![], FIRST_WIDTH);
+
+        assert_eq!(bar.press(egui::Key::Tab), Vec::<String>::new());
+        assert_eq!(bar.press(egui::Key::Enter), vec![RELEASE_PAGE.to_owned()]);
+        assert_eq!(bar.press(egui::Key::Tab), Vec::<String>::new());
+        assert_eq!(
+            bar.press(egui::Key::Enter),
+            vec![crate::DONATION_PAGE.to_owned()]
+        );
+    }
+
+    #[test]
+    fn the_longest_line_fits_the_first_width_and_cuts_the_author_in_the_narrowest_window() {
+        for language in crate::language::Language::ALL {
+            let bar = AuthorLine::new(language, Some(LONG_VERSION));
+            let whole = bar.frame(vec![], f32::INFINITY).0.width();
+
+            // At the first size of the window, the whole line.
+            let first = bar.frame(vec![], FIRST_WIDTH).0;
+            assert!(
+                (first.width() - whole).abs() < 0.5,
+                "{} of {whole} in {language:?}",
+                first.width()
+            );
+            // In the narrowest window, the author cut on one line, the link still whole at the end.
+            assert!(whole > NARROWEST_WIDTH, "{whole} in {language:?}");
+            let narrowest = bar.frame(vec![], NARROWEST_WIDTH).0;
+            assert!(
+                narrowest.width() <= NARROWEST_WIDTH + 0.5,
+                "{} of {NARROWEST_WIDTH} in {language:?}",
+                narrowest.width()
+            );
+            assert!(
+                (narrowest.height() - first.height()).abs() < 0.5,
+                "{} high, {} at the first width, in {language:?}",
+                narrowest.height(),
+                first.height()
+            );
+            let link = pos2(narrowest.right() - 4.0, narrowest.center().y);
+            assert_eq!(
+                bar.click(link, NARROWEST_WIDTH),
+                vec![crate::DONATION_PAGE.to_owned()],
+                "{language:?}"
+            );
+        }
     }
 
     #[test]
