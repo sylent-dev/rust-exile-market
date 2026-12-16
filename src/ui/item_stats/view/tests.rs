@@ -24,6 +24,48 @@ fn the_text_of_a_filter_without_range_field_runs_over_its_column() {
 }
 
 #[test]
+fn the_name_of_the_rarity_is_drawn_in_its_color_after_its_label() {
+    use crate::item::Rarity;
+    use crate::language::Language;
+    // Each part of the text of the stat, with its color.
+    let parts = |rarity, language| {
+        let job = stat_job(StatText::Rarity(rarity), &Translator::new(language));
+        job.sections
+            .iter()
+            .map(|section| {
+                let range = section.byte_range.start.0..section.byte_range.end.0;
+                (job.text[range].to_owned(), section.format.color)
+            })
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        parts(Rarity::Magic, Language::English),
+        [
+            ("Rarity: ".to_owned(), color::MODIFIER),
+            ("Magic".to_owned(), color::MAGIC),
+        ]
+    );
+    assert_eq!(
+        parts(Rarity::Rare, Language::French),
+        [
+            ("Rareté\u{a0}: ".to_owned(), color::MODIFIER),
+            ("Rare".to_owned(), color::RARE),
+        ]
+    );
+    assert_eq!(
+        parts(Rarity::Normal, Language::French)[1],
+        ("Normal".to_owned(), color::NORMAL)
+    );
+    // A screen reader reads it whole.
+    let english = Translator::new(Language::English);
+    assert_eq!(
+        StatText::Rarity(Rarity::Magic).label(&english),
+        "Rarity: Magic"
+    );
+}
+
+#[test]
 fn the_bar_of_the_tier_of_a_waystone_goes_from_tier_1_to_tier_16() {
     assert!(waystone_tier_share(1).abs() < f32::EPSILON);
     assert!((waystone_tier_share(16) - 1.0).abs() < f32::EPSILON);

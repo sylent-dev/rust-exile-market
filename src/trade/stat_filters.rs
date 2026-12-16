@@ -518,7 +518,8 @@ impl LineStats {
                 | Property::GemSockets,
             )
             | FilterKey::Stat(_)
-            | FilterKey::BaseType => false,
+            | FilterKey::BaseType
+            | FilterKey::Rarity => false,
         }
     }
 
@@ -593,8 +594,9 @@ impl LineStats {
     /// adds up such a line, with a minimum beyond what the lines of the base reach; a DPS
     /// with a minimum beyond what the base reaches with them, the physical one at the usual
     /// quality; a property of a waystone or of a gem. The others rule out items of the league
-    /// only (an implicit, the item level…), and the count of the unrevealed modifiers no item
-    /// of the league it alone would: any base may have one. The base is that of the item,
+    /// only (an implicit, the item level…); the count of the unrevealed modifiers no item of
+    /// the league it alone would, any base may have one, nor the rarity, which never narrows a
+    /// search alone (`specs.md`, Normal items, sockets and quality). The base is that of the item,
     /// also when its base type is unchecked and the search spans its category, whose other
     /// bases may reach more: the damage of the bases isn't in the game data.
     #[must_use]
@@ -616,6 +618,7 @@ impl LineStats {
         match key {
             FilterKey::Stat(key) => of_the_base_if(of_a_modifier(&key)),
             FilterKey::BaseType => RulesOut::OfTheLeague,
+            FilterKey::Rarity => RulesOut::Nothing,
             FilterKey::Pseudo(pseudo) if !pseudo.is_total() => RulesOut::Nothing,
             FilterKey::Pseudo(pseudo) => {
                 let reach = self
@@ -664,13 +667,17 @@ impl LineStats {
     }
 
     /// The filters of the search, from every filter of the item as the player set it: those
-    /// checked, and any base type when the filter of the base type is unchecked.
+    /// checked, any base type when the filter of the base type is unchecked, and the rarity of
+    /// the item when its filter is checked.
     #[must_use]
     pub fn search_filters(&self, filters: &[(FilterKey, Filter)]) -> SearchFilters {
         let checked = || filters.iter().filter(|(_, filter)| filter.checked);
         let stats = checked().filter_map(|(key, filter)| match key {
             FilterKey::Stat(key) => Some((*key, filter)),
-            FilterKey::BaseType | FilterKey::Property(_) | FilterKey::Pseudo(_) => None,
+            FilterKey::BaseType
+            | FilterKey::Rarity
+            | FilterKey::Property(_)
+            | FilterKey::Pseudo(_) => None,
         });
         // A pseudo total is written as the trade site writes it.
         let pseudo = checked().filter_map(|(key, filter)| match key {
@@ -683,12 +690,16 @@ impl LineStats {
                     rules_out: self.rules_out(*key, minimum),
                 })
             }
-            FilterKey::Stat(_) | FilterKey::BaseType | FilterKey::Property(_) => None,
+            FilterKey::Stat(_)
+            | FilterKey::BaseType
+            | FilterKey::Rarity
+            | FilterKey::Property(_) => None,
         });
         SearchFilters {
             any_base: filters
                 .iter()
                 .any(|(key, filter)| *key == FilterKey::BaseType && !filter.checked),
+            searches_rarity: checked().any(|(key, _)| *key == FilterKey::Rarity),
             properties: checked()
                 .filter_map(|(key, filter)| match key {
                     FilterKey::Property(property) => {
@@ -700,7 +711,10 @@ impl LineStats {
                             rules_out: self.rules_out(*key, minimum),
                         })
                     }
-                    FilterKey::Stat(_) | FilterKey::BaseType | FilterKey::Pseudo(_) => None,
+                    FilterKey::Stat(_)
+                    | FilterKey::BaseType
+                    | FilterKey::Rarity
+                    | FilterKey::Pseudo(_) => None,
                 })
                 .collect(),
             stats: pseudo.chain(self.stat_filters(stats)).collect(),

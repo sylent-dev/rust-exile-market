@@ -1,7 +1,7 @@
-//! The filters of the properties of the item: its base type, item level, sockets, quality and
-//! required level, the properties of a waystone or a gem, the DPS of a weapon, the pseudo
-//! totals, and the count of its unrevealed modifiers; with the values of the game they stay
-//! within.
+//! The filters of the properties of the item: its base type, rarity, item level, sockets,
+//! quality and required level, the properties of a waystone or a gem, the DPS of a weapon, the
+//! pseudo totals, and the count of its unrevealed modifiers; with the values of the game they
+//! stay within.
 
 use super::model::{Filtering, Limit, Stat, StatFilter, StatRoll, StatText};
 use super::rolls::{comparable_limit, decimals, floored_minimum};
@@ -13,6 +13,7 @@ use crate::item::{
 };
 use crate::trade::link;
 use crate::trade::pseudo::{Pseudo, PseudoTotal};
+use crate::trade::query::RarityFilter;
 use crate::trade::stat_filters::LineStats;
 
 /// The quality from which the quality of a charm is checked, in percent.
@@ -62,12 +63,12 @@ const UNREVEALED_MODIFIERS: Range = Range { min: 0.0, max: 6.0 };
 
 /// The filters of the properties of a rare, magic or normal item, like Exiled Exchange 2: its
 /// base type, checked (unchecked, its item class is searched in its place), but for a
-/// waystone searched by its tier ([`link::searched_tier`], [`waystone_filters`]); its item
-/// level, checked on a
-/// normal item only (a player who checks it on another usually looks for a level of crafting),
-/// with the level of the item as its minimum; then its sockets, its quality and its required
-/// level when they are filters, and the number of its unrevealed modifiers, checked with that
-/// number as its minimum.
+/// waystone searched by its tier ([`link::searched_tier`], [`waystone_filters`]); its rarity,
+/// checked, the offers of its rarity alone ([`RarityFilter::of`]); its item level, checked on
+/// a normal item only (a player who checks it on another usually looks for a level of
+/// crafting), with the level of the item as its minimum; then its sockets, its quality and its
+/// required level when they are filters, and the number of its unrevealed modifiers, checked
+/// with that number as its minimum.
 pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Vec<Stat<'a>> {
     let base_type_filter = base_type
         .filter(|&base_type| link::searched_tier(item, base_type).is_none())
@@ -85,6 +86,15 @@ pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Ve
             }),
             roll: None,
         });
+    let rarity = RarityFilter::of(item.rarity()).map(|_| Stat {
+        key: FilterKey::Rarity,
+        text: StatText::Rarity(item.rarity()),
+        filtering: Filtering::Filter(StatFilter {
+            checked: true,
+            limit: None,
+        }),
+        roll: None,
+    });
     let item_level = item.item_level().map(|level| {
         let level = f64::from(level);
         let checked = item.rarity() == Rarity::Normal;
@@ -94,6 +104,7 @@ pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Ve
     let category = base_type.and_then(|base_type| game_data::category(item.language(), base_type));
     base_type_filter
         .into_iter()
+        .chain(rarity)
         .chain(item_level)
         .chain(sockets_filter(item, category))
         .chain(quality_filter(item, category))

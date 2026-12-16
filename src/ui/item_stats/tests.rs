@@ -8,7 +8,7 @@ use crate::filters::StatKey;
 use crate::item::ItemState;
 use crate::item::trade_copy::as_in_game_trade;
 use crate::ui::item_stats::fixtures::{
-    base_type, default_checks, explicit_rows, parse, rare_item, read_again, rows, texts,
+    base_type, default_checks, explicit_rows, parse, rare_item, read_again, rows, rows_of, texts,
     with_soul_tether_rolls,
 };
 
@@ -278,6 +278,7 @@ fn a_rare_shows_its_enchantment_runes_implicit_prefixes_and_suffixes() {
             // The base type checked, the item level unchecked at the level of the item.
             "Item",
             "■ Base: Gemini Crossbow",
+            "■ Rarity: Rare",
             "□ ItemLevel: 80 ≥80",
             // Corrupted: no socket can be added any more.
             "■ Sockets: 2 ≥2",
@@ -343,6 +344,7 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
         [
             "Item",
             "■ Base: Plumed Focus",
+            "■ Rarity: Rare",
             "□ ItemLevel: 39 ≥39",
             "□ RequiredLevel: 36 ≤36",
             // Searched with its number as minimum.
@@ -361,8 +363,8 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
         ]
     );
     let french = texts(&french);
-    assert_eq!(french[4], "■ UnrevealedModifiers: 1 ≥1");
-    assert_eq!(french[10], "Unrevealed Prefix");
+    assert_eq!(french[5], "■ UnrevealedModifiers: 1 ≥1");
+    assert_eq!(french[11], "Unrevealed Prefix");
     assert_eq!(french.last().map(String::as_str), Some("Unrevealed note"));
 }
 
@@ -379,6 +381,7 @@ fn a_weapon_with_an_unrevealed_modifier_starts_with_its_dps_unchecked() {
         [
             "Item",
             "■ Base: Temple Maul",
+            "■ Rarity: Rare",
             "□ ItemLevel: 80 ≥80",
             "■ UnrevealedModifiers: 1 ≥1",
             "Weapon",
@@ -437,7 +440,12 @@ fn a_corrupted_item_has_no_note_and_a_lit_state_tag_counts_among_the_active_filt
     assert!(!stats(&staff).is_empty());
     assert_eq!(
         texts(&staff),
-        ["Item", "■ Base: Chiming Staff", "■ ItemLevel: 82 ≥82"]
+        [
+            "Item",
+            "■ Base: Chiming Staff",
+            "■ Rarity: Normal",
+            "■ ItemLevel: 82 ≥82"
+        ]
     );
     let orb = parse("Item Class: Stackable Currency\nRarity: Currency\nExalted Orb");
     assert!(stats(&orb).is_empty());
@@ -501,6 +509,50 @@ fn a_line_the_trade_site_cant_search_isnt_a_filter() {
 }
 
 #[test]
+fn the_rarity_of_the_item_is_searched_until_the_player_unchecks_it() {
+    let ring = parse(
+        "Item Class: Rings\nRarity: Magic\nSapphire Ring of the Furnace\n--------\nItem Level: 77",
+    );
+    let line_stats = LineStats::new(&ring, ring.modifiers(), None);
+    let stats = Stats {
+        item: &ring,
+        base_type: Some("Sapphire Ring"),
+        rows: rows_of(&ring, Some("Sapphire Ring")),
+    };
+    let searches_rarity = |filters: &Filters| {
+        line_stats
+            .search_filters(&stats.filters(filters))
+            .searches_rarity
+    };
+    let mut filters = Filters::default();
+
+    assert!(searches_rarity(&filters));
+    filters.set(
+        FilterKey::Rarity,
+        Filter {
+            checked: false,
+            minimum: String::new(),
+            maximum: String::new(),
+            bounds: None,
+        },
+    );
+    assert!(!searches_rarity(&filters));
+    // A unique, searched by its name, and a gem have no filter of their rarity.
+    for text in [
+        "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring",
+        include_str!("../../item/test-items/en-owner-skill-gem.txt"),
+    ] {
+        let item = parse(text);
+        assert!(
+            !rows(&item)
+                .iter()
+                .any(|row| matches!(row, Row::Stat(stat) if stat.key == FilterKey::Rarity)),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn the_active_filters_count_the_choices_of_the_player() {
     let crossbow = parse(include_str!(
         "../../item/test-items/en-rare-crossbow-all-modifiers.txt"
@@ -545,18 +597,22 @@ fn the_active_filters_count_the_choices_of_the_player() {
         bounds: None,
     };
 
-    // The base type, the sockets and the physical DPS; the item level, the elemental DPS,
-    // the enchantment, the two runes, the implicit and the modifiers of a rare unchecked.
-    assert_eq!(stats.active_filters(&filters), 3);
-    // A rune checked by the player.
-    filters.set(keys[6], choice(true));
+    // The base type, the rarity, the sockets and the physical DPS; the item level, the
+    // elemental DPS, the enchantment, the two runes, the implicit and the modifiers of a rare
+    // unchecked.
     assert_eq!(stats.active_filters(&filters), 4);
+    // A rune checked by the player.
+    filters.set(keys[7], choice(true));
+    assert_eq!(stats.active_filters(&filters), 5);
     // The implicit checked too.
-    filters.set(keys[8], choice(true));
+    filters.set(keys[9], choice(true));
+    assert_eq!(stats.active_filters(&filters), 6);
+    // The rarity unchecked by the player.
+    filters.set(FilterKey::Rarity, choice(false));
     assert_eq!(stats.active_filters(&filters), 5);
     // Another item copied: its own filters.
     filters = Filters::default();
-    assert_eq!(stats.active_filters(&filters), 3);
+    assert_eq!(stats.active_filters(&filters), 4);
 }
 
 /// The rows of `text`, an advanced copy, and of the same copied from the in-game trade, its
@@ -696,6 +752,7 @@ fn the_owners_normal_items_unique_charm_and_gems_show_their_rows() {
         [
             "Item",
             "■ Base: Bâton de combat d'écraseur de crânes",
+            "■ Rarity: Normal",
             "■ ItemLevel: 80 ≥80",
             "■ Sockets: 1 ≥1",
             "■ Quality: 25 ≥25",

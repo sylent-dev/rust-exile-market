@@ -524,7 +524,7 @@ fn the_item_block_draws_the_pseudo_totals_of_its_stats_only_when_they_are_shown(
 
     let mut shown = drawn(PseudoTotals::Shown);
     let index = |text| shown.iter().position(|drawn| drawn == text).expect(text);
-    let (count, totals, implicit) = (index("3 filters"), index("PSEUDO"), index("IMPLICIT"));
+    let (count, totals, implicit) = (index("4 filters"), index("PSEUDO"), index("IMPLICIT"));
     // The group of the totals, each with its minimum and an empty maximum.
     let totals: Vec<_> = shown.drain(totals..implicit).collect();
     assert_eq!(
@@ -545,7 +545,7 @@ fn the_item_block_draws_the_pseudo_totals_of_its_stats_only_when_they_are_shown(
             "",
         ]
     );
-    // The totals were the only filters checked.
-    shown.remove(count);
+    // The totals were the only filters checked with the rarity.
+    shown[count] = "1 filter".to_owned();
     assert_eq!(shown, drawn(PseudoTotals::Hidden));
 }

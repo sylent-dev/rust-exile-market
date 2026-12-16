@@ -215,6 +215,17 @@ filter-lower-better = Lower is better
 filter-base-type = Base: { $base }
 # Under the base type unchecked: the item class of the copied item, searched in its place.
 filter-item-class = Class searched: { $class }
+# The filter of the rarity of a normal, magic or rare item, before the name of its rarity, which is drawn in its color.
+filter-rarity = Rarity:
+# The name of a rarity, as the game writes it after "Rarity: ".
+rarity = { $rarity ->
+        [normal] Normal
+        [magic] Magic
+        [rare] Rare
+        [unique] Unique
+        [currency] Currency
+       *[gem] Gem
+    }
 filter-item-level = Item level: { $value }
 filter-sockets = Sockets: { $value }
 # The level of a gem.

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::filters::Property;
-use crate::item::{ItemState, WaystoneProperty};
+use crate::item::{ItemState, Rarity, WaystoneProperty};
 
 /// What a search looks for.
 #[derive(Debug, Clone, PartialEq)]
@@ -160,6 +160,9 @@ pub struct SearchFilters {
     /// The base type unchecked: the offers may have any base of its category, or any base at
     /// all for a base the game data doesn't know.
     pub any_base: bool,
+    /// The filter of the rarity checked: the offers of the rarity of a normal, magic or rare
+    /// item only ([`RarityFilter::of`]), or else of any rarity that isn't unique.
+    pub searches_rarity: bool,
     /// The states the offers must have: the state tags the player lit.
     pub states: Vec<ItemState>,
     pub properties: Vec<PropertyFilter>,
@@ -263,10 +266,41 @@ impl PropertyFilter {
     }
 }
 
+/// The rarity of the offers: the options of the filter `rarity` of the `type_filters` of the
+/// trade site (`/data/filters`, read on 2026-12-14).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RarityFilter {
+    Normal,
+    Magic,
+    Rare,
     Unique,
     NotUnique,
+}
+
+impl RarityFilter {
+    /// The rarity of the offers of an item of `rarity` searched among its own rarity: a
+    /// normal, magic or rare item; none for the others, searched by their name, on the currency
+    /// exchange, or among any rarity that isn't unique (a skill gem).
+    #[must_use]
+    pub fn of(rarity: Rarity) -> Option<Self> {
+        match rarity {
+            Rarity::Normal => Some(Self::Normal),
+            Rarity::Magic => Some(Self::Magic),
+            Rarity::Rare => Some(Self::Rare),
+            Rarity::Unique | Rarity::Currency | Rarity::Gem => None,
+        }
+    }
+
+    /// Its option, as the trade site reads it.
+    fn option(self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::Magic => "magic",
+            Self::Rare => "rare",
+            Self::Unique => "unique",
+            Self::NotUnique => "nonunique",
+        }
+    }
 }
 
 /// A stat of the offers, by its id on the trade site (`explicit.stat_3917489142`), with its
@@ -336,11 +370,11 @@ impl ItemQuery {
             query.insert("stats".to_owned(), self.stats_json());
         }
         if let Some(rarity) = self.rarity {
-            let option = match rarity {
-                RarityFilter::Unique => "unique",
-                RarityFilter::NotUnique => "nonunique",
-            };
-            add("type_filters", "rarity", json!({ "option": option }));
+            add(
+                "type_filters",
+                "rarity",
+                json!({ "option": rarity.option() }),
+            );
         }
         for property in self
             .properties

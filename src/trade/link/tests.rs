@@ -375,6 +375,7 @@ fn a_unique_is_searched_with_its_stats_and_the_other_items_with_all_their_filter
     }];
     let filters = |any_base| SearchFilters {
         any_base,
+        searches_rarity: false,
         properties: properties.clone(),
         stats: stats.clone(),
         states: Vec::new(),
@@ -417,6 +418,7 @@ fn searched_base(item: &Item, any_base: bool, narrowed: bool) -> SearchedBase {
     let target = target(item, None, None).expect("a target");
     let filters = SearchFilters {
         any_base,
+        searches_rarity: false,
         properties: vec![PropertyFilter {
             property: Property::ItemLevel,
             minimum: narrowed.then_some(81.0),
@@ -531,6 +533,109 @@ fn a_base_the_game_data_doesnt_know_is_searched_when_nothing_else_narrows_the_se
         base_with(RulesOut::Nothing),
         SearchedBase::Type("Mystery Ring".to_owned())
     );
+}
+
+/// The option of the filter `rarity` of the search of `item` with `filters`; `Null` when the
+/// query has none.
+fn searched_rarity(item: &Item, filters: SearchFilters) -> Value {
+    let names = item_names();
+    let target = target(item, Some(&names), None).expect("a target");
+    let url = url(
+        item.language(),
+        &League::new("Standard"),
+        &super::query(item, &target, filters, Sellers::default()),
+    );
+    query(&url)["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"].clone()
+}
+
+/// The filter of the rarity checked, nothing else.
+fn rarity_checked() -> SearchFilters {
+    SearchFilters {
+        searches_rarity: true,
+        ..SearchFilters::default()
+    }
+}
+
+#[test]
+fn a_normal_magic_or_rare_item_is_searched_among_its_rarity_while_its_filter_is_checked() {
+    for (text, rarity) in [
+        (
+            include_str!("../../item/test-items/en-normal-helmet.txt"),
+            "normal",
+        ),
+        (
+            include_str!("../../item/test-items/en-magic-mace.txt"),
+            "magic",
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-rare-jewel-time-lost.txt"),
+            "rare",
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
+            "rare",
+        ),
+    ] {
+        let item = parse(text);
+        assert_eq!(
+            searched_rarity(&item, rarity_checked()),
+            json!(rarity),
+            "{text}"
+        );
+        // Its base type unchecked too: the rarity of the item among its category.
+        let any_base = SearchFilters {
+            any_base: true,
+            ..rarity_checked()
+        };
+        assert_eq!(searched_rarity(&item, any_base), json!(rarity), "{text}");
+        // Unchecked: any rarity that isn't unique.
+        assert_eq!(
+            searched_rarity(&item, SearchFilters::default()),
+            json!("nonunique"),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn a_gem_and_a_unique_are_searched_as_before_whatever_the_filter_of_the_rarity() {
+    for (text, rarity) in [
+        (
+            include_str!("../../item/test-items/en-owner-skill-gem.txt"),
+            json!("nonunique"),
+        ),
+        (
+            "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring",
+            Value::Null,
+        ),
+        (
+            "Item Class: Jewels\nRarity: Unique\nEmerald\n--------\nUnidentified",
+            json!("unique"),
+        ),
+    ] {
+        let item = parse(text);
+        for filters in [SearchFilters::default(), rarity_checked()] {
+            assert_eq!(searched_rarity(&item, filters), rarity, "{text}");
+        }
+    }
+}
+
+#[test]
+fn the_rarity_alone_doesnt_narrow_the_search_of_a_base_the_game_data_doesnt_know() {
+    let rare = parse("Item Class: Rings\nRarity: Rare\nWoe Loop\nMystery Ring");
+    let target = target(&rare, None, None).expect("a target");
+    let filters = SearchFilters {
+        any_base: true,
+        ..rarity_checked()
+    };
+
+    let Query::Items(items) = super::query(&rare, &target, filters, Sellers::default()) else {
+        panic!("a search of items");
+    };
+
+    // Never every rare item of the league: by its base type, among the rares.
+    assert_eq!(items.base, SearchedBase::Type("Mystery Ring".to_owned()));
+    assert_eq!(items.rarity, Some(RarityFilter::Rare));
 }
 
 #[test]

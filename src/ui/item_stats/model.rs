@@ -9,7 +9,7 @@ use crate::format;
 use crate::i18n::{Message, Translator};
 use crate::item::{
     self, Affix, AffixTier, Currency, Lord, Modifier, ModifierOrigin, NoTier, PartTier,
-    QualityKind, RadiusSkills, Range, StatLine, TierFromValues,
+    QualityKind, RadiusSkills, Range, Rarity, StatLine, TierFromValues,
 };
 use crate::tier_rolls::TierSpan;
 use crate::trade::pseudo::Pseudo;
@@ -479,6 +479,8 @@ pub(super) enum StatText<'a> {
         base_type: &'a str,
         class: Option<&'a str>,
     },
+    /// The rarity of a normal, magic or rare item, its name drawn in its color.
+    Rarity(Rarity),
     /// A property of the item, with its value.
     Property(Property, f64),
     /// The quality of a catalyst, with its kind.
@@ -508,6 +510,7 @@ impl<'a> StatText<'a> {
             Self::Line(_)
             | Self::Lines(_)
             | Self::BaseType { .. }
+            | Self::Rarity(_)
             | Self::Property(..)
             | Self::CatalystQuality(..)
             | Self::Pseudo(..)
@@ -523,6 +526,7 @@ impl<'a> StatText<'a> {
             Self::Line(_)
             | Self::Lines(_)
             | Self::BaseType { .. }
+            | Self::Rarity(_)
             | Self::Property(..)
             | Self::CatalystQuality(..)
             | Self::Pseudo(..)
@@ -548,6 +552,10 @@ impl<'a> StatText<'a> {
                     .join(" "),
             ),
             Self::BaseType { base_type, .. } => Cow::Owned(i18n.filter_base_type(base_type)),
+            Self::Rarity(rarity) => {
+                let (label, name) = rarity_words(rarity, i18n);
+                Cow::Owned(label + &name)
+            }
             Self::Property(property, value) => {
                 Cow::Owned(i18n.filter_property(property, &property_value(property, value)))
             }
@@ -561,6 +569,15 @@ impl<'a> StatText<'a> {
             Self::Unrevealed(Affix::Suffix) => i18n.text(Message::UnrevealedSuffix).into(),
         }
     }
+}
+
+/// The words of the filter of `rarity`, its label with the space after it and the name of the
+/// rarity, which the view draws in its color: "Rarity: " and "Magic".
+pub(super) fn rarity_words(rarity: Rarity, i18n: &Translator) -> (String, String) {
+    (
+        format!("{} ", i18n.text(Message::FilterRarity)),
+        i18n.rarity(rarity),
+    )
 }
 
 /// What the search makes of a stat.

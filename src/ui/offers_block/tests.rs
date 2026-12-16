@@ -21,7 +21,10 @@ fn no_offer_is_said_only_when_none_is_left_to_fetch() {
     let rows = item_rows(
         &[item_offer(1.0, "divine")],
         counting,
-        None,
+        rows::OfferFacts {
+            compared_level: None,
+            has_rarity_bars: false,
+        },
         SystemTime::UNIX_EPOCH,
     );
     assert!(!no_offer(&rows, More::None));

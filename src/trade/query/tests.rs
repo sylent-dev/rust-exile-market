@@ -434,6 +434,7 @@ fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
     };
     let filters = |properties, stats| SearchFilters {
         any_base: false,
+        searches_rarity: false,
         states: Vec::new(),
         properties,
         stats,

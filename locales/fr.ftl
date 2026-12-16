@@ -221,6 +221,17 @@ filter-lower-better = Plus c'est bas, mieux c'est
 filter-base-type = Base : { $base }
 # Sous le type de base décoché : la classe de l'objet copié, cherchée à sa place.
 filter-item-class = Classe cherchée : { $class }
+# Le filtre de la rareté d'un objet normal, magique ou rare, avant le nom de sa rareté, dessiné dans sa couleur.
+filter-rarity = Rareté :
+# Le nom d'une rareté, comme le jeu l'écrit après « Rareté: ».
+rarity = { $rarity ->
+        [normal] Normal
+        [magic] Magique
+        [rare] Rare
+        [unique] Unique
+        [currency] Objet monétaire
+       *[gem] Gemme
+    }
 filter-item-level = Niveau de l'objet : { $value }
 filter-sockets = Châsses : { $value }
 # Le niveau d'une gemme.

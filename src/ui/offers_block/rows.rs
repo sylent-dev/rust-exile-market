@@ -1,14 +1,14 @@
-//! The list of the offers: the titles of its columns, then a row per offer, its price, its stock
-//! or the level of its item, and its listing time, and the tooltip of an offer of items under the
-//! pointer.
+//! The list of the offers: the titles of its columns, then a row per offer, the rarity of its item
+//! by a bar on its left edge, its price, its stock or the level of its item, and its listing time,
+//! and the tooltip of an offer of items under the pointer.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use egui::text::LayoutJob;
 use egui::{
-    Color32, Galley, Id, Key, Modifiers, OpenUrl, Pos2, Rangef, Rect, RectAlign, Response, Role,
-    Sense, Stroke, Tooltip, Ui, Vec2, WidgetInfo, pos2, vec2,
+    Color32, Galley, Id, Key, Modifiers, OpenUrl, Painter, Pos2, Rangef, Rect, RectAlign, Response,
+    Role, Sense, Stroke, Tooltip, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
 
 use super::{List, OffersBlock};
@@ -22,6 +22,7 @@ use crate::price::Orb;
 use crate::price::estimate::{OfferWorth, Reference, Worth};
 use crate::trade::link;
 use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale};
+use crate::trade::query::RarityFilter;
 use crate::ui::game_colors;
 use crate::ui::offer_tooltip::{BandAction, OfferTooltip, Pointer, TooltipState, reach};
 use crate::ui::theme::{color, size, text};
@@ -44,6 +45,10 @@ const DOT_RADIUS: f32 = 3.0;
 const DOT_GAP: f32 = 6.0;
 /// Around the bolt, where the pointer tells its name: a little more than the bolt itself.
 const BOLT_REACH: f32 = 3.0;
+
+/// The bar on the left edge of a row, in the color of the rarity of its item: the mock-up,
+/// section "Offers by rarity (22w)".
+const RARITY_BAR_WIDTH: f32 = 3.0;
 
 /// The "?" after a suspicious price.
 const SUSPICIOUS_GAP: f32 = 2.0;
@@ -88,6 +93,10 @@ pub(super) struct Row {
     /// Told by the dot of its seller, or by a bolt for an offer of instant buyout.
     sale: Sale,
     listed: Option<Duration>,
+    /// The rarity of its item, told by a bar on its left edge; none for an offer of an item
+    /// whose offers are all of one kind ([`OfferFacts::has_rarity_bars`]), or whose rarity the
+    /// trade site doesn't tell.
+    rarity: Option<Rarity>,
 }
 
 /// What a row shows between its price and its listing time.
@@ -126,10 +135,11 @@ impl Row {
         self.is_suspicious || self.not_counted.is_some()
     }
 
-    /// What a screen reader says of the row: its price, the level of its item, then the name of
-    /// the bolt of an offer of instant buyout, which only shows.
+    /// What a screen reader says of the row: its price, the rarity and the level of its item,
+    /// then the name of the bolt of an offer of instant buyout, which only shows.
     fn label(&self, language: Language, i18n: &Translator) -> String {
         let price = self.price.as_ref().map(|price| price.label(language));
+        let rarity = self.rarity.map(|rarity| i18n.rarity(rarity).to_lowercase());
         let level = match self.middle {
             Some(Middle::ItemLevel { level, .. }) => Some(i18n.tag(NumberTag::ItemLevel, level)),
             Some(Middle::Stock(_)) | None => None,
@@ -138,7 +148,12 @@ impl Row {
             Sale::InstantBuyout { .. } => Some(i18n.text(Message::InstantBuyout)),
             Sale::InPerson(_) => None,
         };
-        let parts: Vec<String> = price.into_iter().chain(level).chain(sale).collect();
+        let parts: Vec<String> = price
+            .into_iter()
+            .chain(rarity)
+            .chain(level)
+            .chain(sale)
+            .collect();
         parts.join(", ")
     }
 }
@@ -240,11 +255,34 @@ impl Counting<'_> {
     }
 }
 
+/// What the rows of the offers of a copied item show of their items.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct OfferFacts {
+    /// The level of the copied item ([`compared_level`]), with which each row shows the level
+    /// of its item.
+    pub compared_level: Option<u32>,
+    /// Each row shows the rarity of its item by a bar, whether the filter of the rarity is
+    /// checked or not: the offers of a normal, magic or rare item, a jewel and a waystone too,
+    /// which are of three rarities once that filter is unchecked ([`RarityFilter::of`]); not
+    /// those of a unique or of a gem, all of one kind.
+    pub has_rarity_bars: bool,
+}
+
+impl OfferFacts {
+    /// What the rows of the offers of the copied `item` show.
+    pub(super) fn of(item: &Item) -> Self {
+        Self {
+            compared_level: compared_level(item),
+            has_rarity_bars: RarityFilter::of(item.rarity()).is_some(),
+        }
+    }
+}
+
 /// The level of a copied `item` whose offers show the levels of their items, which are compared
 /// with it: a normal, magic or rare item, a jewel too, whose level tells what a craft can still
 /// give. A unique, whose modifiers don't depend on its level, a waystone, told by its tier, and a
 /// gem, by its own level, show none.
-pub(super) fn compared_level(item: &Item) -> Option<u32> {
+fn compared_level(item: &Item) -> Option<u32> {
     match item.rarity() {
         Rarity::Normal | Rarity::Magic | Rarity::Rare => {
             item.item_level().filter(|_| !item.is_waystone())
@@ -255,18 +293,19 @@ pub(super) fn compared_level(item: &Item) -> Option<u32> {
 
 /// The rows of the offers of a search of items, at `now`, as they count: an offer the
 /// estimate doesn't count is marked, and never suspicious, its market or its currency not the
-/// item's. With the `compared_level` of the copied item, each row shows the level of its item.
+/// item's. Each row shows what the copied item asks of its item (`facts`): its level, its
+/// rarity.
 pub(super) fn item_rows(
     offers: &[ItemOffer],
     counting: Counting,
-    compared_level: Option<u32>,
+    facts: OfferFacts,
     now: SystemTime,
 ) -> Vec<Row> {
     offers
         .iter()
         .map(|offer| {
             let not_counted = counting.not_counted(offer);
-            let middle = compared_level.and_then(|compared| {
+            let middle = facts.compared_level.and_then(|compared| {
                 let level = offer.item.item_level?;
                 Some(Middle::ItemLevel {
                     level,
@@ -286,6 +325,7 @@ pub(super) fn item_rows(
                 middle,
                 sale: offer.sale,
                 listed: listed_since(offer.listed, now),
+                rarity: offer.item.rarity.filter(|_| facts.has_rarity_bars),
             }
         })
         .collect()
@@ -308,6 +348,7 @@ pub(super) fn exchange_rows(
                 middle: Some(Middle::Stock(offer.stock)),
                 sale: Sale::InPerson(offer.seller),
                 listed: listed_since(offer.listed, now),
+                rarity: None,
             }
         })
         .collect()
@@ -457,6 +498,18 @@ impl ColumnEdges {
     }
 }
 
+/// The background of a row in `rect`: its `fill` (under the pointer, or one row out of two),
+/// then the bar of the `rarity` of its item on its left edge.
+fn paint_background(painter: &Painter, rect: Rect, fill: Option<Color32>, rarity: Option<Rarity>) {
+    if let Some(fill) = fill {
+        painter.rect_filled(rect, 0.0, fill);
+    }
+    if let Some(rarity) = rarity {
+        let bar = Rect::from_min_size(rect.min, vec2(RARITY_BAR_WIDTH, rect.height()));
+        painter.rect_filled(bar, 0.0, game_colors::rarity(rarity));
+    }
+}
+
 impl OffersBlock<'_> {
     /// The titles of the columns, then the rows, the whole width of the band.
     pub(super) fn list(&self, ui: &mut Ui, list: &List) {
@@ -489,11 +542,12 @@ impl OffersBlock<'_> {
                 response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
             }
             let highlighted = has_tooltips && (response.hovered() || open == Some(index));
-            if highlighted {
-                ui.painter().rect_filled(rect, 0.0, color::CONTROL_LINE);
-            } else if index % 2 == 0 {
-                ui.painter().rect_filled(rect, 0.0, color::ROW_ALT);
-            }
+            let fill = if highlighted {
+                Some(color::CONTROL_LINE)
+            } else {
+                (index % 2 == 0).then_some(color::ROW_ALT)
+            };
+            paint_background(ui.painter(), rect, fill, row.rarity);
             let drawn = self.row(ui, &ColumnEdges::of(rect, column_set), row);
             // The whole name of a currency cut, under the pointer; the offers of items have
             // the tooltip of their item instead.

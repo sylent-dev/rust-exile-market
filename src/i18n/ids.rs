@@ -159,6 +159,10 @@ messages! {
     FilterUnsearchableHint => "filter-unsearchable-hint",
     /// The tooltip of the filter of the quality of a catalyst.
     FilterAnyQualityKind => "filter-any-quality-kind",
+    /// The filter of the rarity, before the name of the rarity ([`Translator::rarity`]).
+    ///
+    /// [`Translator::rarity`]: super::Translator::rarity
+    FilterRarity => "filter-rarity",
     OriginDesecrated => "origin-desecrated",
     OriginFractured => "origin-fractured",
     OriginCrafted => "origin-crafted",
@@ -328,6 +332,7 @@ pub(super) const HYBRID_LINES_AND: &str = "hybrid-lines-and";
 pub(super) const HYBRID_PART: &str = "hybrid-part";
 pub(super) const FILTER_BASE_TYPE: &str = "filter-base-type";
 pub(super) const FILTER_ITEM_CLASS: &str = "filter-item-class";
+pub(super) const RARITY: &str = "rarity";
 pub(super) const FILTER_ITEM_LEVEL: &str = "filter-item-level";
 pub(super) const FILTER_SOCKETS: &str = "filter-sockets";
 pub(super) const FILTER_GEM_LEVEL: &str = "filter-gem-level";

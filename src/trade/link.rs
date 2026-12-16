@@ -127,7 +127,8 @@ impl<'a> TradeTarget<'a> {
 /// the category of their base type when the player unchecked it (a bow among all the bows), and
 /// always for a waystone searched by its tier ([`searched_tier`]); any base type for a base the
 /// game data doesn't know, when another filter narrows the search (never a search of every item
-/// of the league).
+/// of the league, which the rarity alone doesn't narrow); among the rarity of a normal, magic or
+/// rare item when its filter is checked, and else among any rarity that isn't unique.
 #[must_use]
 pub fn query(item: &Item, target: &TradeTarget, filters: SearchFilters, sellers: Sellers) -> Query {
     let mut query = target.query(sellers);
@@ -154,6 +155,9 @@ pub fn query(item: &Item, target: &TradeTarget, filters: SearchFilters, sellers:
                              and nothing else narrows the search: searched by its base type"
                         );
                     }
+                }
+                if filters.searches_rarity {
+                    items.rarity = RarityFilter::of(item.rarity()).or(items.rarity);
                 }
                 items.properties = filters.properties;
                 items.stats = filters.stats;

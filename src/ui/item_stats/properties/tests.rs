@@ -23,7 +23,12 @@ fn a_weapon_mostly_elemental_is_searched_by_its_elemental_dps_too() {
              Attacks per Second: 1.00\n--------\nItem Level: 80\n--------\n{lines}"
         ))
     };
-    let dps = |item: &Item| texts(item)[4..6].to_vec();
+    let dps = |item: &Item| -> Vec<String> {
+        texts(item)
+            .into_iter()
+            .filter(|text| text.contains("Dps"))
+            .collect()
+    };
     let strong = "100% increased Physical Damage";
 
     assert_eq!(
@@ -75,6 +80,7 @@ fn a_corrupted_item_counts_each_unrevealed_modifier() {
         [
             "Item",
             "■ Base: Ruby Ring",
+            "■ Rarity: Rare",
             "□ ItemLevel: 80 ≥80",
             "■ UnrevealedModifiers: 2 ≥2",
             "Prefixes 1/3",
@@ -132,6 +138,7 @@ fn a_normal_item_is_searched_by_its_base_sockets_item_level_and_quality() {
         item_group(&shield),
         [
             "■ Base: Targe de mammouth",
+            "■ Rarity: Normal",
             "■ ItemLevel: 82 ≥82",
             "■ Sockets: 2 ≥2",
         ]
@@ -140,6 +147,7 @@ fn a_normal_item_is_searched_by_its_base_sockets_item_level_and_quality() {
         item_group(&helmet),
         [
             "■ Base: Divine Crown",
+            "■ Rarity: Normal",
             "■ ItemLevel: 81 ≥81",
             "□ Quality: 9 ≥9",
         ]
@@ -149,6 +157,7 @@ fn a_normal_item_is_searched_by_its_base_sockets_item_level_and_quality() {
         item_group(&targe),
         [
             "■ Base: Mammoth Targe",
+            "■ Rarity: Normal",
             "■ ItemLevel: 82 ≥82",
             "■ Quality: 24 ≥24",
         ]
@@ -333,6 +342,7 @@ fn an_exceptional_quality_is_checked_except_on_a_rare() {
         item_group(&bow),
         [
             "■ Base: Obliterator Bow",
+            "■ Rarity: Rare",
             "□ ItemLevel: 81 ≥81",
             "□ Sockets: 2 ≥2",
             "□ Quality: 25 ≥25",
@@ -415,6 +425,7 @@ fn the_quality_of_a_catalyst_is_a_filter_with_its_kind_unchecked() {
         item_group(&amulet),
         [
             "■ Base: Gloam Amulet",
+            "■ Rarity: Rare",
             "□ ItemLevel: 79 ≥79",
             "□ Mana quality: 40 ≥40",
         ]
@@ -424,6 +435,7 @@ fn the_quality_of_a_catalyst_is_a_filter_with_its_kind_unchecked() {
         item_group(&ring),
         [
             "■ Base: Bague prismatique",
+            "■ Rarity: Rare",
             "□ ItemLevel: 82 ≥82",
             "□ Cold quality: 20 ≥20",
         ]
@@ -513,10 +525,10 @@ fn the_quality_of_a_charm_counts_from_10_and_of_a_flask_from_20() {
 
 #[test]
 fn a_waystone_is_searched_by_its_properties_and_its_tier() {
-    // The owner's waystones of tier 12: no filter of the base, the tier first in the group of
-    // the waystone, checked, from 12 to 12, a bar of the tier under it; then the properties,
-    // the item rarity and the drop chance checked, a percentage from 90 % of its value,
-    // rounded down, the revives from their number.
+    // The owner's waystones of tier 12: no filter of the base, the rarity first in the group
+    // Item; the tier first in the group of the waystone, checked, from 12 to 12, a bar of the
+    // tier under it; then the properties, the item rarity and the drop chance checked, a
+    // percentage from 90 % of its value, rounded down, the revives from their number.
     let english = parse(include_str!(
         "../../../item/test-items/en-owner-rare-waystone.txt"
     ));
@@ -534,6 +546,7 @@ fn a_waystone_is_searched_by_its_properties_and_its_tier() {
         properties(texts(&english)),
         [
             "Item",
+            "■ Rarity: Rare",
             "□ ItemLevel: 80 ≥80",
             "Waystone",
             "■ WaystoneTier: 12 =12 [Waystone T12]",
@@ -548,6 +561,7 @@ fn a_waystone_is_searched_by_its_properties_and_its_tier() {
         properties(texts(&french)),
         [
             "Item",
+            "■ Rarity: Rare",
             "□ ItemLevel: 78 ≥78",
             "Waystone",
             "■ WaystoneTier: 12 =12 [Waystone T12]",
@@ -570,6 +584,7 @@ fn a_waystone_is_searched_by_its_properties_and_its_tier() {
         properties(texts(&corrupted)),
         [
             "Item",
+            "■ Rarity: Normal",
             "■ ItemLevel: 82 ≥82",
             "Waystone",
             "■ WaystoneTier: 16 =16 [Waystone T16]",
@@ -591,6 +606,7 @@ fn a_waystone_whose_tier_cant_be_read_keeps_the_filter_of_its_base() {
         [
             "Item",
             "■ Base: Strange Waystone",
+            "■ Rarity: Normal",
             "■ ItemLevel: 80 ≥80",
             "Waystone",
             "■ Waystone(ItemRarity): 11 ≥9",
@@ -609,9 +625,10 @@ fn the_tier_of_a_waystone_alone_doesnt_compare_the_item() {
          18(15-19)% increased Monster Damage",
     );
     assert_eq!(
-        texts(&waystone)[..5],
+        texts(&waystone)[..6],
         [
             "Item",
+            "■ Rarity: Rare",
             "□ ItemLevel: 80 ≥80",
             "Waystone",
             "■ WaystoneTier: 12 =12 [Waystone T12]",

@@ -1,7 +1,7 @@
 //! The filters of the offers search, as the player sets them: whether each stat of the item,
-//! or its base type, item level, sockets, quality, required level, DPS, the tier and the
-//! properties of a waystone or of a gem, or pseudo totals, is searched, its minimum and its
-//! maximum, and the state tags the player lit. They belong to the item copied, and are
+//! or its base type, rarity, item level, sockets, quality, required level, DPS, the tier and
+//! the properties of a waystone or of a gem, or pseudo totals, is searched, its minimum and
+//! its maximum, and the state tags the player lit. They belong to the item copied, and are
 //! remembered with it when another item is copied ([`crate::recent_items`]); a stat the player
 //! didn't touch keeps the choice made for it by default.
 //!
@@ -29,6 +29,9 @@ pub enum FilterKey {
     Stat(StatKey),
     /// The base type of the item: unchecked, the offers may have any base.
     BaseType,
+    /// The rarity of a normal, magic or rare item: unchecked, the offers may have any rarity
+    /// that isn't unique.
+    Rarity,
     Property(Property),
     /// A total the trade site adds up from several lines.
     Pseudo(Pseudo),
