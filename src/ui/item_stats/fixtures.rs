@@ -10,7 +10,7 @@ use super::{LineFacts, Stats};
 use crate::filters::{Filters, Half};
 use crate::item::{Affix, CopiedItem, Item, PartTier, Range, Rarity, StatLine};
 use crate::roll_difference::CopiedLines;
-use crate::settings::PseudoTotals;
+use crate::settings::{FilterSettings, FilterStart, PseudoTotals};
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::LineStats;
 use crate::{format, game_data};
@@ -33,14 +33,30 @@ pub(super) fn rows(item: &Item) -> Vec<Row<'_>> {
 /// The rows of `item` of the base type `base_type`, its lines read in English: the base type
 /// of a magic item is found among the names of the trade site.
 pub(super) fn rows_of<'a>(item: &'a Item, base_type: Option<&'a str>) -> Vec<Row<'a>> {
-    rows_with(item, base_type, PseudoTotals::Shown)
+    rows_with(item, base_type, FilterSettings::default())
 }
 
-/// The rows of [`rows_of`], its `pseudo_totals` shown or hidden by the settings.
+/// The settings of the filters with the pseudo totals hidden.
+pub(super) fn totals_hidden() -> FilterSettings {
+    FilterSettings {
+        pseudo_totals: PseudoTotals::Hidden,
+        ..FilterSettings::default()
+    }
+}
+
+/// The settings of the filters starting at `percent` of the values of the item.
+pub(super) fn starting_at(percent: u8) -> FilterSettings {
+    FilterSettings {
+        start: FilterStart::try_from(percent).expect("a share"),
+        ..FilterSettings::default()
+    }
+}
+
+/// The rows of [`rows_of`], their filters shaped by the `settings`.
 pub(super) fn rows_with<'a>(
     item: &'a Item,
     base_type: Option<&'a str>,
-    pseudo_totals: PseudoTotals,
+    settings: FilterSettings,
 ) -> Vec<Row<'a>> {
     let lines = CopiedLines::new(
         item.language(),
@@ -63,7 +79,7 @@ pub(super) fn rows_with<'a>(
             tier_rolls: &tiers,
         },
         base_type,
-        pseudo_totals,
+        settings,
     )
 }
 
@@ -332,14 +348,11 @@ pub(super) fn explicit_rows(texts: Vec<String>) -> Vec<String> {
 
 /// The checks of the filters of `item` by default, as the item view decides them.
 pub(super) fn default_checks(item: &Item) -> crate::ui::StatChecks {
-    default_checks_with(item, PseudoTotals::Shown)
+    default_checks_with(item, FilterSettings::default())
 }
 
-/// The checks of [`default_checks`], its `pseudo_totals` shown or hidden by the settings.
-pub(super) fn default_checks_with(
-    item: &Item,
-    pseudo_totals: PseudoTotals,
-) -> crate::ui::StatChecks {
+/// The checks of [`default_checks`], the filters shaped by the `settings`.
+pub(super) fn default_checks_with(item: &Item, settings: FilterSettings) -> crate::ui::StatChecks {
     let base = base_type(item);
     let lines = CopiedLines::new(
         item.language(),
@@ -357,7 +370,7 @@ pub(super) fn default_checks_with(
             tier_rolls: &tiers,
         },
         base,
-        pseudo_totals,
+        settings,
     );
     let all = stats.filters(&Filters::default());
     crate::ui::StatChecks::of(&line_stats.search_filters(&all), &line_stats, &all)

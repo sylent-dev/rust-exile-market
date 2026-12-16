@@ -11,6 +11,7 @@ use crate::item::{
     Item, MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, MAX_WAYSTONE_TIER, Range, Rarity,
     USUAL_QUALITY, WaystoneProperty,
 };
+use crate::settings::FilterStart;
 use crate::trade::link;
 use crate::trade::pseudo::{Pseudo, PseudoTotal};
 use crate::trade::query::RarityFilter;
@@ -114,13 +115,17 @@ pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Ve
 }
 
 /// The filters of a waystone: first its tier, read from its `base_type` when it is searched by
-/// it ([`link::searched_tier`]), checked, from that
-/// tier to that tier, which the player widens, a bar of the tier under it; then its properties,
-/// in the order of the item: the item rarity and the drop chance checked, what the players run
-/// a map for, the others unchecked; a percentage with a minimum at 90 % of its value, rounded
-/// down, as a modifier, the revives with their number; none for a property of zero or below,
-/// which searches nothing.
-pub(super) fn waystone_filters(item: &Item, base_type: Option<&str>) -> Vec<Stat<'static>> {
+/// it ([`link::searched_tier`]), checked, from that tier to that tier, which the player widens,
+/// a bar of the tier under it; then its properties, in the order of the item: the item rarity
+/// and the drop chance checked, what the players run a map for, the others unchecked; a
+/// percentage with a minimum at the share `start` of its value (90 % by default), rounded down,
+/// as a modifier, the revives with their number; none for a property of zero or below, which
+/// searches nothing.
+pub(super) fn waystone_filters(
+    item: &Item,
+    base_type: Option<&str>,
+    start: FilterStart,
+) -> Vec<Stat<'static>> {
     let tier = base_type
         .and_then(|base_type| link::searched_tier(item, base_type))
         .map(|tier| Stat {
@@ -138,21 +143,16 @@ pub(super) fn waystone_filters(item: &Item, base_type: Option<&str>) -> Vec<Stat
         .filter(|found| found.value > 0)
         .map(|found| {
             let value = f64::from(found.value);
-            let minimum = if found.property.is_percent() {
-                floored_minimum(value)
+            let limit = if found.property.is_percent() {
+                Limit::minimum(floored_minimum(value, start)).with_share_of(start, value)
             } else {
-                value
+                Limit::minimum(value)
             };
             let checked = matches!(
                 found.property,
                 WaystoneProperty::ItemRarity | WaystoneProperty::DropChance
             );
-            property_filter(
-                Property::Waystone(found.property),
-                value,
-                Limit::minimum(minimum),
-                checked,
-            )
+            property_filter(Property::Waystone(found.property), value, limit, checked)
         });
     tier.into_iter().chain(properties).collect()
 }
@@ -291,12 +291,16 @@ fn required_level_filter(item: &Item) -> Option<Stat<'static>> {
     ))
 }
 
-/// The filters of the DPS of a weapon, each kind it deals, with a minimum at 90 % of its
-/// DPS rounded down ([`floored_minimum`]): the physical one checked, the elemental one
-/// when it is at least the physical one, so that a weapon mostly elemental is
+/// The filters of the DPS of a weapon, each kind it deals, with a minimum at the share `start`
+/// of its DPS (90 % by default) rounded down ([`floored_minimum`]): the physical one checked,
+/// the elemental one when it is at least the physical one, so that a weapon mostly elemental is
 /// compared with elemental ones, or in its place. On a rare or magic item, a DPS whose minimum
 /// any weapon of its base reaches compares nothing ([`LineStats::rules_out`]): unchecked.
-pub(super) fn dps_filters(item: &Item, line_stats: &LineStats) -> Vec<Stat<'static>> {
+pub(super) fn dps_filters(
+    item: &Item,
+    line_stats: &LineStats,
+    start: FilterStart,
+) -> Vec<Stat<'static>> {
     let Some(weapon) = item.weapon() else {
         return Vec::new();
     };
@@ -304,7 +308,7 @@ pub(super) fn dps_filters(item: &Item, line_stats: &LineStats) -> Vec<Stat<'stat
     // A normal item is priced by its base: its DPS is.
     let compares = |property, dps| {
         !item.is_priced_by_stats()
-            || line_stats.compares(FilterKey::Property(property), floored_minimum(dps))
+            || line_stats.compares(FilterKey::Property(property), floored_minimum(dps, start))
     };
     let physical = compares(Property::PhysicalDps, dps.physical);
     let elemental = compares(Property::ElementalDps, dps.elemental)
@@ -317,7 +321,7 @@ pub(super) fn dps_filters(item: &Item, line_stats: &LineStats) -> Vec<Stat<'stat
     .filter_map(|(property, dps, checked)| {
         // As the item block shows it.
         let shown = dps.round();
-        let limit = Limit::minimum(floored_minimum(dps));
+        let limit = Limit::minimum(floored_minimum(dps, start)).with_share_of(start, shown);
         (shown >= 1.0).then(|| property_filter(property, shown, limit, checked))
     })
     .collect()
@@ -336,19 +340,23 @@ fn property_filter(property: Property, value: f64, limit: Limit, checked: bool) 
     }
 }
 
-/// The filter of a pseudo total, with a minimum at 90 % of its value, checked if it compares
-/// the item ([`LineStats::rules_out`]): not when the lines of its base
-/// (its implicits at their best roll, its runes, its enchantments) reach its minimum, which
-/// any item of its base may then pass.
-pub(super) fn pseudo_filter(total: &PseudoTotal, line_stats: &LineStats) -> Stat<'static> {
-    let minimum = comparable_limit(total.value, decimals(total.value), Half::Minimum);
+/// The filter of a pseudo total, with a minimum at the share `start` of its value (90 % by
+/// default), checked if it compares the item ([`LineStats::rules_out`]): not when the lines of
+/// its base (its implicits at their best roll, its runes, its enchantments) reach its minimum,
+/// which any item of its base may then pass.
+pub(super) fn pseudo_filter(
+    total: &PseudoTotal,
+    line_stats: &LineStats,
+    start: FilterStart,
+) -> Stat<'static> {
+    let minimum = comparable_limit(total.value, decimals(total.value), Half::Minimum, start);
     let compares = line_stats.compares(FilterKey::Pseudo(total.pseudo), minimum);
     Stat {
         key: FilterKey::Pseudo(total.pseudo),
         text: StatText::Pseudo(total.pseudo, total.value),
         filtering: Filtering::Filter(StatFilter {
             checked: compares,
-            limit: Some(Limit::minimum(minimum)),
+            limit: Some(Limit::minimum(minimum).with_share_of(start, total.value)),
         }),
         roll: None,
     }

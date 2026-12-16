@@ -96,6 +96,67 @@ fn each_choice_of_the_sellers_is_written_with_its_id() {
 }
 
 #[test]
+fn the_filters_start_at_90_percent_by_default_and_the_share_chosen_is_saved() {
+    let directory = TestDirectory::new("filter-start");
+    let mut settings = Settings::default();
+    assert_eq!(settings.filter_settings().start.percent(), 90);
+
+    let exact = FilterStart::try_from(100).unwrap();
+    assert!(settings.apply(SettingChange::FilterStart(exact)));
+    assert!(!settings.apply(SettingChange::FilterStart(exact)));
+    directory.file().save(&settings);
+
+    assert_eq!(directory.file().load().filter_settings().start, exact);
+}
+
+#[test]
+fn the_shares_go_from_70_to_100_percent_in_steps_of_5() {
+    let percents = FilterStart::ALL.map(FilterStart::percent);
+
+    assert_eq!(percents, [70, 75, 80, 85, 90, 95, 100]);
+    assert_eq!(
+        FilterStart::ALL.map(FilterStart::index),
+        [0, 1, 2, 3, 4, 5, 6]
+    );
+    assert_eq!(
+        FilterStart::try_from(92),
+        Err("92 % isn't one of the shares".to_owned())
+    );
+}
+
+#[test]
+fn a_share_leaves_the_rest_of_the_value_as_its_margin() {
+    let margins = FilterStart::ALL.map(FilterStart::margin);
+
+    let expected = [0.3, 0.25, 0.2, 0.15, 0.1, 0.05, 0.0];
+    for (margin, expected) in margins.into_iter().zip(expected) {
+        assert!((margin - expected).abs() < 1e-12, "{margin} for {expected}");
+    }
+    // The rule before the setting, exactly: the limits of 90 % don't move by a rounding.
+    assert_eq!(FilterStart::default().margin().to_bits(), 0.1_f64.to_bits());
+}
+
+/// The numbers of the file: a share written otherwise would bring the choice of every player
+/// back to 90 %, without a word.
+#[test]
+fn each_share_is_written_as_its_whole_number_of_per_cent() {
+    let written = FilterStart::ALL.map(|start| {
+        let mut settings = Settings::default();
+        settings.apply(SettingChange::FilterStart(start));
+        let text = toml::to_string(&settings).unwrap();
+        let line = text
+            .lines()
+            .find(|line| line.starts_with("filter_start = "));
+        line.expect("the share").to_owned()
+    });
+
+    assert_eq!(
+        written,
+        [70, 75, 80, 85, 90, 95, 100].map(|percent| format!("filter_start = {percent}"))
+    );
+}
+
+#[test]
 fn the_hotkey_is_on_by_default_and_can_be_turned_off() {
     let mut settings = Settings::default();
     assert!(settings.hotkey().on);
@@ -323,6 +384,10 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         "close_with_game = \"yes\"",
         "pseudo_totals = \"folded\"",
         "sellers = \"any\"",
+        "filter_start = 92",
+        "filter_start = 300",
+        "filter_start = -5",
+        "filter_start = \"90\"",
         "[hotkey]\non = \"yes\"\nkeys = \"Alt+G\"",
     ] {
         let directory = TestDirectory::new("odd-value");
@@ -343,6 +408,11 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         assert_eq!(
             settings.sellers(),
             Sellers::InstantBuyoutAndInPerson,
+            "{odd}"
+        );
+        assert_eq!(
+            settings.filter_settings().start,
+            FilterStart::default(),
             "{odd}"
         );
         assert!(directory.0.join(FILE_NAME).exists(), "{odd}");
@@ -521,7 +591,7 @@ fn the_file_of_the_version_0_2_0_is_read_with_every_setting() {
 
 /// Every setting changed, as the version 0.3.0 writes them: those of 0.2.0, and the sellers in
 /// person alone.
-fn every_setting() -> Settings {
+fn every_setting_of_0_3_0() -> Settings {
     let mut settings = every_setting_of_0_2_0();
     settings.apply(SettingChange::Sellers(Sellers::InPerson));
     settings
@@ -538,19 +608,44 @@ fn the_file_of_the_version_0_3_0_is_read_with_every_setting() {
 
     let settings = directory.file().load();
 
-    assert_eq!(settings, every_setting());
+    assert_eq!(settings, every_setting_of_0_3_0());
     assert_eq!(settings.sellers(), Sellers::InPerson);
+    assert_eq!(settings.filter_settings().start, FilterStart::default());
+}
+
+/// Every setting changed, as the version 0.4.0 writes them: those of 0.3.0, and the filters
+/// starting at 75 %.
+fn every_setting() -> Settings {
+    let mut settings = every_setting_of_0_3_0();
+    let start = FilterStart::try_from(75).unwrap();
+    settings.apply(SettingChange::FilterStart(start));
+    settings
+}
+
+/// The file the version 0.4.0 writes, every setting changed: the file of 0.3.0 with the filters
+/// starting at 75 %. It no longer changes once that version is out, as the files before it.
+const VERSION_0_4_0: &str = include_str!("settings-v0.4.0.toml");
+
+#[test]
+fn the_file_of_the_version_0_4_0_is_read_with_every_setting() {
+    let directory = TestDirectory::new("version-0-4-0");
+    directory.write(VERSION_0_4_0);
+
+    let settings = directory.file().load();
+
+    assert_eq!(settings, every_setting());
+    assert_eq!(settings.filter_settings().start.percent(), 75);
 }
 
 /// Until a version changes the format on purpose, with its own file next to this one.
 #[test]
-fn this_version_writes_the_file_of_the_version_0_3_0() {
-    let directory = TestDirectory::new("version-0-3-0-written");
+fn this_version_writes_the_file_of_the_version_0_4_0() {
+    let directory = TestDirectory::new("version-0-4-0-written");
 
     directory.file().save(&every_setting());
 
     let written = fs::read_to_string(directory.0.join(FILE_NAME)).unwrap();
-    assert_eq!(written, VERSION_0_3_0);
+    assert_eq!(written, VERSION_0_4_0);
 }
 
 /// The file of a later version, read by this one after a downgrade: what it doesn't
@@ -559,7 +654,7 @@ fn this_version_writes_the_file_of_the_version_0_3_0() {
 #[test]
 fn the_settings_of_a_later_version_are_ignored_and_the_others_are_read() {
     let directory = TestDirectory::new("later-version");
-    let later = VERSION_0_3_0
+    let later = VERSION_0_4_0
         .replacen("language", "future_setting = 1\nlanguage", 1)
         .replacen("[hotkey]", "[hotkey]\nsound = true", 1)
         .replacen("[closed_update]", "[closed_update]\nnotes = [1, 2]", 1);

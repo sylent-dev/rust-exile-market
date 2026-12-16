@@ -204,7 +204,7 @@ impl ExileMarketApp {
                 close_with_game: self.settings.close_with_game(),
                 hotkey: self.settings.hotkey(),
             }),
-            pseudo_totals: self.settings.pseudo_totals(),
+            filter_settings: self.settings.filter_settings(),
             sellers: self.settings.sellers(),
             unread_limits: self.desk.unread_limits(),
         };
@@ -266,6 +266,7 @@ impl ExileMarketApp {
             // the next search.
             SettingChange::CloseWithGame(_)
             | SettingChange::PseudoTotals(_)
+            | SettingChange::FilterStart(_)
             | SettingChange::Sellers(_) => {}
             SettingChange::HotkeyOn(on) => self.hotkey.turn(on),
             SettingChange::HotkeyKeys(keys) => self.hotkey.change_keys(keys),
@@ -495,7 +496,7 @@ impl App for ExileMarketApp {
             // Taken once for both windows.
             to_top: self.desk.take_scroll_to_top(),
             window: Window::Main,
-            pseudo_totals: self.settings.pseudo_totals(),
+            filter_settings: self.settings.filter_settings(),
             sellers: self.settings.sellers(),
         };
         self.show_overlay(

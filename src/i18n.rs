@@ -279,6 +279,16 @@ impl Translator {
         self.format(FILTER_ROLLS, Some(&args))
     }
 
+    /// Where the number of a range field starts from, first in its tooltip: "90 % of 76", the
+    /// `share` in per cent of the `value` of the item, written by [`crate::format::number`].
+    #[must_use]
+    pub fn filter_share(&self, share: u8, value: &str) -> String {
+        let mut args = FluentArgs::new();
+        args.set("share", share.to_string());
+        args.set("value", value);
+        self.format(FILTER_SHARE, Some(&args))
+    }
+
     /// The tooltip of "Hybrid" under the line that adds up the part of a hybrid: its other
     /// `lines`, "With +195 to Accuracy Rating", two of them joined by "and".
     #[must_use]
@@ -622,6 +632,19 @@ impl Translator {
     #[must_use]
     pub fn bug_report_join_item(&self) -> CutSentence {
         self.around(BUG_REPORT_JOIN_ITEM, "name", FluentArgs::new())
+    }
+
+    /// A pill of the share of the values of an item its filters start at: "90 %".
+    #[must_use]
+    pub fn filter_start_share(&self, share: u8) -> String {
+        self.format_with(SETTINGS_FILTER_START_SHARE, "share", share.to_string())
+    }
+
+    /// What a screen reader says of a pill of the share the filters start at: "Filters start at
+    /// 90 %".
+    #[must_use]
+    pub fn filter_start_spoken(&self, share: u8) -> String {
+        self.format_with(SETTINGS_FILTER_START_SPOKEN, "share", share.to_string())
     }
 
     /// What a screen reader says of a pill of the choice of the log, `session` its word.

@@ -5,32 +5,31 @@ use super::model::{Origin, StatRoll};
 use crate::filters::Half;
 use crate::format;
 use crate::item::{Range, StatLine};
+use crate::settings::FilterStart;
 use crate::ui::theme::text;
 
-/// The share of the copied value the limit of a rare, magic or normal item leaves below it
-/// for a minimum, above it for the maximum of a line better lower, to find comparable items
-/// and not only identical ones.
-const COMPARABLE_MARGIN: f64 = 0.1;
-
-/// The limit 10 % of `value` below it for a minimum, above it for a maximum, also for a
-/// negative value (`-15` gets a minimum of `-17`, not `-14`, which the item itself wouldn't
-/// pass): rounded to `decimals`, those of the copied numbers, so that it is written as short
-/// as them (`12.2` gets `11`, not `10.98`). Never beyond `value`, so that the item always
-/// passes its own filter, also when the rounding would cross it: the average of three rolls
-/// (`1.333` written whole) or a value with more decimals than the numbers are written with.
-pub(super) fn comparable_limit(value: f64, decimals: u8, half: Half) -> f64 {
-    let margin = value.abs() * COMPARABLE_MARGIN;
+/// The limit of a filter of a rare, magic or normal item that finds comparable items and not
+/// only identical ones: the margin of `start` below `value` for a minimum, above it for a
+/// maximum (10 % at 90 %; the value itself at 100 %), also for a negative value (`-15` gets a
+/// minimum of `-17` at 90 %, not `-14`, which the item itself wouldn't pass): rounded to
+/// `decimals`, those of the copied numbers, so that it is written as short as them (`12.2`
+/// gets `11`, not `10.98`). Never beyond `value`, so that the item always passes its own
+/// filter, also when the rounding would cross it: the average of three rolls (`1.333` written
+/// whole) or a value with more decimals than the numbers are written with.
+pub(super) fn comparable_limit(value: f64, decimals: u8, half: Half, start: FilterStart) -> f64 {
+    let margin = value.abs() * start.margin();
     match half {
         Half::Minimum => format::rounded(value - margin, decimals).min(value),
         Half::Maximum => format::rounded(value + margin, decimals).max(value),
     }
 }
 
-/// The minimum 10 % below a `value` of zero or more, rounded down to a whole number, so that
-/// the item passes it (a negative value would get a minimum above it): for the properties
-/// written whole (a percentage of a waystone, the DPS of a weapon).
-pub(super) fn floored_minimum(value: f64) -> f64 {
-    (value * (1.0 - COMPARABLE_MARGIN)).floor()
+/// The minimum at the share `start` of a `value` of zero or more (90 % of it at 90 %), rounded
+/// down to a whole number, so that the item passes it (a negative value would get a minimum
+/// above it): for the properties written whole (a percentage of a waystone, the DPS of a
+/// weapon).
+pub(super) fn floored_minimum(value: f64, start: FilterStart) -> f64 {
+    (value * (1.0 - start.margin())).floor()
 }
 
 /// The decimals `value` is written with, [`format::NUMBER_DECIMALS`] at most like the numbers

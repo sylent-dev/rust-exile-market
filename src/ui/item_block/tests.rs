@@ -2,7 +2,7 @@ use super::*;
 use crate::item::CopiedItem;
 use crate::language::Language;
 use crate::roll_difference::CopiedLines;
-use crate::settings::PseudoTotals;
+use crate::settings::{FilterSettings, PseudoTotals};
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::LineFacts;
@@ -17,7 +17,7 @@ fn bare_stats<'a>(item: &'a Item, base_type: Option<&'a str>) -> Stats<'a> {
             tier_rolls: &TierRolls::default(),
         },
         base_type,
-        PseudoTotals::Shown,
+        FilterSettings::default(),
     )
 }
 
@@ -502,7 +502,10 @@ fn the_item_block_draws_the_pseudo_totals_of_its_stats_only_when_they_are_shown(
                 tier_rolls: &TierRolls::default(),
             },
             None,
-            pseudo_totals,
+            FilterSettings {
+                pseudo_totals,
+                ..FilterSettings::default()
+            },
         );
         let ctx = egui::Context::default();
         crate::ui::install(&ctx);

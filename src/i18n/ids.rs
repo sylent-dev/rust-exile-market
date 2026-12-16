@@ -69,6 +69,9 @@ messages! {
     SettingsSellersInstantBuyout => "settings-sellers-instant-buyout",
     SettingsSellersInPerson => "settings-sellers-in-person",
     SettingsSellersHelp => "settings-sellers-help",
+    SettingsFilterStart => "settings-filter-start",
+    SettingsFilterStartHelp => "settings-filter-start-help",
+    SettingsFilterStartExactHelp => "settings-filter-start-exact-help",
     SettingsHotkey => "settings-hotkey",
     SettingsHotkeyPriceCheck => "settings-hotkey-price-check",
     SettingsHotkeyHelp => "settings-hotkey-help",
@@ -155,6 +158,11 @@ messages! {
     HideFilters => "hide-filters",
     FilterRange => "filter-range",
     FilterLowerBetter => "filter-lower-better",
+    /// The tooltip of a range field at the values of the item themselves, in place of
+    /// [`Translator::filter_share`].
+    ///
+    /// [`Translator::filter_share`]: super::Translator::filter_share
+    FilterExactValue => "filter-exact-value",
     FilterUnsearchable => "filter-unsearchable",
     FilterUnsearchableHint => "filter-unsearchable-hint",
     /// The tooltip of the filter of the quality of a catalyst.
@@ -250,6 +258,8 @@ pub(super) const HOTKEY_TAKEN: &str = "hotkey-taken";
 pub(super) const HOTKEY_TAKEN_SETTINGS: &str = "hotkey-taken-settings";
 pub(super) const BUG_REPORT_JOIN_ITEM: &str = "bug-report-join-item";
 pub(super) const BUG_REPORT_LOG_SESSION: &str = "bug-report-log-session";
+pub(super) const SETTINGS_FILTER_START_SHARE: &str = "settings-filter-start-share";
+pub(super) const SETTINGS_FILTER_START_SPOKEN: &str = "settings-filter-start-spoken";
 pub(super) const WINDOW_ERROR_DISPLAY: &str = "window-error-display";
 pub(super) const WINDOW_ERROR_DISPLAY_FIX: &str = "window-error-display-fix";
 pub(super) const WINDOW_ERROR_OPENGL: &str = "window-error-opengl";
@@ -327,6 +337,7 @@ pub(super) const LORD_PREFIX: &str = "lord-prefix";
 pub(super) const LORD_SUFFIX: &str = "lord-suffix";
 pub(super) const ACTIVE_FILTERS: &str = "active-filters";
 pub(super) const FILTER_ROLLS: &str = "filter-rolls";
+pub(super) const FILTER_SHARE: &str = "filter-share";
 pub(super) const HYBRID_WITH: &str = "hybrid-with";
 pub(super) const HYBRID_LINES_AND: &str = "hybrid-lines-and";
 pub(super) const HYBRID_PART: &str = "hybrid-part";

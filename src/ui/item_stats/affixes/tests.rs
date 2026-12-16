@@ -7,13 +7,14 @@ use super::*;
 use crate::filters::Half;
 use crate::item::AffixTier;
 use crate::roll_difference::CopiedLines;
+use crate::settings::FilterStart;
 use crate::tier_rolls::{TierRolls, TierSpan};
 use crate::trade::stat_filters::LineStats;
 use crate::ui::item_stats::LineFacts;
 use crate::ui::item_stats::fixtures::{
     explicit_rows, limit, parse, part, read_again, row_texts, rows, rows_of, texts,
 };
-use crate::ui::item_stats::model::{Filled, Limit};
+use crate::ui::item_stats::model::{Filled, Limit, ShareOf};
 
 #[test]
 fn an_item_copied_from_the_in_game_trade_shows_its_tiers_found_and_a_note() {
@@ -128,7 +129,7 @@ fn a_modifier_of_one_tier_only_shows_its_ranges_without_tier() {
             tier_rolls: &tiers,
         },
         base,
-        crate::settings::PseudoTotals::Shown,
+        crate::settings::FilterSettings::default(),
     ));
     assert_eq!(
         flask[flask.len() - 2..],
@@ -556,6 +557,10 @@ fn a_prefix_or_suffix_rolls_over_every_tier_of_its_modifier_on_the_base() {
                 lowest: 13,
                 highest: 1,
             }),
+            share_of: Some(ShareOf {
+                start: FilterStart::default(),
+                value: 86.0,
+            }),
         }
     );
     assert_eq!(
@@ -732,9 +737,10 @@ fn a_limit_stays_within_the_range_of_its_stat() {
             }),
             rolls: None,
             tiers: None,
+            share_of: None,
         }
     );
-    // 90 % of 10 is under the lowest roll of the implicit.
+    // 90 % of 10 is under the lowest roll of the implicit: its field says no share.
     let range = Some(Range {
         min: 10.0,
         max: 15.0,
@@ -747,6 +753,7 @@ fn a_limit_stays_within_the_range_of_its_stat() {
             bounds: range,
             rolls: range,
             tiers: None,
+            share_of: None,
         }
     );
 }

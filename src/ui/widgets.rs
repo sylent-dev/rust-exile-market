@@ -468,6 +468,17 @@ mod segmented {
     pub const PADDING: Vec2 = vec2(9.0, 3.0);
 }
 
+/// The measures of a row of pills, one per choice (mock-up section "Filter start values
+/// (22y)", F2): closer than two pills joined, so that seven hold in the narrow window.
+mod pill_row {
+    use egui::{Vec2, vec2};
+
+    /// The space around the text of a pill.
+    pub const PADDING: Vec2 = vec2(8.0, 3.0);
+    /// The space between two pills.
+    pub const GAP: f32 = 2.0;
+}
+
 /// The slide of the white pill of two pills joined, kept from one frame to the next.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Slide {
@@ -527,11 +538,87 @@ fn slide_at(from: f32, to: f32, progress: f32) -> f32 {
     from + (to - from) * super::theme::motion::slowing(progress.clamp(0.0, 1.0))
 }
 
-/// A pill of [`segmented()`]: its label, and what a screen reader says of it ("Log: This
+/// A pill of [`segmented()`] or of [`pill_row()`]: its label, and what a screen reader says of it ("Log: This
 /// session").
 pub struct Pill<'a> {
     pub label: &'a str,
     pub spoken: &'a str,
+}
+
+/// Tells a screen reader that the pill of `response`, `pill`, is a radio, selected when
+/// `is_chosen`.
+fn speak_pill(response: &Response, pill: &Pill<'_>, is_chosen: bool) {
+    response.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, is_chosen, pill.spoken));
+}
+
+/// The white of the pill chosen, dimmed a little when it has the focus of the keyboard.
+fn chosen_fill(response: &Response) -> Color32 {
+    if response.has_focus() {
+        color::ACCENT_DIMMED
+    } else {
+        color::ACCENT
+    }
+}
+
+/// The text of a pill not chosen: faint, lighter under the pointer or with the focus of the
+/// keyboard.
+fn resting_tint(response: &Response) -> Color32 {
+    if response.hovered() || response.has_focus() {
+        color::TEXT
+    } else {
+        color::WEAK
+    }
+}
+
+/// A row of `pills` on the dark of the controls, one per choice, the one of `chosen` white like
+/// the main action with dark text, the others in faint text, lighter under the pointer or with
+/// the focus of the keyboard; the pill clicked, if another one. Placed at once, without the slide
+/// of two pills joined ([`segmented()`]): a click on a far pill would slide over the others.
+pub fn pill_row(ui: &mut Ui, id: egui::Id, pills: &[Pill<'_>], chosen: usize) -> Option<usize> {
+    use pill_row::{GAP, PADDING};
+    use segmented::INSET;
+    let galleys: Vec<_> = pills
+        .iter()
+        .map(|pill| text_line(ui, pill.label, text::small_strong()))
+        .collect();
+    let height = galleys
+        .iter()
+        .map(|galley| galley.size().y)
+        .fold(0.0, f32::max)
+        + 2.0 * PADDING.y;
+    let widths: Vec<f32> = galleys
+        .iter()
+        .map(|galley| galley.size().x + 2.0 * PADDING.x)
+        .collect();
+    // A gap after each pill but the last.
+    let row = (widths.iter().map(|width| width + GAP).sum::<f32>() - GAP).max(0.0);
+    let (track, _) = ui.allocate_exact_size(
+        vec2(row + 2.0 * INSET, height + 2.0 * INSET),
+        Sense::hover(),
+    );
+    let radius = CornerRadius::same(size::RADIUS);
+    ui.painter().rect_filled(track, radius, color::CONTROL);
+    let mut left = track.left() + INSET;
+    let mut clicked = None;
+    for (index, (galley, width)) in galleys.into_iter().zip(widths).enumerate() {
+        let rect = Rect::from_min_size(pos2(left, track.top() + INSET), vec2(width, height));
+        left += width + GAP;
+        let is_chosen = index == chosen;
+        let response = ui.interact(rect, id.with(index), Sense::click());
+        speak_pill(&response, &pills[index], is_chosen);
+        let tint = if is_chosen {
+            ui.painter()
+                .rect_filled(rect, radius, chosen_fill(&response));
+            color::ON_ACCENT
+        } else {
+            resting_tint(&response)
+        };
+        ui.painter().galley(rect.min + PADDING, galley, tint);
+        if !is_chosen && response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+            clicked = Some(index);
+        }
+    }
+    clicked
 }
 
 /// Two `pills` joined on the dark of the controls, the one of `chosen` (0 or 1) white like the
@@ -560,14 +647,7 @@ pub fn segmented(ui: &mut Ui, id: egui::Id, pills: &[Pill; 2], chosen: usize) ->
     ];
     let responses = [0, 1].map(|index| {
         let response = ui.interact(rects[index], id.with(index), Sense::click());
-        response.widget_info(|| {
-            WidgetInfo::selected(
-                Role::RadioButton,
-                true,
-                index == chosen,
-                pills[index].spoken,
-            )
-        });
+        speak_pill(&response, &pills[index], index == chosen);
         response
     });
 
@@ -591,24 +671,13 @@ pub fn segmented(ui: &mut Ui, id: egui::Id, pills: &[Pill; 2], chosen: usize) ->
         rects[0].min.lerp(rects[1].min, t),
         rects[0].max.lerp(rects[1].max, t),
     );
-    // Dimmed a little when the pill chosen has the focus of the keyboard.
-    let fill = if responses[chosen.min(1)].has_focus() {
-        color::ACCENT_DIMMED
-    } else {
-        color::ACCENT
-    };
-    painter.rect_filled(white, radius, fill);
+    painter.rect_filled(white, radius, chosen_fill(&responses[chosen.min(1)]));
 
     let mut clicked = None;
     for (index, (galley, response)) in galleys.into_iter().zip(responses).enumerate() {
         // How much of the white pill is under this one: its text dark on it, and fading back.
         let under = if index == 1 { t } else { 1.0 - t };
-        let rest = if response.hovered() || response.has_focus() {
-            color::TEXT
-        } else {
-            color::WEAK
-        };
-        let tint = rest.lerp_to_gamma(color::ON_ACCENT, under);
+        let tint = resting_tint(&response).lerp_to_gamma(color::ON_ACCENT, under);
         ui.painter()
             .galley(rects[index].min + PADDING, galley, tint);
         if index != chosen && response.on_hover_cursor(CursorIcon::PointingHand).clicked() {

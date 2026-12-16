@@ -23,7 +23,7 @@ pub use self::short_log::{ANOTHER_WINDOW, short_lines};
 pub use self::short_log::{AroundAnotherWindow, Level, LogLine};
 use crate::language::Language;
 use crate::league::{League, LeagueMode};
-use crate::settings::{HotkeySetting, PseudoTotals};
+use crate::settings::{FilterSettings, HotkeySetting, PseudoTotals};
 use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 
@@ -64,7 +64,8 @@ pub struct Facts<'a> {
     pub always_on_top: bool,
     /// None on a system where the application doesn't work with the game (macOS).
     pub game: Option<GameOnlySettings>,
-    pub pseudo_totals: PseudoTotals,
+    /// The pseudo totals shown or hidden, and the share the filters start at.
+    pub filter_settings: FilterSettings,
     pub sellers: Sellers,
     /// What the trade site told of its limits that couldn't be read, since the launch.
     pub unread_limits: &'a UnreadLimits,
@@ -413,7 +414,7 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
             hotkey.keys
         );
     }
-    let pseudo_totals = match facts.pseudo_totals {
+    let pseudo_totals = match facts.filter_settings.pseudo_totals {
         PseudoTotals::Shown => "shown",
         PseudoTotals::Hidden => "hidden",
     };
@@ -424,7 +425,8 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
     };
     let _ = write!(
         settings,
-        " · Pseudo totals: {pseudo_totals} · Sellers: {sellers}"
+        " · Pseudo totals: {pseudo_totals} · Sellers: {sellers} · Filters start at: {} %",
+        facts.filter_settings.start.percent()
     );
     let mut lines = vec![
         format!("{} {}", crate::APP_NAME, crate::VERSION),

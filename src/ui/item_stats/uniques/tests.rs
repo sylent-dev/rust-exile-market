@@ -245,6 +245,7 @@ fn a_legacy_unique_keeps_its_value_out_of_the_range_of_today() {
                         max: 60.0
                     }),
                     tiers: None,
+                    share_of: None,
                 }),
             }),
             roll: Some(StatRoll::Bar {

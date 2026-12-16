@@ -8,6 +8,7 @@ use super::rolls::{comparable_limit, decimals, searched_value};
 use crate::filters::{FilterKey, Half, StatKey};
 use crate::item::{Item, ModifierKind, Range, StatLine};
 use crate::roll_difference::CopiedLines;
+use crate::settings::FilterStart;
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::LineStats;
 
@@ -27,6 +28,9 @@ pub(super) struct LineContext<'r> {
     /// rarity, whose buyer pays for its properties, not for its monsters (both like Exiled
     /// Exchange 2).
     pub(super) starts_unchecked: bool,
+    /// The share of the values of a rare, magic or normal item the filters of its lines start
+    /// at; not those of a unique, which start at its values.
+    pub(super) start: FilterStart,
 }
 
 impl LineContext<'_> {
@@ -60,6 +64,33 @@ impl LineContext<'_> {
         }
     }
 
+    /// The limit of the filter of `line`, the line `key` of a rare, magic or normal item, that
+    /// varies: a minimum at the share the filters start at of the copied value (90 % by
+    /// default), or a maximum as far above it for a line better lower, within its `bounds`;
+    /// none for a line without a number the trade site searches. Its field tells the share it
+    /// starts at, but not once brought back within the rolls, which its tooltip writes under it.
+    pub(super) fn limit_of_line(
+        &self,
+        key: StatKey,
+        line: &StatLine,
+        bounds: Option<Range>,
+    ) -> Option<Limit> {
+        let value = searched_value(line)?;
+        let half = self.half(key);
+        let written = line.rolls.iter().map(|roll| decimals(roll.value)).max();
+        let limit = comparable_limit(value, written.unwrap_or(0), half, self.start);
+        let filter = Limit::new(value, half, bounds, line);
+        let is_within = filter
+            .bounds
+            .is_none_or(|bounds| (bounds.min..=bounds.max).contains(&limit));
+        let filter = filter.at(limit);
+        Some(if is_within {
+            filter.with_share_of(self.start, value)
+        } else {
+            filter
+        })
+    }
+
     /// Among `items`, one for each number of the line `key`, those of the numbers its stat
     /// counts; all of them when its stat isn't known.
     pub(super) fn counted_numbers<T: Clone>(&self, key: StatKey, items: &[T]) -> Vec<T> {
@@ -91,16 +122,6 @@ pub(super) fn added_stat<'a>(
         }),
         roll: None,
     }
-}
-
-/// The limit of a filter of a line of a rare, magic or normal item that varies, `line`: a
-/// minimum at 90 % of the copied value, or a maximum at 110 % when `half` is the maximum,
-/// within its `bounds`; none for a line without a number the trade site searches.
-pub(super) fn limit_of_line(line: &StatLine, bounds: Option<Range>, half: Half) -> Option<Limit> {
-    let value = searched_value(line)?;
-    let written = line.rolls.iter().map(|roll| decimals(roll.value)).max();
-    let limit = comparable_limit(value, written.unwrap_or(0), half);
-    Some(Limit::new(value, half, bounds, line).at(limit))
 }
 
 /// The stats of the modifiers of `item` whose kind passes `keep`, made by `stat`: the
