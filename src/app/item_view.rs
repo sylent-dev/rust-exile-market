@@ -108,13 +108,10 @@ impl ItemView<'_> {
             i18n,
         } = self;
         let trade = session.trade(item);
-        let fixed_price = session.fixed_price(item);
-        let worth = session.worth();
-        let estimate_worth = estimate_worth(offers, item, &fixed_price, worth);
-        let estimate = shown_estimate(offers, item, estimate_worth);
+        let price = ShownPrice::of(session, item, offers);
         // Without a fixed price, the estimate tells the suspicious offers.
-        let reference =
-            reference(&fixed_price, worth).or(estimate.ok().map(|estimate| estimate.reference));
+        let reference = reference(&price.fixed, session.worth())
+            .or(price.estimate.ok().map(|estimate| estimate.reference));
         let stats = shown_stats(&trade, shown, filter_settings);
         let action = ItemBlock::new(&stats, filters, i18n)
             // The pill shows only when its link can be opened: the league and the search known.
@@ -129,29 +126,29 @@ impl ItemView<'_> {
         {
             ui.ctx().open_url(OpenUrl::new_tab(url));
         }
-        let price_block = PriceBlock {
+        let asks_first_search = price.asks_first_search(item, offers, checks);
+        PriceBlock {
             item,
-            price: fixed_price,
-            estimate,
+            price: price.fixed,
+            estimate: price.estimate,
             checks,
             league: ShownLeague {
                 name: session.league().map(League::name),
                 prices,
             },
             i18n,
-        };
-        let asks_to_search = price_block.asks_to_search();
-        price_block.show(ui);
+        }
+        .show(ui);
         let offers_action = if let Some(kind) = kind {
             OffersBlock {
                 offers,
                 kind,
                 reference,
-                estimate_worth,
+                estimate_worth: price.estimate_worth,
                 item,
                 lines: shown.lines(),
                 has_bug_report,
-                asked_to_search_since_copy: asks_to_search.then_some(since_copy),
+                first_search_asked_since_copy: asks_first_search.then_some(since_copy),
                 i18n,
             }
             .show(ui)
@@ -162,6 +159,49 @@ impl ItemView<'_> {
             None
         };
         (action, offers_action)
+    }
+}
+
+/// The price of the item shown, as its price block shows it: fixed, or else estimated from its
+/// offers.
+struct ShownPrice<'a> {
+    /// Its fixed price with the rates of its prices, or why it has none.
+    fixed: Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
+    /// What the currencies are worth to its estimate, when it is priced by its offers.
+    estimate_worth: Option<Worth<'a>>,
+    /// Its estimate from its offers, or why it has none.
+    estimate: Result<Estimate<'a>, NoEstimate>,
+}
+
+impl<'a> ShownPrice<'a> {
+    /// The price of `item`, the item shown, with the prices of the league of `session` and its
+    /// `offers`.
+    fn of(session: &'a Session, item: &Item, offers: &Offers) -> Self {
+        let fixed = session.fixed_price(item);
+        let estimate_worth = estimate_worth(offers, item, &fixed, session.worth());
+        let estimate = shown_estimate(offers, item, estimate_worth);
+        Self {
+            fixed,
+            estimate_worth,
+            estimate,
+        }
+    }
+
+    /// Whether the first search of `item` is asked for: none was searched for it yet (its
+    /// `offers`), and its price block asks to search them, with the `checks` of its filters
+    /// ([`PriceBlock::asks_to_search`]). The search block beats there.
+    fn asks_first_search(&self, item: &Item, offers: &Offers, checks: StatChecks) -> bool {
+        match offers.state() {
+            OffersState::Idle => {
+                PriceBlock::asks_to_search(item, &self.fixed, &self.estimate, checks)
+            }
+            // Searched once: the search block of a failure or of a wait beats no more.
+            OffersState::Searching
+            | OffersState::Items(_)
+            | OffersState::Exchange { .. }
+            | OffersState::Failed(_)
+            | OffersState::Limited(_) => false,
+        }
     }
 }
 

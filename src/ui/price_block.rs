@@ -173,7 +173,7 @@ impl StatChecks {
 /// What the line under the dashes of an item without estimate asks or says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EstimateHint {
-    /// Search the offers: the search block beats for it.
+    /// Search the offers: before the first search, the search block beats for it.
     Search,
     /// Check a stat that sets the item apart first.
     CheckStat,
@@ -300,12 +300,21 @@ pub struct PriceBlock<'a> {
 }
 
 impl PriceBlock<'_> {
-    /// Whether the block asks to search the offers to estimate the item, before its search:
-    /// the search block beats for it.
+    /// Whether the block of `item`, with its fixed `price` or else its `estimate`, asks to
+    /// search its offers to estimate it: an item priced by its offers and not estimated yet,
+    /// whose line under the dashes says so with the `checks` of its filters
+    /// ([`estimate_hint`]). Without the block itself, for what decides before it is drawn.
     #[must_use]
-    pub fn asks_to_search(&self) -> bool {
-        view(&self.price, self.estimate.ok(), self.league) == PriceView::ToEstimate
-            && self.estimate_hint() == Some(EstimateHint::Search)
+    pub fn asks_to_search(
+        item: &Item,
+        price: &Result<(FixedPrice<'_>, Rates), NoFixedPrice>,
+        estimate: &Result<Estimate<'_>, NoEstimate>,
+        checks: StatChecks,
+    ) -> bool {
+        let (Err(NoFixedPrice::NotFixedName), Err(no_estimate)) = (price, estimate) else {
+            return false;
+        };
+        estimate_hint(item.is_priced_by_stats(), checks, *no_estimate) == Some(EstimateHint::Search)
     }
 
     /// The line under the dashes of an item without estimate ([`estimate_hint`]).
