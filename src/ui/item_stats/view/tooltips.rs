@@ -48,10 +48,21 @@ impl TooltipLine {
     }
 }
 
-/// The lines of the tooltip of the range field of `limit`: the rolls it accepts, for a prefix
-/// or suffix their tiers right under them, small and faint ("T13–T1"), then "Lower is better"
-/// in gray for a line better lower.
+/// The lines of the tooltip of the range field of `limit`: where its number starts from, for a
+/// limit at a share of a value of the item ("90 % of 76", "The value of the item" at 100 %);
+/// the rolls it accepts, for a prefix or suffix their tiers right under them, small and faint
+/// ("T13–T1"); then "Lower is better" in gray for a line better lower. The first line tells
+/// the limit at first, also once the player changed the number.
 pub(super) fn field_lines(limit: Limit, i18n: &Translator) -> Vec<TooltipLine> {
+    let share = limit.share_of.map(|share_of| {
+        let text = if share_of.start.is_exact() {
+            i18n.text(Message::FilterExactValue)
+        } else {
+            let value = format::number(share_of.value);
+            i18n.filter_share(share_of.percent(limit.filled), &value)
+        };
+        TooltipLine::new(text, color::TEXT)
+    });
     let rolls = limit.rolls.map(|rolls| {
         TooltipLine::new(
             i18n.filter_rolls(&format::number(rolls.min), &format::number(rolls.max)),
@@ -65,7 +76,7 @@ pub(super) fn field_lines(limit: Limit, i18n: &Translator) -> Vec<TooltipLine> {
     });
     let lower = (limit.filled == Filled::Half(Half::Maximum))
         .then(|| TooltipLine::new(i18n.text(Message::FilterLowerBetter), color::WEAK));
-    [rolls, tiers, lower].into_iter().flatten().collect()
+    [share, rolls, tiers, lower].into_iter().flatten().collect()
 }
 
 /// The tooltip of the range field of the filter `key` in `field`, its `lines` ([`field_lines`]);
@@ -142,7 +153,80 @@ fn tooltip(ui: &Ui, place: Area, lines: Vec<TooltipLine>) {
 mod tests {
     use super::*;
     use crate::item::Range;
+    use crate::language::Language;
+    use crate::settings::FilterStart;
     use crate::tier_rolls::TierSpan;
+    use crate::ui::item_stats::model::ShareOf;
+
+    /// The first line of the tooltip of a limit filling `half` at the share `percent` of `value`,
+    /// in `language`.
+    fn share_line(language: Language, half: Half, percent: u8, value: f64) -> TooltipLine {
+        let limit = Limit {
+            share_of: Some(ShareOf {
+                start: FilterStart::try_from(percent).expect("a share"),
+                value,
+            }),
+            ..Limit::minimum(0.0)
+        };
+        let limit = Limit {
+            filled: Filled::Half(half),
+            ..limit
+        };
+        field_lines(limit, &Translator::new(language))
+            .into_iter()
+            .next()
+            .expect("a line")
+    }
+
+    #[test]
+    fn the_tooltip_of_a_field_at_a_share_of_the_item_says_where_its_number_starts_from() {
+        let line = |half, percent, value| share_line(Language::English, half, percent, value).text;
+
+        assert_eq!(line(Half::Minimum, 90, 76.0), "90 % of 76");
+        // A line better lower, as far above its value.
+        assert_eq!(line(Half::Maximum, 90, 18.0), "110 % of 18");
+        assert_eq!(line(Half::Maximum, 70, 18.0), "130 % of 18");
+        // The average of the numbers of a line.
+        assert_eq!(line(Half::Minimum, 75, 37.5), "75 % of 37.5");
+        assert_eq!(line(Half::Minimum, 100, 76.0), "The value of the item");
+        assert_eq!(line(Half::Maximum, 100, 18.0), "The value of the item");
+        assert_eq!(
+            share_line(Language::French, Half::Minimum, 90, 76.0),
+            TooltipLine::new("90 % de 76".to_owned(), color::TEXT)
+        );
+        assert_eq!(
+            share_line(Language::French, Half::Minimum, 100, 76.0).text,
+            "La valeur de l'objet"
+        );
+    }
+
+    #[test]
+    fn the_share_comes_first_in_the_tooltip_of_a_field_before_its_rolls() {
+        let range = Some(Range {
+            min: 15.0,
+            max: 25.0,
+        });
+        let limit = Limit {
+            value: 20.0,
+            filled: Filled::Half(Half::Maximum),
+            bounds: range,
+            rolls: range,
+            tiers: None,
+            share_of: Some(ShareOf {
+                start: FilterStart::default(),
+                value: 18.0,
+            }),
+        };
+
+        assert_eq!(
+            field_lines(limit, &Translator::new(Language::English)),
+            [
+                TooltipLine::new("110 % of 18".to_owned(), color::TEXT),
+                TooltipLine::new("Rolls 15 to 25".to_owned(), color::TEXT),
+                TooltipLine::new("Lower is better".to_owned(), color::WEAK),
+            ]
+        );
+    }
 
     #[test]
     fn the_tooltip_of_a_range_field_tells_its_rolls_and_its_better_side() {
@@ -158,6 +242,7 @@ mod tests {
                 bounds: range,
                 rolls,
                 tiers,
+                share_of: None,
             };
             field_lines(limit, &i18n)
         };

@@ -11,6 +11,7 @@ use crate::item::{
     self, Affix, AffixTier, Currency, Lord, Modifier, ModifierOrigin, NoTier, PartTier,
     QualityKind, RadiusSkills, Range, Rarity, StatLine, TierFromValues,
 };
+use crate::settings::FilterStart;
 use crate::tier_rolls::TierSpan;
 use crate::trade::pseudo::Pseudo;
 
@@ -339,6 +340,30 @@ pub(super) struct Limit {
     /// The tiers of the lowest and of the highest of `rolls`, for a prefix or a suffix, which
     /// the tooltip writes under them: "T13–T1".
     pub(super) tiers: Option<TierSpan>,
+    /// Where the limit starts from, which the tooltip of the field writes first: a share of a
+    /// value of a rare, magic or normal item, "90 % of 76".
+    pub(super) share_of: Option<ShareOf>,
+}
+
+/// A limit at a share of a value of the item: the filters starting at `start` of `value`, the
+/// value shown in its row (the average of the numbers of a line, the DPS rounded as the item
+/// block writes it).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct ShareOf {
+    pub(super) start: FilterStart,
+    pub(super) value: f64,
+}
+
+impl ShareOf {
+    /// The share of the value a limit that fills `filled` stands at, in per cent: the share the
+    /// filters start at for a minimum (90), as far above the value for a maximum (110).
+    pub(super) fn percent(self, filled: Filled) -> u8 {
+        let start = self.start.percent();
+        match filled {
+            Filled::Half(Half::Minimum) | Filled::Both => start,
+            Filled::Half(Half::Maximum) => 200 - start,
+        }
+    }
 }
 
 /// The halves of the range field a limit fills at first.
@@ -362,6 +387,7 @@ impl Limit {
             bounds: None,
             rolls: None,
             tiers: None,
+            share_of: None,
         }
     }
 
@@ -391,6 +417,7 @@ impl Limit {
             bounds: range.map(|range| range.holding(copied)),
             rolls: range.filter(|_| line.rolls.len() == 1),
             tiers: None,
+            share_of: None,
         }
     }
 
@@ -398,6 +425,15 @@ impl Limit {
     pub(super) fn at(self, value: f64) -> Self {
         Self {
             value: self.bounds.map_or(value, |bounds| bounds.clamp(value)),
+            ..self
+        }
+    }
+
+    /// The limit, set at the share `start` of the `value` of the item: the tooltip of its field
+    /// says where it starts from.
+    pub(super) fn with_share_of(self, start: FilterStart, value: f64) -> Self {
+        Self {
+            share_of: Some(ShareOf { start, value }),
             ..self
         }
     }

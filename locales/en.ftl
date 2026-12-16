@@ -208,6 +208,10 @@ active-filters = { $count ->
 }
 # On the right of the first small title, above the range fields of the filters.
 filter-range = min – max
+# The first line of the tooltip of a range field that starts at a share of the value of the item (the setting Filters start at): the share, then the value; "110 % of 18" for a line better lower.
+filter-share = { $share } % of { $value }
+# The same line when the filters start at the values of the item themselves.
+filter-exact-value = The value of the item
 # The tooltip of a range field: the rolls it accepts, then for a line better lower, in gray.
 filter-rolls = Rolls { $low } to { $high }
 filter-lower-better = Lower is better

@@ -214,6 +214,10 @@ active-filters = { $count ->
 }
 # À droite du premier petit titre, au-dessus des champs des filtres.
 filter-range = min – max
+# La première ligne de l'infobulle du champ d'un filtre qui part d'une part de la valeur de l'objet (le réglage Les filtres partent de) : la part, puis la valeur ; « 110 % de 18 » pour une ligne où une valeur basse est meilleure.
+filter-share = { $share } % de { $value }
+# La même ligne quand les filtres partent des valeurs de l'objet elles-mêmes.
+filter-exact-value = La valeur de l'objet
 # L'infobulle du champ d'un filtre : les jets qu'il accepte, puis, en gris, pour une ligne où une valeur basse est meilleure.
 filter-rolls = Jets de { $low } à { $high }
 filter-lower-better = Plus c'est bas, mieux c'est

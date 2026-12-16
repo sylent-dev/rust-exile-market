@@ -279,6 +279,16 @@ impl Translator {
         self.format(FILTER_ROLLS, Some(&args))
     }
 
+    /// Where the number of a range field starts from, first in its tooltip: "90 % of 76", the
+    /// `share` in per cent of the `value` of the item, written by [`crate::format::number`].
+    #[must_use]
+    pub fn filter_share(&self, share: u8, value: &str) -> String {
+        let mut args = FluentArgs::new();
+        args.set("share", share.to_string());
+        args.set("value", value);
+        self.format(FILTER_SHARE, Some(&args))
+    }
+
     /// The tooltip of "Hybrid" under the line that adds up the part of a hybrid: its other
     /// `lines`, "With +195 to Accuracy Rating", two of them joined by "and".
     #[must_use]

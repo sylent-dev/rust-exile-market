@@ -645,6 +645,79 @@ fn the_dps_and_the_percentages_of_a_waystone_start_at_the_share_rounded_down() {
     );
 }
 
+/// Each stat of `item` with a limit, and the value of the item its limit is a share of, if it
+/// is: `"■ PhysicalDps: 30 ≥27 · of 30"`, `"□ ItemLevel: 80 ≥80 · -"`.
+fn shares_of(item: &Item) -> Vec<String> {
+    let rows = rows(item);
+    let shares: Vec<_> = rows
+        .iter()
+        .map(|row| match row {
+            Row::Stat(stat) => stat
+                .filtering
+                .filter()
+                .and_then(|filter| filter.limit)
+                .map(|limit| limit.share_of.map(|share| share.value)),
+            _ => None,
+        })
+        .collect();
+    row_texts(rows)
+        .into_iter()
+        .zip(shares)
+        .filter_map(|(text, share)| {
+            let share = share?.map_or("-".to_owned(), |value| format!("of {value}"));
+            Some(format!("{text} · {share}"))
+        })
+        .collect()
+}
+
+#[test]
+fn the_filters_at_a_share_of_the_item_tell_its_value_and_the_others_dont() {
+    let maul = parse(
+        "Item Class: Two Hand Maces\nRarity: Rare\nStorm Fall\nTemple Maul\n--------\n\
+         Physical Damage: 20-40 (augmented)\nAttacks per Second: 1.00\n--------\n\
+         Item Level: 80\n--------\n100% increased Physical Damage\n+12% to Fire Resistance",
+    );
+    let waystone = parse(include_str!(
+        "../../../item/test-items/en-owner-rare-waystone.txt"
+    ));
+    let unique = parse(
+        "Item Class: Belts\nRarity: Unique\nHeadhunter\nHeavy Belt\n--------\n\
+         Item Level: 80\n--------\n{ Unique Modifier }\n+55(40-60) to maximum Life",
+    );
+
+    // The item level starts at the value of the item, not at a share of it.
+    assert_eq!(
+        shares_of(&maul),
+        [
+            "□ ItemLevel: 80 ≥80 · -",
+            "■ PhysicalDps: 30 ≥27 · of 30",
+            "■ ElementalResistance: 12 ≥11 · of 12",
+            "□ 100% increased Physical Damage ≥90 · of 100",
+            "□ +12% to Fire Resistance ≥11 · of 12",
+        ]
+    );
+    let waystone_shares: Vec<_> = shares_of(&waystone)
+        .into_iter()
+        .filter(|text| text.contains("Waystone"))
+        .collect();
+    // The tier, from that tier to that tier, and the revives keep their number.
+    assert_eq!(
+        waystone_shares,
+        [
+            "■ WaystoneTier: 12 =12 [Waystone T12] · -",
+            "□ Waystone(Revives): 3 ≥3 · -",
+            "■ Waystone(ItemRarity): 11 ≥9 · of 11",
+            "□ Waystone(MonsterRarity): 25 ≥22 · of 25",
+            "□ Waystone(MonsterEffectiveness): 13 ≥11 · of 13",
+            "■ Waystone(DropChance): 50 ≥45 · of 50",
+        ]
+    );
+    assert_eq!(
+        shares_of(&unique),
+        ["■ +55 to maximum Life ≥55 [40–60 0.75] · -"]
+    );
+}
+
 #[test]
 fn a_waystone_whose_tier_cant_be_read_keeps_the_filter_of_its_base() {
     // A base of the class of the waystones that writes no tier, as a patch could add: searched

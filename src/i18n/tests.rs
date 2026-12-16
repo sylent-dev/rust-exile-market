@@ -63,6 +63,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             LORD_SUFFIX,
             ACTIVE_FILTERS,
             FILTER_ROLLS,
+            FILTER_SHARE,
             HYBRID_WITH,
             HYBRID_LINES_AND,
             HYBRID_PART,

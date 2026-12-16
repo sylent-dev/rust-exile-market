@@ -78,7 +78,8 @@ impl LineContext<'_> {
         let half = self.half(key);
         let written = line.rolls.iter().map(|roll| decimals(roll.value)).max();
         let limit = comparable_limit(value, written.unwrap_or(0), half, self.start);
-        Some(Limit::new(value, half, bounds, line).at(limit))
+        let limit = Limit::new(value, half, bounds, line).at(limit);
+        Some(limit.with_share_of(self.start, value))
     }
 
     /// Among `items`, one for each number of the line `key`, those of the numbers its stat

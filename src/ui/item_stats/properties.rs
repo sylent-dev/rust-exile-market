@@ -143,21 +143,16 @@ pub(super) fn waystone_filters(
         .filter(|found| found.value > 0)
         .map(|found| {
             let value = f64::from(found.value);
-            let minimum = if found.property.is_percent() {
-                floored_minimum(value, start)
+            let limit = if found.property.is_percent() {
+                Limit::minimum(floored_minimum(value, start)).with_share_of(start, value)
             } else {
-                value
+                Limit::minimum(value)
             };
             let checked = matches!(
                 found.property,
                 WaystoneProperty::ItemRarity | WaystoneProperty::DropChance
             );
-            property_filter(
-                Property::Waystone(found.property),
-                value,
-                Limit::minimum(minimum),
-                checked,
-            )
+            property_filter(Property::Waystone(found.property), value, limit, checked)
         });
     tier.into_iter().chain(properties).collect()
 }
@@ -326,7 +321,7 @@ pub(super) fn dps_filters(
     .filter_map(|(property, dps, checked)| {
         // As the item block shows it.
         let shown = dps.round();
-        let limit = Limit::minimum(floored_minimum(dps, start));
+        let limit = Limit::minimum(floored_minimum(dps, start)).with_share_of(start, shown);
         (shown >= 1.0).then(|| property_filter(property, shown, limit, checked))
     })
     .collect()
@@ -361,7 +356,7 @@ pub(super) fn pseudo_filter(
         text: StatText::Pseudo(total.pseudo, total.value),
         filtering: Filtering::Filter(StatFilter {
             checked: compares,
-            limit: Some(Limit::minimum(minimum)),
+            limit: Some(Limit::minimum(minimum).with_share_of(start, total.value)),
         }),
         roll: None,
     }

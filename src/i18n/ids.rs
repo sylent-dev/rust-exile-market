@@ -155,6 +155,11 @@ messages! {
     HideFilters => "hide-filters",
     FilterRange => "filter-range",
     FilterLowerBetter => "filter-lower-better",
+    /// The tooltip of a range field at the values of the item themselves, in place of
+    /// [`Translator::filter_share`].
+    ///
+    /// [`Translator::filter_share`]: super::Translator::filter_share
+    FilterExactValue => "filter-exact-value",
     FilterUnsearchable => "filter-unsearchable",
     FilterUnsearchableHint => "filter-unsearchable-hint",
     /// The tooltip of the filter of the quality of a catalyst.
@@ -327,6 +332,7 @@ pub(super) const LORD_PREFIX: &str = "lord-prefix";
 pub(super) const LORD_SUFFIX: &str = "lord-suffix";
 pub(super) const ACTIVE_FILTERS: &str = "active-filters";
 pub(super) const FILTER_ROLLS: &str = "filter-rolls";
+pub(super) const FILTER_SHARE: &str = "filter-share";
 pub(super) const HYBRID_WITH: &str = "hybrid-with";
 pub(super) const HYBRID_LINES_AND: &str = "hybrid-lines-and";
 pub(super) const HYBRID_PART: &str = "hybrid-part";

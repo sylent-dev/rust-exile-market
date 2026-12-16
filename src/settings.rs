@@ -95,6 +95,12 @@ impl FilterStart {
         self.0
     }
 
+    /// The filters start at the values of the item themselves: 100 %.
+    #[must_use]
+    pub fn is_exact(self) -> bool {
+        self.0 == 100
+    }
+
     /// What a filter leaves below the value of the item for a minimum, above it for a maximum,
     /// as a fraction of that value: `0.1` at 90 %, none at 100 %.
     #[must_use]
