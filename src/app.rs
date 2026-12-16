@@ -262,9 +262,10 @@ impl ExileMarketApp {
             SettingChange::AlwaysOnTop(_) => {
                 ctx.send_viewport_cmd(ViewportCommand::WindowLevel(self.settings.window_level()));
             }
-            // Read when the game closes, at each frame by the filters of the item shown, and by
-            // the next search.
+            // Read when the game closes, at the next copy of the hotkey, at each frame by the
+            // filters of the item shown, and by the next search.
             SettingChange::CloseWithGame(_)
+            | SettingChange::HotkeySearches(_)
             | SettingChange::PseudoTotals(_)
             | SettingChange::FilterStart(_)
             | SettingChange::Sellers(_) => {}

@@ -408,10 +408,11 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
     {
         let _ = write!(
             settings,
-            " · Close with the game: {} · Hotkey: {}, {}",
+            " · Close with the game: {} · Hotkey: {}, {} · Search on the hotkey: {}",
             on_off(close_with_game),
             on_off(hotkey.on),
-            hotkey.keys
+            hotkey.keys,
+            on_off(hotkey.searches)
         );
     }
     let pseudo_totals = match facts.filter_settings.pseudo_totals {

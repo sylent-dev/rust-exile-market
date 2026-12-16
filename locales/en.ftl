@@ -531,8 +531,12 @@ settings-game = Game
 settings-close-with-game = Close with the game
 # The line under Close with the game, what it does.
 settings-close-with-game-help = Exile Market quits when Path of Exile 2 closes.
-# Label above the pseudo totals and the sellers, after the hotkey.
+# Label above the search on the hotkey, the pseudo totals, the sellers and the share the filters start at, after the hotkey.
 settings-search = Search
+# The price-check hotkey starts the first search of an item to estimate, or leaves every search to a click.
+settings-search-on-hotkey = Search the offers on the hotkey
+# The line under Search the offers on the hotkey, what it does.
+settings-search-on-hotkey-help = With the hotkey, an item to estimate is searched at once, within the limits of the trade site.
 # The pseudo totals of a rare or magic item shown among its filters, or neither shown nor searched.
 settings-pseudo-totals = Show the pseudo totals
 # The line under Show the pseudo totals, what it does.

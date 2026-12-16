@@ -62,6 +62,8 @@ messages! {
     SettingsCloseWithGameHelp => "settings-close-with-game-help",
     SettingsGame => "settings-game",
     SettingsSearch => "settings-search",
+    SettingsSearchOnHotkey => "settings-search-on-hotkey",
+    SettingsSearchOnHotkeyHelp => "settings-search-on-hotkey-help",
     SettingsPseudoTotals => "settings-pseudo-totals",
     SettingsPseudoTotalsHelp => "settings-pseudo-totals-help",
     SettingsSellers => "settings-sellers",

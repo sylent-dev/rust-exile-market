@@ -59,6 +59,11 @@ const CLOSE_WITH_GAME: CheckRow = CheckRow {
     line: Message::SettingsCloseWithGameHelp,
 };
 
+const SEARCH_ON_HOTKEY: CheckRow = CheckRow {
+    title: Message::SettingsSearchOnHotkey,
+    line: Message::SettingsSearchOnHotkeyHelp,
+};
+
 const PSEUDO_TOTALS: CheckRow = CheckRow {
     title: Message::SettingsPseudoTotals,
     line: Message::SettingsPseudoTotalsHelp,
@@ -87,8 +92,8 @@ pub struct SettingsPanel<'a> {
 }
 
 impl<'a> SettingsPanel<'a> {
-    /// The settings, with what the price-check `hotkey` does now; its group, and Close with the
-    /// game, are drawn only on a system where the game runs.
+    /// The settings, with what the price-check `hotkey` does now; its group, Close with the
+    /// game and the search on the hotkey are drawn only on a system where the game runs.
     #[must_use]
     pub fn new(settings: &'a Settings, i18n: &'a Translator, hotkey: HotkeyState) -> Self {
         Self {
@@ -249,11 +254,19 @@ impl<'a> SettingsPanel<'a> {
         always_on_top.or(close_with_game)
     }
 
-    /// The group Search: the pseudo totals shown or hidden, the sellers searched, then the share
-    /// the filters start at.
+    /// The group Search: the search on the hotkey on a system where the game runs, the pseudo
+    /// totals shown or hidden, the sellers searched, then the share the filters start at.
     fn search(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.group_label(ui, Message::SettingsSearch);
         ui.add_space(CHOICE_GAP);
+        let on_hotkey = crate::HAS_THE_GAME
+            .then(|| {
+                let searches = self.settings.hotkey().searches;
+                let clicked = self.check_row(ui, searches, &SEARCH_ON_HOTKEY);
+                ui.add_space(CHECK_ROW_GAP);
+                clicked.then_some(SettingChange::HotkeySearches(!searches))
+            })
+            .flatten();
         let shown = self.settings.pseudo_totals() == PseudoTotals::Shown;
         let toggled = if shown {
             PseudoTotals::Hidden
@@ -265,7 +278,7 @@ impl<'a> SettingsPanel<'a> {
             .then_some(SettingChange::PseudoTotals(toggled));
         let sellers = self.sellers(ui).map(SettingChange::Sellers);
         let filter_start = self.filter_start(ui).map(SettingChange::FilterStart);
-        pseudo_totals.or(sellers).or(filter_start)
+        on_hotkey.or(pseudo_totals).or(sellers).or(filter_start)
     }
 
     /// The share of the values of an item its filters start at: its title, a pill for each
@@ -482,6 +495,85 @@ mod tests {
         }
     }
 
+    /// The events of a click at `at`, a frame each: the pointer there, pressed, then released.
+    fn click_frames(at: egui::Pos2) -> [Vec<egui::Event>; 3] {
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        [
+            vec![egui::Event::PointerMoved(at)],
+            vec![button(true)],
+            vec![button(false)],
+        ]
+    }
+
+    /// The group Search of `settings`, drawn in English in `ctx` with `events`: the change they
+    /// make, and what the frame drew.
+    fn search_group(
+        ctx: &egui::Context,
+        settings: &Settings,
+        events: Vec<egui::Event>,
+    ) -> (Option<SettingChange>, egui::FullOutput) {
+        let i18n = Translator::new(crate::language::Language::English);
+        let panel = SettingsPanel::new(settings, &i18n, HotkeyState::Off);
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        let mut change = None;
+        let output = crate::ui::fixtures::run_frame(ctx, input, |ui| {
+            ui.vertical(|ui| change = panel.search(ui));
+        });
+        (change, output)
+    }
+
+    #[test]
+    fn the_search_on_the_hotkey_comes_first_under_search_where_the_game_runs() {
+        const ON_HOTKEY: &str = "Search the offers on the hotkey";
+        const PSEUDO_TOTALS: &str = "Show the pseudo totals";
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let mut settings = Settings::default();
+
+        let (_, output) = search_group(&ctx, &settings, vec![]);
+
+        let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+        let checkboxes: Vec<&str> = texts
+            .iter()
+            .map(String::as_str)
+            .filter(|text| [ON_HOTKEY, PSEUDO_TOTALS].contains(text))
+            .collect();
+        let title = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(text) if text.galley.text() == ON_HOTKEY => Some(text.pos),
+                _ => None,
+            });
+        let expected: &[&str] = if crate::HAS_THE_GAME {
+            &[ON_HOTKEY, PSEUDO_TOTALS]
+        } else {
+            &[PSEUDO_TOTALS]
+        };
+        assert_eq!(checkboxes, expected);
+        let Some(title) = title else {
+            // No hotkey on this system: nothing to turn off.
+            return;
+        };
+        let click = |settings: &Settings| {
+            let [_, _, (change, _)] = click_frames(title + vec2(4.0, 4.0))
+                .map(|events| search_group(&ctx, settings, events));
+            change
+        };
+        // Checked at first.
+        assert_eq!(click(&settings), Some(SettingChange::HotkeySearches(false)));
+        settings.apply(SettingChange::HotkeySearches(false));
+        assert_eq!(click(&settings), Some(SettingChange::HotkeySearches(true)));
+    }
+
     /// The pills of the share the filters start at, drawn frame after frame in one context with
     /// the interface in `language`: their row, and the share each frame's `events` click.
     struct FilterStartPills {
@@ -519,15 +611,8 @@ mod tests {
 
         /// The share a click at `at` chooses.
         fn click(&self, at: egui::Pos2) -> Option<FilterStart> {
-            let button = |pressed| egui::Event::PointerButton {
-                pos: at,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::NONE,
-            };
-            self.frame(vec![egui::Event::PointerMoved(at)]);
-            self.frame(vec![button(true)]);
-            self.frame(vec![button(false)]).1
+            let [_, _, (_, clicked)] = click_frames(at).map(|events| self.frame(events));
+            clicked
         }
     }
 

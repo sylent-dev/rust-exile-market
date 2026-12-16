@@ -167,6 +167,21 @@ fn the_hotkey_is_on_by_default_and_can_be_turned_off() {
 }
 
 #[test]
+fn the_hotkey_searches_by_default_and_is_saved_once_turned_off() {
+    let directory = TestDirectory::new("hotkey-searches");
+    let mut settings = Settings::default();
+    assert!(settings.hotkey().searches);
+
+    assert!(settings.apply(SettingChange::HotkeySearches(false)));
+    assert!(!settings.apply(SettingChange::HotkeySearches(false)));
+    directory.file().save(&settings);
+
+    let loaded = directory.file().load();
+    assert!(!loaded.hotkey().searches);
+    assert!(loaded.hotkey().on, "the hotkey itself stays on");
+}
+
+#[test]
 fn the_keys_chosen_are_kept_and_saved() {
     let directory = TestDirectory::new("hotkey-keys-chosen");
     let mut settings = Settings::default();
@@ -293,6 +308,7 @@ fn the_file_is_readable_toml() {
     assert_eq!(table["always_on_top"].as_bool(), Some(true));
     assert_eq!(table["hotkey"]["on"].as_bool(), Some(false));
     assert_eq!(table["hotkey"]["keys"].as_str(), Some("Ctrl+D"));
+    assert_eq!(table["hotkey"]["searches"].as_bool(), Some(true));
 }
 
 #[test]
@@ -366,7 +382,8 @@ fn a_missing_value_takes_its_default() {
 
     assert_eq!(settings.language(), LanguageSetting::System);
     assert!(settings.always_on_top());
-    // Written before the hotkey setting existed: the hotkey stays on, with Ctrl+D.
+    // Written before the hotkey setting existed: the hotkey stays on, with Ctrl+D, and
+    // searches.
     assert_eq!(settings.hotkey(), HotkeySetting::default());
 }
 
@@ -389,6 +406,8 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         "filter_start = -5",
         "filter_start = \"90\"",
         "[hotkey]\non = \"yes\"\nkeys = \"Alt+G\"",
+        "[hotkey]\nsearches = \"yes\"\nkeys = \"Alt+G\"",
+        "[hotkey]\nsearches = 0",
     ] {
         let directory = TestDirectory::new("odd-value");
         directory.write(&format!("{kept}{odd}\n"));
@@ -403,6 +422,7 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         );
         assert_eq!(settings.language(), LanguageSetting::System, "{odd}");
         assert!(settings.hotkey().on, "{odd}");
+        assert!(settings.hotkey().searches, "{odd}");
         assert!(!settings.close_with_game(), "{odd}");
         assert_eq!(settings.pseudo_totals(), PseudoTotals::Shown, "{odd}");
         assert_eq!(
@@ -418,8 +438,14 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         assert!(directory.0.join(FILE_NAME).exists(), "{odd}");
     }
     let directory = TestDirectory::new("odd-value-of-the-hotkey");
-    directory.write("[hotkey]\non = \"yes\"\nkeys = \"Alt+G\"\n");
-    assert_eq!(directory.file().load().hotkey().keys.to_string(), "Alt+G");
+    for switch in ["on", "searches"] {
+        directory.write(&format!("[hotkey]\n{switch} = \"yes\"\nkeys = \"Alt+G\"\n"));
+        assert_eq!(
+            directory.file().load().hotkey().keys.to_string(),
+            "Alt+G",
+            "{switch}"
+        );
+    }
     directory.write("always_on_top = \"yes\"\nlanguage = \"french\"\n");
     assert_eq!(directory.file().load().language(), LanguageSetting::French);
 }
@@ -611,19 +637,22 @@ fn the_file_of_the_version_0_3_0_is_read_with_every_setting() {
     assert_eq!(settings, every_setting_of_0_3_0());
     assert_eq!(settings.sellers(), Sellers::InPerson);
     assert_eq!(settings.filter_settings().start, FilterStart::default());
+    assert!(settings.hotkey().searches, "new with 0.4.0, on at first");
 }
 
-/// Every setting changed, as the version 0.4.0 writes them: those of 0.3.0, and the filters
-/// starting at 75 %.
+/// Every setting changed, as the version 0.4.0 writes them: those of 0.3.0, the filters
+/// starting at 75 %, and the hotkey searching nothing.
 fn every_setting() -> Settings {
     let mut settings = every_setting_of_0_3_0();
     let start = FilterStart::try_from(75).unwrap();
     settings.apply(SettingChange::FilterStart(start));
+    settings.apply(SettingChange::HotkeySearches(false));
     settings
 }
 
 /// The file the version 0.4.0 writes, every setting changed: the file of 0.3.0 with the filters
-/// starting at 75 %. It no longer changes once that version is out, as the files before it.
+/// starting at 75 % and the hotkey searching nothing. It no longer changes once that version is
+/// out, as the files before it.
 const VERSION_0_4_0: &str = include_str!("settings-v0.4.0.toml");
 
 #[test]
@@ -635,6 +664,7 @@ fn the_file_of_the_version_0_4_0_is_read_with_every_setting() {
 
     assert_eq!(settings, every_setting());
     assert_eq!(settings.filter_settings().start.percent(), 75);
+    assert!(!settings.hotkey().searches);
 }
 
 /// Until a version changes the format on purpose, with its own file next to this one.

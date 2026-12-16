@@ -10,6 +10,7 @@ closed_new_leagues = ["Runes of Aldur", "HC Runes of Aldur"]
 [hotkey]
 on = false
 keys = "Alt+G"
+searches = false
 
 [closed_update]
 version = "0.2.0"

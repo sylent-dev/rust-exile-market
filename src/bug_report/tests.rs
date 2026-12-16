@@ -20,6 +20,7 @@ fn facts(league: Option<&League>) -> Facts<'_> {
             hotkey: HotkeySetting {
                 on: true,
                 keys: "F4".parse::<Shortcut>().expect("keys"),
+                searches: false,
             },
         }),
         filter_settings: FilterSettings {
@@ -88,7 +89,7 @@ fn the_summary_tells_the_version_the_system_the_languages_the_league_and_the_set
         format!(
             "Exile Market {}\nLinux · KDE Plasma · X11\nInterface: French · Items: French\n\
              League: Forbidden Rites (softcore)\nAlways on top: off · Close with the game: on · Hotkey: on, F4 · \
-             Pseudo totals: hidden · Sellers: instant buyout · Filters start at: 75 %",
+             Search on the hotkey: off · Pseudo totals: hidden · Sellers: instant buyout · Filters start at: 75 %",
             crate::VERSION
         )
     );

@@ -150,8 +150,8 @@ pub struct FilterSettings {
     pub start: FilterStart,
 }
 
-/// The price-check hotkey (`specs.md`, Settings): on by default, so that a file written before
-/// it existed keeps it on.
+/// The price-check hotkey (`specs.md`, Settings): on and searching by default, so that a file
+/// written before either existed takes both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HotkeySetting {
@@ -166,6 +166,10 @@ pub struct HotkeySetting {
         deserialize_with = "deserialize_shortcut"
     )]
     pub keys: Shortcut,
+    /// Whether it starts the first search of an item to estimate it copies (`specs.md`, The
+    /// first search started by the hotkey); off, a search runs on a click only.
+    #[serde(deserialize_with = "or_searching")]
+    pub searches: bool,
 }
 
 impl Default for HotkeySetting {
@@ -173,6 +177,7 @@ impl Default for HotkeySetting {
         Self {
             on: true,
             keys: Shortcut::default(),
+            searches: true,
         }
     }
 }
@@ -266,6 +271,13 @@ fn or_on<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<bool, D::E
     or_else(deserializer, "hotkey.on", || HotkeySetting::default().on)
 }
 
+/// Whether the hotkey searches: it does when the file doesn't say it readably.
+fn or_searching<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+    or_else(deserializer, "hotkey.searches", || {
+        HotkeySetting::default().searches
+    })
+}
+
 /// A change the player makes in the settings panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingChange {
@@ -276,6 +288,8 @@ pub enum SettingChange {
     HotkeyOn(bool),
     /// The keys of the price-check hotkey chosen.
     HotkeyKeys(Shortcut),
+    /// The first search of an item to estimate started by the hotkey, or left to a click.
+    HotkeySearches(bool),
     PseudoTotals(PseudoTotals),
     Sellers(Sellers),
     FilterStart(FilterStart),
@@ -332,7 +346,7 @@ impl Settings {
         self.close_with_game
     }
 
-    /// The price-check hotkey: on or off, and its keys.
+    /// The price-check hotkey: on or off, its keys, and whether it searches.
     #[must_use]
     pub fn hotkey(&self) -> HotkeySetting {
         self.hotkey
@@ -439,6 +453,9 @@ impl Settings {
             }
             SettingChange::HotkeyOn(on) => mem::replace(&mut self.hotkey.on, on) != on,
             SettingChange::HotkeyKeys(keys) => mem::replace(&mut self.hotkey.keys, keys) != keys,
+            SettingChange::HotkeySearches(searches) => {
+                mem::replace(&mut self.hotkey.searches, searches) != searches
+            }
             SettingChange::PseudoTotals(pseudo_totals) => {
                 mem::replace(&mut self.pseudo_totals, pseudo_totals) != pseudo_totals
             }
