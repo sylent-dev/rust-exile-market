@@ -4,7 +4,10 @@
 //! link to the donation page and the disclaimer.
 
 use egui::text::{LayoutJob, TextFormat};
-use egui::{Align, CentralPanel, Frame, Label, Layout, RichText, Sense, Ui, UiBuilder, Vec2, vec2};
+use egui::{
+    Align, CentralPanel, Frame, Label, Layout, RichText, ScrollArea, Sense, Ui, UiBuilder, Vec2,
+    vec2,
+};
 
 use super::hotkey_list::{self, HotkeyList, HotkeyListAction, KeysButton};
 use super::keys::{self, Emphasis};
@@ -120,35 +123,46 @@ impl<'a> SettingsPanel<'a> {
         hotkey_list::forget(ctx);
     }
 
-    /// Draws the settings; what the player did, if anything.
+    /// Draws the settings; what the player did, if anything. They scroll in a window too low for
+    /// them, like the bug report.
     pub fn show(self, ui: &mut Ui) -> Option<SettingsAction> {
         CentralPanel::no_frame()
-            .frame(
-                Frame::NONE
-                    .fill(color::BAND_B)
-                    .inner_margin(vec2(size::BAND_PADDING, PADDING_Y)),
-            )
+            .frame(Frame::NONE.fill(color::BAND_B))
             .show(ui, |ui| {
-                ui.spacing_mut().item_spacing = Vec2::ZERO;
-                ui.label(
-                    RichText::new(self.i18n.text(Message::SettingsTitle))
-                        .font(text::title())
-                        .color(color::TEXT),
-                );
-                let language = self.language(ui);
-                let game = self.game(ui);
-                let hotkey = crate::HAS_THE_GAME.then(|| self.hotkey(ui)).flatten();
-                let search = self.search(ui);
-                self.donation(ui);
-                self.disclaimer(ui);
-                // A change wins over the click outside the list of the keys, which it closes too.
-                language
-                    .or(game)
-                    .or(search)
-                    .map(SettingsAction::Change)
-                    .or(hotkey)
+                ScrollArea::vertical()
+                    .id_salt("settings")
+                    .auto_shrink(false)
+                    .show(ui, |ui| {
+                        Frame::NONE
+                            .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
+                            .show(ui, |ui| self.content(ui))
+                            .inner
+                    })
+                    .inner
             })
             .inner
+    }
+
+    /// The settings, under their title; what the player did, if anything.
+    fn content(&self, ui: &mut Ui) -> Option<SettingsAction> {
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
+        ui.label(
+            RichText::new(self.i18n.text(Message::SettingsTitle))
+                .font(text::title())
+                .color(color::TEXT),
+        );
+        let language = self.language(ui);
+        let game = self.game(ui);
+        let hotkey = crate::HAS_THE_GAME.then(|| self.hotkey(ui)).flatten();
+        let search = self.search(ui);
+        self.donation(ui);
+        self.disclaimer(ui);
+        // A change wins over the click outside the list of the keys, which it closes too.
+        language
+            .or(game)
+            .or(search)
+            .map(SettingsAction::Change)
+            .or(hotkey)
     }
 
     /// The label of the first group, under the title of the settings.
