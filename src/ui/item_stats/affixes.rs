@@ -7,7 +7,7 @@ use super::model::{
     StatRoll, StatText, TierRow,
 };
 use super::modifier_stats::{
-    LineContext, added_stat, is_enchant, is_implicit, is_rune, limit_of_line, stats_of_kind, varies,
+    LineContext, added_stat, is_enchant, is_implicit, is_rune, stats_of_kind, varies,
 };
 use super::push_group;
 use super::rolls::{bar, copied_ranges, magnitudes, value_bounds, varying_share};
@@ -318,7 +318,7 @@ fn affix_stat<'a>(
         .as_ref()
         .and_then(|over| value_bounds(&counted, &over.ranges));
     let limit = affix_varies(&counted, over.as_ref())
-        .then(|| limit_of_line(&counted, bounds, context.half(key)))
+        .then(|| context.limit_of_line(key, &counted, bounds))
         .flatten()
         .map(|limit| Limit {
             tiers: over
@@ -356,9 +356,7 @@ fn implicit_stat<'a>(key: StatKey, line: &'a StatLine, context: &LineContext<'_>
         filtering: Filtering::Filter(StatFilter {
             checked: context.starts_checked(key),
             limit: varies(&counted)
-                .then(|| {
-                    limit_of_line(&counted, value_bounds(&counted, &ranges), context.half(key))
-                })
+                .then(|| context.limit_of_line(key, &counted, value_bounds(&counted, &ranges)))
                 .flatten(),
         }),
         roll: bar(magnitudes(&counted, &ranges), None),

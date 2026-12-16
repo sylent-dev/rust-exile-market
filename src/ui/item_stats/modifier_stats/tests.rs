@@ -4,11 +4,33 @@
 use super::*;
 use crate::filters::Filter;
 use crate::item;
-use crate::settings::PseudoTotals;
+use crate::settings::FilterStart;
 use crate::ui::item_stats::fixtures::{
-    base_type, default_checks, default_checks_with, limit, parse, row_texts, rows, rows_with, texts,
+    base_type, default_checks, default_checks_with, limit, parse, row_texts, rows, rows_with,
+    starting_at, texts, totals_hidden,
 };
 use crate::ui::item_stats::model::Filled;
+
+/// The limit of `line`, a line of a rare whose stat the application doesn't know, the filters
+/// starting at `start`.
+fn limit_at(line: &StatLine, start: FilterStart) -> Option<Limit> {
+    let context = LineContext {
+        copied_lines: &CopiedLines::default(),
+        line_stats: &LineStats::default(),
+        tier_rolls: &TierRolls::default(),
+        checked_totals: Vec::new(),
+        starts_unchecked: true,
+        start,
+    };
+    context.limit_of_line(
+        StatKey {
+            modifier: 0,
+            line: 0,
+        },
+        line,
+        None,
+    )
+}
 
 #[test]
 fn the_pseudo_totals_are_checked_and_the_lines_they_add_up_unchecked() {
@@ -62,7 +84,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
              {{ Suffix Modifier \"of the Furnace\" (Tier: 2) }}\n+38(36-40)% to Fire Resistance"
         ))
     };
-    let hidden = |item: &Item| row_texts(rows_with(item, base_type(item), PseudoTotals::Hidden));
+    let hidden = |item: &Item| row_texts(rows_with(item, base_type(item), totals_hidden()));
 
     // A magic item: shown by default, its totals count its lines, unchecked; hidden, its lines
     // checked, as its other modifiers.
@@ -101,7 +123,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
     let rare = ring("Rare", "Storm Spiral\n");
     assert_eq!(default_checks(&rare), crate::ui::StatChecks::Checked);
     assert_eq!(
-        default_checks_with(&rare, PseudoTotals::Hidden),
+        default_checks_with(&rare, totals_hidden()),
         crate::ui::StatChecks::Unchecked
     );
     assert_eq!(
@@ -305,6 +327,71 @@ fn a_line_better_lower_is_searched_with_a_maximum() {
 }
 
 #[test]
+fn the_lines_of_a_rare_start_at_the_share_of_the_settings_and_those_of_a_unique_at_its_values() {
+    let unique = parse(
+        "Item Class: Boots\nRarity: Unique\nStormtread\nLattice Sandals\n--------\n\
+         { Unique Modifier }\n+52(40-60) to maximum Life\n\
+         { Unique Modifier }\n18(15-25)% reduced Movement Speed",
+    );
+    let rare = parse(
+        "Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\n\
+         { Implicit Modifier }\n12(10-15)% increased Charm Charges used\n--------\n\
+         { Suffix Modifier \"of the Hare\" (Tier: 2) }\n18(15-25)% reduced Movement Speed",
+    );
+    let lines = |item: &Item, percent| -> Vec<String> {
+        row_texts(rows_with(item, base_type(item), starting_at(percent)))
+            .into_iter()
+            .filter(|text| text.contains(['≤', '≥']))
+            .collect()
+    };
+
+    assert_eq!(
+        lines(&rare, 100),
+        [
+            "□ 12% increased Charm Charges used ≤12 [10–15 0.40]",
+            "□ 18% reduced Movement Speed ≤18 [T2 15–25]",
+        ]
+    );
+    // 130 % of 12, 15.6, brought back within the range of the implicit; 23.4 written whole.
+    assert_eq!(
+        lines(&rare, 70),
+        [
+            "□ 12% increased Charm Charges used ≤15 [10–15 0.40]",
+            "□ 18% reduced Movement Speed ≤23 [T2 15–25]",
+        ]
+    );
+    for percent in [70, 100] {
+        assert_eq!(lines(&unique, percent), lines(&unique, 90), "{percent} %");
+    }
+    assert_eq!(
+        lines(&unique, 70),
+        [
+            "■ +52 to maximum Life ≥52 [40–60 0.60]",
+            "■ 18% reduced Movement Speed ≤18 [15–25 0.30]",
+        ]
+    );
+}
+
+#[test]
+fn a_line_of_decimal_rolls_starts_at_the_share_in_their_decimals() {
+    let line = StatLine {
+        text: "# Life Regeneration per second".to_owned(),
+        rolls: vec![item::Roll {
+            value: 12.2,
+            range: None,
+        }],
+    };
+    let value = |percent| {
+        let start = FilterStart::try_from(percent).expect("a share");
+        limit_at(&line, start).expect("a limit").value
+    };
+
+    assert!((value(100) - 12.2).abs() < 1e-9);
+    assert!((value(90) - 11.0).abs() < 1e-9);
+    assert!((value(70) - 8.5).abs() < 1e-9);
+}
+
+#[test]
 fn a_line_of_two_decimal_rolls_gets_a_limit_of_their_decimals() {
     let line = StatLine {
         text: "Adds # to # Fire Damage".to_owned(),
@@ -319,7 +406,7 @@ fn a_line_of_two_decimal_rolls_gets_a_limit_of_their_decimals() {
             },
         ],
     };
-    let limit = limit_of_line(&line, None, Half::Minimum);
+    let limit = limit_at(&line, FilterStart::default());
     // 90 % of their average, 3.4: 3.06, written with one decimal.
     assert!((limit.unwrap().value - 3.1).abs() < 1e-9);
     // Two whole rolls averaged to 37.5 get a whole minimum: 34, not 33.75.
@@ -336,6 +423,6 @@ fn a_line_of_two_decimal_rolls_gets_a_limit_of_their_decimals() {
         ],
         ..line
     };
-    let limit = limit_of_line(&whole, None, Half::Minimum);
+    let limit = limit_at(&whole, FilterStart::default());
     assert!((limit.unwrap().value - 34.0).abs() < 1e-9);
 }

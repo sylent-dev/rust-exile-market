@@ -8,7 +8,8 @@ use crate::language::Language;
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
 use crate::ui::item_stats::fixtures::{
-    base_type, default_checks, parse, rare_item, row_texts, rows, texts,
+    base_type, default_checks, default_checks_with, parse, rare_item, row_texts, rows, rows_with,
+    starting_at, texts,
 };
 use crate::ui::item_stats::model::{Group, Row};
 use crate::ui::item_stats::{LineFacts, Stats};
@@ -110,7 +111,7 @@ fn item_group_of<'a>(item: &'a Item, base_type: Option<&'a str>) -> Vec<String> 
             tier_rolls: &TierRolls::default(),
         },
         base_type,
-        crate::settings::PseudoTotals::Shown,
+        crate::settings::FilterSettings::default(),
     );
     row_texts(
         rows.into_iter()
@@ -179,7 +180,7 @@ fn the_base_type_tells_the_item_class_searched_when_it_is_unchecked() {
                 tier_rolls: &tiers,
             },
             Some(base_type),
-            crate::settings::PseudoTotals::Shown,
+            crate::settings::FilterSettings::default(),
         )
         .into_iter()
         .find_map(|row| match row {
@@ -594,6 +595,57 @@ fn a_waystone_is_searched_by_its_properties_and_its_tier() {
 }
 
 #[test]
+fn the_dps_and_the_percentages_of_a_waystone_start_at_the_share_rounded_down() {
+    // The rows of `item` with a minimum, the filters starting at `percent`.
+    let limited = |item: &Item, percent| -> Vec<String> {
+        row_texts(rows_with(item, base_type(item), starting_at(percent)))
+            .into_iter()
+            .filter(|text| text.contains("Dps") || text.contains("Waystone("))
+            .collect()
+    };
+    let maul = parse(
+        "Item Class: Two Hand Maces\nRarity: Rare\nStorm Fall\nTemple Maul\n--------\n\
+         Physical Damage: 20-40 (augmented)\nLightning Damage: 1-59 (lightning)\n\
+         Attacks per Second: 1.00\n--------\nItem Level: 80\n--------\n\
+         100% increased Physical Damage\nAdds 1 to 59 Lightning Damage",
+    );
+    let waystone = parse(include_str!(
+        "../../../item/test-items/en-owner-rare-waystone.txt"
+    ));
+
+    assert_eq!(
+        limited(&maul, 100),
+        ["■ PhysicalDps: 30 ≥30", "■ ElementalDps: 30 ≥30"]
+    );
+    assert_eq!(
+        limited(&maul, 70),
+        ["■ PhysicalDps: 30 ≥21", "■ ElementalDps: 30 ≥21"]
+    );
+    // The revives keep their number.
+    assert_eq!(
+        limited(&waystone, 100),
+        [
+            "□ Waystone(Revives): 3 ≥3",
+            "■ Waystone(ItemRarity): 11 ≥11",
+            "□ Waystone(MonsterRarity): 25 ≥25",
+            "□ Waystone(MonsterEffectiveness): 13 ≥13",
+            "■ Waystone(DropChance): 50 ≥50",
+        ]
+    );
+    // 7.7, 17.5, 9.1 and 35, rounded down.
+    assert_eq!(
+        limited(&waystone, 70),
+        [
+            "□ Waystone(Revives): 3 ≥3",
+            "■ Waystone(ItemRarity): 11 ≥7",
+            "□ Waystone(MonsterRarity): 25 ≥17",
+            "□ Waystone(MonsterEffectiveness): 13 ≥9",
+            "■ Waystone(DropChance): 50 ≥35",
+        ]
+    );
+}
+
+#[test]
 fn a_waystone_whose_tier_cant_be_read_keeps_the_filter_of_its_base() {
     // A base of the class of the waystones that writes no tier, as a patch could add: searched
     // by its base type, never among every tier.
@@ -667,7 +719,7 @@ fn waystone_query(
             tier_rolls: &tiers,
         },
         Some(base_type),
-        crate::settings::PseudoTotals::Shown,
+        crate::settings::FilterSettings::default(),
     );
     let mut filters = Filters::default();
     if let Some((minimum, maximum, checked)) = tier {
@@ -900,7 +952,7 @@ fn the_search_of_a_skill_gem_sends_its_name_and_its_checked_properties() {
                 tier_rolls: &tiers,
             },
             target.base_type(),
-            crate::settings::PseudoTotals::Shown,
+            crate::settings::FilterSettings::default(),
         );
         let crate::trade::query::Query::Items(query) = link::query(
             &item,
@@ -1013,6 +1065,37 @@ fn a_total_that_the_lines_of_the_base_reach_compares_nothing() {
         &format!("+12% to Fire Resistance (rune)\n--------\n{RARITY}"),
     );
     assert_eq!(default_checks(&helmet), Unchecked);
+}
+
+#[test]
+fn whether_a_total_or_a_dps_compares_the_item_is_told_at_the_share_its_filters_start_at() {
+    use crate::ui::StatChecks::{Checked, Unchecked};
+
+    // A Prismatic Ring, 40 of resistance in all: its implicit reaches 36 with the usual
+    // quality of a catalyst, beyond the minimum of 36 at 90 %, under the 40 of 100 %.
+    let ring = advanced_rare(
+        "Prismatic Ring",
+        "Rings",
+        "+8(7-10)% to all Elemental Resistances",
+        &format!("+16% to Cold Resistance\n{RARITY}"),
+    );
+    // A Temple Maul whose base reaches 26.4 of DPS with its attack speed: its DPS of 28.6 has
+    // a minimum of 25 at 90 %, of 28 at 100 %.
+    let maul = rare_item(
+        "Temple Maul",
+        "Two Hand Maces",
+        "Physical Damage: 20-32 (augmented)\nAttacks per Second: 1.10 (augmented)\n--------\n",
+        &format!(
+            "10% increased Attack Speed (implicit)\n--------\n\
+             30% increased Physical Damage\n{RARITY}"
+        ),
+    );
+
+    for item in [&ring, &maul] {
+        assert_eq!(default_checks_with(item, starting_at(70)), Unchecked);
+        assert_eq!(default_checks(item), Unchecked);
+        assert_eq!(default_checks_with(item, starting_at(100)), Checked);
+    }
 }
 
 #[test]

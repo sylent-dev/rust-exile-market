@@ -52,7 +52,7 @@ use crate::filters::{Filter, FilterKey, Filters, Property};
 use crate::format;
 use crate::item::{Item, ItemState, ModifierKind, NoTier, Rarity, TierFromValues};
 use crate::roll_difference::CopiedLines;
-use crate::settings::PseudoTotals;
+use crate::settings::{FilterSettings, PseudoTotals};
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::{LineStat, LineStats};
 
@@ -95,19 +95,18 @@ pub struct Stats<'a> {
 
 impl<'a> Stats<'a> {
     /// The stats of `item`, of whose lines the application knows the `facts`; `base_type` is
-    /// the base type its search looks for, a filter; its `pseudo_totals` shown or hidden by the
-    /// settings.
+    /// the base type its search looks for, a filter; its filters shaped by the `settings`.
     #[must_use]
     pub fn new(
         item: &'a Item,
         facts: LineFacts<'_>,
         base_type: Option<&'a str>,
-        pseudo_totals: PseudoTotals,
+        settings: FilterSettings,
     ) -> Self {
         Self {
             item,
             base_type,
-            rows: rows(item, facts, base_type, pseudo_totals),
+            rows: rows(item, facts, base_type, settings),
         }
     }
 
@@ -191,13 +190,14 @@ pub(super) fn property_value(property: Property, value: f64) -> String {
 }
 
 /// The rows of the stats of `item`, of whose lines the application knows the `facts`;
-/// `base_type` is the base type its search looks for, a filter. Its `pseudo_totals` hidden, no
-/// pseudo total counts its lines.
+/// `base_type` is the base type its search looks for, a filter. The `settings` give the share of
+/// its values its filters start at; its pseudo totals hidden by them, no pseudo total counts
+/// its lines.
 fn rows<'a>(
     item: &'a Item,
     facts: LineFacts<'_>,
     base_type: Option<&'a str>,
-    pseudo_totals: PseudoTotals,
+    settings: FilterSettings,
 ) -> Vec<Row<'a>> {
     let LineFacts {
         copied_lines,
@@ -210,20 +210,20 @@ fn rows<'a>(
         push_group(
             &mut rows,
             Group::Waystone,
-            waystone_filters(item, base_type),
+            waystone_filters(item, base_type, settings.start),
         );
-        dps_filters(item, line_stats)
+        dps_filters(item, line_stats, settings.start)
     } else {
         push_group(&mut rows, Group::Gem, gem_filters(item));
         Vec::new()
     };
-    let mut pseudo = if pseudo_totals == PseudoTotals::Shown
+    let mut pseudo = if settings.pseudo_totals == PseudoTotals::Shown
         && matches!(item.rarity(), Rarity::Magic | Rarity::Rare)
     {
         line_stats
             .pseudo_totals()
             .iter()
-            .map(|total| pseudo_filter(total, line_stats))
+            .map(|total| pseudo_filter(total, line_stats, settings.start))
             .collect()
     } else {
         Vec::new()
@@ -240,6 +240,7 @@ fn rows<'a>(
         tier_rolls,
         checked_totals: checked_keys(dps.iter().chain(&pseudo)),
         starts_unchecked: has_unrevealed || item.rarity() == Rarity::Rare || item.is_waystone(),
+        start: settings.start,
     };
     push_group(&mut rows, Group::Weapon, dps);
     push_group(&mut rows, Group::Pseudo, pseudo);

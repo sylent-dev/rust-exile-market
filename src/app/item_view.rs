@@ -14,7 +14,7 @@ use crate::price::Rates;
 use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
 use crate::price::fixed::{FixedPrice, NoFixedPrice};
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
-use crate::settings::PseudoTotals;
+use crate::settings::FilterSettings;
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
@@ -23,36 +23,31 @@ use crate::ui::{
 };
 
 /// The filters of the search of the item of `trade`, the item `shown`: as the player set
-/// them, or else by default, its `pseudo_totals` shown or hidden by the settings.
+/// them, or else by default, shaped by the `settings`.
 pub(super) fn search_filters(
     trade: &ItemTrade,
     shown: &ShownItem,
     filters: &Filters,
-    pseudo_totals: PseudoTotals,
+    settings: FilterSettings,
 ) -> SearchFilters {
-    let stats = shown_stats(trade, shown, pseudo_totals);
+    let stats = shown_stats(trade, shown, settings);
     let (_, search) = every_filter(&stats, shown.line_stats(), filters);
     search
 }
 
-/// The stats of the item of `trade`, the item `shown`, its `pseudo_totals` shown or hidden by
-/// the settings: built once a frame, for the item block and for the search alike.
+/// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:
+/// built once a frame, for the item block and for the search alike.
 fn shown_stats<'a>(
     trade: &ItemTrade<'a>,
     shown: &ShownItem,
-    pseudo_totals: PseudoTotals,
+    settings: FilterSettings,
 ) -> Stats<'a> {
     let facts = LineFacts {
         copied_lines: shown.lines(),
         line_stats: shown.line_stats(),
         tier_rolls: shown.tiers(),
     };
-    Stats::new(
-        trade.item(),
-        facts,
-        trade.filtered_base_type(),
-        pseudo_totals,
-    )
+    Stats::new(trade.item(), facts, trade.filtered_base_type(), settings)
 }
 
 /// Every filter of the `stats` of an item, checked or not, as the player set them or else by
@@ -80,7 +75,7 @@ pub(super) struct ItemView<'a> {
     pub(super) offers: &'a Offers,
     pub(super) filters: &'a mut Filters,
     pub(super) stats_open: bool,
-    pub(super) pseudo_totals: PseudoTotals,
+    pub(super) filter_settings: FilterSettings,
     /// The sellers whose offers the link of Check on trade asks for.
     pub(super) sellers: Sellers,
     pub(super) prices: PricesState,
@@ -104,7 +99,7 @@ impl ItemView<'_> {
             offers,
             filters,
             stats_open,
-            pseudo_totals,
+            filter_settings,
             sellers,
             prices,
             kind,
@@ -120,7 +115,7 @@ impl ItemView<'_> {
         // Without a fixed price, the estimate tells the suspicious offers.
         let reference =
             reference(&fixed_price, worth).or(estimate.ok().map(|estimate| estimate.reference));
-        let stats = shown_stats(&trade, shown, pseudo_totals);
+        let stats = shown_stats(&trade, shown, filter_settings);
         let action = ItemBlock::new(&stats, filters, i18n)
             // The pill shows only when its link can be opened: the league and the search known.
             .tradable(trade.is_tradable())

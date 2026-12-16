@@ -126,6 +126,15 @@ impl From<FilterStart> for u8 {
     }
 }
 
+/// The settings that shape the filters of an item, read at each frame by its stats and by its
+/// search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FilterSettings {
+    pub pseudo_totals: PseudoTotals,
+    /// The share of the values of the item its filters start at.
+    pub start: FilterStart,
+}
+
 /// The price-check hotkey (`specs.md`, Settings): on by default, so that a file written before
 /// it existed keeps it on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -333,17 +342,14 @@ impl Settings {
         self.sellers
     }
 
-    /// The share of the values of an item its filters start at.
+    /// The settings that shape the filters of an item: its pseudo totals shown or hidden, and
+    /// the share of its values they start at.
     #[must_use]
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "read by the filters of the item shown, from the next commit"
-        )
-    )]
-    pub fn filter_start(&self) -> FilterStart {
-        self.filter_start
+    pub fn filter_settings(&self) -> FilterSettings {
+        FilterSettings {
+            pseudo_totals: self.pseudo_totals,
+            start: self.filter_start,
+        }
     }
 
     /// The league chosen at the last session, if any.

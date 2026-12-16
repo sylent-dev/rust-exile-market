@@ -99,14 +99,14 @@ fn each_choice_of_the_sellers_is_written_with_its_id() {
 fn the_filters_start_at_90_percent_by_default_and_the_share_chosen_is_saved() {
     let directory = TestDirectory::new("filter-start");
     let mut settings = Settings::default();
-    assert_eq!(settings.filter_start().percent(), 90);
+    assert_eq!(settings.filter_settings().start.percent(), 90);
 
     let exact = FilterStart::try_from(100).unwrap();
     assert!(settings.apply(SettingChange::FilterStart(exact)));
     assert!(!settings.apply(SettingChange::FilterStart(exact)));
     directory.file().save(&settings);
 
-    assert_eq!(directory.file().load().filter_start(), exact);
+    assert_eq!(directory.file().load().filter_settings().start, exact);
 }
 
 #[test]
@@ -406,7 +406,11 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
             Sellers::InstantBuyoutAndInPerson,
             "{odd}"
         );
-        assert_eq!(settings.filter_start(), FilterStart::default(), "{odd}");
+        assert_eq!(
+            settings.filter_settings().start,
+            FilterStart::default(),
+            "{odd}"
+        );
         assert!(directory.0.join(FILE_NAME).exists(), "{odd}");
     }
     let directory = TestDirectory::new("odd-value-of-the-hotkey");
@@ -602,7 +606,7 @@ fn the_file_of_the_version_0_3_0_is_read_with_every_setting() {
 
     assert_eq!(settings, every_setting_of_0_3_0());
     assert_eq!(settings.sellers(), Sellers::InPerson);
-    assert_eq!(settings.filter_start(), FilterStart::default());
+    assert_eq!(settings.filter_settings().start, FilterStart::default());
 }
 
 /// Every setting changed, as the version 0.4.0 writes them: those of 0.3.0, and the filters
@@ -626,7 +630,7 @@ fn the_file_of_the_version_0_4_0_is_read_with_every_setting() {
     let settings = directory.file().load();
 
     assert_eq!(settings, every_setting());
-    assert_eq!(settings.filter_start().percent(), 75);
+    assert_eq!(settings.filter_settings().start.percent(), 75);
 }
 
 /// Until a version changes the format on purpose, with its own file next to this one.
