@@ -373,6 +373,28 @@ fn the_lines_of_a_rare_start_at_the_share_of_the_settings_and_those_of_a_unique_
 }
 
 #[test]
+fn a_limit_brought_back_within_the_rolls_doesnt_tell_a_share() {
+    // A ring whose implicit rolled `strength` in 10 to 15.
+    let ring = |strength: u32| {
+        parse(&format!(
+            "Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\n\
+             {{ Implicit Modifier }}\n+{strength}(10-15) to Strength"
+        ))
+    };
+    let implicit = |item: &Item| limit(rows(item).last().expect("its implicit"));
+
+    // 90 % of 14, 12.6, within the rolls: written 13, its share told.
+    let within = implicit(&ring(14));
+    assert_eq!(
+        (within.value, within.share_of.map(|share| share.value)),
+        (13.0, Some(14.0))
+    );
+    // 90 % of 10 would be 9: brought back to 10, the lowest roll, which the tooltip writes.
+    let brought_back = implicit(&ring(10));
+    assert_eq!((brought_back.value, brought_back.share_of), (10.0, None));
+}
+
+#[test]
 fn a_line_of_decimal_rolls_starts_at_the_share_in_their_decimals() {
     let line = StatLine {
         text: "# Life Regeneration per second".to_owned(),
@@ -425,4 +447,35 @@ fn a_line_of_two_decimal_rolls_gets_a_limit_of_their_decimals() {
     };
     let limit = limit_at(&whole, FilterStart::default());
     assert!((limit.unwrap().value - 34.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_rune_and_an_enchantment_keep_their_value_at_every_share() {
+    let crossbow = parse(include_str!(
+        "../../../item/test-items/en-rare-crossbow-all-modifiers.txt"
+    ));
+    // The rows of its enchantment and of its runes, the filters starting at `percent`.
+    let added = |percent| -> Vec<String> {
+        row_texts(rows_with(
+            &crossbow,
+            base_type(&crossbow),
+            starting_at(percent),
+        ))
+        .into_iter()
+        .filter(|text| {
+            text.contains("with Attacks ≥45")
+                || text.contains("18% increased Physical")
+                || text.contains("Gain 30 Mana")
+        })
+        .collect()
+    };
+
+    let expected = [
+        "□ 45% increased Elemental Damage with Attacks ≥45",
+        "□ 18% increased Physical Damage ≥18",
+        "□ Gain 30 Mana per enemy killed ≥30",
+    ];
+    for percent in [70, 90, 100] {
+        assert_eq!(added(percent), expected, "{percent} %");
+    }
 }

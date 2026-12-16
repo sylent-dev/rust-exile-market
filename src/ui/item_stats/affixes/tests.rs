@@ -740,7 +740,7 @@ fn a_limit_stays_within_the_range_of_its_stat() {
             share_of: None,
         }
     );
-    // 90 % of 10 is under the lowest roll of the implicit.
+    // 90 % of 10 is under the lowest roll of the implicit: its field says no share.
     let range = Some(Range {
         min: 10.0,
         max: 15.0,
@@ -753,10 +753,7 @@ fn a_limit_stays_within_the_range_of_its_stat() {
             bounds: range,
             rolls: range,
             tiers: None,
-            share_of: Some(ShareOf {
-                start: FilterStart::default(),
-                value: 10.0,
-            }),
+            share_of: None,
         }
     );
 }

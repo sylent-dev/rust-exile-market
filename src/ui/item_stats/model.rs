@@ -356,12 +356,19 @@ pub(super) struct ShareOf {
 
 impl ShareOf {
     /// The share of the value a limit that fills `filled` stands at, in per cent: the share the
-    /// filters start at for a minimum (90), as far above the value for a maximum (110).
+    /// filters start at below the value (90), as far above it on the other side (110). The
+    /// minimum of a positive value and the maximum of a negative one are below it; the minimum
+    /// of `-15` is `-17`, 110 % of it.
     pub(super) fn percent(self, filled: Filled) -> u8 {
         let start = self.start.percent();
-        match filled {
-            Filled::Half(Half::Minimum) | Filled::Both => start,
-            Filled::Half(Half::Maximum) => 200 - start,
+        let is_minimum = match filled {
+            Filled::Half(Half::Minimum) | Filled::Both => true,
+            Filled::Half(Half::Maximum) => false,
+        };
+        if is_minimum == (self.value >= 0.0) {
+            start
+        } else {
+            200 - start
         }
     }
 }

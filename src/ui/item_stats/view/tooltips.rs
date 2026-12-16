@@ -186,13 +186,16 @@ mod tests {
         // A line better lower, as far above its value.
         assert_eq!(line(Half::Maximum, 90, 18.0), "110 % of 18");
         assert_eq!(line(Half::Maximum, 70, 18.0), "130 % of 18");
+        // A negative value: its minimum further from zero (-15 gets -17), its maximum nearer.
+        assert_eq!(line(Half::Minimum, 90, -15.0), "110 % of -15");
+        assert_eq!(line(Half::Maximum, 90, -15.0), "90 % of -15");
         // The average of the numbers of a line.
         assert_eq!(line(Half::Minimum, 75, 37.5), "75 % of 37.5");
         assert_eq!(line(Half::Minimum, 100, 76.0), "The value of the item");
         assert_eq!(line(Half::Maximum, 100, 18.0), "The value of the item");
         assert_eq!(
             share_line(Language::French, Half::Minimum, 90, 76.0),
-            TooltipLine::new("90 % de 76".to_owned(), color::TEXT)
+            TooltipLine::new("90\u{a0}% de 76".to_owned(), color::TEXT)
         );
         assert_eq!(
             share_line(Language::French, Half::Minimum, 100, 76.0).text,

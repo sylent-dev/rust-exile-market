@@ -67,7 +67,8 @@ impl LineContext<'_> {
     /// The limit of the filter of `line`, the line `key` of a rare, magic or normal item, that
     /// varies: a minimum at the share the filters start at of the copied value (90 % by
     /// default), or a maximum as far above it for a line better lower, within its `bounds`;
-    /// none for a line without a number the trade site searches.
+    /// none for a line without a number the trade site searches. Its field tells the share it
+    /// starts at, but not once brought back within the rolls, which its tooltip writes under it.
     pub(super) fn limit_of_line(
         &self,
         key: StatKey,
@@ -78,8 +79,16 @@ impl LineContext<'_> {
         let half = self.half(key);
         let written = line.rolls.iter().map(|roll| decimals(roll.value)).max();
         let limit = comparable_limit(value, written.unwrap_or(0), half, self.start);
-        let limit = Limit::new(value, half, bounds, line).at(limit);
-        Some(limit.with_share_of(self.start, value))
+        let filter = Limit::new(value, half, bounds, line);
+        let is_within = filter
+            .bounds
+            .is_none_or(|bounds| (bounds.min..=bounds.max).contains(&limit));
+        let filter = filter.at(limit);
+        Some(if is_within {
+            filter.with_share_of(self.start, value)
+        } else {
+            filter
+        })
     }
 
     /// Among `items`, one for each number of the line `key`, those of the numbers its stat
