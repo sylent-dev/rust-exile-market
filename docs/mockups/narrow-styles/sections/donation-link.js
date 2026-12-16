@@ -6,6 +6,8 @@
 // application is free; C, a heart in the title bar, left of the bug, always in sight (the least discreet).
 // B chosen by the owner on 2026-11-14, without the heart, the link white under the pointer and never underlined;
 // sylent.art removed from the status bar of the settings at the same time.
+// Moved by 22ac (owner, 2026-12-16): "Support on Ko-fi" in the status bar of the settings, the line B taken away
+// (section "Ko-fi in the status bar (22ac)").
 
 const KOFI_URL = "https://ko-fi.com/sylentdev";
 // The "heart" icon of Lucide (ISC license), on its 24 px grid.

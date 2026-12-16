@@ -249,7 +249,8 @@ pub fn append(job: &mut LayoutJob, text: &str, font: &FontId, tint: Color32) {
 }
 
 /// `label`, in the small face, as a link to `url` opened in the browser: gray, white under the
-/// pointer or with the keyboard, never underlined (the mock-up, section "Donation link (18b)").
+/// pointer or with the keyboard, never underlined (the mock-up, sections "Donation link (18b)" and
+/// "Ko-fi in the status bar (22ac)").
 pub fn link(ui: &mut Ui, label: &str, url: &str) {
     let galley = text_line(ui, label, text::small());
     let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());

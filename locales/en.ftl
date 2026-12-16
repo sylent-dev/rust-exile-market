@@ -46,6 +46,8 @@ status-trade-wait = GGG trade: next search in { $wait }
 status-made-by = Made by { $author }
 # While the settings are open and a newer version is out, after the running version: a link to its page.
 status-update = { $version } available
+# The link to the donation page on Ko-fi, last in the status bar while the settings are open, after the author.
+donation-link = Support on Ko-fi
 # In the window over the game, while a min or max field is edited: the keys no longer reach the game.
 status-keyboard = Keys go to this window · Enter or Esc: back to the game
 # In the window over the game, the whole time it is open on a single screen, where it becomes the active window so that the game lets the mouse go: the keys no longer reach the game.
@@ -567,10 +569,6 @@ settings-hotkey-default = Default
 hotkey-taken-settings = Choose another key, or copy with { $copy }.
 # The name of the Shift key, in the keys of the hotkey (Ctrl+Shift+D).
 key-shift = Shift
-# Above the disclaimer of the settings, then the link to the donation page.
-donation-intro = { $app } is free.
-# The link to the donation page on Ko-fi, after "donation-intro".
-donation-link = Support it on Ko-fi
 # Required by Grinding Gear Games for the tools of the community.
 disclaimer = This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
