@@ -13,9 +13,11 @@ use crate::offers_state::{Offers, OffersState};
 use crate::price::Rates;
 use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
 use crate::price::fixed::{FixedPrice, NoFixedPrice};
+use crate::recent_items::ShownSearch;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
+use crate::trade::search::Search;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
     ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock, ShownLeague,
@@ -33,6 +35,28 @@ pub(super) fn search_filters(
     let stats = shown_stats(trade, shown, settings);
     let (_, search) = every_filter(&stats, shown.line_stats(), filters);
     search
+}
+
+/// The first search of the item shown by `session`, where it is asked for
+/// ([`ShownPrice::asks_first_search`]): the search a click on its search block would send among
+/// `sellers`, with the filters of `search` as they are, shaped by the `settings`. None anywhere
+/// else: an item that isn't to estimate, searched already, or none of whose filters compares it.
+pub(super) fn first_search_asked(
+    session: &Session,
+    search: &ShownSearch,
+    settings: FilterSettings,
+    sellers: Sellers,
+) -> Option<Search> {
+    let shown = session.item()?;
+    let item = shown.parsed().ok()?;
+    let trade = session.trade(item);
+    let stats = shown_stats(&trade, shown, settings);
+    let (all, searched) = every_filter(&stats, shown.line_stats(), &search.filters);
+    let checks = StatChecks::of(&searched, shown.line_stats(), &all);
+    ShownPrice::of(session, item, &search.offers)
+        .asks_first_search(item, &search.offers, checks)
+        .then(|| trade.search(searched, sellers))
+        .flatten()
 }
 
 /// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:
@@ -189,7 +213,8 @@ impl<'a> ShownPrice<'a> {
 
     /// Whether the first search of `item` is asked for: none was searched for it yet (its
     /// `offers`), and its price block asks to search them, with the `checks` of its filters
-    /// ([`PriceBlock::asks_to_search`]). The search block beats there.
+    /// ([`PriceBlock::asks_to_search`]). The search block beats there, and the price-check
+    /// hotkey searches by itself there ([`first_search_asked`]).
     fn asks_first_search(&self, item: &Item, offers: &Offers, checks: StatChecks) -> bool {
         match offers.state() {
             OffersState::Idle => {

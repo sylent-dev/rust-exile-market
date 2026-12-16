@@ -1,7 +1,7 @@
-//! The offers of the trade site for the item shown: the searches the player asks, their
-//! answers, and the waiting time before the next search, which applies to every item. The
-//! offers of an item left are given to be remembered with it, and shown again when it comes
-//! back.
+//! The offers of the trade site for the item shown: the searches the player asks, by a click
+//! or by the price-check hotkey, their answers, and the waiting time before the next search,
+//! which applies to every item and to both ways of asking. The offers of an item left are
+//! given to be remembered with it, and shown again when it comes back.
 //!
 //! One order at a time: no order is sent while the answer of the previous one hasn't come,
 //! so that each answer is known to answer the last order, and to belong to the item shown or

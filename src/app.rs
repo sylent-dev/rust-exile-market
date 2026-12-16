@@ -389,14 +389,15 @@ impl ExileMarketApp {
     }
 
     /// Takes in an event of the clipboard watching, received at `now`: an item copied opens the
-    /// window over the game when the hotkey copied it, and closes the settings and the bug
-    /// report.
+    /// window over the game when the hotkey copied it, closes the settings and the bug report,
+    /// and has its first search sent when the desk starts it.
     fn apply_clipboard_event(&mut self, event: ClipboardEvent, now: Instant) {
         if let ClipboardEvent::Copied { hotkey, .. } = &event {
             self.overlay_window.copied(*hotkey);
         }
         self.view = self.view.after(&event);
-        self.desk.apply_clipboard_event(event, now);
+        let order = self.desk.apply_clipboard_event(event, now, &self.settings);
+        self.act_on_request(order.map(DeskRequest::Search));
     }
 }
 

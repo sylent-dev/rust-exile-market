@@ -6,7 +6,7 @@ use std::time::{Instant, SystemTime};
 
 use egui::Ui;
 
-use super::item_view::{ItemView, search_filters};
+use super::item_view::{ItemView, first_search_asked, search_filters};
 use crate::clipboard::ClipboardEvent;
 use crate::filters::Window;
 use crate::i18n::Translator;
@@ -17,7 +17,7 @@ use crate::market::MarketEvent;
 use crate::offers_state::LONG_WAIT;
 use crate::recent_items::{RecentItems, ShownSearch};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
-use crate::settings::FilterSettings;
+use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
 use crate::trade::query::{SearchKind, Sellers};
 use crate::trade::search::{Answer, Order, Search};
@@ -101,10 +101,48 @@ impl Desk {
         self.recent.shown()
     }
 
+    /// Takes in an event of the clipboard watching, received at `now`, and shows the item it
+    /// copied ([`Self::show_copied`]). The order of the first search of that item, when the
+    /// price-check hotkey copied it and the `settings` let the hotkey search (`specs.md`, The
+    /// first search started by the hotkey): only where its search block would beat
+    /// ([`first_search_asked`]), and through the gate of every search ([`Offers::search`]), so
+    /// that a wait left or an answer awaited leaves it to a click. Never for a Ctrl+C, which
+    /// may be no request at all.
+    ///
+    /// [`Offers::search`]: crate::offers_state::Offers::search
+    pub(super) fn apply_clipboard_event(
+        &mut self,
+        event: ClipboardEvent,
+        now: Instant,
+        settings: &Settings,
+    ) -> Option<Order> {
+        let by_hotkey = match &event {
+            ClipboardEvent::Copied { hotkey, .. } => hotkey.is_some(),
+            ClipboardEvent::Unreadable | ClipboardEvent::Readable => false,
+        };
+        self.show_copied(event, now);
+        if !by_hotkey || !settings.hotkey().searches {
+            return None;
+        }
+        let search = first_search_asked(
+            &self.session,
+            &self.search,
+            settings.filter_settings(),
+            settings.sellers(),
+        )?;
+        let order = self.search.offers.search(search, now);
+        if order.is_some() {
+            // In the log of a bug report, it tells a search the player didn't click. Asked,
+            // not sent: the thread of the searches may still hold it back, and says so.
+            log::info!("Trade site: first search asked by the hotkey");
+        }
+        order
+    }
+
     /// Takes in an event of the clipboard watching, received at `now`. The item shown, copied
     /// again, keeps its filters and offers; another item copied leaves them to the items
     /// remembered, and shows its own.
-    pub(super) fn apply_clipboard_event(&mut self, event: ClipboardEvent, now: Instant) {
+    fn show_copied(&mut self, event: ClipboardEvent, now: Instant) {
         let mut back = None;
         if let ClipboardEvent::Copied { item, hotkey } = &event {
             self.copied_at = now;
@@ -306,6 +344,8 @@ fn copied_again(hotkey: Option<Instant>, last: Option<&CopiedItem>, item: &Copie
     hotkey.is_some() && last == Some(item)
 }
 
+#[cfg(test)]
+mod fixtures;
 #[cfg(test)]
 mod smoke_tests;
 
