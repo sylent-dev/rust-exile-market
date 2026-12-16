@@ -20,9 +20,9 @@ Exile Market garde maintenant dans son dossier de cache (`trade-limits.json`) ce
 
 ## Les tests
 
-1. **Les 10 secondes après une relance** : **Ctrl+D** sur l'objet rare, puis clique sur la **loupe** : les offres arrivent. Aussitôt, **ferme Exile Market**, **relance-le** depuis Konsole, refais **Ctrl+D** sur le même objet et clique sur la **loupe**, le tout en moins de 10 secondes après le premier clic.
+1. **Les 10 secondes après une relance** : **Ctrl+D** sur l'objet rare : sa recherche part toute seule (22aa ; clique sur la **loupe** si le réglage **Search the offers on the hotkey** est décoché) et les offres arrivent. Aussitôt, **ferme Exile Market**, **relance-le** depuis Konsole et refais **Ctrl+D** sur le même objet, le tout en moins de 10 secondes après la première recherche.
    ✅ Aucune offre n'arrive tout de suite : le bloc de recherche attend, avec son décompte, puis redevient cliquable.
-   ✅ Dans le journal, au lancement, la ligne « Trade site: the limits kept in trade-limits.json, N requests counted » (2 pour une première recherche : la recherche et ses offres ; plus si tu avais déjà cherché dans les 6 dernières heures), puis au clic « Trade site: not sent, N s to wait ».
+   ✅ Dans le journal, au lancement, la ligne « Trade site: the limits kept in trade-limits.json, N requests counted » (2 pour une première recherche : la recherche et ses offres ; plus si tu avais déjà cherché dans les 6 dernières heures), puis au second Ctrl+D « Trade site: first search asked by the hotkey », suivie de « Trade site: not sent, N s to wait » : la recherche demandée n'a pas quitté l'application.
    Si tu as mis plus de 10 secondes, la recherche part normalement : recommence plus vite. La ligne du lancement, elle, doit être là dans tous les cas.
 
 2. **Test libre** : ferme et relance à d'autres moments (pendant une recherche, après plusieurs recherches, après une longue pause), puis cherche.
