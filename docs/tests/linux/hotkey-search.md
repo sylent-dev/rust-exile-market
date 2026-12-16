@@ -17,7 +17,11 @@ Ctrl+D lance maintenant tout seul la première recherche d'un objet à estimer (
 
 3. Ouvre les réglages (l'engrenage) : sous **Search** (« Recherche »), la première case, **Search the offers on the hotkey**, est cochée. Referme-les.
 4. Lance le jeu en **plein écran fenêtré**, dans ton repaire, avec dans l'inventaire trois objets rares jamais cherchés (A, B et C, des armes ou des armures), un unique et un **joyau rare**.
-5. Le journal est dans `~/.local/state/exile-market/exile-market.log`.
+5. Le journal est dans `~/.local/state/exile-market/exile-market.log`. Pour le lire pendant les tests, dans un second onglet de Konsole :
+
+   ```
+   tail -f ~/.local/state/exile-market/exile-market.log
+   ```
 
 ## Les tests
 
@@ -33,7 +37,7 @@ Ctrl+D lance maintenant tout seul la première recherche d'un objet à estimer (
    ✅ A revient avec ses offres et leur âge (« searched …s ago »), sans nouvelle recherche.
    ✅ L'unique montre son prix tout de suite ; sa loupe blanche attend un clic, sans battement.
    ✅ Le joyau dit « Check a stat that sets this item apart to estimate it. » (« Cochez une statistique qui distingue cet objet pour l'estimer. ») ; sa loupe attend, sans battement.
-   ✅ C, copié avec Ctrl+C, garde la ligne « Search the offers below to estimate its price. » ; un anneau blanc s'élargit deux fois autour de la loupe, et rien ne part.
+   ✅ C, copié avec Ctrl+C, garde la ligne « Search the offers below to estimate its price. » et sa loupe blanche : rien ne part. (L'anneau blanc qui s'élargit deux fois autour de la loupe ne se voit que si la fenêtre principale est à l'écran dans les 2 secondes après la copie, sur un deuxième écran.)
    ✅ Dans le journal, aucune ligne « first search asked by the hotkey » depuis le test 2.
 
 4. **Le réglage décoché** : dans les réglages, décoche **Search the offers on the hotkey**, puis **Ctrl+D** sur C. Clique ensuite sur la loupe. Recoche le réglage à la fin.
