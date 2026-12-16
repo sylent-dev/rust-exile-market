@@ -1,0 +1,17 @@
+/* Section Filter start values (22y): the row of the setting in the group Search, a slider (F1) or pills (F2). */
+.app-fs-field { display: grid; gap: 6px; }
+.app-fs-row { display: flex; align-items: center; gap: 10px; }
+/* The slider as egui draws one: a thin rail, filled up to a round handle, in the accent. */
+.app-fs-slider { -webkit-appearance: none; appearance: none; width: 128px; height: 16px; margin: 0; background: transparent; cursor: pointer; }
+.app-fs-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--control); }
+.app-fs-slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--control); }
+.app-fs-slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.app-fs-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: var(--accent); border: 0; }
+.app-fs-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 0; }
+.app-fs-value { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-fs-pills { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--control); font-size: 11.5px; font-weight: 600; width: max-content; }
+.app-fs-pills span { padding: 3px 7px; border-radius: var(--radius); color: var(--weak); font-variant-numeric: tabular-nums; }
+.app-fs-pills span.on { background: var(--accent); color: var(--on-accent, var(--bg-a)); }
+.app-fs-pills .app-fs-unit { padding: 3px 6px 3px 2px; }
+/* The line of the tooltip of a field that says where its number comes from, first and in the text color. */
+.app-fs-note { color: var(--text); }
