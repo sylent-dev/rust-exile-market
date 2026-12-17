@@ -1,7 +1,6 @@
 // Section Check or uncheck all (22z, owner, 2026-12-14): one click to check every filter of an item, and one to
 // uncheck them. What "every" covers wasn't decided (owner, 2026-12-17: "I don't know exactly; put yourself in the
-// place of a player who needs it"), so the windows below are live, one per situation of a player, and each open
-// point has its tabs at the top of the page.
+// place of a player who needs it"), so the windows below are live, one per situation of a player.
 // What a player does, played on the filters as they start today (specs.md, Stat filters):
 // - a unique starts with every line checked at its own roll: few offers pass all of them, and the player wants what
 //   it sells for on the one or two lines that matter. They uncheck four boxes, then search;
@@ -13,31 +12,37 @@
 // - a magic item has one prefix and one suffix: nothing to gain there, whatever the lead.
 // So the pair that serves a player isn't "all" and "none" but "none" and "back to the start": on a unique and a magic
 // item the start is everything checked, on a rare it is its totals and DPS, the start that the rule of 17e3f chose.
-// Open, numbered once across the three groups of tabs, Claude Code's advice first in each:
-// The whole item, two links at the right end of the row of the stats pill:
-//   1. "Uncheck all" and "Reset" (the filters as the item started, its numbers and its state tags too);
-//   2. "Check all" and "Uncheck all", the owner's first words;
-//   3. no link.
+// Chosen (owner, 2026-12-17): 1, 4 and 7, Claude Code's advice.
+// The whole item, two links at the right end of the row of the stats pill, with the stats unfolded:
+//   1. chosen: "Uncheck all" and "Reset" (the filters as the item started, its numbers and its state tags too);
+//   2. rejected: "Check all" and "Uncheck all", the owner's first words: every modifier of a rare checked finds
+//      almost no offer and filters twice the lines a checked total or DPS counts, and nothing gives the start back;
+//   3. rejected: no link.
 // Each group:
-//   4. nothing in its title;
-//   5. a box of three states in the title of each group of two filters or more (all, none, some), which checks or
-//      unchecks its group: its place tells what it reaches; it gains nothing on a group of one line.
-// What "all" reaches, for the links of the whole item:
-//   6. the modifiers alone (enchantment, runes, implicit, prefixes, suffixes, the lines of a unique);
-//   7. the stats: the modifiers, and the totals and DPS too; the group Item stays (the base, the rarity, the item
-//      level, the sockets): what the item is, not what it rolled;
-//   8. every filter, the base and the rarity too: the search then spans every item of its class.
+//   4. chosen: nothing in its title;
+//   5. rejected: a box of three states in the title of each group of two filters or more: one box more to read per
+//      group, which gains nothing on a group of one line nor gives the start back.
+// What "all" reaches:
+//   6. rejected: the modifiers alone: the totals of a rare, checked at first, would stay;
+//   7. chosen: the stats, the modifiers and the totals and DPS too; what the item is stays, not what it rolled: the
+//      group Item (the base, the rarity, the item level, the sockets);
+//   8. rejected: every filter, the base and the rarity too: the search then spans every item of its class.
+// Two cases 7 settles, which the choice didn't show (Claude Code's reading, added after it): the tier of a waystone
+// stays, being its base for the search, where its properties go; and the filters of a skill gem (its level, its
+// quality, its sockets) stay, so that "Uncheck all" has nothing to reach there and isn't drawn, as on a normal item
+// without a line; "Reset" is alone.
+// Clicks to reach what each situation wants, counted on the windows (before; 1 + 4 + 7; 2 + 4 + 7; 3 + 5): the
+// unique on its life 4, 2, 2, 3; the ring on one modifier 4, 2, 2, 2; the bow, every modifier 6, 6, 1, 2; the amulet
+// back to its start, its number typed again counted as one, 6, 1, 4, 4; the magic ring on its life 2, 2, 2, 2.
 
 const CA_TEXT = {
   en: {
     all: "Check all", none: "Uncheck all", reset: "Reset",
     count: n => `${n} filter${n === 1 ? "" : "s"}`,
     tips: {
-      none: { mods: "Unchecks every modifier. The totals, the DPS, the base and the rarity stay.",
-        stats: "Unchecks every stat: modifiers, totals and DPS. The base and the rarity stay.",
-        every: "Unchecks every filter, the base and the rarity too." },
-      all: { mods: "Checks every modifier.", stats: "Checks every stat: modifiers, totals and DPS.",
-        every: "Checks every filter." },
+      none: "Unchecks every stat: modifiers, totals and DPS. The base and the rarity stay.",
+      tier: "Unchecks every stat: properties and modifiers. The tier and the rarity stay.",
+      all: "Checks every stat: modifiers, totals and DPS.",
       reset: "Back to the filters this item started with, its numbers too.",
     },
   },
@@ -45,29 +50,17 @@ const CA_TEXT = {
     all: "Tout cocher", none: "Tout décocher", reset: "Rétablir",
     count: n => `${n} filtre${n > 1 ? "s" : ""}`,
     tips: {
-      none: { mods: "Décoche tous les modificateurs. Les totaux, les DPS, la base et la rareté restent.",
-        stats: "Décoche toutes les statistiques : modificateurs, totaux et DPS. La base et la rareté restent.",
-        every: "Décoche tous les filtres, la base et la rareté aussi." },
-      all: { mods: "Coche tous les modificateurs.", stats: "Coche toutes les statistiques : modificateurs, totaux et DPS.",
-        every: "Coche tous les filtres." },
+      none: "Décoche toutes les stats : modificateurs, totaux et DPS. La base et la rareté restent.",
+      tier: "Décoche toutes les stats : propriétés et modificateurs. Le palier et la rareté restent.",
+      all: "Coche toutes les stats : modificateurs, totaux et DPS.",
       reset: "Revient aux filtres de départ de cet objet, ses nombres aussi.",
     },
   },
 };
 
-// The tabs of the open points; the address keeps them, as the style and the league.
-Object.assign(VARIANTS, {
-  caWhole: { label: "22z · whole item", options: { reset: "1 · Uncheck all + Reset", pair: "2 · Check all + Uncheck all", off: "3 · no link" }, fallback: "reset" },
-  caGroups: { label: "22z · each group", options: { off: "4 · nothing", on: "5 · a box in its title" }, fallback: "off" },
-  caScope: { label: "22z · \"all\" reaches", options: { mods: "6 · the modifiers", stats: "7 · the stats, totals and DPS too", every: "8 · every filter, base and rarity too" }, fallback: "stats" },
-});
-for (const key of ["caWhole", "caGroups", "caScope"]) {
-  chosen[key] = params.get(key) in VARIANTS[key].options ? params.get(key) : VARIANTS[key].fallback;
-}
-
-// What a group holds, by its title: the filters of what the item is, its totals and DPS, or its modifiers.
-const caKind = title => /^(Item|Objet)$/.test(title) ? "item" : /^(Pseudo|Weapon|Arme)$/.test(title) ? "totals" : "mods";
-const CA_REACH = { mods: ["mods"], stats: ["mods", "totals"], every: ["mods", "totals", "item"] };
+// Whether "all" reaches a filter: not those of what the item is, its group Item, the group of a gem and the tier of
+// a waystone (`app-ca-kept`).
+const caReached = filter => !/^(Item|Objet|Gem|Gemme)$/.test(filter.group.dataset.caTitle) && !filter.row.classList.contains("app-ca-kept");
 // The groups whose filters never compare the item (specs.md, Filters that compare the item).
 const CA_GIVEN_BY_BASE = /^(Implicit|Implicite|Enchant|Runes)$/;
 const CA_DASH = `<svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg>`;
@@ -84,27 +77,28 @@ const caMark = (rows, marks) => rows.map(row => {
 const caWithRarity = (rows, rarity) => [...rows.slice(0, 2), rbCheckRow(true, { rarity }), ...rows.slice(2)];
 
 // The window of `it` with its filters `rows` unfolded and live: the links of the whole item at the right end of
-// the row of the pill, a box in the title of each group, then its price block (`fixed`, the price of a unique;
-// else the dashes of an item to estimate, whose line follows the boxes) and the search block.
+// the row of the pill, then its price block (`fixed`, the price of a unique; else the dashes of an item to
+// estimate, whose line follows the boxes) and the search block. `links`: those drawn, the chosen ones or the pair
+// rejected; `boxes`: a box in the title of each group, rejected.
 const CA_HTML = [];
-const caWin = ({ it, rows, lang = "en", fixed }) => {
+const caWin = ({ it, rows, lang = "en", fixed, links: keys = ["none", "reset"], boxes = false }) => {
   const fr = lang === "fr";
   const t = CA_TEXT[lang];
-  const links = `<span class="app-ca-actions">${["all", "none", "reset"].map(key =>
+  const links = `<span class="app-ca-actions">${keys.map(key =>
     `<span class="app-ca-action" data-ca="${key}">${t[key]}</span>`).join("")}</span>`;
   const shown = item({ ...it, filters: t.count(0), stats: rows }, true)
     .replace(`</div><div class="stats">`, `${links}</div><div class="stats">`)
     .replace(/<div class="stats-group"><span>([^<]+)/g, (_, title) =>
-      `<div class="stats-group" data-ca-title="${title.trim()}" data-ca-kind="${caKind(title.trim())}"><span class="app-ca-title"><span class="check app-ca-box"></span>${title}`);
+      `<div class="stats-group" data-ca-title="${title.trim()}"><span class="app-ca-title">${boxes ? `<span class="check app-ca-box"></span>` : ""}${title}`);
   const block = fixed ? price(fixed, lang) : ecPrice(lang).replace(`class="line muted"`, `class="line muted app-ca-line"`);
   const html = win(topBar(), shown, block, offers({ state: "idle" }, lang), foot(fr ? SS_FOOT_FR : undefined))
-    .replace(`class="win"`, `class="win app-ca-win" data-lang="${lang}" data-ca-index="${CA_HTML.length}"`);
+    .replace(`class="win"`, `class="win app-ca-win${boxes ? " app-ca-boxes" : ""}" data-lang="${lang}" data-ca-index="${CA_HTML.length}"`);
   CA_HTML.push(html);
   return html;
 };
-// The label of a window: the situation, what it takes today, the clicks of the owner on it, and what a checked
-// total or DPS counts twice.
-const caLabel = (situation, today) => `${situation}<span class="app-ca-score">Today: ${today} · your clicks here: `
+// The label of a window: the situation, what it took before the step, the clicks of the owner on it, and what a
+// checked total or DPS counts twice.
+const caLabel = (situation, before) => `${situation}<span class="app-ca-score">Before: ${before} · your clicks here: `
   + `<b class="app-ca-clicks">0</b><button type="button" class="app-ca-again">start over</button></span><span class="app-ca-twice"></span>`;
 
 // A unique: every line with a range checked at its own roll.
@@ -153,6 +147,14 @@ const caMagicRows = caMark(caWithRarity(magicRingRows, "magic"), {
   "+30 total maximum Life": "app-ca-total-life", "+30 to maximum Life": "app-ca-by-life",
 });
 
+// The owner's waystone: its tier is its base for the search, and stays.
+const CA_WAYSTONE = { ...WAYSTONE_PROPS, tags: ["ilvl 80"] };
+const caWaystoneRows = wtrStatsB(12, 12).flatMap((row, index) => index === 0 ? [row, rbCheckRow(true, { rarity: "rare" })]
+  : [row.mod?.startsWith("Tier") ? { ...row, cls: `${row.cls} app-ca-kept` } : row]);
+// A skill gem: what it is, its level, its quality and its sockets, and nothing it rolled.
+const CA_GEM = gem(COMET);
+const caGemRows = gemStats(gemRows("level", COMET));
+
 // The filters of a window, each with the title of its group; a line without checkbox isn't one.
 const caFilters = w => {
   const filters = [];
@@ -188,9 +190,8 @@ const caInit = w => {
 // line of the price block of an item to estimate, and the notes of the label.
 function caSync(w) {
   const t = CA_TEXT[w.dataset.lang];
-  const scope = document.documentElement.dataset.caScope;
   const filters = caFilters(w);
-  for (const group of w.querySelectorAll(".stats-group")) {
+  if (w.classList.contains("app-ca-boxes")) for (const group of w.querySelectorAll(".stats-group")) {
     const own = filters.filter(filter => filter.group === group);
     const on = own.filter(caIsOn).length;
     const box = group.querySelector(".app-ca-box");
@@ -201,7 +202,7 @@ function caSync(w) {
     box.classList.toggle("is-some", on > 0 && on < own.length);
     box.innerHTML = on === own.length ? ICON.check(11) : on > 0 ? CA_DASH : "";
   }
-  const reached = filters.filter(filter => CA_REACH[scope].includes(filter.group.dataset.caKind));
+  const reached = filters.filter(caReached);
   const tags = [...w.querySelectorAll(".app-state-tag.is-on")];
   const changed = tags.length > 0 || filters.some(filter => caIsOn(filter) !== (filter.check.dataset.caStart === "1")
     || filter.inputs.some(input => input.value !== input.dataset.caStart));
@@ -209,13 +210,16 @@ function caSync(w) {
   for (const link of w.querySelectorAll(".app-ca-action")) {
     const key = link.dataset.ca;
     link.classList.toggle("is-off", idle[key]);
-    link.title = key === "reset" ? t.tips.reset : t.tips[key][scope];
+    link.hidden = key !== "reset" && reached.length === 0;
+    link.title = t.tips[key === "none" && w.querySelector(".app-ca-kept") ? "tier" : key];
   }
-  w.querySelector(".stats-toggle .filters").textContent = t.count(filters.filter(caIsOn).length + tags.length);
+  // No count when nothing is checked, as the application.
+  const active = filters.filter(caIsOn).length + tags.length;
+  w.querySelector(".stats-toggle .filters").textContent = active > 0 ? t.count(active) : "";
   const line = w.querySelector(".app-ca-line");
   if (line) {
-    const compares = filters.some(filter => caIsOn(filter) && filter.group.dataset.caKind !== "item"
-      && !CA_GIVEN_BY_BASE.test(filter.group.dataset.caTitle) && !filter.row.classList.contains("app-ca-reached"));
+    const compares = filters.some(filter => caIsOn(filter) && !/^(Item|Objet)$/.test(filter.group.dataset.caTitle)
+      && !filter.row.classList.contains("app-ca-kept") && !CA_GIVEN_BY_BASE.test(filter.group.dataset.caTitle) && !filter.row.classList.contains("app-ca-reached"));
     line.textContent = EC_TEXT[w.dataset.lang][compares ? "call" : "check"];
   }
   const slot = w.closest(".slot");
@@ -240,8 +244,7 @@ const caApply = (w, key) => {
     });
     return;
   }
-  const reach = CA_REACH[document.documentElement.dataset.caScope];
-  filters.filter(filter => reach.includes(filter.group.dataset.caKind)).forEach(filter => caSet(filter.check, key === "all"));
+  filters.filter(caReached).forEach(filter => caSet(filter.check, key === "all"));
 };
 
 document.addEventListener("click", event => {
@@ -276,21 +279,27 @@ document.addEventListener("input", event => {
   const w = event.target.closest(".app-ca-win");
   if (w) caSync(w);
 });
-// The sheet is drawn again at each tab: its windows start again.
+// The sheet is drawn again at each tab of the page: its windows start again.
 new MutationObserver(() => document.querySelectorAll(".app-ca-win").forEach(caInit))
   .observe(document.getElementById("sheet"), { childList: true });
 
-SECTIONS.unshift(["Check or uncheck all (22z): open · play each situation, then try the tabs 1 to 8 at the top of the page", [
-  [caLabel("A unique, every line checked at its own roll: you want what it sells for on its life alone.", "4 clicks"),
+SECTIONS.unshift(["Check or uncheck all (22z): 1, 4 and 7 chosen, « Uncheck all » and « Reset » beside the stats pill", [
+  [caLabel("Chosen · a unique, every line checked at its own roll: what it sells for on its life alone.", "4 clicks"),
     caWin({ it: CA_UNIQUE, rows: caUniqueRows, fixed: HH_PRICE })],
-  [caLabel("Your Breach ring: its three totals don't matter to you, the life of its minions does. Search it by that line alone.", "4 clicks"),
+  [caLabel("Chosen · the owner's Breach ring, its three totals checked: searched by the life of its minions alone.", "4 clicks"),
     caWin({ it: RULE_BREACH, rows: caRingRows })],
-  [caLabel("A rare bow: is there another like it on the market? Check everything it rolled.", "6 clicks"),
-    caWin({ it: CA_BOW, rows: caBowRows })],
-  [caLabel("Your amulet after you tried things (totals unchecked, three lines checked, a minimum lowered): back to how it started.", "no way but by hand, from memory"),
+  [caLabel("Chosen · the owner's amulet after trying things (totals unchecked, three lines checked, a minimum lowered): back to how it started.", "5 clicks and a number, from memory"),
     caWin({ it: CA_AMULET, rows: caAmuletRows })],
-  [caLabel("A magic ring, one prefix and one suffix: estimate it on its life alone.", "2 clicks"),
+  [caLabel("Chosen · a magic ring, one prefix and one suffix: estimated on its life alone.", "2 clicks"),
     caWin({ it: MAGIC_RING, rows: caMagicRows })],
-  [caLabel("En français, the longest labels of the row: the unique of the first window.", "4 clicks"),
+  [caLabel("Chosen · a waystone: its tier stays, as the base of another item; its properties go.", "2 clicks"),
+    caWin({ it: CA_WAYSTONE, rows: caWaystoneRows })],
+  [caLabel("Chosen · a skill gem: nothing it rolled, so « Reset » alone.", "as many clicks as changes"),
+    caWin({ it: CA_GEM, rows: caGemRows })],
+  [caLabel("Chosen · en français, the longest labels of the row.", "4 clicks"),
     caWin({ it: CA_UNIQUE_FR, rows: caUniqueRowsFr, lang: "fr", fixed: SS_PRICE_FR })],
+  [caLabel("Not chosen · 2 · « Check all » and « Uncheck all », on a rare bow: every modifier in one click, for a search that finds almost nothing.", "6 clicks"),
+    caWin({ it: CA_BOW, rows: caBowRows, links: ["all", "none"] })],
+  [caLabel("Not chosen · 5 · a box in the title of each group, no link.", "4 clicks"),
+    caWin({ it: RULE_BREACH, rows: caRingRows, links: [], boxes: true })],
 ]]);
