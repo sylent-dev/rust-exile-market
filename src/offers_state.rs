@@ -168,8 +168,11 @@ pub struct Offers {
     unread_limits: UnreadLimits,
     /// The thread of the searches is gone: no answer will come, and no order is sent.
     lost: bool,
-    /// The trade site failed or refused its last answer: until it answers with offers, each
-    /// search is left to a click ([`Self::search_by_hotkey`]).
+    /// The last request the searches sent to the trade site failed or was refused: until it
+    /// answers one again, even with no offer, each search is left to a click
+    /// ([`Self::search_by_hotkey`]). Since the launch only, and for the answers the searches
+    /// received: not for a refusal of the last launch or of the download of the item names
+    /// (`specs.md`, The first search started by the hotkey).
     left_to_a_click: bool,
 }
 
@@ -291,8 +294,9 @@ impl Offers {
 
     /// Asks `search` at `now` for the price-check hotkey, which no click asked: as
     /// [`Self::search`], and never from a failure or a refusal of the trade site until it
-    /// answers with offers, whatever the item copied. The hotkey then sends nothing by itself
-    /// to a trade site that may be turning the application down: a click searches.
+    /// answers a search or a fetch again, whatever the item copied. The hotkey then sends
+    /// nothing by itself to a trade site that may be turning the application down: a click
+    /// searches.
     #[must_use]
     pub fn search_by_hotkey(&mut self, search: Search, now: Instant) -> Option<Order> {
         if self.left_to_a_click {
@@ -301,8 +305,8 @@ impl Offers {
         self.search(search, now)
     }
 
-    /// Each search is left to a click: the trade site failed or refused its last answer, and
-    /// none came with offers since ([`Self::search_by_hotkey`]).
+    /// Each search is left to a click: the last request the searches sent to the trade site
+    /// failed or was refused ([`Self::search_by_hotkey`]).
     #[must_use]
     pub fn left_to_a_click(&self) -> bool {
         self.left_to_a_click
@@ -376,15 +380,19 @@ impl Offers {
         });
     }
 
-    /// Whether each search is left to a click once the trade site answered `outcome`: from a
-    /// failure or a refusal, until an answer with offers.
+    /// Whether each search is left to a click once the searches answered `outcome`: from a
+    /// failure or a refusal of the trade site, until it answers a search or a fetch again, even
+    /// with no offer.
     fn left_to_a_click_after(&self, outcome: &Outcome) -> bool {
         match outcome {
             Outcome::Items { .. } | Outcome::Exchange { .. } | Outcome::More { .. } => false,
             Outcome::Failed(_) => true,
             Outcome::Limited { cause, .. } => match cause {
                 WaitCause::TooManyRequests | WaitCause::Forbidden => true,
-                // Nothing was sent: the trade site told nothing new.
+                // The searches sent nothing: a wait they knew, or the wait of a refusal met
+                // elsewhere (the last launch, the download of the item names), which they
+                // can't tell apart. The second one leaves the hotkey free: a risk the owner
+                // accepted (`docs/trade-site-usage.md`, Guardrails).
                 WaitCause::Limits => self.left_to_a_click,
             },
         }

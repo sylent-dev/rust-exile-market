@@ -446,8 +446,8 @@ no-price-found = Aucun prix trouvé pour cet objet dans { $league }.
 offers-label = Offres
 # Avant la première recherche de l'objet, à côté du bloc de recherche.
 offers-search-hint = Une recherche par clic, dans les limites du site d'échange.
-# À la place de la ligne ci-dessus, tant que le raccourci laisse les recherches à un clic : le
-# site d'échange a échoué ou refusé sa dernière réponse.
+# À la place de la ligne ci-dessus, tant que le raccourci laisse les recherches à un clic : la
+# dernière requête envoyée au site d'échange a échoué ou a été refusée.
 offers-left-to-click = La dernière recherche a échoué : cliquez pour chercher.
 offers-search-tooltip = Chercher les offres
 offers-searching = Recherche sur le site d'échange…

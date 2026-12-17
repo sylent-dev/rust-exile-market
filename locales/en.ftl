@@ -435,7 +435,7 @@ offers-label = Offers
 # Before the first search of the item, beside the search block.
 offers-search-hint = One search per click, within the limits of the trade site.
 # In place of the line above, while the price-check hotkey leaves the searches to a click: the
-# trade site failed or refused its last answer.
+# last request sent to the trade site failed or was refused.
 offers-left-to-click = The last search failed: click to search.
 offers-search-tooltip = Search the offers
 offers-searching = Searching the trade site…

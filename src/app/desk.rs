@@ -126,6 +126,7 @@ impl Desk {
             ClipboardEvent::Unreadable | ClipboardEvent::Readable => false,
         };
         self.take_in(event, now);
+        // The copy of the hotkey proves it exists and is on: only its setting is left to read.
         if !by_hotkey || !settings.hotkey().searches {
             return None;
         }

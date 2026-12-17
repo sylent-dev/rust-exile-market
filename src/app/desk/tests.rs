@@ -8,7 +8,7 @@ use crate::language::Language;
 use crate::league::League;
 use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::answer;
-use crate::settings::{PseudoTotals, SettingChange};
+use crate::settings::{FilterSettings, FilterStart, PseudoTotals, SettingChange};
 use crate::trade::query::Sellers;
 use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search, WaitCause};
 
@@ -454,6 +454,17 @@ fn the_hotkey_sends_the_search_a_click_would_with_the_settings_and_the_filters_o
     player
         .settings
         .apply(SettingChange::Sellers(Sellers::InPerson));
+    let start = FilterStart::try_from(70).expect("a share the setting offers");
+    player.settings.apply(SettingChange::FilterStart(start));
+    // The total of life of the ring starts at the share of the setting.
+    let at_the_start_of_the_player = player.clicked_search().expect("an item to search");
+    let at_the_default_start = player
+        .desk
+        .shown_search(FilterSettings::default(), player.settings.sellers());
+    assert_ne!(
+        Some(&at_the_start_of_the_player),
+        at_the_default_start.as_ref()
+    );
     let life = FilterKey::Stat(StatKey {
         modifier: 0,
         line: 0,
@@ -464,7 +475,14 @@ fn the_hotkey_sends_the_search_a_click_would_with_the_settings_and_the_filters_o
 
     let clicked = player.clicked_search().expect("an item to search");
     assert_eq!(clicked.query.sellers(), Sellers::InPerson);
-    assert_ne!(clicked, by_default, "the filter of the player is searched");
+    assert_ne!(
+        clicked, by_default,
+        "the settings of the player are searched"
+    );
+    assert_ne!(
+        clicked, at_the_start_of_the_player,
+        "the filter of the player is searched"
+    );
     assert_eq!(order, Some(Order::Search(clicked)));
 }
 
@@ -507,9 +525,11 @@ fn an_item_left_after_a_failure_isnt_searched_by_the_hotkey_when_it_comes_back()
 }
 
 #[test]
-fn the_hotkey_searches_each_kind_of_item_to_estimate_whose_search_block_would_beat() {
+fn the_hotkey_searches_a_gem_a_waystone_and_a_normal_item_and_no_rare_jewel() {
     let now = Instant::now();
     // A skill gem and a waystone, compared by their own filters, and a normal item, by its base.
+    // A magic item takes the names of the trade site, which this desk doesn't have: the rule it
+    // shares with a rare is pinned on the rare ring.
     for text in [
         include_str!("../../item/test-items/en-owner-skill-gem.txt"),
         include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
@@ -530,4 +550,19 @@ fn the_hotkey_searches_each_kind_of_item_to_estimate_whose_search_block_would_be
     let copied = CopiedItem::from_text(jewel).expect("an item");
     assert_eq!(player.press(&copied, now), None);
     assert!(player.clicked_search().is_some(), "on a click");
+}
+
+#[test]
+fn a_change_of_league_after_a_failure_still_leaves_the_searches_to_a_click() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
+    player.site_answers(Outcome::Failed(Failure::Unreachable), now);
+
+    // The offers of the other league are forgotten, not what the trade site answered last.
+    player.desk.choose_league(League::new("Hardcore"));
+
+    assert_eq!(player.press(&rare_ring("Doom Band"), now), None);
+    assert_eq!(player.offers(), &OffersState::Idle);
+    assert!(player.click(now).is_some());
 }

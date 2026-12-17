@@ -151,7 +151,7 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     );
     // The hotkey off, or its setting: a click was the way to search already.
     assert_eq!(line(Language::English, &failed, false).0, per_click);
-    // A search that finds offers ends it.
+    // An answer of the trade site ends it, even with no offer.
     let again = answered(vec![Outcome::Failed(Failure::Unreachable), found]);
     assert_eq!(line(Language::English, &again, true).0, per_click);
 }
