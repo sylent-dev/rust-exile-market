@@ -80,7 +80,7 @@ pub fn content<R>(
     clippy::disallowed_methods,
     reason = "the one place that shows a scroll area"
 )]
-pub fn scroll<R>(
+fn scroll<R>(
     ui: &mut egui::Ui,
     area: egui::ScrollArea,
     add: impl FnOnce(&mut egui::Ui) -> R,

@@ -1,11 +1,14 @@
-# The parser of the copied items must never panic with a text in the panic message (see
-# src/item/mod.rs). These methods panic on a byte index inside a character, and their message
-# quotes the text.
+# The methods the code must not call, each with its reason.
 disallowed-methods = [
     # Its result stays inside egui-winit: "Copied" would show even when the write failed.
     { path = "egui::Context::copy_text", reason = "its result is lost: use clipboard::write_text" },
-    # Its scroll bar takes the rounding of the widgets around it, not that of specs.md (Shapes).
+    # Their scroll bar takes the rounding of the widgets around it, not that of specs.md (Shapes).
     { path = "egui::ScrollArea::show", reason = "its scroll bar isn't rounded as the others: use ui::scroll" },
+    { path = "egui::ScrollArea::show_rows", reason = "its scroll bar isn't rounded as the others: use ui::scroll" },
+    { path = "egui::ScrollArea::show_viewport", reason = "its scroll bar isn't rounded as the others: use ui::scroll" },
+    # The parser of the copied items must never panic with a text in the panic message (see
+    # src/item/mod.rs): these panic on a byte index inside a character, and their message
+    # quotes the text.
     { path = "str::split_at", reason = "panics with the text in the message: use split_once or get" },
     { path = "str::split_at_mut", reason = "panics with the text in the message: use split_once or get" },
 ]
