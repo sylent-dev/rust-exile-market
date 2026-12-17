@@ -335,7 +335,7 @@ fn a_search_held_back_by_the_wait_of_a_refusal_met_elsewhere_is_told_as_the_limi
     search.order(search_ring());
     let held = answer(&mut search, &wakes);
 
-    // Nothing is sent, and the searches can't tell that wait from one of the limits: the
+    // Nothing is sent, and the answer doesn't tell that wait from one of the limits: the
     // offers don't hold the hotkey back for it, a risk the owner accepted
     // (`docs/trade-site-usage.md`, Guardrails).
     assert!(site.requests().is_empty(), "not sent");

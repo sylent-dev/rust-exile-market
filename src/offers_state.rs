@@ -390,9 +390,9 @@ impl Offers {
             Outcome::Limited { cause, .. } => match cause {
                 WaitCause::TooManyRequests | WaitCause::Forbidden => true,
                 // The searches sent nothing: a wait they knew, or the wait of a refusal met
-                // elsewhere (the last launch, the download of the item names), which they
-                // can't tell apart. The second one leaves the hotkey free: a risk the owner
-                // accepted (`docs/trade-site-usage.md`, Guardrails).
+                // elsewhere (the last launch, the download of the item names), which their
+                // answer doesn't tell apart. The second one leaves the hotkey free: a risk the
+                // owner accepted (`docs/trade-site-usage.md`, Guardrails).
                 WaitCause::Limits => self.left_to_a_click,
             },
         }

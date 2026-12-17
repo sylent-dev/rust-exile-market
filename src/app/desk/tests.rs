@@ -446,25 +446,14 @@ fn the_hotkey_sends_the_search_a_click_would_with_the_settings_and_the_filters_o
     let now = Instant::now();
     let mut player = Player::new();
     let ring = rare_ring("Woe Loop");
-    let by_default = {
-        // Shown by Ctrl+C first, which searches nothing.
-        assert_eq!(player.ctrl_c(&ring, now), None);
-        player.clicked_search().expect("an item to search")
-    };
+    // Shown by Ctrl+C first, which searches nothing, for the player to set a filter.
+    assert_eq!(player.ctrl_c(&ring, now), None);
     player
         .settings
         .apply(SettingChange::Sellers(Sellers::InPerson));
     let start = FilterStart::try_from(70).expect("a share the setting offers");
     player.settings.apply(SettingChange::FilterStart(start));
-    // The total of life of the ring starts at the share of the setting.
-    let at_the_start_of_the_player = player.clicked_search().expect("an item to search");
-    let at_the_default_start = player
-        .desk
-        .shown_search(FilterSettings::default(), player.settings.sellers());
-    assert_ne!(
-        Some(&at_the_start_of_the_player),
-        at_the_default_start.as_ref()
-    );
+    let without_the_filter = player.clicked_search().expect("an item to search");
     let life = FilterKey::Stat(StatKey {
         modifier: 0,
         line: 0,
@@ -476,12 +465,17 @@ fn the_hotkey_sends_the_search_a_click_would_with_the_settings_and_the_filters_o
     let clicked = player.clicked_search().expect("an item to search");
     assert_eq!(clicked.query.sellers(), Sellers::InPerson);
     assert_ne!(
-        clicked, by_default,
-        "the settings of the player are searched"
-    );
-    assert_ne!(
-        clicked, at_the_start_of_the_player,
+        clicked, without_the_filter,
         "the filter of the player is searched"
+    );
+    // The total of life of the ring starts at the share of the setting, its line filtered or not.
+    let at_the_default_start = player
+        .desk
+        .shown_search(FilterSettings::default(), player.settings.sellers());
+    assert_ne!(
+        Some(&clicked),
+        at_the_default_start.as_ref(),
+        "the start of the player is searched"
     );
     assert_eq!(order, Some(Order::Search(clicked)));
 }
@@ -564,5 +558,8 @@ fn a_change_of_league_after_a_failure_still_leaves_the_searches_to_a_click() {
 
     assert_eq!(player.press(&rare_ring("Doom Band"), now), None);
     assert_eq!(player.offers(), &OffersState::Idle);
+    // A click searches in that league, and the trade site answers: the hotkey searches again.
     assert!(player.click(now).is_some());
+    player.site_answers(no_offers(), now);
+    assert!(player.press(&rare_ring("Grim Coil"), now).is_some());
 }
