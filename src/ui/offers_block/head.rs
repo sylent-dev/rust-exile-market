@@ -16,7 +16,7 @@ use super::{
     overshoot,
 };
 use crate::i18n::{Linked, Message, Translator};
-use crate::offers_state::OffersState;
+use crate::offers_state::Offers;
 use crate::trade::search::{Failure, WaitCause};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{icons, widgets};
@@ -36,9 +36,9 @@ const REFRESH_ICON: f32 = 18.0;
 const SEARCH_GROWTH: f32 = 0.15;
 const REFRESH_GROWTH: f32 = 0.12;
 
-/// The beats of the search block when the price block asks to search (the mock-up section "Call
-/// to estimate (22n)"): from a while after the item is copied, so that the eye has found the
-/// window, a ring of the white of the block spreads around it and fades, a few times.
+/// The beats of the search block where the first search of the item is asked for (the mock-up
+/// section "Call to estimate (22n)"): from a while after the item is copied, so that the eye has
+/// found the window, a ring of the white of the block spreads around it and fades, a few times.
 const BEAT_DELAY: Duration = Duration::from_millis(300);
 const BEAT_TIME: Duration = Duration::from_millis(700);
 const BEATS: u32 = 2;
@@ -54,20 +54,6 @@ enum Beat {
     /// A beat, this far through it, from 0 to 1.
     Ring(f32),
     Over,
-}
-
-/// The beat of the search block in the `state` of the offers, the price block having asked to
-/// search them `asked_since_copy`, since the item was copied: only before the first search, the
-/// block of an item searched once (a failure, a wait of the trade site) beating no more.
-fn search_beat(state: &OffersState, asked_since_copy: Option<Duration>) -> Beat {
-    match state {
-        OffersState::Idle => asked_since_copy.map_or(Beat::Over, beat),
-        OffersState::Searching
-        | OffersState::Items(_)
-        | OffersState::Exchange { .. }
-        | OffersState::Failed(_)
-        | OffersState::Limited(_) => Beat::Over,
-    }
 }
 
 /// The beat of the search block `since_copy` after the item was copied.
@@ -145,16 +131,17 @@ pub(super) fn failure_lines(
 }
 
 /// The line of the title row while nothing may be sent for `cause`, `wait` left, and what to
-/// do under the row: the line before the first search once the wait is over.
+/// do under the row; none once the wait is over, the line before a search showing again
+/// ([`search_hint`]).
 pub(super) fn limited_lines(
     i18n: &Translator,
     cause: WaitCause,
     wait: Duration,
-) -> ((String, Color32), Option<Linked>) {
+) -> Option<((String, Color32), Option<Linked>)> {
     if wait.is_zero() {
-        return ((i18n.text(Message::OffersSearchHint), color::FAINT), None);
+        return None;
     }
-    match cause {
+    Some(match cause {
         WaitCause::Limits | WaitCause::TooManyRequests => {
             ((i18n.offers_limit(wait), color::WARNING), None)
         }
@@ -162,7 +149,25 @@ pub(super) fn limited_lines(
             (i18n.offers_forbidden(wait), color::WARNING),
             Some(i18n.offers_forbidden_hint()),
         ),
-    }
+    })
+}
+
+/// The line of the title row before a search, in its color: one search per click; or, while
+/// the price-check hotkey that would search by itself (`hotkey_searches`) leaves the searches
+/// of `offers` to a click, what happened and what to do, since the search block looks ready
+/// and the player expects the hotkey to search (`specs.md`, The first search started by the
+/// hotkey).
+pub(super) fn search_hint(
+    i18n: &Translator,
+    offers: &Offers,
+    hotkey_searches: bool,
+) -> (String, Color32) {
+    let message = if hotkey_searches && offers.left_to_a_click() {
+        Message::OffersLeftToClick
+    } else {
+        Message::OffersSearchHint
+    };
+    (i18n.text(message), color::FAINT)
 }
 
 /// What a search, or the fetch of its next offers, that failed for `failure` says.
@@ -426,11 +431,10 @@ impl OffersBlock<'_> {
         clickable && response.on_hover_cursor(CursorIcon::PointingHand).clicked()
     }
 
-    /// Before the first search of an item whose price block asks for it, the ring of a beat
-    /// around the search block in `rect`, drawn under it, the window drawn again until the
-    /// beats are over.
+    /// Where the first search of the item is asked for, the ring of a beat around the search
+    /// block in `rect`, drawn under it, the window drawn again until the beats are over.
     fn search_ring(&self, ui: &Ui, rect: Rect) {
-        match search_beat(self.offers.state(), self.asked_to_search_since_copy) {
+        match self.first_search_asked_since_copy.map_or(Beat::Over, beat) {
             Beat::Before(wait) => ui.ctx().request_repaint_after(wait),
             Beat::Ring(through) => {
                 let spread = easing::cubic_out(through);

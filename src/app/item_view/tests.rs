@@ -484,6 +484,60 @@ fn the_estimate_leaves_out_another_kind_of_quality_only_when_the_quality_is_sear
 }
 
 #[test]
+fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
+    use crate::offers_state::fixtures::{after, answer as answered};
+    use crate::trade::search::{Failure, Outcome, WaitCause};
+    use crate::ui::StatChecks;
+
+    let amulet = amulet();
+    let now = Instant::now();
+    let asks = |offers: &Offers, checks| {
+        let fixed = Err(NoFixedPrice::NotFixedName);
+        let estimate_worth = estimate_worth(offers, &amulet, &fixed, Some(WORTH));
+        let price = ShownPrice {
+            item: &amulet,
+            fixed,
+            estimate_worth,
+            estimate: shown_estimate(offers, &amulet, estimate_worth),
+            never_searched: never_searched(offers),
+        };
+        price.asks_first_search(checks)
+    };
+    // The offers after a search answered by `outcome`.
+    let searched_with = |outcome| {
+        let mut offers = Offers::default();
+        let _ = offers.search(searched(Vec::new()), now);
+        offers.apply(answered(outcome, after(now, 0)), SystemTime::now());
+        offers
+    };
+
+    let never_searched = Offers::default();
+    assert!(asks(&never_searched, StatChecks::Checked));
+    // Its price block asks for a stat first.
+    assert!(!asks(&never_searched, StatChecks::Unchecked));
+    let mut searching = Offers::default();
+    let _ = searching.search(searched(Vec::new()), now);
+    assert!(!asks(&searching, StatChecks::Checked));
+    // Searched once: the search block of a failure or of a wait beats no more, nor the refresh
+    // block of its offers.
+    for outcome in [
+        Outcome::Failed(Failure::Unreachable),
+        Outcome::Limited {
+            cause: WaitCause::Limits,
+            until: now,
+        },
+        Outcome::Items {
+            offers: divines(&[1.0]),
+            total: 1,
+            rest: rest(false),
+        },
+    ] {
+        let offers = searched_with(outcome.clone());
+        assert!(!asks(&offers, StatChecks::Checked), "{outcome:?}");
+    }
+}
+
+#[test]
 fn without_estimate_the_view_says_whether_the_offers_were_searched() {
     use crate::trade::offers::fixtures::item_offer;
 
@@ -505,6 +559,15 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
         Some(NoEstimate::NotSearched)
     );
     let _ = offers.search(searched(Vec::new()), now);
+    assert_eq!(
+        no_estimate(&offers, Some(WORTH)),
+        Some(NoEstimate::Searching)
+    );
+    assert_eq!(
+        no_estimate(&offers, None),
+        Some(NoEstimate::Searching),
+        "searching before the prices of the league are known"
+    );
     // A Wombgift has no price.
     offers.apply(
         answer(vec![item_offer(3.0, "banded-wombgift")], 1, false, now),

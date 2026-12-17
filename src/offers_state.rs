@@ -1,7 +1,7 @@
-//! The offers of the trade site for the item shown: the searches the player asks, their
-//! answers, and the waiting time before the next search, which applies to every item. The
-//! offers of an item left are given to be remembered with it, and shown again when it comes
-//! back.
+//! The offers of the trade site for the item shown: the searches the player asks, by a click
+//! or by the price-check hotkey, their answers, and the waiting time before the next search,
+//! which applies to every item and to both ways of asking. The offers of an item left are
+//! given to be remembered with it, and shown again when it comes back.
 //!
 //! One order at a time: no order is sent while the answer of the previous one hasn't come,
 //! so that each answer is known to answer the last order, and to belong to the item shown or
@@ -168,6 +168,12 @@ pub struct Offers {
     unread_limits: UnreadLimits,
     /// The thread of the searches is gone: no answer will come, and no order is sent.
     lost: bool,
+    /// The last request the searches sent to the trade site failed or was refused: until it
+    /// answers one again, even with no offer, each search is left to a click
+    /// ([`Self::search_by_hotkey`]). Since the launch only, and for the answers the searches
+    /// received: not for a refusal of the last launch or of the download of the item names
+    /// (`specs.md`, The first search started by the hotkey).
+    left_to_a_click: bool,
 }
 
 impl Offers {
@@ -286,6 +292,26 @@ impl Offers {
         Some(Order::Search(search))
     }
 
+    /// Asks `search` at `now` for the price-check hotkey, which no click asked: as
+    /// [`Self::search`], and never from a failure or a refusal of the trade site until it
+    /// answers a search or a fetch again, whatever the item copied. The hotkey then sends
+    /// nothing by itself to a trade site that may be turning the application down: a click
+    /// searches.
+    #[must_use]
+    pub fn search_by_hotkey(&mut self, search: Search, now: Instant) -> Option<Order> {
+        if self.left_to_a_click {
+            return None;
+        }
+        self.search(search, now)
+    }
+
+    /// Each search is left to a click: the last request the searches sent to the trade site
+    /// failed or was refused ([`Self::search_by_hotkey`]).
+    #[must_use]
+    pub fn left_to_a_click(&self) -> bool {
+        self.left_to_a_click
+    }
+
     /// Shows [`PAGE`] more offers: those of the currency exchange are all known, those of a
     /// search of items are fetched with the order returned.
     #[must_use]
@@ -354,6 +380,24 @@ impl Offers {
         });
     }
 
+    /// Whether each search is left to a click once the searches answered `outcome`: from a
+    /// failure or a refusal of the trade site, until it answers a search or a fetch again, even
+    /// with no offer.
+    fn left_to_a_click_after(&self, outcome: &Outcome) -> bool {
+        match outcome {
+            Outcome::Items { .. } | Outcome::Exchange { .. } | Outcome::More { .. } => false,
+            Outcome::Failed(_) => true,
+            Outcome::Limited { cause, .. } => match cause {
+                WaitCause::TooManyRequests | WaitCause::Forbidden => true,
+                // The searches sent nothing: a wait they knew, or the wait of a refusal met
+                // elsewhere (the last launch, the download of the item names), which their
+                // answer doesn't tell apart. The second one leaves the hotkey free: a risk the
+                // owner accepted (`docs/trade-site-usage.md`, Guardrails).
+                WaitCause::Limits => self.left_to_a_click,
+            },
+        }
+    }
+
     /// Takes in the answer of the last order, received at `now`.
     pub fn apply(&mut self, answer: Answer, now: SystemTime) {
         let pending = self.pending.take();
@@ -361,6 +405,8 @@ impl Offers {
         self.wait_after(&answer, pending.as_ref());
         // Whatever the order too: the answer tells all of it since the launch.
         self.unread_limits = answer.unread_limits;
+        // And whatever the item the order was for: it tells how the trade site answers.
+        self.left_to_a_click = self.left_to_a_click_after(&answer.outcome);
         if matches!(
             answer.outcome,
             Outcome::Items { .. } | Outcome::Exchange { .. }

@@ -116,10 +116,12 @@ impl OfferWorth {
 /// Why a search of an item priced by its offers gives no estimate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoEstimate {
-    /// No offers to count yet: not searched, searching, failed or refused; or not priced by
-    /// its offers, or not yet (a fixed price, a search that compared none of its stats, the
-    /// prices of the league not known).
+    /// No offers to count yet: not searched, failed or refused; or not priced by its offers,
+    /// or not yet (a fixed price, a search that compared none of its stats, the prices of the
+    /// league not known).
     NotSearched,
+    /// Its search is under way: its answer will tell.
+    Searching,
     /// Searched, its offers, if any, not counted for another reason than their currency: none,
     /// all of another kind of quality, or without a price.
     NothingCounted,

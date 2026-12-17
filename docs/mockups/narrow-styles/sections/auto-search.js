@@ -23,6 +23,15 @@
 //    wherever the block waits for a click (still true there); H2, "The hotkey searches at once, then one search per
 //    click." while the setting is on.
 // Chosen (owner, 2026-12-16): every advice, A, P1, W1, N1 and H1.
+// 6. After a failure or a refusal (first code review of 22aa2, owner's go on 2026-12-16): once a search failed or was
+//    refused by the trade site (429, 403), the hotkey searches nothing by itself, whatever the item it copies, until
+//    the trade site answers a search again, which takes a click. Decided; what the next item says, since its block looks ready
+//    and the player expects the hotkey to search: F1, one line in place of "One search per click…", in its faint
+//    color, that says why and what to do; F2, the same line in the color of the limits of the trade site; F3, nothing
+//    new, the line and the beat of today. Chosen (owner, 2026-12-16): F1. Its first text, "The last search failed:
+//    the hotkey waits for a click.", read oddly to the owner: a hotkey waits for nothing. Its text: T1, what happened
+//    and what to do, without the hotkey; T2, the search on the hotkey named as its setting names it, and said paused.
+//    Chosen (owner, 2026-12-16): T1.
 
 const AS_TEXT = {
   en: {
@@ -31,6 +40,8 @@ const AS_TEXT = {
     hint: "One search per click, within the limits of the trade site.",
     hintOn: "The hotkey searches at once, then one search per click.",
     held: wait => `Search started by the hotkey in ${wait}.`,
+    leftToClick: "The last search failed: click to search.",
+    leftToClickPaused: "Search on the hotkey paused after a failure: click to search.",
   },
   fr: {
     labels: { a: "Chercher les offres au raccourci", b: "Recherche automatique des offres", c: "Estimer tout de suite" },
@@ -38,6 +49,8 @@ const AS_TEXT = {
     hint: "Une recherche par clic, dans les limites du site d'échange.",
     hintOn: "Le raccourci cherche tout de suite, puis une recherche par clic.",
     held: wait => `Recherche lancée par le raccourci dans ${wait}.`,
+    leftToClick: "La dernière recherche a échoué\u00a0: cliquez pour chercher.",
+    leftToClickPaused: "Recherche au raccourci en pause après un échec\u00a0: cliquez.",
   },
 };
 const asLang = fr => AS_TEXT[fr ? "fr" : "en"];
@@ -58,11 +71,32 @@ const asDashes = lang => ecPrice(lang).replace(/<div class="line muted">[\s\S]*?
 
 // The bow copied by the hotkey: its price block `block`, its offers `offersHtml`.
 const asWin = (block, offersHtml, sample = BOW_RARE) => win(topBar(), item(sample), block, offersHtml, foot());
+// The bow copied by the hotkey while the searches are left to a click (6): its search block beats (a click on the
+// window plays it again), `line` under the label of the offers in the color `kind`.
+const asLeftToClick = (line, { fr = false, kind = "" } = {}) => {
+  const lang = fr ? "fr" : "en";
+  return ecWin(fr ? EC_BOW_FR : BOW_RARE, lang, ecPrice(lang), "ring")
+    .replace(`class="age ">${asLang(fr).hint}`, `class="age ${kind}">${line}`);
+};
 // What the base of the bow alone finds (N2): any bow of its base, cheapest first; the listed times are samples.
 const AS_BASE_ROWS = [{ v: "1", k: "ex", when: "3h ago" }, { v: "1", k: "ex", when: "1d ago" }, { v: "2", k: "ex", when: "5h ago" },
   { v: "3", k: "ex", when: "2d ago", away: true }, { v: "5", k: "ex", when: "6h ago" }];
 
-SECTIONS.unshift(["Auto-search (22aa): A, P1, W1, N1 and H1 chosen, the hotkey starts the first search of an item to estimate", [
+SECTIONS.unshift(["Auto-search (22aa): A, P1, W1, N1, H1, then F1 and T1 chosen, the hotkey starts the first search of an item to estimate", [
+  // 6. After a failure or a refusal: what the next item says. The last decided, so first.
+  ["Chosen · F1, T1 · the next item by the hotkey after a failed search: nothing leaves, the block beats, one faint line", asLeftToClick(AS_TEXT.en.leftToClick)],
+  ["Chosen · F1, T1 · en français", asLeftToClick(AS_TEXT.fr.leftToClick, { fr: true })],
+  ["Chosen · F1, T1 · while the wait of a refusal lasts: the same line, the countdown", asWin(ecPrice("en"), asHead(AS_TEXT.en.leftToClick, "52s"))],
+  ["Unchanged · a search fails, or the trade site refuses it: the message of its item", asWin(ecPrice("en"), offers({ state: "unreachable" }))],
+  ["Rejected · T2 · the search on the hotkey, named as in the settings, said paused", asLeftToClick(AS_TEXT.en.leftToClickPaused)],
+  ["Rejected · F2 · the line in the color of the limits of the trade site", asLeftToClick(AS_TEXT.en.leftToClick, { kind: "warn" })],
+  ["Rejected · F3 · nothing new: the line of today, the beat alone says to click", asLeftToClick(AS_TEXT.en.hint)],
+  ["The rule, decided", ssCard("After a failure or a refusal, the hotkey leaves the searches to a click", [
+    "Once a search failed (no answer, an error of the trade site) or was refused (429, 403), the hotkey searches nothing by itself, whatever the item it copies: it would send requests nobody clicked to a trade site that may be turning the application down.",
+    "A click the trade site answers ends it, even with no offer: the hotkey searches again from the next item.",
+    "A wait where nothing was sent (the 10 seconds, a limit known) changes nothing: W1, as chosen.",
+    "The line (F1, T1) takes the place of « One search per click… » wherever that line shows, while the hotkey would search (turned on, its setting on) and is held back; otherwise the line of today.",
+  ])],
   // 1. The setting.
   ["Chosen · A · the setting first under Search, on at first: it names what starts the search", asSettings()],
   ["Chosen · A · en français", asSettings({ fr: true })],

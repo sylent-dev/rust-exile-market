@@ -446,6 +446,9 @@ no-price-found = Aucun prix trouvé pour cet objet dans { $league }.
 offers-label = Offres
 # Avant la première recherche de l'objet, à côté du bloc de recherche.
 offers-search-hint = Une recherche par clic, dans les limites du site d'échange.
+# À la place de la ligne ci-dessus, tant que le raccourci laisse les recherches à un clic : la
+# dernière requête envoyée au site d'échange a échoué ou a été refusée.
+offers-left-to-click = La dernière recherche a échoué : cliquez pour chercher.
 offers-search-tooltip = Chercher les offres
 offers-searching = Recherche sur le site d'échange…
 # Sous le titre, par exemple « recherche il y a 2min ».
@@ -542,8 +545,12 @@ settings-game = Jeu
 settings-close-with-game = Fermer avec le jeu
 # La ligne sous Fermer avec le jeu, ce qu'elle fait.
 settings-close-with-game-help = Exile Market se ferme quand Path of Exile 2 se ferme.
-# Libellé au-dessus des totaux pseudo et des vendeurs, après le raccourci.
+# Libellé au-dessus de la recherche au raccourci, des totaux pseudo, des vendeurs et de la part dont partent les filtres, après le raccourci.
 settings-search = Recherche
+# Le raccourci d'estimation du prix lance la première recherche d'un objet à estimer, ou laisse chaque recherche à un clic.
+settings-search-on-hotkey = Chercher les offres au raccourci
+# La ligne sous Chercher les offres au raccourci, ce qu'elle fait.
+settings-search-on-hotkey-help = Au raccourci, un objet à estimer est cherché tout de suite, dans les limites du site d'échange.
 # Les totaux pseudo d'un objet rare ou magique affichés parmi ses filtres, ou ni affichés ni cherchés.
 settings-pseudo-totals = Afficher les totaux pseudo
 # La ligne sous Afficher les totaux pseudo, ce qu'elle fait.

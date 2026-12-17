@@ -75,7 +75,7 @@ fn a_refusal_that_names_no_limit_says_so_and_what_to_do_while_its_wait_runs() {
     let i18n = Translator::new(Language::English);
     let minute = Duration::from_mins(1);
     let line = |cause, wait| {
-        let ((line, color), hint) = limited_lines(&i18n, cause, wait);
+        let ((line, color), hint) = limited_lines(&i18n, cause, wait).expect("a wait left");
         (line, color, hint.map(|hint| hint.text))
     };
 
@@ -97,15 +97,63 @@ fn a_refusal_that_names_no_limit_says_so_and_what_to_do_while_its_wait_runs() {
             )
         );
     }
-    // The wait over, the line before the first search.
+    // The wait over, the line before a search shows again.
+    for cause in [
+        WaitCause::Limits,
+        WaitCause::TooManyRequests,
+        WaitCause::Forbidden,
+    ] {
+        assert_eq!(limited_lines(&i18n, cause, Duration::ZERO), None);
+    }
+}
+
+#[test]
+fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click() {
+    use crate::offers_state::fixtures::{after, answer};
+    use crate::trade::search::{Failure, Outcome};
+
+    let now = Instant::now();
+    // The offers once the trade site answered a search with each of `outcomes` in turn.
+    let answered = |outcomes: Vec<Outcome>| {
+        let mut offers = Offers::default();
+        for outcome in outcomes {
+            let _ = offers.search(item_search(), now);
+            offers.apply(answer(outcome, after(now, 0)), SystemTime::UNIX_EPOCH);
+        }
+        offers
+    };
+    let line = |language, offers: &Offers, hotkey_searches| {
+        search_hint(&Translator::new(language), offers, hotkey_searches)
+    };
+    let per_click = "One search per click, within the limits of the trade site.";
+    let failed = answered(vec![Outcome::Failed(Failure::Unreachable)]);
+    let found = Outcome::Items {
+        offers: Vec::new(),
+        total: 0,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    };
+
     assert_eq!(
-        line(WaitCause::Forbidden, Duration::ZERO),
+        line(Language::English, &Offers::default(), true),
+        (per_click.to_owned(), color::FAINT)
+    );
+    // The last search failed: the hotkey that would search doesn't, in the same faint text.
+    assert_eq!(
+        line(Language::English, &failed, true),
         (
-            "One search per click, within the limits of the trade site.".to_owned(),
-            color::FAINT,
-            None
+            "The last search failed: click to search.".to_owned(),
+            color::FAINT
         )
     );
+    assert_eq!(
+        line(Language::French, &failed, true).0,
+        "La dernière recherche a échoué\u{a0}: cliquez pour chercher."
+    );
+    // The hotkey off, or its setting: a click was the way to search already.
+    assert_eq!(line(Language::English, &failed, false).0, per_click);
+    // An answer of the trade site ends it, even with no offer.
+    let again = answered(vec![Outcome::Failed(Failure::Unreachable), found]);
+    assert_eq!(line(Language::English, &again, true).0, per_click);
 }
 
 /// The offers of a search of items among `sellers` that found `total`, none of them fetched.

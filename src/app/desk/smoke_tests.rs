@@ -7,14 +7,13 @@ use std::time::Duration;
 
 use egui::{Context, Event, Order, RawInput, Rect, pos2, vec2};
 
+use super::fixtures::{league, prices_of};
 use super::*;
-use crate::game_data::UniqueModifiers;
 use crate::i18n::Message;
 use crate::item::{Item, test_items};
 use crate::language::Language;
 use crate::market::{self, MarketEvent};
 use crate::offers_state::OffersState;
-use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
 use crate::trade::offers::fixtures::{every_exchange_offer, every_item_offer};
 use crate::trade::query::{Query, Sellers};
 use crate::trade::search::{Answer, Failure, NextSearch, Outcome, Rest, WaitCause};
@@ -27,14 +26,10 @@ const HEIGHT: f32 = 2400.0;
 /// Between two places of the pointer going down the window: less than a row of offers.
 const POINTER_STEP: f32 = 18.0;
 
-fn league() -> League {
-    League::new("Standard")
-}
-
 /// A desk showing the copied item `text`.
 fn desk_showing(text: &str) -> Desk {
     let mut desk = Desk::new(Some(league()));
-    desk.apply_clipboard_event(
+    desk.take_in(
         ClipboardEvent::Copied {
             item: CopiedItem::from_text(text).expect("an item"),
             hotkey: None,
@@ -42,35 +37,6 @@ fn desk_showing(text: &str) -> Desk {
         Instant::now(),
     );
     desk
-}
-
-/// Prices of the league in which `item` has a fixed price whatever it is: as a unique, and as
-/// an item of the currency exchange, traded `quantity` times.
-fn prices_of(item: &Item, quantity: u32) -> PriceList {
-    let price = Price {
-        exalted: 1234.5,
-        quantity,
-        history: vec![Some(1200.0), None, Some(0.001), Some(98_765.4)],
-    };
-    PriceList {
-        league: league(),
-        updated: SystemTime::now(),
-        rates: Rates {
-            chaos: 70.0,
-            divine: 700.0,
-        },
-        uniques: vec![UniquePrice {
-            name: item.name().unwrap_or_default().to_owned(),
-            base_type: item.base_type().to_owned(),
-            price: price.clone(),
-            modifiers: UniqueModifiers::default(),
-        }],
-        currencies: vec![CurrencyPrice {
-            name: item.base_type().to_owned(),
-            exchange_id: "divine".to_owned(),
-            price,
-        }],
-    }
 }
 
 /// The answer of the trade site to a search of `kind`, with offers of every kind the tests
@@ -193,6 +159,7 @@ impl Scene {
             window: Window::Main,
             filter_settings: FilterSettings::default(),
             sellers: Sellers::default(),
+            hotkey_searches: true,
         };
         self.desk.stats_open = stats_open;
         let mut shown = None;

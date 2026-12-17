@@ -4,10 +4,15 @@ use crate::trade::limits::LimitHeaders;
 use std::sync::mpsc::{self, Receiver};
 
 fn start(site: &FakeSite) -> (OfferSearch, Receiver<()>) {
+    start_with(site, Refusal::default())
+}
+
+/// The searches of `site`, sharing the wait of `refusal` with the other requests.
+fn start_with(site: &FakeSite, refusal: Refusal) -> (OfferSearch, Receiver<()>) {
     let (woken, wakes) = mpsc::channel();
     let site = site.clone();
     let search = OfferSearch::spawn(
-        move || TradeClient::with_transport(site, Refusal::default()),
+        move || TradeClient::with_transport(site, refusal),
         move || {
             let _ = woken.send(());
         },
@@ -315,4 +320,31 @@ fn an_answer_tells_what_couldnt_be_read_of_the_limits() {
             ..UnreadLimits::default()
         }
     );
+}
+
+#[test]
+fn a_search_held_back_by_the_wait_of_a_refusal_met_elsewhere_is_told_as_the_limits() {
+    let site = FakeSite::default();
+    // Another request was refused (the download of the item names, the last launch): every
+    // request waits.
+    let refusal = Refusal::default();
+    let until = Instant::now() + Duration::from_secs(60);
+    refusal.extend(until);
+    let (mut search, wakes) = start_with(&site, refusal);
+
+    search.order(search_ring());
+    let held = answer(&mut search, &wakes);
+
+    // Nothing is sent, and the answer doesn't tell that wait from one of the limits: the
+    // offers don't hold the hotkey back for it, a risk the owner accepted
+    // (`docs/trade-site-usage.md`, Guardrails).
+    assert!(site.requests().is_empty(), "not sent");
+    let Outcome::Limited {
+        until: told,
+        cause: WaitCause::Limits,
+    } = held.outcome
+    else {
+        panic!("held back: {:?}", held.outcome);
+    };
+    assert!(told >= until);
 }

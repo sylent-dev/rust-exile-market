@@ -13,6 +13,7 @@ use crate::offers_state::{Offers, OffersState};
 use crate::price::Rates;
 use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
 use crate::price::fixed::{FixedPrice, NoFixedPrice};
+use crate::recent_items::ShownSearch;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
@@ -33,6 +34,28 @@ pub(super) fn search_filters(
     let stats = shown_stats(trade, shown, settings);
     let (_, search) = every_filter(&stats, shown.line_stats(), filters);
     search
+}
+
+/// Whether the first search of the item shown by `session` is asked for
+/// ([`ShownPrice::asks_first_search`]), with the filters of `search` as they are, shaped by the
+/// `settings`: an item to estimate, never searched, that its filters compare. The price-check
+/// hotkey searches by itself there, and nowhere else.
+pub(super) fn shown_item_asks_first_search(
+    session: &Session,
+    search: &ShownSearch,
+    settings: FilterSettings,
+) -> bool {
+    let Some(shown) = session.item() else {
+        return false;
+    };
+    let Ok(item) = shown.parsed() else {
+        return false;
+    };
+    let trade = session.trade(item);
+    let stats = shown_stats(&trade, shown, settings);
+    let (all, searched) = every_filter(&stats, shown.line_stats(), &search.filters);
+    let checks = StatChecks::of(&searched, shown.line_stats(), &all);
+    ShownPrice::of(session, item, &search.offers).asks_first_search(checks)
 }
 
 /// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:
@@ -78,6 +101,8 @@ pub(super) struct ItemView<'a> {
     pub(super) filter_settings: FilterSettings,
     /// The sellers whose offers the link of Check on trade asks for.
     pub(super) sellers: Sellers,
+    /// The price-check hotkey starts by itself the first search of the items it copies.
+    pub(super) hotkey_searches: bool,
     pub(super) prices: PricesState,
     pub(super) kind: Option<SearchKind>,
     /// The window has the bug report, which the hint of a failed search opens: the main
@@ -101,6 +126,7 @@ impl ItemView<'_> {
             stats_open,
             filter_settings,
             sellers,
+            hotkey_searches,
             prices,
             kind,
             has_bug_report,
@@ -108,13 +134,10 @@ impl ItemView<'_> {
             i18n,
         } = self;
         let trade = session.trade(item);
-        let fixed_price = session.fixed_price(item);
-        let worth = session.worth();
-        let estimate_worth = estimate_worth(offers, item, &fixed_price, worth);
-        let estimate = shown_estimate(offers, item, estimate_worth);
+        let price = ShownPrice::of(session, item, offers);
         // Without a fixed price, the estimate tells the suspicious offers.
-        let reference =
-            reference(&fixed_price, worth).or(estimate.ok().map(|estimate| estimate.reference));
+        let reference = reference(&price.fixed, session.worth())
+            .or(price.estimate.ok().map(|estimate| estimate.reference));
         let stats = shown_stats(&trade, shown, filter_settings);
         let action = ItemBlock::new(&stats, filters, i18n)
             // The pill shows only when its link can be opened: the league and the search known.
@@ -129,29 +152,30 @@ impl ItemView<'_> {
         {
             ui.ctx().open_url(OpenUrl::new_tab(url));
         }
-        let price_block = PriceBlock {
+        let asks_first_search = price.asks_first_search(checks);
+        PriceBlock {
             item,
-            price: fixed_price,
-            estimate,
+            price: price.fixed,
+            estimate: price.estimate,
             checks,
             league: ShownLeague {
                 name: session.league().map(League::name),
                 prices,
             },
             i18n,
-        };
-        let asks_to_search = price_block.asks_to_search();
-        price_block.show(ui);
+        }
+        .show(ui);
         let offers_action = if let Some(kind) = kind {
             OffersBlock {
                 offers,
                 kind,
                 reference,
-                estimate_worth,
+                estimate_worth: price.estimate_worth,
                 item,
                 lines: shown.lines(),
                 has_bug_report,
-                asked_to_search_since_copy: asks_to_search.then_some(since_copy),
+                first_search_asked_since_copy: asks_first_search.then_some(since_copy),
+                hotkey_searches,
                 i18n,
             }
             .show(ui)
@@ -162,6 +186,59 @@ impl ItemView<'_> {
             None
         };
         (action, offers_action)
+    }
+}
+
+/// The price of the item shown, as its price block shows it: fixed, or else estimated from its
+/// offers.
+struct ShownPrice<'a> {
+    item: &'a Item,
+    /// Its fixed price with the rates of its prices, or why it has none.
+    fixed: Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
+    /// What the currencies are worth to its estimate, when it is priced by its offers.
+    estimate_worth: Option<Worth<'a>>,
+    /// Its estimate from its offers, or why it has none.
+    estimate: Result<Estimate<'a>, NoEstimate>,
+    /// No offers were searched for it yet.
+    never_searched: bool,
+}
+
+impl<'a> ShownPrice<'a> {
+    /// The price of `item`, the item shown, with the prices of the league of `session` and its
+    /// `offers`.
+    fn of(session: &'a Session, item: &'a Item, offers: &Offers) -> Self {
+        let fixed = session.fixed_price(item);
+        let estimate_worth = estimate_worth(offers, item, &fixed, session.worth());
+        let estimate = shown_estimate(offers, item, estimate_worth);
+        Self {
+            item,
+            fixed,
+            estimate_worth,
+            estimate,
+            never_searched: never_searched(offers),
+        }
+    }
+
+    /// Whether the first search of the item is asked for: none was searched for it yet, and
+    /// its price block asks to search them, with the `checks` of its filters
+    /// ([`PriceBlock::asks_to_search`]). The search block beats there, and the price-check
+    /// hotkey searches by itself there ([`shown_item_asks_first_search`]).
+    fn asks_first_search(&self, checks: StatChecks) -> bool {
+        self.never_searched
+            && PriceBlock::asks_to_search(self.item, &self.fixed, &self.estimate, checks)
+    }
+}
+
+/// Whether no offers were searched yet for the item of `offers`: once searched, the search
+/// block of a failure or of a wait beats no more, nor the refresh block of its offers.
+fn never_searched(offers: &Offers) -> bool {
+    match offers.state() {
+        OffersState::Idle => true,
+        OffersState::Searching
+        | OffersState::Items(_)
+        | OffersState::Exchange { .. }
+        | OffersState::Failed(_)
+        | OffersState::Limited(_) => false,
     }
 }
 
@@ -206,13 +283,21 @@ fn estimate_worth<'a>(
 
 /// The estimated price of `item`, the item shown, from the first page of the `offers` of its
 /// search, with the `estimate_worth` of the currencies when it is priced by its offers; or why
-/// it has none.
+/// it has none, a search under way first, whatever it will find.
 fn shown_estimate<'a>(
     offers: &Offers,
     item: &Item,
     estimate_worth: Option<Worth<'a>>,
 ) -> Result<Estimate<'a>, NoEstimate> {
-    let (Some(worth), OffersState::Items(items)) = (estimate_worth, offers.state()) else {
+    let items = match offers.state() {
+        OffersState::Items(items) => items,
+        OffersState::Searching => return Err(NoEstimate::Searching),
+        OffersState::Idle
+        | OffersState::Exchange { .. }
+        | OffersState::Failed(_)
+        | OffersState::Limited(_) => return Err(NoEstimate::NotSearched),
+    };
+    let Some(worth) = estimate_worth else {
         return Err(NoEstimate::NotSearched);
     };
     let searched_catalyst = offers.searched_catalyst(item);

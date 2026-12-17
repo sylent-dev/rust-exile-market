@@ -73,6 +73,22 @@ fn a_rare_or_magic_item_asks_for_a_stat_to_estimate_it_and_says_nothing_when_non
 }
 
 #[test]
+fn while_searching_the_line_that_asks_for_the_search_is_left_out() {
+    use NoEstimate::Searching;
+    use StatChecks::{Checked, NoneToCheck, Unchecked};
+
+    assert_eq!(estimate_hint(true, Checked, Searching), None);
+    for checks in [Checked, Unchecked, NoneToCheck] {
+        assert_eq!(estimate_hint(false, checks, Searching), None, "{checks:?}");
+    }
+    // Still true while a search that compares none of its stats runs, and after it.
+    assert_eq!(
+        estimate_hint(true, Unchecked, Searching),
+        Some(EstimateHint::CheckStat)
+    );
+}
+
+#[test]
 fn after_a_search_without_estimate_the_hint_says_why_or_leaves_it_to_the_offers() {
     use NoEstimate::{NothingCounted, UnpricedCurrencies};
     use StatChecks::{Checked, Unchecked};
@@ -102,10 +118,9 @@ fn item_of(text: &str) -> Item {
 
 #[test]
 fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
-    use NoEstimate::{NotSearched, UnpricedCurrencies};
+    use NoEstimate::{NotSearched, Searching, UnpricedCurrencies};
     use StatChecks::{Checked, Unchecked};
 
-    let i18n = Translator::new(Language::English);
     let rare = item_of(include_str!("../../item/test-items/en-plain-rare-ring.txt"));
     let gem = item_of(include_str!("../../item/test-items/en-owner-skill-gem.txt"));
     let rune = CurrencyPrice {
@@ -119,15 +134,7 @@ fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
     };
     let to_estimate = || Err(NoFixedPrice::NotFixedName);
     let asks = |item: &Item, price, estimate, checks| {
-        PriceBlock {
-            item,
-            price,
-            estimate: Err(estimate),
-            checks,
-            league: STANDARD,
-            i18n: &i18n,
-        }
-        .asks_to_search()
+        PriceBlock::asks_to_search(item, &price, &Err(estimate), checks)
     };
 
     assert!(asks(&rare, to_estimate(), NotSearched, Checked));
@@ -135,11 +142,32 @@ fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
     assert!(!asks(&rare, to_estimate(), NotSearched, Unchecked));
     // A skill gem is priced by its level and its quality: nothing to check.
     assert!(asks(&gem, to_estimate(), NotSearched, Unchecked));
+    // Its search is under way.
+    assert!(!asks(&rare, to_estimate(), Searching, Checked));
     // Searched, no offer counted.
     assert!(!asks(&rare, to_estimate(), UnpricedCurrencies, Checked));
     // A fixed price.
     let fixed = Ok((FixedPrice::Currency(&rune), RATES));
     assert!(!asks(&rare, fixed, NotSearched, Checked));
+    // A fixed-name item whose price isn't there: the block says why, nothing to estimate.
+    for no_price in [
+        NoFixedPrice::PricesUnknown,
+        NoFixedPrice::NotPriced,
+        NoFixedPrice::NamesUnknown,
+    ] {
+        assert!(
+            !asks(&rare, Err(no_price), NotSearched, Checked),
+            "{no_price:?}"
+        );
+    }
+    // Estimated already.
+    let estimated = Ok(estimate(1680.0, 5, (1500.0, 2250.0)));
+    assert!(!PriceBlock::asks_to_search(
+        &rare,
+        &to_estimate(),
+        &estimated,
+        Checked
+    ));
 }
 
 /// An estimate of `exalted` Exalted Orbs from `counted` offers, from `cheapest` to `dearest`.

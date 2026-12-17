@@ -11,7 +11,7 @@ Jeu en plein écran fenêtré, Ctrl+D sur l'objet (ou Ctrl+C, l'application ouve
 ## 1. Waystone rare, toutes les offres
 
 1. Ctrl+D sur une Waystone rare (T11 ou plus).
-2. Lancer la recherche des offres, puis cliquer sur le double chevron jusqu'au bout de la liste.
+2. Attendre les offres (la recherche part toute seule au Ctrl+D depuis 22aa ; avec Ctrl+C, la lancer), puis cliquer sur le double chevron jusqu'au bout de la liste.
 3. Attendu :
    - chaque ligne a l'icône de sa monnaie et son nom après, en gris (« Exalted Orb », « Divine Orb », « Vaal Orb »…) ;
    - aucune offre en Waystones (`waystone-12`) ni avec un identifiant brut ;
@@ -26,7 +26,7 @@ Jeu en plein écran fenêtré, Ctrl+D sur l'objet (ou Ctrl+C, l'application ouve
 ## 3. Bijou avec une qualité de catalyseur
 
 1. Ctrl+D sur une amulette ou une bague avec une qualité de catalyseur (« Q 40% »).
-2. Déplier les stats, cocher la qualité (décochée au départ) avec son minimum, cocher aussi un modificateur (sans stat cochée, un rare n'a pas d'estimation, donc pas d'offre suspecte), lancer la recherche.
+2. Déplier les stats, cocher la qualité (décochée au départ) avec son minimum, cocher aussi un modificateur (sans stat cochée, un rare n'a pas d'estimation, donc pas d'offre suspecte), puis relancer la recherche : celle du Ctrl+D est partie avec les filtres de départ, attendre la fin de son décompte de 10 secondes.
 3. Attendu : une offre d'un autre type de qualité est pâle, avec « · Caster quality » (ou « Attack », « Minion »…) en gris après le nom de la monnaie ; une offre suspecte a son montant barré et « ? » après le nom, un peu détaché.
 
 ## 4. En français
