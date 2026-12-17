@@ -93,7 +93,7 @@ SECTIONS.unshift(["Auto-search (22aa): A, P1, W1, N1, H1, then F1 and T1 chosen,
   ["Rejected · F3 · nothing new: the line of today, the beat alone says to click", asLeftToClick(AS_TEXT.en.hint)],
   ["The rule, decided", ssCard("After a failure or a refusal, the hotkey leaves the searches to a click", [
     "Once a search failed (no answer, an error of the trade site) or was refused (429, 403), the hotkey searches nothing by itself, whatever the item it copies: it would send requests nobody clicked to a trade site that may be turning the application down.",
-    "A click that finds offers ends it: the hotkey searches again from the next item.",
+    "A click the trade site answers ends it, even with no offer: the hotkey searches again from the next item.",
     "A wait where nothing was sent (the 10 seconds, a limit known) changes nothing: W1, as chosen.",
     "The line (F1, T1) takes the place of « One search per click… » wherever that line shows, while the hotkey would search (turned on, its setting on) and is held back; otherwise the line of today.",
   ])],

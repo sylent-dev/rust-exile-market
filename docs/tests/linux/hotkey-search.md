@@ -25,6 +25,8 @@ Ctrl+D lance maintenant tout seul la première recherche d'un objet à estimer (
 
 ## Les tests
 
+Si une recherche échoue ou est refusée pendant les tests (le réseau, le site d'échange), l'objet suivant dit « The last search failed: click to search. » (« La dernière recherche a échoué : cliquez pour chercher. ») sous « OFFERS », et Ctrl+D ne cherche plus tout seul : c'est voulu. Clique la loupe une fois, attends sa réponse, puis reprends le test.
+
 1. **La recherche part toute seule** : **Ctrl+D** sur A.
    ✅ La fenêtre s'ouvre avec la recherche déjà en cours : « Searching the trade site… » (« Recherche sur le site d'échange… ») et la roue qui tourne à la place de la loupe, sans battement. Le bloc du prix dit « Estimated price » (« Prix estimé ») avec les tirets seuls, sans la ligne « Search the offers below to estimate its price. ». Puis les offres et l'estimation arrivent, sans un clic.
    ✅ Dans le journal, la ligne « Trade site: first search asked by the hotkey », puis « Trade site: N offers found ».
