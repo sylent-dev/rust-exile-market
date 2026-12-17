@@ -598,8 +598,8 @@ impl UnfoldedBlock {
         read(&stats, &mut self.filters)
     }
 
-    /// One frame after `events`: the texts drawn, each with its place and its color.
-    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Rect, Color32)> {
+    /// One frame after `events`, and all it gave.
+    fn run(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         // Short of the longest click.
         self.time += 0.1;
         let input = egui::RawInput {
@@ -613,14 +613,18 @@ impl UnfoldedBlock {
         };
         let ctx = self.ctx.clone();
         let i18n = Translator::new(self.language);
-        let output = self.with_stats(|stats, filters| {
+        self.with_stats(|stats, filters| {
             crate::ui::fixtures::run_frame(&ctx, input, |ui| {
                 ItemBlock::new(stats, filters, &i18n)
                     .stats_open(true)
                     .show(ui);
             })
-        });
-        output
+        })
+    }
+
+    /// One frame after `events`: the texts drawn, each with its place and its color.
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Rect, Color32)> {
+        self.run(events)
             .shapes
             .iter()
             .filter_map(|clipped| match &clipped.shape {
@@ -641,6 +645,24 @@ impl UnfoldedBlock {
             .into_iter()
             .find(|(text, ..)| text == label)
             .map(|(_, rect, tint)| (rect, tint))
+    }
+
+    /// The color of the text `label`, as [`Self::find`] finds it.
+    fn color_of(&mut self, label: &str) -> Option<Color32> {
+        self.find(label).map(|(_, tint)| tint)
+    }
+
+    /// Presses `key`, then releases it.
+    fn press(&mut self, key: egui::Key) {
+        for pressed in [true, false] {
+            self.frame(vec![egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }]);
+        }
     }
 
     /// Clicks at `at`, pressed then released in two frames, or in one for a quick click between
@@ -680,10 +702,9 @@ const BREACH_RING: &str = include_str!("../../item/test-items/en-owner-rare-ring
 #[test]
 fn a_click_unchecks_every_stat_and_another_brings_the_filters_back() {
     let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
-    let color_of = |ring: &mut UnfoldedBlock, label| ring.find(label).map(|(_, tint)| tint);
     assert_eq!(ring.active_filters(), 5);
-    assert_eq!(color_of(&mut ring, "Uncheck all"), Some(color::WEAK));
-    assert_eq!(color_of(&mut ring, "Reset"), Some(color::FAINT));
+    assert_eq!(ring.color_of("Uncheck all"), Some(color::WEAK));
+    assert_eq!(ring.color_of("Reset"), Some(color::FAINT));
 
     // Nothing to bring back yet.
     ring.click("Reset");
@@ -692,13 +713,67 @@ fn a_click_unchecks_every_stat_and_another_brings_the_filters_back() {
     ring.click("Uncheck all");
     // The base and the rarity.
     assert_eq!(ring.active_filters(), 2);
-    assert_eq!(color_of(&mut ring, "Uncheck all"), Some(color::FAINT));
-    assert_eq!(color_of(&mut ring, "Reset"), Some(color::WEAK));
+    assert_eq!(ring.color_of("Uncheck all"), Some(color::FAINT));
+    assert_eq!(ring.color_of("Reset"), Some(color::WEAK));
 
     ring.click("Reset");
     assert_eq!(ring.active_filters(), 5);
-    assert_eq!(color_of(&mut ring, "Uncheck all"), Some(color::WEAK));
-    assert_eq!(color_of(&mut ring, "Reset"), Some(color::FAINT));
+    assert_eq!(ring.color_of("Uncheck all"), Some(color::WEAK));
+    assert_eq!(ring.color_of("Reset"), Some(color::FAINT));
+}
+
+#[test]
+fn a_link_is_white_under_the_pointer_only_with_something_to_do() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    for (label, tint) in [("Uncheck all", color::ACCENT), ("Reset", color::FAINT)] {
+        let (link, _) = ring.find(label).expect(label);
+        ring.frame(vec![egui::Event::PointerMoved(link.center())]);
+        assert_eq!(ring.color_of(label), Some(tint), "{label}");
+    }
+}
+
+#[test]
+fn the_tooltip_of_uncheck_all_says_what_stays_on_the_item() {
+    for (text, tooltip) in [
+        (
+            include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
+            Message::UncheckAllWaystoneTooltip,
+        ),
+        (BREACH_RING, Message::UncheckAllTooltip),
+    ] {
+        let item = Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read");
+        assert_eq!(uncheck_all_tooltip(&item), tooltip);
+    }
+}
+
+#[test]
+fn enter_pressed_again_on_uncheck_all_leaves_the_stats_of_a_unique_unchecked() {
+    let unique = include_str!("../../item/test-items/en-unique-focus.txt");
+    let mut unique = UnfoldedBlock::new(unique, Language::English, 420.0);
+    assert_ne!(unique.active_filters(), 0);
+    // The pill, then the link.
+    unique.press(egui::Key::Tab);
+    unique.press(egui::Key::Tab);
+    assert_eq!(unique.color_of("Uncheck all"), Some(color::ACCENT));
+
+    // The number of filters, gone at 0, must not hand the keyboard to "Reset".
+    for _ in 0..2 {
+        unique.press(egui::Key::Enter);
+        assert_eq!(unique.active_filters(), 0);
+    }
+}
+
+#[test]
+fn the_number_of_filters_is_told_to_the_screen_readers() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    ring.ctx.enable_accesskit();
+    let update = ring.run(vec![]).platform_output.accesskit_update;
+    let nodes = update.expect("what the screen readers are told").nodes;
+    assert!(
+        nodes
+            .iter()
+            .any(|(_, node)| node.role() == Role::Label && node.value() == Some("5 filters"))
+    );
 }
 
 #[test]

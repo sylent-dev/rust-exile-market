@@ -814,6 +814,30 @@ fn the_filters_differ_from_their_start_by_a_checkbox_a_number_or_a_lit_tag() {
 }
 
 #[test]
+fn the_bounds_of_a_filter_which_follow_the_data_are_no_difference_from_its_start() {
+    let crossbow = parse(include_str!(
+        "../../item/test-items/en-rare-crossbow-all-modifiers.txt"
+    ));
+    let stats = stats_of(&crossbow);
+    let (key, start) = stats
+        .filters(&Filters::default())
+        .into_iter()
+        .find(|(key, _)| *key == FilterKey::Property(Property::ItemLevel))
+        .expect("its item level");
+    assert!(start.bounds.is_some());
+    // Set by the player before the data that bound it came, then back to its start.
+    let mut filters = Filters::default();
+    filters.set(
+        key,
+        Filter {
+            bounds: None,
+            ..start
+        },
+    );
+    assert!(!stats.differs_from_start(&filters));
+}
+
+#[test]
 fn the_filters_reset_start_at_the_share_of_the_setting_of_the_moment() {
     let crossbow = parse(include_str!(
         "../../item/test-items/en-rare-crossbow-all-modifiers.txt"

@@ -202,8 +202,14 @@ impl<'a> Stats<'a> {
     /// the item is lit: [`Filters::reset`] would bring it back.
     #[must_use]
     pub fn differs_from_start(&self, filters: &Filters) -> bool {
+        // The same rows give both lists, in the same order.
+        let start = self.filters(&Filters::default());
         filters.lit_states_of(self.item).next().is_some()
-            || self.filters(filters) != self.filters(&Filters::default())
+            || self
+                .filters(filters)
+                .iter()
+                .zip(&start)
+                .any(|((_, filter), (_, start))| !filter.is_set_like(start))
     }
 }
 

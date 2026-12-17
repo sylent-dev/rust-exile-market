@@ -113,6 +113,15 @@ pub struct Filter {
 }
 
 impl Filter {
+    /// The player set it like `other`: its checkbox and its numbers, not its bounds, which follow
+    /// the data.
+    #[must_use]
+    pub fn is_set_like(&self, other: &Self) -> bool {
+        self.checked == other.checked
+            && self.minimum == other.minimum
+            && self.maximum == other.maximum
+    }
+
     /// The number written in `half`, brought back within the range of the stat; `None` when
     /// the half holds no number (empty, `-` or `.` alone).
     #[must_use]

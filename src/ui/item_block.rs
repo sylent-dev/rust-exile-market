@@ -518,16 +518,10 @@ impl<'a> ItemBlock<'a> {
             (_, true) => self.i18n.text(Message::HideStats),
             (count, false) => self.i18n.show_stats(count),
         };
-        let active = stats.active_filters(self.filters);
         let action = ui
             .horizontal(|ui| {
                 let clicked = widgets::control_pill(ui, &label).clicked();
-                if active > 0 {
-                    ui.add_space(FILTERS_GAP);
-                    let count =
-                        widgets::text_line(ui, self.i18n.active_filters(active), text::pill());
-                    widgets::galley_label(ui, count, color::ACCENT);
-                }
+                self.active_filters(ui);
                 if self.stats_open {
                     self.filter_links(ui);
                 }
@@ -540,6 +534,22 @@ impl<'a> ItemBlock<'a> {
             stats.show(ui, self.filters, self.i18n);
         }
         action
+    }
+
+    /// The number of active filters, on the line of the pill of the stats; nothing without any.
+    fn active_filters(&self, ui: &mut Ui) {
+        let active = self.stats.active_filters(self.filters);
+        if active == 0 {
+            // egui tells the widgets of a row apart by their rank: the links keep theirs without
+            // the number, or "Reset" would take the keyboard focus of "Uncheck all".
+            ui.skip_ahead_auto_ids(1);
+            return;
+        }
+        ui.add_space(FILTERS_GAP);
+        let label = self.i18n.active_filters(active);
+        let galley = widgets::text_line(ui, label.as_str(), text::pill());
+        widgets::galley_label(ui, galley, color::ACCENT)
+            .widget_info(|| WidgetInfo::labeled(Role::Label, true, &label));
     }
 
     /// The links of every filter at once, at the right end of the row: "Uncheck all", for the
@@ -557,14 +567,9 @@ impl<'a> ItemBlock<'a> {
         let width = uncheck_width + widgets::text_action_width(ui, &reset);
         ui.add_space((ui.available_width() - width).max(0.0));
         if let Some(label) = uncheck {
-            let tooltip = if self.item().is_waystone() {
-                Message::UncheckAllWaystoneTooltip
-            } else {
-                Message::UncheckAllTooltip
-            };
             let can_uncheck = stats.has_checked_stats(self.filters);
             if widgets::text_action(ui, &label, can_uncheck)
-                .on_hover_text(self.i18n.text(tooltip))
+                .on_hover_text(self.i18n.text(uncheck_all_tooltip(self.item())))
                 .clicked()
             {
                 stats.uncheck_stats(self.filters);
@@ -705,6 +710,15 @@ fn state_tag_button(ui: &mut Ui, label: &str, lit: bool, state_tag: StateTag) ->
     });
     response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, lit, label));
     response.on_hover_cursor(CursorIcon::PointingHand)
+}
+
+/// The tooltip of "Uncheck all" on `item`: what it unchecks, and what stays.
+fn uncheck_all_tooltip(item: &Item) -> Message {
+    if item.is_waystone() {
+        Message::UncheckAllWaystoneTooltip
+    } else {
+        Message::UncheckAllTooltip
+    }
 }
 
 /// The color of the tag of `number` of `item` at its top, in the colors of the level of a gem:
