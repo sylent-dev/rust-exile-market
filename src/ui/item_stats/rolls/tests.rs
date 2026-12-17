@@ -68,6 +68,21 @@ fn a_rare_limit_at_70_percent_leaves_30_percent_rounded_to_the_copied_decimals()
 }
 
 #[test]
+fn a_whole_value_rounded_down_loses_nothing_more_than_its_share() {
+    assert!((floored_minimum(90.0, start_at(70)) - 63.0).abs() < 1e-9);
+    for start in FilterStart::ALL {
+        for value in 0..=3000_u32 {
+            let expected = value * u32::from(start.percent()) / 100;
+            assert!(
+                (floored_minimum(f64::from(value), start) - f64::from(expected)).abs() < 1e-9,
+                "{value} at {} %",
+                start.percent()
+            );
+        }
+    }
+}
+
+#[test]
 fn a_rare_item_always_passes_its_own_filter() {
     let passes = |value: f64, decimals: u8, start: FilterStart| {
         comparable_limit(value, decimals, Half::Minimum, start) <= value
