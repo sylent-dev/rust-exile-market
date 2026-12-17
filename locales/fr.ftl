@@ -214,6 +214,13 @@ active-filters = { $count ->
     [one] { $count } filtre
    *[other] { $count } filtres
 }
+# À droite de la ligne de la pilule, une fois dépliée : décoche toutes les stats, sans toucher à ce qu'est l'objet ; puis l'infobulle, et celle d'une pierre de téléportation.
+uncheck-all = Tout décocher
+uncheck-all-tooltip = Décoche toutes les stats : modificateurs, totaux et DPS. La base et la rareté restent.
+uncheck-all-waystone-tooltip = Décoche toutes les stats : propriétés et modificateurs. Le palier et la rareté restent.
+# Après lui : ramène tous les filtres à ceux du départ de l'objet, et son infobulle.
+reset-filters = Rétablir
+reset-filters-tooltip = Revient aux filtres de départ de cet objet, ses nombres aussi.
 # À droite du premier petit titre, au-dessus des champs des filtres.
 filter-range = min – max
 # La première ligne de l'infobulle du champ d'un filtre qui part d'une part de la valeur de l'objet (le réglage Les filtres partent de) : la part, puis la valeur ; « 110 % de 18 » pour une ligne où une valeur basse est meilleure.

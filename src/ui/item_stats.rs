@@ -162,6 +162,49 @@ impl<'a> Stats<'a> {
         checked.retain(|(_, filter)| filter.checked);
         checked
     }
+
+    /// A stat of the item is a filter, which [`Self::uncheck_stats`] can reach: none on a skill
+    /// gem, nor on a normal item without a line nor a DPS.
+    #[must_use]
+    pub fn has_stat_filters(&self) -> bool {
+        self.filters(&Filters::default())
+            .iter()
+            .any(|(key, _)| !key.tells_what_the_item_is())
+    }
+
+    /// A stat of the item is checked, which [`Self::uncheck_stats`] would uncheck.
+    #[must_use]
+    pub fn has_checked_stats(&self, filters: &Filters) -> bool {
+        !self.checked_stats(filters).is_empty()
+    }
+
+    /// Unchecks every stat of the item in `filters`, its numbers kept: its modifiers, its
+    /// totals, its DPS, the properties of a waystone. What the item is stays as it was
+    /// ([`FilterKey::tells_what_the_item_is`]), its state tags too.
+    pub fn uncheck_stats(&self, filters: &mut Filters) {
+        for (key, filter) in self.checked_stats(filters) {
+            let unchecked = Filter {
+                checked: false,
+                ..filter
+            };
+            filters.set(key, unchecked);
+        }
+    }
+
+    /// The stats of the item checked for the search, what it is left apart.
+    fn checked_stats(&self, filters: &Filters) -> Vec<(FilterKey, Filter)> {
+        let mut stats = self.checked(filters);
+        stats.retain(|(key, _)| !key.tells_what_the_item_is());
+        stats
+    }
+
+    /// A filter shown isn't how the item started, its checkbox or a number, or a state tag of
+    /// the item is lit: [`Filters::reset`] would bring it back.
+    #[must_use]
+    pub fn differs_from_start(&self, filters: &Filters) -> bool {
+        filters.lit_states_of(self.item).next().is_some()
+            || self.filters(filters) != self.filters(&Filters::default())
+    }
 }
 
 /// The length of `list` as a count, `u32::MAX` past it.

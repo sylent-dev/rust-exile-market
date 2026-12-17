@@ -253,14 +253,39 @@ pub fn append(job: &mut LayoutJob, text: &str, font: &FontId, tint: Color32) {
 /// "Ko-fi in the status bar (22ac)").
 pub fn link(ui: &mut Ui, label: &str, url: &str) {
     let galley = text_line(ui, label, text::small());
-    let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
+    let response = clickable_text(ui, galley);
     response.widget_info(|| WidgetInfo::labeled(Role::Link, true, label));
+    if response.clicked() {
+        ui.ctx().open_url(OpenUrl::new_tab(url));
+    }
+}
+
+/// `label`, in the face of the pills, as an action written like a [`link`]; not `enabled`, with
+/// nothing to do, faint and without effect (the mock-up, section "Check or uncheck all (22z)").
+pub fn text_action(ui: &mut Ui, label: &str, enabled: bool) -> Response {
+    let galley = text_line(ui, label, text::pill());
+    let response = if enabled {
+        clickable_text(ui, galley)
+    } else {
+        galley_label(ui, galley, color::FAINT)
+    };
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    response
+}
+
+/// The width of the [`text_action`] of `label`, to make room for it.
+#[must_use]
+pub fn text_action_width(ui: &Ui, label: &str) -> f32 {
+    text_line(ui, label, text::pill()).size().x
+}
+
+/// The text of `galley` that a click acts on: gray, white under the pointer or with the keyboard.
+fn clickable_text(ui: &mut Ui, galley: Arc<Galley>) -> Response {
+    let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
     let lit = response.hovered() || response.has_focus();
     let tint = if lit { color::ACCENT } else { color::WEAK };
     ui.painter().galley(rect.min, galley, tint);
-    if response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-        ui.ctx().open_url(OpenUrl::new_tab(url));
-    }
+    response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 /// A line of text cut with "…" when it is wider than `max_width`.

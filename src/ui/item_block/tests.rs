@@ -1,9 +1,11 @@
 use super::*;
+use crate::filters::{Filter, FilterKey};
 use crate::item::CopiedItem;
 use crate::language::Language;
 use crate::roll_difference::CopiedLines;
 use crate::settings::{FilterSettings, PseudoTotals};
 use crate::tier_rolls::TierRolls;
+use crate::trade::pseudo::Pseudo;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::LineFacts;
 
@@ -551,4 +553,256 @@ fn the_item_block_draws_the_pseudo_totals_of_its_stats_only_when_they_are_shown(
     // The totals were the only filters checked with the rarity.
     shown[count] = "1 filter".to_owned();
     assert_eq!(shown, drawn(PseudoTotals::Hidden));
+}
+
+/// The item block of an item, its stats unfolded, drawn frame after frame without a screen.
+struct UnfoldedBlock {
+    ctx: egui::Context,
+    item: Item,
+    language: Language,
+    filters: Filters,
+    width: f32,
+    time: f64,
+}
+
+impl UnfoldedBlock {
+    /// The block of the item copied as `text`, `width` across, with the interface in `language`.
+    fn new(text: &str, language: Language, width: f32) -> Self {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        Self {
+            ctx,
+            item: Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read"),
+            language,
+            filters: Filters::default(),
+            width,
+            time: 0.0,
+        }
+    }
+
+    /// Runs `read` on the stats of the item and its filters, its lines searched on the trade site.
+    fn with_stats<R>(&mut self, read: impl FnOnce(&Stats<'_>, &mut Filters) -> R) -> R {
+        let line_stats = LineStats::new(&self.item, self.item.modifiers(), None);
+        let base_type =
+            (self.item.rarity() != crate::item::Rarity::Unique).then(|| self.item.base_type());
+        let stats = Stats::new(
+            &self.item,
+            LineFacts {
+                copied_lines: &CopiedLines::default(),
+                line_stats: &line_stats,
+                tier_rolls: &TierRolls::default(),
+            },
+            base_type,
+            FilterSettings::default(),
+        );
+        read(&stats, &mut self.filters)
+    }
+
+    /// One frame after `events`: the texts drawn, each with its place and its color.
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Rect, Color32)> {
+        // Short of the longest click.
+        self.time += 0.1;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                vec2(self.width, 2000.0),
+            )),
+            time: Some(self.time),
+            events,
+            ..Default::default()
+        };
+        let ctx = self.ctx.clone();
+        let i18n = Translator::new(self.language);
+        let output = self.with_stats(|stats, filters| {
+            crate::ui::fixtures::run_frame(&ctx, input, |ui| {
+                ItemBlock::new(stats, filters, &i18n)
+                    .stats_open(true)
+                    .show(ui);
+            })
+        });
+        output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape) => Some((
+                    shape.galley.text().to_owned(),
+                    shape.visual_bounding_rect(),
+                    shape.fallback_color,
+                )),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The place and the color of the text `label`, drawn by a frame without events; none when it
+    /// isn't drawn.
+    fn find(&mut self, label: &str) -> Option<(egui::Rect, Color32)> {
+        self.frame(vec![])
+            .into_iter()
+            .find(|(text, ..)| text == label)
+            .map(|(_, rect, tint)| (rect, tint))
+    }
+
+    /// Clicks at `at`, pressed then released in two frames, or in one for a quick click between
+    /// two frames; the pointer then away.
+    fn click_at(&mut self, at: egui::Pos2, in_one_frame: bool) {
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        if in_one_frame {
+            self.frame(vec![button(true), button(false)]);
+        } else {
+            self.frame(vec![button(true)]);
+            self.frame(vec![button(false)]);
+        }
+        self.frame(vec![egui::Event::PointerGone]);
+    }
+
+    /// Clicks the text `label`.
+    fn click(&mut self, label: &str) {
+        let (rect, _) = self.find(label).expect(label);
+        self.click_at(rect.center(), false);
+    }
+
+    /// The number of filters checked.
+    fn active_filters(&mut self) -> u32 {
+        self.with_stats(|stats, filters| stats.active_filters(filters))
+    }
+}
+
+/// The owner's ring, three totals and its rarity checked at first with its base.
+const BREACH_RING: &str = include_str!("../../item/test-items/en-owner-rare-ring-breach.txt");
+
+#[test]
+fn a_click_unchecks_every_stat_and_another_brings_the_filters_back() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    let color_of = |ring: &mut UnfoldedBlock, label| ring.find(label).map(|(_, tint)| tint);
+    assert_eq!(ring.active_filters(), 5);
+    assert_eq!(color_of(&mut ring, "Uncheck all"), Some(color::WEAK));
+    assert_eq!(color_of(&mut ring, "Reset"), Some(color::FAINT));
+
+    // Nothing to bring back yet.
+    ring.click("Reset");
+    assert_eq!(ring.active_filters(), 5);
+
+    ring.click("Uncheck all");
+    // The base and the rarity.
+    assert_eq!(ring.active_filters(), 2);
+    assert_eq!(color_of(&mut ring, "Uncheck all"), Some(color::FAINT));
+    assert_eq!(color_of(&mut ring, "Reset"), Some(color::WEAK));
+
+    ring.click("Reset");
+    assert_eq!(ring.active_filters(), 5);
+    assert_eq!(color_of(&mut ring, "Uncheck all"), Some(color::WEAK));
+    assert_eq!(color_of(&mut ring, "Reset"), Some(color::FAINT));
+}
+
+#[test]
+fn a_number_being_typed_is_dropped_by_reset_and_kept_by_uncheck_all() {
+    let mana = |ring: &mut UnfoldedBlock| {
+        let key = FilterKey::Pseudo(Pseudo::Mana);
+        ring.with_stats(|stats, filters| stats.filters(filters))
+            .into_iter()
+            .find(|(found, _)| *found == key)
+            .map(|(_, filter)| filter)
+            .expect("the total of mana")
+    };
+    let start = mana(&mut UnfoldedBlock::new(
+        BREACH_RING,
+        Language::English,
+        420.0,
+    ));
+    assert_eq!((start.checked, start.minimum.as_str()), (true, "68"));
+    for in_one_frame in [false, true] {
+        let typed_then_clicked = |label| {
+            let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+            // The total of mana, the first field at 68; the caret at the end of its minimum.
+            let (field, _) = ring.find("68").expect("its minimum");
+            ring.click_at(field.right_center(), false);
+            ring.frame(vec![egui::Event::Text("5".to_owned())]);
+            assert!(ring.ctx.text_edit_focused());
+            assert_ne!(mana(&mut ring), start, "typed in");
+            let (link, _) = ring.find(label).expect(label);
+            ring.click_at(link.center(), in_one_frame);
+            assert!(!ring.ctx.text_edit_focused());
+            ring
+        };
+
+        let mut reset = typed_then_clicked("Reset");
+        assert_eq!(mana(&mut reset), start);
+        assert!(!reset.with_stats(|stats, filters| stats.differs_from_start(filters)));
+
+        let mut unchecked = typed_then_clicked("Uncheck all");
+        assert_eq!(
+            mana(&mut unchecked),
+            Filter {
+                checked: false,
+                minimum: "685".to_owned(),
+                ..start.clone()
+            }
+        );
+        assert_eq!(unchecked.active_filters(), 2);
+    }
+}
+
+#[test]
+fn the_links_show_with_the_stats_unfolded_and_uncheck_all_on_an_item_with_stats() {
+    let gem = include_str!("../../item/test-items/en-owner-skill-gem.txt");
+    let mut gem = UnfoldedBlock::new(gem, Language::English, 420.0);
+    assert!(gem.find("Uncheck all").is_none());
+    assert!(gem.find("Reset").is_some());
+
+    // Folded: the pill and the number of filters alone.
+    let item = Item::parse(&CopiedItem::from_text(BREACH_RING).expect("an item")).expect("read");
+    let stats = bare_stats(&item, None);
+    let i18n = Translator::new(Language::English);
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut filters = Filters::default();
+    let output = crate::ui::fixtures::run_frame(&ctx, egui::RawInput::default(), |ui| {
+        ItemBlock::new(&stats, &mut filters, &i18n).show(ui);
+    });
+    let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+    assert!(
+        !texts
+            .iter()
+            .any(|text| text == "Uncheck all" || text == "Reset"),
+        "{texts:?}"
+    );
+}
+
+#[test]
+fn the_links_end_at_the_right_edge_after_the_number_of_filters() {
+    for (text, language, width, labels) in [
+        (
+            BREACH_RING,
+            Language::English,
+            crate::WINDOW_SIZE[0],
+            ["filters", "Uncheck all", "Reset"],
+        ),
+        (
+            include_str!("../../item/test-items/fr-rare-focus-kurgal.txt"),
+            Language::French,
+            crate::MIN_WINDOW_SIZE[0],
+            ["filtres", "Tout décocher", "Rétablir"],
+        ),
+    ] {
+        let mut block = UnfoldedBlock::new(text, language, width);
+        let drawn = block.frame(vec![]);
+        let place = |label: &str| {
+            drawn
+                .iter()
+                .find(|(text, ..)| text.ends_with(label))
+                .map(|(_, rect, _)| *rect)
+                .expect(label)
+        };
+        let [count, uncheck, reset] = labels.map(place);
+        assert!(count.right() + FILTERS_GAP <= uncheck.left());
+        assert!(uncheck.right() < reset.left());
+        assert!((reset.right() - (width - size::BAND_PADDING)).abs() < 1.5);
+    }
 }

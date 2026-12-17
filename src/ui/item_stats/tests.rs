@@ -7,9 +7,10 @@ use super::*;
 use crate::filters::StatKey;
 use crate::item::ItemState;
 use crate::item::trade_copy::as_in_game_trade;
+use crate::trade::pseudo::Pseudo;
 use crate::ui::item_stats::fixtures::{
-    base_type, default_checks, explicit_rows, parse, rare_item, read_again, rows, rows_of, texts,
-    with_soul_tether_rolls,
+    base_type, default_checks, explicit_rows, parse, rare_item, read_again, rows, rows_of,
+    rows_with, starting_at, texts, with_soul_tether_rolls,
 };
 
 #[test]
@@ -613,6 +614,224 @@ fn the_active_filters_count_the_choices_of_the_player() {
     // Another item copied: its own filters.
     filters = Filters::default();
     assert_eq!(stats.active_filters(&filters), 4);
+}
+
+/// The stats of `item`, their filters shaped by the `settings`.
+fn stats_with(item: &Item, settings: FilterSettings) -> Stats<'_> {
+    Stats {
+        item,
+        base_type: base_type(item),
+        rows: rows_with(item, base_type(item), settings),
+    }
+}
+
+/// The stats of `item`, their filters shaped by the settings of the first launch.
+fn stats_of(item: &Item) -> Stats<'_> {
+    stats_with(item, FilterSettings::default())
+}
+
+/// The keys of the filters of the `stats` checked in `filters`.
+fn checked_keys_of(stats: &Stats<'_>, filters: &Filters) -> Vec<FilterKey> {
+    let checked = stats.checked(filters);
+    checked.into_iter().map(|(key, _)| key).collect()
+}
+
+#[test]
+fn every_stat_is_unchecked_at_once_and_what_the_item_is_stays() {
+    use FilterKey::{BaseType, Rarity};
+    let property = FilterKey::Property;
+    for (text, what_the_item_is) in [
+        (
+            include_str!("../../item/test-items/en-rare-crossbow-all-modifiers.txt"),
+            vec![
+                BaseType,
+                Rarity,
+                property(Property::ItemLevel),
+                property(Property::Sockets),
+            ],
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-rare-focus-unrevealed.txt"),
+            vec![
+                BaseType,
+                Rarity,
+                property(Property::ItemLevel),
+                property(Property::RequiredLevel),
+                FilterKey::Pseudo(Pseudo::UnrevealedModifiers),
+            ],
+        ),
+        (
+            include_str!("../../item/test-items/en-normal-helmet.txt"),
+            vec![
+                BaseType,
+                Rarity,
+                property(Property::ItemLevel),
+                property(Property::Quality),
+            ],
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
+            vec![
+                Rarity,
+                property(Property::ItemLevel),
+                property(Property::WaystoneTier),
+            ],
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-unique-mace-fixed-values.txt"),
+            vec![],
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-skill-gem.txt"),
+            vec![property(Property::GemLevel), property(Property::GemSockets)],
+        ),
+    ] {
+        let item = parse(text);
+        let stats = stats_of(&item);
+        let mut filters = Filters::default();
+        for (key, filter) in stats.filters(&filters) {
+            filters.set(
+                key,
+                Filter {
+                    checked: true,
+                    ..filter
+                },
+            );
+        }
+
+        stats.uncheck_stats(&mut filters);
+
+        assert_eq!(
+            checked_keys_of(&stats, &filters),
+            what_the_item_is,
+            "{text}"
+        );
+        assert!(!stats.has_checked_stats(&filters), "{text}");
+    }
+}
+
+#[test]
+fn the_stats_unchecked_keep_their_numbers_and_the_choices_on_what_the_item_is_stay() {
+    let crossbow = parse(include_str!(
+        "../../item/test-items/en-rare-crossbow-all-modifiers.txt"
+    ));
+    let stats = stats_of(&crossbow);
+    let dps = FilterKey::Property(Property::PhysicalDps);
+    let mut filters = Filters::default();
+    let mut choices = stats.filters(&filters);
+    for (key, filter) in &mut choices {
+        if *key == dps {
+            filter.minimum = "200".to_owned();
+        } else if *key == FilterKey::BaseType {
+            filter.checked = false;
+        }
+        filters.set(*key, filter.clone());
+    }
+    filters.toggle_state(ItemState::Corrupted);
+    assert!(stats.has_checked_stats(&filters));
+
+    stats.uncheck_stats(&mut filters);
+
+    // The physical DPS alone was a stat checked.
+    for (key, filter) in &mut choices {
+        filter.checked &= *key != dps;
+    }
+    assert_eq!(stats.filters(&filters), choices);
+    assert!(filters.is_lit(ItemState::Corrupted));
+}
+
+#[test]
+fn a_skill_gem_and_a_normal_item_without_line_nor_dps_have_no_stat_to_uncheck() {
+    for (text, has_stats) in [
+        (
+            include_str!("../../item/test-items/en-owner-skill-gem.txt"),
+            false,
+        ),
+        (
+            include_str!("../../item/test-items/en-normal-helmet.txt"),
+            false,
+        ),
+        // The DPS of a weapon, the implicit of a ring.
+        (
+            include_str!("../../item/test-items/en-owner-normal-quarterstaff-exceptional.txt"),
+            true,
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-normal-ring-implicit.txt"),
+            true,
+        ),
+        (
+            include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
+            true,
+        ),
+        (
+            include_str!("../../item/test-items/en-unique-focus.txt"),
+            true,
+        ),
+    ] {
+        assert_eq!(
+            stats_of(&parse(text)).has_stat_filters(),
+            has_stats,
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn the_filters_differ_from_their_start_by_a_checkbox_a_number_or_a_lit_tag() {
+    let crossbow = parse(include_str!(
+        "../../item/test-items/en-rare-crossbow-all-modifiers.txt"
+    ));
+    let stats = stats_of(&crossbow);
+    let (key, start) = stats
+        .filters(&Filters::default())
+        .into_iter()
+        .find(|(key, _)| *key == FilterKey::Property(Property::PhysicalDps))
+        .expect("its physical DPS");
+    let differs = |choice: Filter| {
+        let mut filters = Filters::default();
+        filters.set(key, choice);
+        stats.differs_from_start(&filters)
+    };
+
+    assert!(!stats.differs_from_start(&Filters::default()));
+    assert!(differs(Filter {
+        checked: false,
+        ..start.clone()
+    }));
+    assert!(differs(Filter {
+        minimum: "200".to_owned(),
+        ..start.clone()
+    }));
+    // Back to its start by hand.
+    assert!(!differs(start));
+    // The tag of a state the item has, then of one it doesn't.
+    for (state, lit) in [(ItemState::Corrupted, true), (ItemState::Mirrored, false)] {
+        let mut filters = Filters::default();
+        filters.toggle_state(state);
+        assert_eq!(stats.differs_from_start(&filters), lit, "{state:?}");
+    }
+}
+
+#[test]
+fn the_filters_reset_start_at_the_share_of_the_setting_of_the_moment() {
+    let crossbow = parse(include_str!(
+        "../../item/test-items/en-rare-crossbow-all-modifiers.txt"
+    ));
+    let mut filters = Filters::default();
+    stats_with(&crossbow, starting_at(90)).uncheck_stats(&mut filters);
+    let stats = stats_with(&crossbow, starting_at(100));
+    assert!(stats.differs_from_start(&filters));
+
+    filters.reset();
+
+    assert!(!stats.differs_from_start(&filters));
+    let minimum = stats
+        .filters(&filters)
+        .into_iter()
+        .find(|(key, _)| *key == FilterKey::Property(Property::PhysicalDps))
+        .map(|(_, filter)| filter.minimum);
+    assert_eq!(minimum.as_deref(), Some("288"));
 }
 
 /// The rows of `text`, an advanced copy, and of the same copied from the in-game trade, its
