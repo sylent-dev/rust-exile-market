@@ -24,8 +24,8 @@
 //    click." while the setting is on.
 // Chosen (owner, 2026-12-16): every advice, A, P1, W1, N1 and H1.
 // 6. After a failure or a refusal (first code review of 22aa2, owner's go on 2026-12-16): once a search failed or was
-//    refused by the trade site (429, 403), the hotkey searches nothing by itself, whatever the item it copies, until a
-//    search finds offers again, which takes a click. Decided; what the next item says, since its block looks ready
+//    refused by the trade site (429, 403), the hotkey searches nothing by itself, whatever the item it copies, until
+//    the trade site answers a search again, which takes a click. Decided; what the next item says, since its block looks ready
 //    and the player expects the hotkey to search: F1, one line in place of "One search per click…", in its faint
 //    color, that says why and what to do; F2, the same line in the color of the limits of the trade site; F3, nothing
 //    new, the line and the beat of today. Chosen (owner, 2026-12-16): F1. Its first text, "The last search failed:
