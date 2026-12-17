@@ -4,6 +4,8 @@
 disallowed-methods = [
     # Its result stays inside egui-winit: "Copied" would show even when the write failed.
     { path = "egui::Context::copy_text", reason = "its result is lost: use clipboard::write_text" },
+    # Its scroll bar takes the rounding of the widgets around it, not that of specs.md (Shapes).
+    { path = "egui::ScrollArea::show", reason = "its scroll bar isn't rounded as the others: use ui::scroll" },
     { path = "str::split_at", reason = "panics with the text in the message: use split_once or get" },
     { path = "str::split_at_mut", reason = "panics with the text in the message: use split_once or get" },
 ]

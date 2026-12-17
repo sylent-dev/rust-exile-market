@@ -63,21 +63,36 @@ pub fn content<R>(
     egui::CentralPanel::no_frame()
         .frame(egui::Frame::NONE.fill(theme::color::BAND_B))
         .show(ui, |ui| {
-            // The scroll bar takes the rounding of the widgets of the ui around it; its content
-            // gets the look of the widgets back.
-            let widgets = ui.visuals().widgets.clone();
-            theme::round_widgets(ui.visuals_mut(), theme::size::SCROLL_BAR_RADIUS);
             let mut area = egui::ScrollArea::vertical().auto_shrink(false);
             if to_top {
                 area = area.vertical_scroll_offset(0.0);
             }
-            let output = area.show(ui, |ui| {
-                ui.visuals_mut().widgets = widgets;
-                add(ui)
-            });
+            let output = scroll(ui, area, add);
             (output.inner, output.content_size.y)
         })
         .inner
+}
+
+/// Shows `area` around what `add` draws, with the rounding of the scroll bars of the
+/// application: egui gives a scroll bar that of the widgets of the ui around it, which get
+/// their look back in the area and after it.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the one place that shows a scroll area"
+)]
+pub fn scroll<R>(
+    ui: &mut egui::Ui,
+    area: egui::ScrollArea,
+    add: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::scroll_area::ScrollAreaOutput<R> {
+    let widgets = ui.visuals().widgets.clone();
+    theme::round_widgets(ui.visuals_mut(), theme::size::SCROLL_BAR_RADIUS);
+    let output = area.show(ui, |ui| {
+        ui.visuals_mut().widgets = widgets.clone();
+        add(ui)
+    });
+    ui.visuals_mut().widgets = widgets;
+    output
 }
 
 /// The time until the next whole minute of `age`: an age shown by
@@ -99,7 +114,45 @@ pub fn install(ctx: &egui::Context) {
 mod tests {
     use std::time::Duration;
 
-    use super::until_next_minute;
+    use egui::{CornerRadius, Rect, Shape, pos2, vec2};
+
+    use super::{fixtures, install, scroll, theme, until_next_minute};
+
+    #[test]
+    fn a_scroll_bar_is_rounded_by_1_px_and_the_widgets_around_and_in_it_as_ever() {
+        let ctx = egui::Context::default();
+        install(&ctx);
+        let window = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 100.0));
+        let input = egui::RawInput {
+            screen_rect: Some(window),
+            ..Default::default()
+        };
+        let mut widgets = Vec::new();
+
+        let output = fixtures::run_frame(&ctx, input, |ui| {
+            let mut note =
+                |ui: &egui::Ui| widgets.push(ui.visuals().widgets.inactive.corner_radius);
+            let area = egui::ScrollArea::vertical().auto_shrink(false);
+            scroll(ui, area, |ui| {
+                note(ui);
+                // Taller than the window, so that the bar is drawn.
+                ui.allocate_space(vec2(50.0, 400.0));
+            });
+            note(ui);
+        });
+
+        // The bar, narrow: its background, then its handle.
+        let bar: Vec<CornerRadius> = output
+            .shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                Shape::Rect(shape) if shape.rect.width() < 20.0 => Some(shape.corner_radius),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(bar, [CornerRadius::same(1); 2]);
+        assert_eq!(widgets, [CornerRadius::same(theme::size::RADIUS); 2]);
+    }
 
     #[test]
     fn an_age_is_drawn_again_when_its_minute_changes() {

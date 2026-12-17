@@ -11,6 +11,7 @@ use egui::{
 
 use super::hotkey_list::{self, HotkeyList, HotkeyListAction, KeysButton};
 use super::keys::{self, Emphasis};
+use super::scroll;
 use super::theme::{color, size, text};
 use super::widgets::{self, Mark, Pill};
 use crate::hotkey::{HotkeyState, Shortcut};
@@ -139,7 +140,7 @@ impl<'a> SettingsPanel<'a> {
                 if opening {
                     area = area.vertical_scroll_offset(0.0);
                 }
-                area.show(ui, |ui| {
+                scroll(ui, area, |ui| {
                     Frame::NONE
                         .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
                         .show(ui, |ui| self.content(ui))
