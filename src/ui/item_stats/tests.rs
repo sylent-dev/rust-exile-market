@@ -803,6 +803,10 @@ fn the_filters_differ_from_their_start_by_a_checkbox_a_number_or_a_lit_tag() {
         minimum: "200".to_owned(),
         ..start.clone()
     }));
+    assert!(differs(Filter {
+        maximum: "900".to_owned(),
+        ..start.clone()
+    }));
     // Back to its start by hand.
     assert!(!differs(start));
     // The tag of a state the item has, then of one it doesn't.

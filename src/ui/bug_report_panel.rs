@@ -8,6 +8,7 @@ use egui::{
     Vec2, vec2,
 };
 
+use super::scroll;
 use super::theme::{color, size, text};
 use super::widgets::{self, Mark, Pill};
 use crate::bug_report::{AroundAnotherWindow, Level, LogLine, LogSession, Report};
@@ -61,16 +62,16 @@ impl<'a> BugReportPanel<'a> {
             .frame(Frame::NONE.fill(color::BAND_B))
             .show(ui, |ui| {
                 // Started again at each opening, at the top.
-                ScrollArea::vertical()
+                let area = ScrollArea::vertical()
                     .id_salt(("bug-report", self.report.opening()))
-                    .auto_shrink(false)
-                    .show(ui, |ui| {
-                        Frame::NONE
-                            .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
-                            .show(ui, |ui| self.content(ui))
-                            .inner
-                    })
-                    .inner
+                    .auto_shrink(false);
+                scroll(ui, area, |ui| {
+                    Frame::NONE
+                        .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
+                        .show(ui, |ui| self.content(ui))
+                        .inner
+                })
+                .inner
             })
             .inner
     }
@@ -108,25 +109,25 @@ impl<'a> BugReportPanel<'a> {
         report_box(ui, |ui| {
             // Started again at each opening, scrolled to its end: egui keeps the place of a
             // scroll area by its id.
-            ScrollArea::vertical()
+            let area = ScrollArea::vertical()
                 .id_salt(("bug-report-log", self.report.opening()))
                 .max_height(LOG_HEIGHT - BOX_PADDING.sum().y)
                 .auto_shrink([false, true])
-                .stick_to_bottom(true)
-                .show(ui, |ui| match self.report.log_sent() {
-                    Some(lines) => {
-                        let mut job = log_job(lines);
-                        job.wrap.max_width = ui.available_width();
-                        ui.add(Label::new(job).wrap());
-                    }
-                    None => {
-                        ui.label(
-                            RichText::new(self.i18n.text(Message::BugReportNoLog))
-                                .font(text::report())
-                                .color(color::FAINT),
-                        );
-                    }
-                });
+                .stick_to_bottom(true);
+            scroll(ui, area, |ui| match self.report.log_sent() {
+                Some(lines) => {
+                    let mut job = log_job(lines);
+                    job.wrap.max_width = ui.available_width();
+                    ui.add(Label::new(job).wrap());
+                }
+                None => {
+                    ui.label(
+                        RichText::new(self.i18n.text(Message::BugReportNoLog))
+                            .font(text::report())
+                            .color(color::FAINT),
+                    );
+                }
+            });
         });
         ui.add_space(BOX_GAP);
         self.note(ui, Message::BugReportLogNote);

@@ -26,10 +26,11 @@ pub(super) fn comparable_limit(value: f64, decimals: u8, half: Half, start: Filt
 
 /// The minimum at the share `start` of a `value` of zero or more (90 % of it at 90 %), rounded
 /// down to a whole number, so that the item passes it (a negative value would get a minimum
-/// above it): for the properties written whole (a percentage of a waystone, the DPS of a
-/// weapon).
+/// above it): for the properties shown whole (a percentage of a waystone, the DPS of a weapon).
+/// Worked out in whole per cent: 90 times a share written 0.7 falls just under 63, and would be
+/// rounded down to 62. Exact for a whole value only: a DPS keeps the noise of its product.
 pub(super) fn floored_minimum(value: f64, start: FilterStart) -> f64 {
-    (value * (1.0 - start.margin())).floor()
+    (value * f64::from(start.percent()) / 100.0).floor()
 }
 
 /// The decimals `value` is written with, [`format::NUMBER_DECIMALS`] at most like the numbers
