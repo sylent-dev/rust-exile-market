@@ -208,6 +208,13 @@ active-filters = { $count ->
     [one] { $count } filter
    *[other] { $count } filters
 }
+# At the right end of the row of the pill, once unfolded: unchecks every stat, what the item is left as it was; then the tooltip, and the one of a waystone.
+uncheck-all = Uncheck all
+uncheck-all-tooltip = Unchecks every stat: modifiers, totals and DPS. The base and the rarity stay.
+uncheck-all-waystone-tooltip = Unchecks every stat: properties and modifiers. The tier and the rarity stay.
+# After it: brings every filter back to how the item started, and its tooltip.
+reset-filters = Reset
+reset-filters-tooltip = Back to the filters this item started with, its numbers too.
 # On the right of the first small title, above the range fields of the filters.
 filter-range = min – max
 # The first line of the tooltip of a range field that starts at a share of the value of the item (the setting Filters start at): the share, then the value; "110 % of 18" for a line better lower.

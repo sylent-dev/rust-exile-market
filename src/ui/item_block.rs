@@ -1,8 +1,8 @@
 //! The item block: the name of the copied item in its rarity color, the Check on trade pill,
 //! its base type and class (the base and the tier of a waystone), then its facts (the main
 //! values of its base, the skills it grants, its requirements, its tags), and the pill of its
-//! stats. A click on a state tag
-//! (Corrupted, Fractured…) lights it: the offers of that state only.
+//! stats, with the links that uncheck every stat or bring every filter back to its start. A
+//! click on a state tag (Corrupted, Fractured…) lights it: the offers of that state only.
 
 use std::borrow::Cow;
 
@@ -44,6 +44,8 @@ const STATS_PILL_GAP: f32 = 20.0;
 const STATS_GAP: f32 = 8.0;
 /// The space between the pill of the stats and the number of active filters.
 const FILTERS_GAP: f32 = 10.0;
+/// The space between the links at the right end of the row of the pill.
+const FILTER_LINKS_GAP: f32 = 14.0;
 /// The space between the base values, across and down when they wrap.
 const VALUE_SPACING: Vec2 = vec2(14.0, 4.0);
 /// The space between the label of a base value and its number.
@@ -501,8 +503,9 @@ impl<'a> ItemBlock<'a> {
         });
     }
 
-    /// The pill of the stats and the number of active filters, and the stats once unfolded;
-    /// "Show filters" for an item without modifiers, nothing when it has no filter either.
+    /// The pill of the stats and the number of active filters, and, once unfolded, the links of
+    /// every filter at once and the stats; "Show filters" for an item without modifiers, nothing
+    /// when it has no filter either.
     fn stats_section(&mut self, ui: &mut Ui) -> Option<ItemBlockAction> {
         let stats = self.stats;
         if stats.is_empty() {
@@ -515,17 +518,12 @@ impl<'a> ItemBlock<'a> {
             (_, true) => self.i18n.text(Message::HideStats),
             (count, false) => self.i18n.show_stats(count),
         };
-        let active = stats.active_filters(self.filters);
         let action = ui
             .horizontal(|ui| {
                 let clicked = widgets::control_pill(ui, &label).clicked();
-                if active > 0 {
-                    ui.add_space(FILTERS_GAP);
-                    ui.label(
-                        RichText::new(self.i18n.active_filters(active))
-                            .font(text::pill())
-                            .color(color::ACCENT),
-                    );
+                self.active_filters(ui);
+                if self.stats_open {
+                    self.filter_links(ui);
                 }
                 clicked
             })
@@ -536,6 +534,57 @@ impl<'a> ItemBlock<'a> {
             stats.show(ui, self.filters, self.i18n);
         }
         action
+    }
+
+    /// The number of active filters, on the line of the pill of the stats; nothing without any.
+    fn active_filters(&self, ui: &mut Ui) {
+        let active = self.stats.active_filters(self.filters);
+        if active == 0 {
+            // egui tells the widgets of a row apart by their rank: the links keep theirs without
+            // the number, or "Reset" would take the keyboard focus of "Uncheck all".
+            ui.skip_ahead_auto_ids(1);
+            return;
+        }
+        ui.add_space(FILTERS_GAP);
+        let label = self.i18n.active_filters(active);
+        let galley = widgets::text_line(ui, label.as_str(), text::pill());
+        widgets::galley_label(ui, galley, color::ACCENT)
+            .widget_info(|| WidgetInfo::labeled(Role::Label, true, &label));
+    }
+
+    /// The links of every filter at once, at the right end of the row: "Uncheck all", for the
+    /// stats, not drawn on an item it could reach nothing of, then "Reset", for the filters as
+    /// the item started; each faint when it has nothing to do.
+    fn filter_links(&mut self, ui: &mut Ui) {
+        let stats = self.stats;
+        let uncheck = stats
+            .has_stat_filters()
+            .then(|| self.i18n.text(Message::UncheckAll));
+        let reset = self.i18n.text(Message::ResetFilters);
+        let uncheck_width = uncheck.as_deref().map_or(0.0, |label| {
+            widgets::text_action_width(ui, label) + FILTER_LINKS_GAP
+        });
+        let width = uncheck_width + widgets::text_action_width(ui, &reset);
+        ui.add_space((ui.available_width() - width).max(0.0));
+        if let Some(label) = uncheck {
+            let can_uncheck = stats.has_checked_stats(self.filters);
+            if widgets::text_action(ui, &label, can_uncheck)
+                .on_hover_text(self.i18n.text(uncheck_all_tooltip(self.item())))
+                .clicked()
+            {
+                stats.uncheck_stats(self.filters);
+            }
+            ui.add_space(FILTER_LINKS_GAP);
+        }
+        let can_reset = stats.differs_from_start(self.filters);
+        if widgets::text_action(ui, &reset, can_reset)
+            .on_hover_text(self.i18n.text(Message::ResetFiltersTooltip))
+            .clicked()
+        {
+            // Before the fields are drawn: the one typed in, left by this click, settles the
+            // number the item started with.
+            self.filters.reset();
+        }
     }
 
     /// The base type under the name of a rare or unique item, as the game writes it, with
@@ -661,6 +710,15 @@ fn state_tag_button(ui: &mut Ui, label: &str, lit: bool, state_tag: StateTag) ->
     });
     response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, lit, label));
     response.on_hover_cursor(CursorIcon::PointingHand)
+}
+
+/// The tooltip of "Uncheck all" on `item`: what it unchecks, and what stays.
+fn uncheck_all_tooltip(item: &Item) -> Message {
+    if item.is_waystone() {
+        Message::UncheckAllWaystoneTooltip
+    } else {
+        Message::UncheckAllTooltip
+    }
 }
 
 /// The color of the tag of `number` of `item` at its top, in the colors of the level of a gem:

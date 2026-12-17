@@ -37,6 +37,31 @@ pub enum FilterKey {
     Pseudo(Pseudo),
 }
 
+impl FilterKey {
+    /// The filter tells what the item is, not one of its stats: the filters of its group
+    /// **Item** (its base, its rarity, its item level, its sockets, its quality, its required
+    /// level, the number of its unrevealed modifiers), the tier of a waystone, which is its base
+    /// for the search, and those of a skill gem.
+    #[must_use]
+    pub fn tells_what_the_item_is(self) -> bool {
+        match self {
+            Self::BaseType | Self::Rarity => true,
+            Self::Stat(_) => false,
+            Self::Pseudo(pseudo) => !pseudo.is_total(),
+            Self::Property(property) => match property {
+                Property::ItemLevel
+                | Property::Sockets
+                | Property::Quality
+                | Property::RequiredLevel
+                | Property::WaystoneTier
+                | Property::GemLevel
+                | Property::GemSockets => true,
+                Property::PhysicalDps | Property::ElementalDps | Property::Waystone(_) => false,
+            },
+        }
+    }
+}
+
 /// A property of the item the trade site searches with a minimum and a maximum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Property {
@@ -88,6 +113,15 @@ pub struct Filter {
 }
 
 impl Filter {
+    /// The player set it like `other`: its checkbox and its numbers, not its bounds, which follow
+    /// the data.
+    #[must_use]
+    pub fn is_set_like(&self, other: &Self) -> bool {
+        self.checked == other.checked
+            && self.minimum == other.minimum
+            && self.maximum == other.maximum
+    }
+
     /// The number written in `half`, brought back within the range of the stat; `None` when
     /// the half holds no number (empty, `-` or `.` alone).
     #[must_use]
@@ -221,6 +255,12 @@ impl Filters {
     pub fn forget_stats(&mut self) {
         self.changed
             .retain(|key, _| !matches!(key, FilterKey::Stat(_)));
+    }
+
+    /// Every filter back to how the item started, its numbers and its state tags too; a number
+    /// being typed is dropped, not settled.
+    pub fn reset(&mut self) {
+        *self = Self::default();
     }
 
     /// The player is in `half` of the range field of `key`, in `window`.
@@ -460,6 +500,25 @@ mod tests {
             settled("-12", "-15", negative, Half::Maximum),
             texts("-15", "-15")
         );
+    }
+
+    #[test]
+    fn filters_reset_drop_the_choices_the_lit_tags_and_the_number_typed_in_either_window() {
+        let key = FilterKey::Property(Property::ItemLevel);
+        for window in [Window::Main, Window::OverTheGame] {
+            let mut filters = Filters::default();
+            filters.set(key, filter("99", "", RANGE));
+            filters.edit(window, key, Half::Minimum);
+            filters.toggle_state(ItemState::Corrupted);
+
+            filters.reset();
+            // Its field left, which settles the number typed in it.
+            filters.settle_edited(window);
+
+            let start = filter("45", "", RANGE);
+            assert_eq!(filters.get(key, || start.clone()), start, "{window:?}");
+            assert!(!filters.is_lit(ItemState::Corrupted));
+        }
     }
 
     #[test]

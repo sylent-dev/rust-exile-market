@@ -158,6 +158,12 @@ messages! {
     GroupPseudo => "group-pseudo",
     ShowFilters => "show-filters",
     HideFilters => "hide-filters",
+    /// The links of every filter at once, beside the pill of the stats, with their tooltips.
+    UncheckAll => "uncheck-all",
+    UncheckAllTooltip => "uncheck-all-tooltip",
+    UncheckAllWaystoneTooltip => "uncheck-all-waystone-tooltip",
+    ResetFilters => "reset-filters",
+    ResetFiltersTooltip => "reset-filters-tooltip",
     FilterRange => "filter-range",
     FilterLowerBetter => "filter-lower-better",
     /// The tooltip of a range field at the values of the item themselves, in place of
