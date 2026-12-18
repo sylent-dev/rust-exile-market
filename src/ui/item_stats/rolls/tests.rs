@@ -79,12 +79,12 @@ fn a_whole_value_or_a_dps_rounded_down_loses_nothing_more_than_its_share() {
                 "{value} at {percent} %"
             );
         }
-        // A DPS as `Weapon::dps` gives it: a whole damage (the least and the most of a hit
-        // together, up to a hit of 800) times attacks per second from 0.80 to 2.50, over 200.
-        for damage in 2..=1600_u32 {
+        // A DPS as `Weapon::dps` gives it: the sum of the least and the most damage of a hit
+        // (up to 1,600, a hit of 800) times attacks per second from 0.80 to 2.50, over 200.
+        for least_and_most in 2..=1600_u32 {
             for hundredths in 80..=250_u32 {
-                let dps = f64::from(damage * hundredths) / 200.0;
-                let expected = damage * hundredths * percent / 20_000;
+                let dps = f64::from(least_and_most * hundredths) / 200.0;
+                let expected = least_and_most * hundredths * percent / 20_000;
                 assert!(
                     (floored_minimum(dps, start) - f64::from(expected)).abs() < 1e-9,
                     "{dps} at {percent} %"

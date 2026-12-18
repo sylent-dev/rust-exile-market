@@ -53,7 +53,8 @@ impl DamageRange {
     }
 }
 
-/// The damage per second of a weapon, by kind, exact ([`DPS_DECIMALS`]).
+/// The damage per second of a weapon, by kind: each the nearest `f64` to its exact value,
+/// which has [`DPS_DECIMALS`] decimals at most.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Dps {
     pub physical: f64,
@@ -115,7 +116,8 @@ impl Weapon {
         })
     }
 
-    /// The damage per second of each kind.
+    /// The damage per second of each kind, without the noise of its product
+    /// ([`without_noise`]).
     #[must_use]
     pub fn dps(&self) -> Dps {
         let per_second = |kind| without_noise(self.hit(kind) * self.attacks_per_second);
@@ -237,28 +239,37 @@ mod tests {
     #[test]
     fn the_dps_of_a_weapon_and_of_its_base_lose_the_noise_of_their_product() {
         let none = WeaponLines::default();
-        // A weapon dealing a hit of `damage` (the least and the most of its range together)
-        // of each kind, at `speed` attacks per second.
-        let weapon = |damage: f64, speed: f64| Weapon {
+        // A weapon dealing `least` to `most` of each kind, at `speed` attacks per second.
+        let weapon = |least: f64, most: f64, speed: f64| Weapon {
             damage: [
                 DamageKind::Physical,
                 DamageKind::Elemental,
                 DamageKind::Chaos,
             ]
-            .map(|kind| range(kind, 1.0, damage - 1.0))
+            .map(|kind| range(kind, least, most))
             .to_vec(),
             attacks_per_second: speed,
         };
         // 30-60 at 1.40: 63 a second, not the 62.999… of the product in a `f64`; at 20 %
         // quality, its base reaches the same 63.
-        let maul = weapon(90.0, 1.40);
+        let maul = weapon(30.0, 60.0, 1.40);
         assert_eq!(maul.dps().physical, 63.0);
         assert_eq!(maul.base_dps(20.0, none, none).physical, 63.0);
-        // Every whole damage up to a hit of 800, at every speed from 0.80 to 2.50.
-        for damage in 2..=1600_u32 {
+        // 12 % of increased physical damage divided out of 30-44 at 1.12 and 20 % quality: the
+        // base reaches 37, not the 36.999… of the division in a `f64`.
+        let increased = WeaponLines {
+            increased_physical: 12.0,
+            ..none
+        };
+        let sword = weapon(30.0, 44.0, 1.12);
+        assert_eq!(sword.base_dps(20.0, increased, none).physical, 37.0);
+        // Every sum of the least and the most up to 1,600, a hit of 800, at every speed from
+        // 0.80 to 2.50.
+        for least_and_most in 2..=1600_u32 {
             for hundredths in 80..=250_u32 {
-                let exact = f64::from(damage * hundredths) / 200.0;
-                let weapon = weapon(f64::from(damage), f64::from(hundredths) / 100.0);
+                let exact = f64::from(least_and_most * hundredths) / 200.0;
+                let most = f64::from(least_and_most) - 1.0;
+                let weapon = weapon(1.0, most, f64::from(hundredths) / 100.0);
                 assert_eq!(
                     weapon.dps(),
                     Dps {
@@ -266,7 +277,7 @@ mod tests {
                         elemental: exact,
                         chaos: exact
                     },
-                    "{damage} at {hundredths}"
+                    "{least_and_most} at {hundredths}"
                 );
                 assert_eq!(
                     weapon.base_dps(20.0, none, none),
@@ -274,7 +285,7 @@ mod tests {
                         physical: exact,
                         elemental: exact
                     },
-                    "{damage} at {hundredths}"
+                    "{least_and_most} at {hundredths}"
                 );
             }
         }
