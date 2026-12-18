@@ -68,16 +68,28 @@ fn a_rare_limit_at_70_percent_leaves_30_percent_rounded_to_the_copied_decimals()
 }
 
 #[test]
-fn a_whole_value_rounded_down_loses_nothing_more_than_its_share() {
+fn a_whole_value_or_a_dps_rounded_down_loses_nothing_more_than_its_share() {
     assert!((floored_minimum(90.0, start_at(70)) - 63.0).abs() < 1e-9);
     for start in FilterStart::ALL {
+        let percent = u32::from(start.percent());
         for value in 0..=3000_u32 {
-            let expected = value * u32::from(start.percent()) / 100;
+            let expected = value * percent / 100;
             assert!(
                 (floored_minimum(f64::from(value), start) - f64::from(expected)).abs() < 1e-9,
-                "{value} at {} %",
-                start.percent()
+                "{value} at {percent} %"
             );
+        }
+        // A DPS as `Weapon::dps` gives it: the sum of the least and the most damage of a hit
+        // (up to 1,600, a hit of 800) times attacks per second from 0.80 to 2.50, over 200.
+        for least_and_most in 2..=1600_u32 {
+            for hundredths in 80..=250_u32 {
+                let dps = f64::from(least_and_most * hundredths) / 200.0;
+                let expected = least_and_most * hundredths * percent / 20_000;
+                assert!(
+                    (floored_minimum(dps, start) - f64::from(expected)).abs() < 1e-9,
+                    "{dps} at {percent} %"
+                );
+            }
         }
     }
 }

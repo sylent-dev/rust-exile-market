@@ -5,6 +5,7 @@ use crate::game_data;
 use crate::item::modifier::{Range, Roll, StatLine};
 use crate::item::test_items;
 use crate::item::trade_copy::as_in_game_trade;
+use crate::item::weapon::{Dps, Weapon};
 use crate::item::{Affix, Catalyst, Defences, ModifierOrigin, Property, QualityKind, Stack};
 use crate::language::Language;
 
@@ -1056,23 +1057,23 @@ fn never_panics_on_a_cut_or_changed_item() {
     }
 }
 
-/// The DPS of an item, rounded to a tenth for the comparisons.
-fn dps(text: &str) -> Option<(f64, f64, f64)> {
-    let round = |value: f64| (value * 10.0).round() / 10.0;
-    item(text).weapon().map(|weapon| {
-        let dps = weapon.dps();
-        (round(dps.physical), round(dps.elemental), round(dps.chaos))
-    })
-}
-
 #[test]
 fn reads_the_damage_and_the_speed_of_a_weapon() {
+    let dps = |text| item(text).weapon().map(Weapon::dps);
+    let of = |physical, elemental| {
+        Some(Dps {
+            physical,
+            elemental,
+            chaos: 0.0,
+        })
+    };
+
     // 381-705 × 1.15, with the quality already in the damage.
-    assert_eq!(dps(EN_RARE_BOW_FRACTURED), Some((624.4, 0.0, 0.0)));
+    assert_eq!(dps(EN_RARE_BOW_FRACTURED), of(624.45, 0.0));
     // The attacks per second augmented by a modifier.
-    assert_eq!(dps(EN_RARE_CROSSBOW), Some((288.2, 267.4, 0.0)));
-    assert_eq!(dps(EN_MAGIC_MACE), Some((64.2, 30.6, 0.0)));
-    assert_eq!(dps(FR_UNIQUE_CROSSBOW), Some((15.2, 17.6, 0.0)));
+    assert_eq!(dps(EN_RARE_CROSSBOW), of(288.225, 267.435));
+    assert_eq!(dps(EN_MAGIC_MACE), of(64.2, 30.6));
+    assert_eq!(dps(FR_UNIQUE_CROSSBOW), of(15.2, 17.6));
     assert_eq!(dps(EN_NORMAL_HELMET), None, "not a weapon");
 }
 

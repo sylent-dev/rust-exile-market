@@ -645,6 +645,25 @@ fn the_dps_and_the_percentages_of_a_waystone_start_at_the_share_rounded_down() {
     );
 }
 
+#[test]
+fn a_dps_on_a_whole_number_starts_at_it_and_its_base_still_reaches_it() {
+    // 30-60 at 1.40 and 20 % quality, 63 a second, which a `f64` works out as 62.999…: its
+    // minimum at 100 % is 63, which any Temple Maul reaches at the usual quality.
+    let maul = rare_item(
+        "Temple Maul",
+        "Two Hand Maces",
+        "Quality: +20% (augmented)\nPhysical Damage: 30-60 (augmented)\n\
+         Attacks per Second: 1.40\n--------\n",
+        RARITY,
+    );
+    let dps: Vec<String> = row_texts(rows_with(&maul, base_type(&maul), starting_at(100)))
+        .into_iter()
+        .filter(|text| text.contains("Dps"))
+        .collect();
+
+    assert_eq!(dps, ["□ PhysicalDps: 63 ≥63"]);
+}
+
 /// Each stat of `item` with a limit, and the value of the item its limit is a share of, if it
 /// is: `"■ PhysicalDps: 30 ≥27 · of 30"`, `"□ ItemLevel: 80 ≥80 · -"`.
 fn shares_of(item: &Item) -> Vec<String> {
