@@ -263,19 +263,18 @@ fn reference<'a>(
 }
 
 /// The `worth` of the currencies with the prices of the league, when `item`, the item shown, is
-/// priced by its `offers`: without a fixed price, and for a rare or magic item, once a search
-/// compared some of its stats; none otherwise, the offers of any item of its base saying
-/// nothing of its own price.
+/// priced by its `offers`: when the search they answer estimates it
+/// ([`estimate::is_estimated_by_search`]); none otherwise.
 fn estimate_worth<'a>(
     offers: &Offers,
     item: &Item,
     fixed_price: &Result<(FixedPrice, Rates), NoFixedPrice>,
     worth: Option<Worth<'a>>,
 ) -> Option<Worth<'a>> {
-    let Err(NoFixedPrice::NotFixedName) = fixed_price else {
+    let Err(no_price) = fixed_price else {
         return None;
     };
-    if item.is_priced_by_stats() && !offers.compared_stats() {
+    if !estimate::is_estimated_by_search(item, *no_price, offers.compared_stats()) {
         return None;
     }
     worth
