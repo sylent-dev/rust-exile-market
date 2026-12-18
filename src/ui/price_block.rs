@@ -192,12 +192,14 @@ impl EstimateHint {
     }
 }
 
-/// The line under the dashes of an item without estimate, given the `checks` of its
-/// filters and why it has `no_estimate`: an item priced by its stats ([`Item::is_priced_by_stats`]) is
-/// estimated only from a search that compares some, so that it asks for one to be checked, and
-/// says nothing when none can be (the offers of any item of its base would say nothing of its
-/// price); nothing while its search runs, which the line would ask for; once searched, why no
-/// offer is counted, or nothing when the offers block says it.
+/// The line under the dashes of an item without estimate, given the `checks` of its filters and why
+/// it has `no_estimate`: an item priced by its stats ([`Item::is_priced_by_stats`]) is estimated
+/// only from a search that compares some, so that it asks for one to be checked, and says nothing
+/// when none can be (the offers of any item of its base would say nothing of its price); nothing
+/// while its search runs, which the line would ask for; once searched, why no offer is counted, or
+/// nothing when the offers block says it. Before a search, it asks for one exactly where the search
+/// would estimate the item ([`crate::price::estimate::is_estimated_by_search`]), which the first
+/// search started by the hotkey reads.
 fn estimate_hint(
     is_priced_by_stats: bool,
     checks: StatChecks,
@@ -300,23 +302,6 @@ pub struct PriceBlock<'a> {
 }
 
 impl PriceBlock<'_> {
-    /// Whether the block of `item`, with its fixed `price` or else its `estimate`, asks to
-    /// search its offers to estimate it: an item priced by its offers and not estimated yet,
-    /// whose line under the dashes says so with the `checks` of its filters
-    /// ([`estimate_hint`]). Without the block itself, for what decides before it is drawn.
-    #[must_use]
-    pub fn asks_to_search(
-        item: &Item,
-        price: &Result<(FixedPrice<'_>, Rates), NoFixedPrice>,
-        estimate: &Result<Estimate<'_>, NoEstimate>,
-        checks: StatChecks,
-    ) -> bool {
-        let (Err(NoFixedPrice::NotFixedName), Err(no_estimate)) = (price, estimate) else {
-            return false;
-        };
-        estimate_hint(item.is_priced_by_stats(), checks, *no_estimate) == Some(EstimateHint::Search)
-    }
-
     /// The line under the dashes of an item without estimate ([`estimate_hint`]).
     fn estimate_hint(&self) -> Option<EstimateHint> {
         let Err(no_estimate) = self.estimate else {

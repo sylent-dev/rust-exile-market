@@ -38,8 +38,8 @@ pub(super) fn search_filters(
 
 /// Whether the first search of the item shown by `session` is asked for
 /// ([`ShownPrice::asks_first_search`]), with the filters of `search` as they are, shaped by the
-/// `settings`: an item to estimate, never searched, that its filters compare. The price-check
-/// hotkey searches by itself there, and nowhere else.
+/// `settings`: an item that no search shown yet and that its search would estimate. The
+/// price-check hotkey searches by itself there, and nowhere else.
 pub(super) fn shown_item_asks_first_search(
     session: &Session,
     search: &ShownSearch,
@@ -51,11 +51,8 @@ pub(super) fn shown_item_asks_first_search(
     let Ok(item) = shown.parsed() else {
         return false;
     };
-    let trade = session.trade(item);
-    let stats = shown_stats(&trade, shown, settings);
-    let (all, searched) = every_filter(&stats, shown.line_stats(), &search.filters);
-    let checks = StatChecks::of(&searched, shown.line_stats(), &all);
-    ShownPrice::of(session, item, &search.offers).asks_first_search(checks)
+    let searched = search_filters(&session.trade(item), shown, &search.filters, settings);
+    ShownPrice::of(session, item, &search.offers).asks_first_search(searched.compares_stats())
 }
 
 /// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:
@@ -147,12 +144,12 @@ impl ItemView<'_> {
         // With the filters as the player just left them.
         let (all, searched) = every_filter(&stats, shown.line_stats(), filters);
         let checks = StatChecks::of(&searched, shown.line_stats(), &all);
+        let asks_first_search = price.asks_first_search(searched.compares_stats());
         if action == Some(ItemBlockAction::CheckOnTrade)
             && let Some(url) = trade.url(searched, sellers)
         {
             ui.ctx().open_url(OpenUrl::new_tab(url));
         }
-        let asks_first_search = price.asks_first_search(checks);
         PriceBlock {
             item,
             price: price.fixed,
@@ -199,8 +196,8 @@ struct ShownPrice<'a> {
     estimate_worth: Option<Worth<'a>>,
     /// Its estimate from its offers, or why it has none.
     estimate: Result<Estimate<'a>, NoEstimate>,
-    /// No offers were searched for it yet.
-    never_searched: bool,
+    /// Its offers block shows no search of it ([`shows_no_search`]).
+    shows_no_search: bool,
 }
 
 impl<'a> ShownPrice<'a> {
@@ -215,23 +212,29 @@ impl<'a> ShownPrice<'a> {
             fixed,
             estimate_worth,
             estimate,
-            never_searched: never_searched(offers),
+            shows_no_search: shows_no_search(offers),
         }
     }
 
-    /// Whether the first search of the item is asked for: none was searched for it yet, and
-    /// its price block asks to search them, with the `checks` of its filters
-    /// ([`PriceBlock::asks_to_search`]). The search block beats there, and the price-check
-    /// hotkey searches by itself there ([`shown_item_asks_first_search`]).
-    fn asks_first_search(&self, checks: StatChecks) -> bool {
-        self.never_searched
-            && PriceBlock::asks_to_search(self.item, &self.fixed, &self.estimate, checks)
+    /// Whether the first search of the item is asked for: its offers block shows no search of
+    /// it, and its search, which `compares_stats` or not, would estimate it
+    /// ([`estimate::is_estimated_by_search`]), as the line under the dashes of its price block
+    /// asks. The search block beats there, and the price-check hotkey searches by itself there
+    /// ([`shown_item_asks_first_search`]).
+    fn asks_first_search(&self, compares_stats: bool) -> bool {
+        let Err(no_price) = self.fixed else {
+            return false;
+        };
+        self.shows_no_search
+            && estimate::is_estimated_by_search(self.item, no_price, compares_stats)
     }
 }
 
-/// Whether no offers were searched yet for the item of `offers`: once searched, the search
-/// block of a failure or of a wait beats no more, nor the refresh block of its offers.
-fn never_searched(offers: &Offers) -> bool {
+/// Whether the offers block shows no search of the item of `offers`: none asked, or the one
+/// asked left while it ran, failed or waited, which counts as none ([`Offers::swap`]). Once a
+/// search is shown, the search block of a failure or of a wait beats no more, nor the refresh
+/// block of its offers.
+fn shows_no_search(offers: &Offers) -> bool {
     match offers.state() {
         OffersState::Idle => true,
         OffersState::Searching
