@@ -60,15 +60,15 @@ impl<'a> StatMatch<'a> {
     /// it can't be there; two for a stat that is local on some items and global on others
     /// (`# to Accuracy Rating` of a weapon or of a ring), which the copied text doesn't tell
     /// apart. Once the trade site gave its stats, those it lists only ([`ListedIds`]): the
-    /// others are told by [`Self::unlisted_trade_ids`].
-    pub fn trade_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+    /// others are told by [`Self::unlisted_ids`].
+    pub fn searched_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
         let listed = self.listed;
         self.group_ids().filter(move |id| may_be_sent(listed, id))
     }
 
     /// The ids of the stat in the group of its line that the trade site doesn't list, which
     /// no search sends: none until the trade site gave its stats.
-    pub fn unlisted_trade_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+    pub fn unlisted_ids(&self) -> impl Iterator<Item = &'a str> + use<'a> {
         let listed = self.listed;
         self.group_ids().filter(move |id| !may_be_sent(listed, id))
     }
@@ -79,15 +79,15 @@ impl<'a> StatMatch<'a> {
     }
 
     /// Whether the trade site can search the stat in the group of its line: it has an id
-    /// there that a search may send ([`Self::trade_ids`]).
+    /// there that a search may send ([`Self::searched_ids`]).
     #[must_use]
-    pub fn has_trade_id(&self) -> bool {
-        self.trade_ids().next().is_some()
+    pub fn can_be_searched(&self) -> bool {
+        self.searched_ids().next().is_some()
     }
 
     /// How the stat fits the group of its line.
     fn group_fit(&self) -> GroupFit {
-        if self.has_trade_id() {
+        if self.can_be_searched() {
             GroupFit::Searched
         } else if self.ids.is_empty() {
             GroupFit::Outside

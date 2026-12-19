@@ -124,11 +124,8 @@ impl<'a> TradeTarget<'a> {
 
 /// The search of `item` for `target` among `sellers`: its states as [`states`] says, a unique
 /// with the stats of its `filters` the player checked, the other items with all their filters,
-/// the category of their base type when the player unchecked it (a bow among all the bows), and
-/// always for a waystone searched by its tier ([`searched_tier`]); any base type for a base the
-/// game data doesn't know, when another filter narrows the search (never a search of every item
-/// of the league, which the rarity alone doesn't narrow); among the rarity of a normal, magic or
-/// rare item when its filter is checked, and else among any rarity that isn't unique.
+/// in place of their base type the base [`searched_base`] gives; among the rarity of a normal,
+/// magic or rare item when its filter is checked, and else among any rarity that isn't unique.
 #[must_use]
 pub fn query(item: &Item, target: &TradeTarget, filters: SearchFilters, sellers: Sellers) -> Query {
     let mut query = target.query(sellers);
@@ -137,24 +134,8 @@ pub fn query(item: &Item, target: &TradeTarget, filters: SearchFilters, sellers:
         match *target {
             TradeTarget::Unique { .. } => items.stats = filters.stats,
             TradeTarget::Base { base_type } => {
-                // A waystone searched by its tier has no filter of its base: its tier narrows
-                // its category, which finds as many offers as its base type did (checked on
-                // the trade site on 2026-11-18).
-                if filters.any_base || searched_tier(item, base_type).is_some() {
-                    if let Some(category) = searched_category(item, base_type) {
-                        items.base = SearchedBase::Category(category);
-                    } else if filters.narrows() {
-                        log::info!(
-                            "No trade site category for the base type {base_type}: \
-                             searched among any base"
-                        );
-                        items.base = SearchedBase::Any;
-                    } else {
-                        log::info!(
-                            "No trade site category for the base type {base_type}, \
-                             and nothing else narrows the search: searched by its base type"
-                        );
-                    }
+                if let Some(base) = searched_base(item, base_type, &filters) {
+                    items.base = base;
                 }
                 if filters.searches_rarity {
                     items.rarity = RarityFilter::of(item.rarity()).or(items.rarity);
@@ -166,6 +147,32 @@ pub fn query(item: &Item, target: &TradeTarget, filters: SearchFilters, sellers:
         }
     }
     query
+}
+
+/// The base searched in place of `base_type`, the base type of `item` its search looks for, as
+/// its `filters` tell: the category of the base type when the player unchecked it (a bow among
+/// all the bows), and always for a waystone searched by its tier ([`searched_tier`]), which has
+/// no filter of its base: its tier narrows its category, which finds as many offers as its base
+/// type did (checked on the trade site on 2026-11-18). Any base for a base the game data
+/// doesn't know, when another filter narrows the search (never a search of every item of the
+/// league, which the rarity alone doesn't narrow); none to keep the base type.
+fn searched_base(item: &Item, base_type: &str, filters: &SearchFilters) -> Option<SearchedBase> {
+    if !filters.any_base && searched_tier(item, base_type).is_none() {
+        return None;
+    }
+    if let Some(category) = searched_category(item, base_type) {
+        return Some(SearchedBase::Category(category));
+    }
+    if filters.narrows() {
+        log::info!("No trade site category for the base type {base_type}: searched among any base");
+        Some(SearchedBase::Any)
+    } else {
+        log::info!(
+            "No trade site category for the base type {base_type}, \
+             and nothing else narrows the search: searched by its base type"
+        );
+        None
+    }
 }
 
 /// The states searched for `item`, whose state tags the player lit (`lit_tags`): a lit tag,

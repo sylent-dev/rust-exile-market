@@ -8,41 +8,23 @@
 //! with the sign of the stat: a `reduced` line of an `increased` stat, or an inverted stat
 //! (`#% less Damage`), has the other sign there, its minimum and its maximum swapped.
 //!
-//! Each filter of a search also tells what it rules out of the offers
-//! ([`LineStats::rules_out`]): it compares the item only when it rules out items of its base,
-//! those that have nothing but what the base gives, read once with the lines: its implicits
-//! at their best roll, its runes and its enchantments ([`Line::reach`]), and the damage of
-//! its base ([`base_dps`]). A rare or magic item is estimated only from a search with such a
-//! filter, and a pseudo total or a DPS the base reaches starts unchecked.
+//! Each filter of a search also tells what it rules out of the offers ([`RulesOut`]), by its
+//! kind ([`LineStats::line_rules_out`], [`LineStats::pseudo_rules_out`] and
+//! [`LineStats::property_rules_out`]): it compares the item only when it rules out items of its
+//! base, those that have nothing but what the base gives, read once with the lines: its
+//! implicits at their best roll, its runes and its enchantments ([`Line::reach`]), and the
+//! damage of its base ([`base_reach::base_dps`]). A rare or magic item is estimated only from a
+//! search with such a filter, and a pseudo total or a DPS the base reaches starts unchecked.
+
+mod base_reach;
+
+use base_reach::{ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_dps, line_reach};
 
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
 use crate::filters::{Filter, FilterKey, Property, StatKey};
-use crate::game_data::{self, AffixLimits, TradeStats};
-use crate::item::{
-    Affix, BaseDps, Item, Modifier, ModifierKind, Range, Rarity, StatLine, USUAL_QUALITY,
-    WeaponLines,
-};
-
-/// The stats of the game of the lines of a weapon its DPS counts: its increased physical
-/// damage, its added physical damage, its attack speed; its added elemental damage.
-const INCREASED_PHYSICAL: &str = "local_physical_damage_+%";
-const ADDED_PHYSICAL: &str = "local_minimum_added_physical_damage";
-const ATTACK_SPEED: &str = "local_attack_speed_+%";
-const ADDED_ELEMENTAL: [&str; 3] = [
-    "local_minimum_added_fire_damage",
-    "local_minimum_added_cold_damage",
-    "local_minimum_added_lightning_damage",
-];
-
-/// The lines each DPS counts.
-const PHYSICAL_DPS: [&str; 3] = [INCREASED_PHYSICAL, ADDED_PHYSICAL, ATTACK_SPEED];
-const ELEMENTAL_DPS: [&str; 4] = [
-    ADDED_ELEMENTAL[0],
-    ADDED_ELEMENTAL[1],
-    ADDED_ELEMENTAL[2],
-    ATTACK_SPEED,
-];
+use crate::game_data::{self, AffixLimits, LineMatch, TradeStats};
+use crate::item::{Affix, BaseDps, Item, Modifier, ModifierKind, Rarity, StatLine};
 
 /// The stats of the trade site of the lines that add prefixes or suffixes to those an item
 /// can have, or take some away: `+1 Suffix Modifier allowed` of a rune, `-1 Prefix Modifier
@@ -107,17 +89,17 @@ impl TradeValue {
 
 impl TradeStat {
     /// The stat `found` of `searched`; none when the trade site can't search it in the group
-    /// of its line (no id there, or none it lists: `StatMatch::trade_ids`), or for an option
+    /// of its line (no id there, or none it lists: `StatMatch::searched_ids`), or for an option
     /// stat whose option isn't known.
     fn new(found: &game_data::StatMatch, searched: SearchedLine<'_>) -> Option<Self> {
         let ids: Vec<String> = if found.stat.option {
             let option = found.matcher_value?;
             found
-                .trade_ids()
+                .searched_ids()
                 .map(|id| format!("{id}|{option}"))
                 .collect()
         } else {
-            found.trade_ids().map(str::to_owned).collect()
+            found.searched_ids().map(str::to_owned).collect()
         };
         if ids.is_empty() {
             return None;
@@ -178,111 +160,13 @@ fn trade_value(found: &game_data::StatMatch, searched: SearchedLine<'_>) -> Opti
     })
 }
 
-/// The DPS the base of `item`, a weapon whose modifier lines are `lines`, reaches with its
-/// runes, which any item of the base may have, and without its modifiers; the physical one
-/// at the usual quality ([`Weapon::base_dps`](crate::item::Weapon::base_dps)). None for
-/// another item.
-fn base_dps(item: &Item, lines: &[Line]) -> Option<BaseDps> {
-    let weapon = item.weapon()?;
-    // What the lines from one of `sources` add; never those of an implicit, which the
-    // properties count as the base's.
-    let sum = |sources: &[Source]| {
-        let of = |ids: &[&str]| -> f64 {
-            lines
-                .iter()
-                .filter(|line| sources.contains(&line.source) && line.is_one_of(ids))
-                .filter_map(|line| Some(line.trade_value()?.trade))
-                .sum()
-        };
-        WeaponLines {
-            increased_physical: of(&[INCREASED_PHYSICAL]),
-            added_physical: of(&[ADDED_PHYSICAL]),
-            added_elemental: of(&ADDED_ELEMENTAL),
-            attack_speed: of(&[ATTACK_SPEED]),
-        }
-    };
-    let quality = f64::from(item.quality().unwrap_or(0));
-    Some(weapon.base_dps(
-        quality,
-        sum(&[Source::Modifier, Source::Added]),
-        sum(&[Source::Added]),
-    ))
-}
-
-/// What tells the best roll of an implicit of the copied item on any item of its base.
-#[derive(Debug, Clone, Copy)]
-struct ImplicitRolls {
-    /// The item was read from the advanced copy, where a number written without range is a
-    /// fixed value; a copy from the in-game trade writes no range, its rolls unknown.
-    is_headed: bool,
-    /// What the quality of a catalyst may multiply an implicit by: the usual quality, or that
-    /// of the item when higher, on a ring, an amulet or a jewel, whose quality raises the
-    /// modifiers of its kind, an implicit too (the advanced copy writes the range of the
-    /// implicit without it: `+10(7-10)%` at 20 %); nothing on another item.
-    catalyst: f64,
-}
-
-impl ImplicitRolls {
-    /// What `item` tells of the rolls of its implicits: how it was copied, and its catalyst.
-    fn of(item: &Item) -> Self {
-        let quality = if item.takes_catalysts() {
-            item.quality().unwrap_or(0).max(USUAL_QUALITY)
-        } else {
-            0
-        };
-        Self {
-            is_headed: item.is_headed(),
-            catalyst: 1.0 + f64::from(quality) / 100.0,
-        }
-    }
-
-    /// The most `searched`, a line of an implicit, gives on the trade site to any item of the
-    /// base: its best roll ([`Self::best_roll`]) under a catalyst, infinite when its rolls are
-    /// unknown. `value` is its value there.
-    fn best(self, value: TradeValue, searched: SearchedLine<'_>) -> f64 {
-        // A catalyst raises it away from zero: no higher when it counts against a total.
-        self.best_roll(value, searched)
-            .map_or(f64::INFINITY, |best| best.max(best * self.catalyst))
-    }
-
-    /// The value on the trade site of `searched`, of the trade `value`, at its best roll: the
-    /// end of the ranges of its numbers that gives the most. A number written without range is
-    /// a fixed value in the advanced copy ([`Self::is_headed`]); in a copy from the in-game
-    /// trade, which writes no range, its best roll is unknown: none.
-    fn best_roll(self, value: TradeValue, searched: SearchedLine<'_>) -> Option<f64> {
-        let SearchedLine { line, numbers } = searched;
-        let field = |end: fn(&Range) -> f64| -> Option<f64> {
-            let ends: Vec<f64> = numbers
-                .iter()
-                .map(|&number| {
-                    let roll = line.rolls.get(number)?;
-                    match &roll.range {
-                        Some(range) => Some(end(range)),
-                        None => self.is_headed.then_some(roll.value),
-                    }
-                })
-                .collect::<Option<_>>()?;
-            #[expect(clippy::cast_precision_loss, reason = "a few numbers in a line")]
-            let count = ends.len() as f64;
-            Some(ends.iter().sum::<f64>() / count)
-        };
-        let (highest, lowest) = (field(|range| range.max)?, field(|range| range.min)?);
-        Some(value.of(highest).max(value.of(lowest)))
-    }
-}
-
-/// What `searched`, a line from `source`, gives on the trade site to any item of the base
-/// ([`Line::reach`]): `value` is its value there.
-fn line_reach(
-    source: Source,
-    value: TradeValue,
-    searched: SearchedLine<'_>,
-    implicits: ImplicitRolls,
-) -> f64 {
-    match source {
-        Source::Modifier => 0.0,
-        Source::Added => value.trade,
-        Source::Implicit => implicits.best(value, searched),
+/// What a filter that may compare the item rules out of the offers: items of its base when it
+/// `compares`, else items of the league only.
+fn of_the_base_if(compares: bool) -> RulesOut {
+    if compares {
+        RulesOut::OfTheBase
+    } else {
+        RulesOut::OfTheLeague
     }
 }
 
@@ -362,13 +246,100 @@ impl Source {
     }
 }
 
+/// The lines of `modifier`, the modifier `index` of the item, of one match (`matched`), those
+/// one stat writes or a line found nowhere: their stat on the trade site, if any, searched on
+/// one of them, and what they give any item of the base, whose implicits roll as `implicits`
+/// tells.
+fn matched_lines(
+    index: usize,
+    modifier: &Modifier,
+    matched: &LineMatch<'_>,
+    implicits: ImplicitRolls,
+) -> Vec<Line> {
+    let source = Source::of(modifier.kind);
+    let found = matched.stat.as_ref();
+    let numbers = matched.counted_numbers(modifier);
+    // The first line with a number of the stat holds its filter: `Life that would be lost… is
+    // instead Reserved` / `until you take no Damage to Life for # seconds`.
+    let offset = numbers
+        .iter()
+        .position(|line| !line.is_empty())
+        .unwrap_or(0);
+    let searched_index = matched.lines.start + offset;
+    let counted = numbers.get(offset).map_or(&[][..], Vec::as_slice);
+    let searched = modifier.lines.get(searched_index).map(|line| SearchedLine {
+        line,
+        numbers: counted,
+    });
+    let stat = found
+        .zip(searched)
+        .and_then(|(found, searched)| TradeStat::new(found, searched));
+    // A line without number gives a total nothing.
+    let reach = stat
+        .as_ref()
+        .and_then(|stat| stat.value)
+        .zip(searched)
+        .map_or(0.0, |(value, searched)| {
+            line_reach(source, value, searched, implicits)
+        });
+    let known = found.is_some();
+    let game_id = found.and_then(|found| found.stat.id.clone());
+    matched
+        .lines
+        .clone()
+        .zip(numbers)
+        .map(|(line, numbers)| Line {
+            key: StatKey {
+                modifier: index,
+                line,
+            },
+            searched: searched_index,
+            stat: match &stat {
+                Some(stat) if line == searched_index => LineStat::Searched(stat.clone()),
+                Some(_) => LineStat::Continued,
+                None => LineStat::Unsearchable,
+            },
+            numbers: known.then_some(numbers),
+            game_id: game_id.clone(),
+            source,
+            reach,
+        })
+        .collect()
+}
+
+/// The prefixes or suffixes the stat `found` adds to those an item can have, negative when it
+/// takes some away ([`AFFIXES_ALLOWED`]); none for another stat.
+fn affixes_allowed_by(found: &game_data::StatMatch) -> Option<(Affix, f64)> {
+    let &(_, affix) = AFFIXES_ALLOWED
+        .iter()
+        .find(|(trade, _)| found.stat.is_trade_stat(trade))?;
+    Some((affix, *found.values.first()?))
+}
+
+/// The lines of `lines` a pseudo total may add up, each with the value `value` gives it: those
+/// that search a stat with a number and a game id, by which a total counts its lines.
+fn counted_lines(lines: &[Line], value: fn(&Line, TradeValue) -> f64) -> Vec<CountedLine<'_>> {
+    lines
+        .iter()
+        .filter_map(|line| {
+            let trade = line.trade_value()?;
+            Some(CountedLine {
+                key: line.key,
+                game_id: line.game_id.as_deref()?,
+                value: value(line, trade),
+            })
+        })
+        .collect()
+}
+
 /// The stats of the modifier lines of the copied item, and its pseudo totals.
 #[derive(Debug, Default)]
 pub struct LineStats {
     lines: Vec<Line>,
     pseudo: Vec<PseudoTotal>,
     /// What each pseudo total reaches with the lines of the item that any item of its base may
-    /// have ([`Line::reach`]), the others left out.
+    /// have ([`Line::reach`]), the others left out; a total they give nothing to or take from
+    /// isn't listed (`pseudo::totals` keeps a total above zero only).
     pseudo_reach: Vec<(Pseudo, f64)>,
     /// The DPS the base of a weapon reaches with them, the physical one at the usual quality.
     dps_reach: Option<BaseDps>,
@@ -383,91 +354,26 @@ impl LineStats {
     /// the language of `item`; `trade` holds the stats of the trade site, once it gave them.
     #[must_use]
     pub fn new(item: &Item, modifiers: &[Modifier], trade: Option<&TradeStats>) -> Self {
-        let language = item.language();
         let implicits = ImplicitRolls::of(item);
         let mut lines = Vec::new();
-        let (mut prefixes_allowed, mut suffixes_allowed) = (0.0, 0.0);
+        let mut allowed_by_stats = Vec::new();
         for (index, modifier) in modifiers.iter().enumerate() {
-            let source = Source::of(modifier.kind);
-            for found in game_data::modifier_stats(language, modifier, trade) {
-                let numbers = found.counted_numbers(modifier);
-                // The first line with a number of the stat holds its filter: `Life that would
-                // be lost… is instead Reserved` / `until you take no Damage to Life for #
-                // seconds`.
-                let offset = numbers
-                    .iter()
-                    .position(|line| !line.is_empty())
-                    .unwrap_or(0);
-                let searched_index = found.lines.start + offset;
-                let counted = numbers.get(offset).map_or(&[][..], Vec::as_slice);
-                let searched = modifier.lines.get(searched_index).map(|line| SearchedLine {
-                    line,
-                    numbers: counted,
-                });
-                let stat = found
-                    .stat
-                    .as_ref()
-                    .zip(searched)
-                    .and_then(|(stat, searched)| TradeStat::new(stat, searched));
-                // A line without number gives a total nothing.
-                let reach = stat
-                    .as_ref()
-                    .and_then(|stat| stat.value)
-                    .zip(searched)
-                    .map_or(0.0, |(value, searched)| {
-                        line_reach(source, value, searched, implicits)
-                    });
-                let known = found.stat.is_some();
-                let game_id = found.stat.as_ref().and_then(|found| found.stat.id.clone());
-                if let Some(stat) = &found.stat
-                    && let Some(&(_, affix)) = AFFIXES_ALLOWED
-                        .iter()
-                        .find(|(trade, _)| stat.stat.is_trade_stat(trade))
-                    && let Some(&value) = stat.values.first()
-                {
-                    match affix {
-                        Affix::Prefix => prefixes_allowed += value,
-                        Affix::Suffix => suffixes_allowed += value,
-                    }
-                }
-                for (line, numbers) in found.lines.zip(numbers) {
-                    let key = StatKey {
-                        modifier: index,
-                        line,
-                    };
-                    let line_stat = match &stat {
-                        Some(stat) if line == searched_index => LineStat::Searched(stat.clone()),
-                        Some(_) => LineStat::Continued,
-                        None => LineStat::Unsearchable,
-                    };
-                    lines.push(Line {
-                        key,
-                        searched: searched_index,
-                        stat: line_stat,
-                        numbers: known.then_some(numbers),
-                        game_id: game_id.clone(),
-                        source,
-                        reach,
-                    });
-                }
+            for matched in game_data::modifier_stats(item.language(), modifier, trade) {
+                allowed_by_stats.extend(matched.stat.as_ref().and_then(affixes_allowed_by));
+                lines.extend(matched_lines(index, modifier, &matched, implicits));
             }
         }
-        // The lines a pseudo total adds up, each with the value `value` gives it.
-        let counted = |value: fn(&Line, TradeValue) -> f64| -> Vec<CountedLine<'_>> {
-            lines
-                .iter()
-                .filter_map(|line| {
-                    let trade = line.trade_value()?;
-                    Some(CountedLine {
-                        key: line.key,
-                        game_id: line.game_id.as_deref()?,
-                        value: value(line, trade),
-                    })
-                })
-                .collect()
+        let allowed = |affix: Affix| {
+            affixes(
+                allowed_by_stats
+                    .iter()
+                    .filter(|&&(of, _)| of == affix)
+                    .map(|&(_, value)| value)
+                    .sum(),
+            )
         };
-        let pseudo = pseudo::totals(&counted(|_, trade| trade.trade));
-        let pseudo_reach = pseudo::totals(&counted(|line, _| line.reach))
+        let pseudo = pseudo::totals(&counted_lines(&lines, |_, trade| trade.trade));
+        let pseudo_reach = pseudo::totals(&counted_lines(&lines, |line, _| line.reach))
             .into_iter()
             .map(|total| (total.pseudo, total.value))
             .collect();
@@ -477,8 +383,8 @@ impl LineStats {
             pseudo,
             pseudo_reach,
             dps_reach,
-            prefixes_allowed: affixes(prefixes_allowed),
-            suffixes_allowed: affixes(suffixes_allowed),
+            prefixes_allowed: allowed(Affix::Prefix),
+            suffixes_allowed: allowed(Affix::Suffix),
         }
     }
 
@@ -587,83 +493,85 @@ impl LineStats {
         self.lines.iter().find(|line| line.key == key)
     }
 
-    /// What the filter `key` with the `minimum` rules out of the offers: items of the base of
-    /// the item when it compares a stat of the item, the rule of the estimate of a rare or
-    /// magic item, which needs one, and of the filters checked by default. A line of a
-    /// modifier, not of the base (an implicit, a rune, an enchantment); a pseudo total that
-    /// adds up such a line, with a minimum beyond what the lines of the base reach; a DPS
-    /// with a minimum beyond what the base reaches with them, the physical one at the usual
-    /// quality; a property of a waystone or of a gem. The others rule out items of the league
-    /// only (an implicit, the item level…); the count of the unrevealed modifiers no item of
-    /// the league it alone would, any base may have one, nor the rarity, which never narrows a
-    /// search alone (`specs.md`, Normal items, sockets and quality). The base is that of the item,
-    /// also when its base type is unchecked and the search spans its category, whose other
-    /// bases may reach more: the damage of the bases isn't in the game data.
-    #[must_use]
-    pub fn rules_out(&self, key: FilterKey, minimum: Option<f64>) -> RulesOut {
-        let of_a_modifier = |key: &StatKey| {
-            self.line(*key)
-                .is_some_and(|line| line.source == Source::Modifier)
+    /// Whether the line `key` is of a modifier rolled on the item, which no other item of its
+    /// base has ([`Source::Modifier`]).
+    fn is_of_a_modifier(&self, key: StatKey) -> bool {
+        self.line(key)
+            .is_some_and(|line| line.source == Source::Modifier)
+    }
+
+    /// What the filter of the line `key` rules out of the offers: items of the base of the item
+    /// for a line of a modifier; items of the league only for a line of the base, an implicit,
+    /// a rune or an enchantment, which any item of the base may have.
+    fn line_rules_out(&self, key: StatKey) -> RulesOut {
+        of_the_base_if(self.is_of_a_modifier(key))
+    }
+
+    /// What the filter of `pseudo` with the `minimum` rules out of the offers: items of the base
+    /// of the item for a total that adds up a line of a modifier, with a minimum beyond what
+    /// the lines of the base reach ([`Line::reach`]), or without minimum when they give it
+    /// nothing or take from it; items of the league only for another total; nothing for the
+    /// count of the unrevealed modifiers, which any base may have, so that no item of the league
+    /// is ruled out by it alone.
+    fn pseudo_rules_out(&self, pseudo: Pseudo, minimum: Option<f64>) -> RulesOut {
+        if !pseudo.is_total() {
+            return RulesOut::Nothing;
+        }
+        let reach = self
+            .pseudo_reach
+            .iter()
+            .find(|(total, _)| *total == pseudo)
+            .map_or(0.0, |&(_, reach)| reach);
+        let adds_a_modifier = self
+            .pseudo
+            .iter()
+            .find(|total| total.pseudo == pseudo)
+            .is_some_and(|total| total.lines.iter().any(|&key| self.is_of_a_modifier(key)));
+        let beyond = minimum.map_or(reach <= 0.0, |minimum| minimum > reach);
+        of_the_base_if(adds_a_modifier && beyond)
+    }
+
+    /// What the filter of `property` with the `minimum` rules out of the offers: items of the
+    /// base of the item for a DPS with a minimum beyond what the base reaches with its runes,
+    /// the physical one at the usual quality ([`base_dps`]), and for a property of a waystone or
+    /// of a gem; items of the league only for the others (the item level, the sockets, the tier
+    /// of a waystone, searched in place of its base type…). The base is that of the item, also
+    /// when its base type is unchecked and the search spans its category, whose other bases may
+    /// reach more: the damage of the bases isn't in the game data.
+    fn property_rules_out(&self, property: Property, minimum: Option<f64>) -> RulesOut {
+        // Without a minimum, any weapon passes.
+        let beyond_the_base = |kind: fn(BaseDps) -> f64| {
+            self.dps_reach
+                .map(kind)
+                .zip(minimum)
+                .is_some_and(|(reach, minimum)| minimum > reach)
         };
-        let of_the_base_if = |compares: bool| {
-            if compares {
+        match property {
+            Property::PhysicalDps => of_the_base_if(beyond_the_base(|base| base.physical)),
+            Property::ElementalDps => of_the_base_if(beyond_the_base(|base| base.elemental)),
+            Property::Waystone(_) | Property::GemLevel | Property::GemSockets => {
                 RulesOut::OfTheBase
-            } else {
-                RulesOut::OfTheLeague
             }
-        };
-        // Beyond what any item of the base reaches; with an empty field, only what it never
-        // has.
-        let beyond = |reach: f64| minimum.map_or(reach <= 0.0, |minimum| minimum > reach);
-        match key {
-            FilterKey::Stat(key) => of_the_base_if(of_a_modifier(&key)),
-            FilterKey::BaseType => RulesOut::OfTheLeague,
-            FilterKey::Rarity => RulesOut::Nothing,
-            FilterKey::Pseudo(pseudo) if !pseudo.is_total() => RulesOut::Nothing,
-            FilterKey::Pseudo(pseudo) => {
-                let reach = self
-                    .pseudo_reach
-                    .iter()
-                    .find(|(total, _)| *total == pseudo)
-                    .map_or(0.0, |&(_, reach)| reach);
-                let adds_a_modifier = self
-                    .pseudo
-                    .iter()
-                    .find(|total| total.pseudo == pseudo)
-                    .is_some_and(|total| total.lines.iter().any(of_a_modifier));
-                of_the_base_if(adds_a_modifier && beyond(reach))
-            }
-            FilterKey::Property(property) => {
-                // A DPS beyond what the base reaches; without a minimum, any weapon passes.
-                let beyond_the_base = |kind: fn(BaseDps) -> f64| {
-                    self.dps_reach
-                        .map(kind)
-                        .zip(minimum)
-                        .is_some_and(|(reach, minimum)| minimum > reach)
-                };
-                match property {
-                    Property::PhysicalDps => of_the_base_if(beyond_the_base(|base| base.physical)),
-                    Property::ElementalDps => {
-                        of_the_base_if(beyond_the_base(|base| base.elemental))
-                    }
-                    Property::Waystone(_) | Property::GemLevel | Property::GemSockets => {
-                        RulesOut::OfTheBase
-                    }
-                    Property::ItemLevel
-                    | Property::Sockets
-                    | Property::Quality
-                    | Property::RequiredLevel
-                    | Property::WaystoneTier => RulesOut::OfTheLeague,
-                }
-            }
+            Property::ItemLevel
+            | Property::Sockets
+            | Property::Quality
+            | Property::RequiredLevel
+            | Property::WaystoneTier => RulesOut::OfTheLeague,
         }
     }
 
-    /// The filter `key` with the `minimum` compares a stat of the item: it rules out items of
-    /// its base ([`Self::rules_out`]).
+    /// The filter of the pseudo total `pseudo` with the `minimum` compares a stat of the item:
+    /// it rules out items of its base ([`Self::pseudo_rules_out`]).
     #[must_use]
-    pub fn compares(&self, key: FilterKey, minimum: f64) -> bool {
-        self.rules_out(key, Some(minimum)) == RulesOut::OfTheBase
+    pub fn pseudo_compares(&self, pseudo: Pseudo, minimum: f64) -> bool {
+        self.pseudo_rules_out(pseudo, Some(minimum)) == RulesOut::OfTheBase
+    }
+
+    /// The filter of `property` with the `minimum` compares a stat of the item: it rules out
+    /// items of its base ([`Self::property_rules_out`]).
+    #[must_use]
+    pub fn property_compares(&self, property: Property, minimum: f64) -> bool {
+        self.property_rules_out(property, Some(minimum)) == RulesOut::OfTheBase
     }
 
     /// The filters of the search, from every filter of the item as the player set it: those
@@ -687,7 +595,7 @@ impl LineStats {
                     ids: vec![pseudo.trade_id().to_owned()],
                     minimum: minimum.map(written),
                     maximum: maximum.map(written),
-                    rules_out: self.rules_out(*key, minimum),
+                    rules_out: self.pseudo_rules_out(*pseudo, minimum),
                 })
             }
             FilterKey::Stat(_)
@@ -708,7 +616,7 @@ impl LineStats {
                             property: *property,
                             minimum,
                             maximum,
-                            rules_out: self.rules_out(*key, minimum),
+                            rules_out: self.property_rules_out(*property, minimum),
                         })
                     }
                     FilterKey::Stat(_)
@@ -732,9 +640,7 @@ impl LineStats {
         checked
             .into_iter()
             .filter_map(|(key, filter)| match self.get(key)? {
-                LineStat::Searched(stat) => {
-                    Some(stat.filter(filter, self.rules_out(FilterKey::Stat(key), None)))
-                }
+                LineStat::Searched(stat) => Some(stat.filter(filter, self.line_rules_out(key))),
                 LineStat::Continued | LineStat::Unsearchable => None,
             })
             .collect()

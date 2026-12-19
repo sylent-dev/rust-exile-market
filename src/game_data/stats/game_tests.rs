@@ -80,8 +80,10 @@ fn only_the_listed_french_stats_have_other_english_templates() {
 }
 
 /// When two stats write the same string, each with an id in the group of the line, the
-/// first of the file is taken (`Lookup::find` in `lines.rs`): the keystones a unique
-/// grants, also written by one stat of that unique. A new string would change in silence
+/// first of the file that a search may send is taken: the first of the file until the trade
+/// site gave its stats, then the first with an id it lists (`Lookup::find` in `lines.rs`, which
+/// also tells the case where neither has one). The strings listed are the keystones a unique
+/// grants, each also written by one stat of that unique. A new string would change in silence
 /// the id a line is searched with.
 #[test]
 fn only_the_listed_strings_are_written_by_two_stats_of_one_group() {

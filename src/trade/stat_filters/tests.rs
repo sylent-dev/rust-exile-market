@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::filters::Property;
-use crate::item::{CopiedItem, Item, ModifierOrigin, Range};
+use crate::item::{CopiedItem, Item, ModifierOrigin, Range, WaystoneProperty};
 use crate::language::Language;
 use crate::trade::pseudo::Pseudo;
 
@@ -638,7 +638,7 @@ fn the_filters_of_a_search_are_those_checked_and_any_base_when_it_is_unchecked()
 }
 
 #[test]
-fn the_rarity_is_searched_while_its_filter_is_checked_and_rules_out_nothing() {
+fn the_rarity_is_searched_while_its_filter_is_checked_and_neither_narrows_nor_compares() {
     let item = rare_ring(Language::English);
     let stats = line_stats(&item);
     let rarity = |checked| {
@@ -661,7 +661,6 @@ fn the_rarity_is_searched_while_its_filter_is_checked_and_rules_out_nothing() {
     );
     assert_eq!(rarity(false), SearchFilters::default());
     // It neither compares the item nor narrows a search of any base (`specs.md`).
-    assert_eq!(stats.rules_out(FilterKey::Rarity, None), RulesOut::Nothing);
     assert!(!rarity(true).narrows());
     assert!(!rarity(true).compares_stats());
 }
@@ -687,6 +686,20 @@ fn counts_the_affixes_a_rune_or_an_implicit_allows() {
     let stats = LineStats::new(&amulet, amulet.modifiers(), None);
     assert_eq!(stats.affixes_allowed(Affix::Prefix), -1);
     assert_eq!(stats.affixes_allowed(Affix::Suffix), 2, "the plural");
+}
+
+#[test]
+fn the_affixes_two_lines_allow_add_up() {
+    // A rune that adds two suffixes and an implicit that takes one away: one, neither the
+    // first line alone nor the last.
+    let amulet = parse(
+        "Item Class: Amulets\nRarity: Rare\nDoom Idol\nGloam Amulet\n--------\n\
+         Item Level: 79\n--------\n+2 Suffix Modifiers allowed (rune)\n--------\n\
+         { Implicit Modifier }\n-1 Suffix Modifier allowed",
+    );
+    let stats = LineStats::new(&amulet, amulet.modifiers(), None);
+    assert_eq!(stats.affixes_allowed(Affix::Suffix), 1);
+    assert_eq!(stats.affixes_allowed(Affix::Prefix), 0);
 }
 
 #[test]
@@ -775,7 +788,7 @@ fn what_a_corruption_added_compares_the_item_not_what_any_item_of_its_base_may_h
             .iter()
             .position(|modifier| modifier.kind == kind)
             .expect("a modifier of that kind");
-        line_stats(item).rules_out(FilterKey::Stat(key(modifier, 0)), None)
+        line_stats(item).line_rules_out(key(modifier, 0))
     };
     let ring = parse(include_str!(
         "../../item/test-items/en-owner-rare-ring-catalyst.txt"
@@ -811,13 +824,16 @@ fn the_dexterity_a_corruption_added_isnt_what_the_base_reaches() {
         "../../item/test-items/en-owner-rare-ring-catalyst.txt"
     ));
     let stats = line_stats(&ring);
-    let dexterity = FilterKey::Pseudo(Pseudo::Dexterity);
-    assert_eq!(stats.rules_out(dexterity, Some(1.0)), RulesOut::OfTheBase);
+    let dexterity = Pseudo::Dexterity;
+    assert_eq!(
+        stats.pseudo_rules_out(dexterity, Some(1.0)),
+        RulesOut::OfTheBase
+    );
     // Its elemental resistance is its implicit alone, +10(7-10)% to all: no modifier adds to
     // it, so that even a minimum beyond the 36 it reaches with its catalyst compares nothing.
-    let elemental = FilterKey::Pseudo(Pseudo::ElementalResistance);
+    let elemental = Pseudo::ElementalResistance;
     assert_eq!(
-        stats.rules_out(elemental, Some(40.0)),
+        stats.pseudo_rules_out(elemental, Some(40.0)),
         RulesOut::OfTheLeague
     );
 }
@@ -832,12 +848,96 @@ fn a_minimum_the_base_reaches_exactly_compares_nothing() {
          +20% to Fire Resistance",
     );
     let stats = line_stats(&helmet);
-    let elemental = FilterKey::Pseudo(Pseudo::ElementalResistance);
+    let elemental = Pseudo::ElementalResistance;
     assert_eq!(
-        stats.rules_out(elemental, Some(12.0)),
+        stats.pseudo_rules_out(elemental, Some(12.0)),
         RulesOut::OfTheLeague
     );
-    assert_eq!(stats.rules_out(elemental, Some(13.0)), RulesOut::OfTheBase);
+    assert_eq!(
+        stats.pseudo_rules_out(elemental, Some(13.0)),
+        RulesOut::OfTheBase
+    );
+}
+
+#[test]
+fn a_total_without_minimum_compares_only_what_the_base_never_has() {
+    let helmet = |rune: &str| {
+        parse(&format!(
+            "Item Class: Helmets\nRarity: Rare\nGale Crest\nHunter Hood\n--------\n\
+             Item Level: 80\n--------\n{rune}+20% to Fire Resistance"
+        ))
+    };
+    let elemental = Pseudo::ElementalResistance;
+    // Any helmet of the base with the rune has the total: an empty field rules none out.
+    let runed = helmet("+12% to Fire Resistance (rune)\n--------\n");
+    assert_eq!(
+        line_stats(&runed).pseudo_rules_out(elemental, None),
+        RulesOut::OfTheLeague
+    );
+    assert_eq!(
+        line_stats(&helmet("")).pseudo_rules_out(elemental, None),
+        RulesOut::OfTheBase
+    );
+}
+
+#[test]
+fn a_total_the_base_takes_from_reads_as_one_it_never_has() {
+    // Written by hand: -13 from its implicit, +17 from a suffix. Whether the trade site rules
+    // the other rings of the base out of a total without limits is an open question
+    // (`backlog.md`, Edge cases).
+    let ring = parse(
+        "Item Class: Rings\nRarity: Rare\nVile Loop\nAmethyst Ring\n--------\n\
+         Item Level: 77\n--------\n{ Implicit Modifier }\n-13% to Chaos Resistance\n\
+         --------\n{ Suffix Modifier }\n+17% to Fire and Chaos Resistances",
+    );
+    let stats = line_stats(&ring);
+    // A sum of zero or below is no total (`pseudo::totals`): the -13 isn't kept.
+    assert!(stats.pseudo_reach.is_empty(), "{:?}", stats.pseudo_reach);
+    assert_eq!(
+        stats.pseudo_rules_out(Pseudo::ChaosResistance, None),
+        RulesOut::OfTheBase
+    );
+}
+
+#[test]
+fn a_dps_without_minimum_compares_nothing() {
+    let bow = parse(include_str!(
+        "../../item/test-items/en-owner-trade-rare-bow-mirrored.txt"
+    ));
+    let stats = line_stats(&bow);
+    let physical = |minimum| stats.property_rules_out(Property::PhysicalDps, minimum);
+    // Its base reaches 152.9 with its rune.
+    assert_eq!(physical(Some(150.0)), RulesOut::OfTheLeague);
+    assert_eq!(physical(Some(155.0)), RulesOut::OfTheBase);
+    assert_eq!(physical(None), RulesOut::OfTheLeague);
+}
+
+#[test]
+fn a_property_of_a_waystone_or_of_a_gem_compares_the_item_the_others_dont() {
+    // Not a weapon: no DPS of its base to go beyond.
+    let stats = LineStats::default();
+    for (property, expected) in [
+        (Property::GemLevel, RulesOut::OfTheBase),
+        (Property::GemSockets, RulesOut::OfTheBase),
+        (
+            Property::Waystone(WaystoneProperty::ItemRarity),
+            RulesOut::OfTheBase,
+        ),
+        // Its tier is searched in place of its base type.
+        (Property::WaystoneTier, RulesOut::OfTheLeague),
+        (Property::ItemLevel, RulesOut::OfTheLeague),
+        (Property::Sockets, RulesOut::OfTheLeague),
+        (Property::Quality, RulesOut::OfTheLeague),
+        (Property::RequiredLevel, RulesOut::OfTheLeague),
+        (Property::PhysicalDps, RulesOut::OfTheLeague),
+        (Property::ElementalDps, RulesOut::OfTheLeague),
+    ] {
+        assert_eq!(
+            stats.property_rules_out(property, Some(1.0)),
+            expected,
+            "{property:?}"
+        );
+    }
 }
 
 #[test]

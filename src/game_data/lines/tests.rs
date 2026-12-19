@@ -285,7 +285,7 @@ fn a_stat_whose_id_the_trade_site_doesnt_list_isnt_searched() {
     assert_eq!(mana.source, StatSource::GameData);
     assert_eq!(mana.stat.id.as_deref(), Some("base_maximum_mana"));
     assert_eq!(searched_ids(&mana), [""; 0]);
-    assert!(!mana.has_trade_id());
+    assert!(!mana.can_be_searched());
     assert_eq!(unlisted_ids(&mana), ["explicit.stat_1050105434"]);
 
     let life = found("+42 to maximum Life");
@@ -461,7 +461,7 @@ fn an_id_the_game_data_write_with_its_option_is_listed_with_it() {
         let trade = english_trade_stats(&[(id, &tribute(name))]);
         let found = stat_with(Language::English, &explicit(&lines), Some(&trade));
         assert_eq!(found.source, StatSource::GameData);
-        found.trade_ids().map(str::to_owned).collect::<Vec<_>>()
+        found.searched_ids().map(str::to_owned).collect::<Vec<_>>()
     };
 
     assert_eq!(

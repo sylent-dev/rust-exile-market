@@ -118,7 +118,7 @@ fn every_line_of_the_copied_items_finds_its_stat() {
                     .map(|line| line.text.as_str())
                     .collect();
                 match line.stat {
-                    Some(stat) if stat.has_trade_id() => found += 1,
+                    Some(stat) if stat.can_be_searched() => found += 1,
                     Some(_) => missing.push(format!("{name}: no {group:?} id: {texts:?}")),
                     None if texts.iter().all(|text| UNKNOWN_LINES.contains(text)) => {
                         unknown.extend(
