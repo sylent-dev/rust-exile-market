@@ -118,16 +118,16 @@ impl OverlayWindow {
     /// and the item of `desk` on it, without the title bar, beside the panel of the game the item
     /// is in, as high as its content. What the item asks of the application, if anything.
     ///
-    /// Two rules keep it from a panic of egui ("the user callback was never called"), since
-    /// eframe 0.37 can't create a window while the main one is minimized (it then paints outside
-    /// of its event loop): it is called at every frame of `ui`, so that the window, created
-    /// hidden with the first frame, is never destroyed; and its builder never changes what
-    /// eframe can only set by creating the window again ([`viewport_builder`]). While one of its
-    /// fields is edited, it has the keyboard through X11 (`SetInputFocus`, [`KeyboardFocus`]),
-    /// not through `with_active`. On Windows, always on top, and shown without activation; a
-    /// click in it activates it all the same, and it gives the focus back to the game, unless
-    /// the click opens a link, the browser then coming to the front, or goes to a field, which
-    /// keeps it until it is left.
+    /// Two rules make the window once, hidden with the first frame, and never again: it is
+    /// called at every frame of `ui`, since egui destroys a window left out of a frame; and its
+    /// builder never changes what eframe can only set by creating the window again
+    /// ([`viewport_builder`]). A window created while the main one was minimized panicked up to
+    /// eframe 0.37 (fixed in 0.38.0); a window created again at each opening is untried since.
+    /// While one of its fields is edited, it has the keyboard through X11 (`SetInputFocus`,
+    /// [`KeyboardFocus`]), not through `with_active`. On Windows, always on top, and shown
+    /// without activation; a click in it activates it all the same, and it gives the focus back
+    /// to the game, unless the click opens a link, the browser then coming to the front, or goes
+    /// to a field, which keeps it until it is left.
     pub(super) fn show(
         &mut self,
         ctx: &Context,
