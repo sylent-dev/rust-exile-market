@@ -25,8 +25,9 @@ pub const LONG_WAIT: Duration = Duration::from_mins(1);
 /// What the offers block shows for the item shown.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum OffersState {
-    /// No search shown for this item: none asked, or the one asked left while it ran, failed
-    /// or waited, which counts as none ([`Offers::swap`]).
+    /// No search shown for this item: none asked; or the item was left while its search ran,
+    /// had failed or was held back by a wait, and came back ([`Offers::swap`]); or the league
+    /// changed since ([`Offers::clear`]).
     #[default]
     Idle,
     Searching,

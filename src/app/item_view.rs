@@ -38,8 +38,8 @@ pub(super) fn search_filters(
 
 /// Whether the first search of the item shown by `session` is asked for
 /// ([`ShownPrice::asks_first_search`]), with the filters of `search` as they are, shaped by the
-/// `settings`: an item that no search shown yet and that its search would estimate. The
-/// price-check hotkey searches by itself there, and nowhere else.
+/// `settings`: an item whose offers block shows no search yet and that its search would
+/// estimate. The price-check hotkey searches by itself there, and nowhere else.
 pub(super) fn shown_item_asks_first_search(
     session: &Session,
     search: &ShownSearch,
@@ -230,10 +230,9 @@ impl<'a> ShownPrice<'a> {
     }
 }
 
-/// Whether the offers block shows no search of the item of `offers`: none asked, or the one
-/// asked left while it ran, failed or waited, which counts as none ([`Offers::swap`]). Once a
-/// search is shown, the search block of a failure or of a wait beats no more, nor the refresh
-/// block of its offers.
+/// Whether the offers block shows no search of the item of `offers` ([`OffersState::Idle`]).
+/// Once a search is shown, the search block of a failure or of a wait beats no more, nor the
+/// refresh block of its offers.
 fn shows_no_search(offers: &Offers) -> bool {
     match offers.state() {
         OffersState::Idle => true,

@@ -133,7 +133,9 @@ fn before_a_search_the_line_asks_for_one_exactly_where_it_would_estimate_the_ite
         let item = item_of(text);
         for checks in [Checked, Unchecked, NoneToCheck] {
             let line = estimate_hint(item.is_priced_by_stats(), checks, NoEstimate::NotSearched);
-            // Checked exactly where the search compares stats (`StatChecks::of`).
+            // Checked exactly where the search compares stats (`StatChecks::of`, pinned by
+            // `the_filters_of_an_item_by_default_compare_its_stats_or_ask_for_one` and
+            // `the_tier_of_a_waystone_alone_doesnt_compare_the_item`, `src/ui/item_stats/`).
             let estimated = estimate::is_estimated_by_search(
                 &item,
                 NoFixedPrice::NotFixedName,
