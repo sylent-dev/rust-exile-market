@@ -21,6 +21,10 @@ use crate::game_window::is_game_window;
 use crate::logging::{self, BEFORE_CONTROL, IS_THE_GAME, ISNT_THE_GAME, OF_CLASS};
 use crate::overlay::{KeyboardBack, Point, ScreenRect, Target};
 
+mod in_game;
+
+pub use in_game::InGame;
+
 /// How often the foreground window is read. Windows tells its changes only to a hook
 /// (`SetWinEventHook`), whose callback can't be written without `unsafe`: read 20 times a second
 /// instead, a few microseconds each, so that the hotkey is registered within 50 ms of the game

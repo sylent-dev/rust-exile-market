@@ -27,7 +27,7 @@ use super::window_class;
 /// # Errors
 ///
 /// When the X server can't be reached: told at once, before the thread starts.
-pub fn follow_game(mut game: impl FnMut(Active) -> bool + Send + 'static) -> Result<()> {
+pub fn follow_active_window(mut game: impl FnMut(Active) -> bool + Send + 'static) -> Result<()> {
     let watch = ActiveWindow::connect()?;
     std::thread::Builder::new()
         .name("game-window".to_owned())
