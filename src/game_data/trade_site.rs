@@ -93,6 +93,7 @@ impl TradeStats {
         }
     }
 
+    /// The stats of the trade site in `language`.
     pub(super) fn of(&self, language: Language) -> &ListedStats {
         self.stats.of(language)
     }

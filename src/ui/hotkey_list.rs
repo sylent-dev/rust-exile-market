@@ -155,6 +155,7 @@ pub struct HotkeyList<'a> {
 }
 
 impl<'a> HotkeyList<'a> {
+    /// The list with the keys `chosen` checked, in the words of `i18n`.
     #[must_use]
     pub fn new(chosen: Shortcut, i18n: &'a Translator) -> Self {
         Self { chosen, i18n }

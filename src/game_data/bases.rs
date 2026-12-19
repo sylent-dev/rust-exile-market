@@ -233,6 +233,7 @@ struct Base {
     data: BaseData,
 }
 
+/// What the file of the bases tells of a base: its category, and what rolls on it.
 #[derive(Deserialize)]
 struct BaseData {
     category: Category,

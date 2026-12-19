@@ -92,6 +92,7 @@ pub enum Half {
 }
 
 impl Half {
+    /// The other half of the range field.
     fn other(self) -> Self {
         match self {
             Self::Minimum => Self::Maximum,
@@ -148,6 +149,7 @@ impl Filter {
         }
     }
 
+    /// The text of `half`, the minimum or the maximum.
     #[must_use]
     pub fn text(&self, half: Half) -> &str {
         match half {
@@ -156,6 +158,7 @@ impl Filter {
         }
     }
 
+    /// The text of `half`, for the player to type in.
     pub fn text_mut(&mut self, half: Half) -> &mut String {
         match half {
             Half::Minimum => &mut self.minimum,
@@ -208,6 +211,7 @@ struct Edited {
 }
 
 impl Edited {
+    /// The half the player is in, in `window`.
     fn of(&mut self, window: Window) -> &mut Option<(FilterKey, Half)> {
         match window {
             Window::Main => &mut self.main,
@@ -223,6 +227,7 @@ impl Filters {
         self.changed.get(&key).cloned().unwrap_or_else(default)
     }
 
+    /// Keeps `filter` as the player set it for `key`.
     pub fn set(&mut self, key: FilterKey, filter: Filter) {
         self.changed.insert(key, filter);
     }
@@ -236,6 +241,7 @@ impl Filters {
             .filter(|&state| item.has_state(state))
     }
 
+    /// Whether the player lit the tag of `state`.
     #[must_use]
     pub fn is_lit(&self, state: ItemState) -> bool {
         self.lit.contains(&state)

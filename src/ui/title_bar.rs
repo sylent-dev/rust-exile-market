@@ -58,6 +58,7 @@ enum Icon {
 const ICONS: [Icon; 4] = [Icon::Close, Icon::Minimize, Icon::Settings, Icon::BugReport];
 
 impl Icon {
+    /// What a click on the icon asks.
     fn action(self) -> TitleBarAction {
         match self {
             Self::BugReport => TitleBarAction::BugReport,
@@ -67,6 +68,7 @@ impl Icon {
         }
     }
 
+    /// The tooltip of the icon, which names what it does.
     fn tooltip(self) -> Message {
         match self {
             Self::BugReport => Message::BugReportTooltip,
@@ -81,6 +83,7 @@ impl Icon {
 /// league open.
 pub const LEAGUE_BLOCK_LEFT: f32 = PADDING_LEFT + EMBLEM_SIZE + EMBLEM_GAP;
 
+/// The title bar, in place of the one of the system.
 pub struct TitleBar<'a> {
     /// None before the leagues arrive at the first session.
     league: Option<&'a League>,
@@ -93,6 +96,8 @@ pub struct TitleBar<'a> {
 }
 
 impl<'a> TitleBar<'a> {
+    /// The title bar of `league`, in the words of `i18n`: the leagues not known yet, no icon
+    /// lit, their list closed.
     #[must_use]
     pub fn new(league: Option<&'a League>, i18n: &'a Translator) -> Self {
         Self {

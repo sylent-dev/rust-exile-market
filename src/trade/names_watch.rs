@@ -128,6 +128,7 @@ impl Schedule {
 
 /// Where the thread reads the names: the trade site, or a fake one in the tests.
 trait NameSource {
+    /// The names of the items, the exchange and the stats, in English and in French.
     fn item_names(&mut self) -> Result<ItemNames, NamesError>;
 }
 
@@ -158,6 +159,9 @@ impl ItemNamesWatch {
         Self::spawn(move || TradeSite::new(refusal), cache, INTERVALS, wake)
     }
 
+    /// Starts reading the names on their own thread, from the source `open` makes there, kept
+    /// in `cache` and read again at `intervals`; `wake` is called from the thread after each
+    /// event.
     fn spawn<S: NameSource>(
         open: impl FnOnce() -> S + Send + 'static,
         cache: Option<PathBuf>,

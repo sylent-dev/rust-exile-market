@@ -9,6 +9,7 @@ const EDGE: f32 = 4.0;
 /// The length of a corner along each side, which resizes both ways.
 const CORNER: f32 = 12.0;
 
+/// The edges of the window, which resize it.
 pub struct ResizeEdges;
 
 impl ResizeEdges {
@@ -91,6 +92,7 @@ fn direction_at(window: Rect, side: ResizeDirection, pointer: Pos2) -> ResizeDir
     }
 }
 
+/// The pointer over an edge that resizes the window in `direction`.
 fn cursor(direction: ResizeDirection) -> CursorIcon {
     match direction {
         ResizeDirection::North | ResizeDirection::South => CursorIcon::ResizeVertical,

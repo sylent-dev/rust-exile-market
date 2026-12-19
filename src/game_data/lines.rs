@@ -179,6 +179,8 @@ struct Lookup<'a> {
 }
 
 impl<'a> Lookup<'a> {
+    /// Where the lines of a modifier in `language` are looked up, the stats of the trade site
+    /// `trade` once they arrived, searched in `group`.
     fn new(language: Language, trade: Option<&'a TradeStats>, group: TradeGroup) -> Self {
         Self {
             game: Stats::of(language),

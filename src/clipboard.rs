@@ -54,6 +54,7 @@ enum Reading {
 
 /// Where the watcher reads the copied texts: the system clipboard, or a fake one in the tests.
 trait ClipboardSource {
+    /// The text it holds now, or why it can't be read.
     fn read(&mut self) -> Reading;
 }
 
@@ -300,6 +301,8 @@ impl CopyMarker {
         copy
     }
 
+    /// Writes the marker into the clipboard if it holds an item ([`needs_marker`]), opening it
+    /// first if it isn't open yet.
     fn mark(&mut self) -> Result<(), arboard::Error> {
         let clipboard = match &mut self.clipboard {
             Some(clipboard) => clipboard,

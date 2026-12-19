@@ -96,6 +96,7 @@ pub enum Direction {
 const TREND_DAYS: usize = 7;
 
 impl Trend {
+    /// Where the price goes: stable under 1 % of change.
     #[must_use]
     pub fn direction(self) -> Direction {
         match self.change {

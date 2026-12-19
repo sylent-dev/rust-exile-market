@@ -167,20 +167,24 @@ impl ShownItem {
             .unwrap_or_default()
     }
 
+    /// The item read from its copy, or why it can't be read.
     pub fn parsed(&self) -> Result<&Item, ParseError> {
         self.parsed.as_ref().map_err(|&error| error)
     }
 
+    /// Its modifier lines, which the offers are compared with.
     #[must_use]
     pub fn lines(&self) -> &CopiedLines {
         &self.lines
     }
 
+    /// The stat of each of its modifier lines on the trade site.
     #[must_use]
     pub fn line_stats(&self) -> &LineStats {
         &self.line_stats
     }
 
+    /// The rolls of each line of a prefix or suffix over every tier of its modifier.
     #[must_use]
     pub fn tiers(&self) -> &TierRolls {
         &self.tiers
@@ -362,6 +366,9 @@ impl Session {
         None
     }
 
+    /// Keeps the `leagues` that arrived, and the league shown chosen among them (written to the
+    /// log when the last one ended), with the new league to offer but those whose bubble the
+    /// player `closed`; the change of the league shown, if any.
     fn apply_leagues(&mut self, leagues: Leagues, closed: &[League]) -> Option<LeagueChange> {
         let choice = leagues.choose(self.league.as_ref());
         if let Some(ended) = &choice.ended {
@@ -473,6 +480,7 @@ impl Session {
         self.league.as_ref()
     }
 
+    /// The leagues of the price database, once they arrived.
     #[must_use]
     pub fn leagues(&self) -> Option<&Leagues> {
         self.leagues.as_ref()
@@ -581,16 +589,19 @@ impl Session {
         }
     }
 
+    /// The new league offered to a player on a permanent league.
     #[must_use]
     pub fn new_league(&self) -> Option<&League> {
         self.new_league.as_ref()
     }
 
+    /// The item shown, until another item is copied.
     #[must_use]
     pub fn item(&self) -> Option<&ShownItem> {
         self.item.as_ref()
     }
 
+    /// Whether the clipboard can be read, as its watcher last told.
     #[must_use]
     pub fn is_clipboard_readable(&self) -> bool {
         self.is_clipboard_readable

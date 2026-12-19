@@ -28,6 +28,7 @@ pub enum LeagueListAction {
     Close,
 }
 
+/// The list of the leagues, under the league block.
 pub struct LeagueList<'a> {
     rows: &'a [LeagueRow],
     chosen: Option<&'a League>,
@@ -35,6 +36,7 @@ pub struct LeagueList<'a> {
 }
 
 impl<'a> LeagueList<'a> {
+    /// The list of `rows`, with the league `chosen`, in the words of `i18n`.
     #[must_use]
     pub fn new(rows: &'a [LeagueRow], chosen: Option<&'a League>, i18n: &'a Translator) -> Self {
         Self { rows, chosen, i18n }

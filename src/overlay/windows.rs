@@ -24,6 +24,7 @@ static GAME: Mutex<Game> = Mutex::new(Game {
     keyboard_held: false,
 });
 
+/// What the window over the game and the hotkey share of the game ([`GAME`]).
 struct Game {
     /// The foreground window while the window over the game showed without the focus: the
     /// game, where the hotkey was pressed.
@@ -96,6 +97,7 @@ impl Default for KeyboardFocus {
 }
 
 impl KeyboardFocus {
+    /// The keyboard left to the game, no field edited yet.
     #[must_use]
     pub fn new() -> Self {
         Self {
