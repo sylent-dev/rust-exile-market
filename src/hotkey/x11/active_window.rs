@@ -284,7 +284,7 @@ fn window_manager_name(name: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hotkey::grab::leaves_game;
+    use crate::hotkey::grab::{ActiveChange, LastActive, leaves_game};
     use x11rb::protocol::xproto;
 
     const ROOT: Window = 0x410;
@@ -381,10 +381,11 @@ mod tests {
         let told = [Named::Game, Named::Overlay, Named::Game].map(Named::active);
 
         assert_eq!(told, [Active::Game, Active::Unknown, Active::Game]);
-        let mut before = None;
-        for active in told {
-            assert!(!leaves_game(before.replace(active), active), "{active:?}");
-        }
+        let mut last_active = LastActive::default();
+        assert_eq!(
+            told.map(|active| last_active.told(active)),
+            [ActiveChange::Changed; 3]
+        );
     }
 
     #[test]

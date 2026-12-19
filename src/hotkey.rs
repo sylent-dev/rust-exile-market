@@ -355,7 +355,7 @@ struct InGame {
 impl InGame {
     /// Starts following the foreground window, the window woken through `events` at each change,
     /// and told through them when the game is left; when it can't be followed, the key is
-    /// registered for every window, as before step 14c2. The hotkey `on` or off.
+    /// registered for every window. The hotkey `on` or off.
     fn start(manager: Manager, shortcut: Shortcut, on: bool, events: EventSender) -> Self {
         let woken = events.clone();
         let foreground = system::follow_foreground(move || woken.wake())
@@ -628,15 +628,14 @@ fn grab_in_game(manager: &Manager, grab: &SharedGrab, taken: &SharedTaken, event
     let manager = Arc::downgrade(manager);
     let grab = Arc::clone(grab);
     let taken = Arc::clone(taken);
-    // The active window told before this one, none at the start.
-    let mut before = None;
+    let mut last_active = grab::LastActive::default();
     let followed = system::follow_game(move |active| {
         let Some(manager) = manager.upgrade() else {
             return false;
         };
         // Told before the key is released, which waits for `global-hotkey`: the window over the
         // game closes at once. A press heard meanwhile is told after it.
-        if grab::leaves_game(before.replace(active), active) {
+        if last_active.told(active) == grab::ActiveChange::GameLeft {
             events.send(GameEvent::GameLeft);
         }
         // The window woken once the grab is released (see `SharedGrab`).
