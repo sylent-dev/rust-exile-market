@@ -412,16 +412,16 @@ fn a_unique_is_searched_with_its_stats_and_the_other_items_with_all_their_filter
     );
 }
 
-/// The base `item` is searched with, its base type unchecked when `any_base`, with a
-/// minimum item level when `narrowed`.
-fn queried_base(item: &Item, any_base: bool, narrowed: bool) -> SearchedBase {
+/// The base `item` is searched with, its base type unchecked when `any_base`, with the filter
+/// of the item level at the minimum `item_level`, which narrows the search when set.
+fn queried_base(item: &Item, any_base: bool, item_level: Option<f64>) -> SearchedBase {
     let target = target(item, None, None).expect("a target");
     let filters = SearchFilters {
         any_base,
         searches_rarity: false,
         properties: vec![PropertyFilter {
             property: Property::ItemLevel,
-            minimum: narrowed.then_some(81.0),
+            minimum: item_level,
             maximum: None,
             rules_out: RulesOut::OfTheLeague,
         }],
@@ -438,13 +438,13 @@ fn queried_base(item: &Item, any_base: bool, narrowed: bool) -> SearchedBase {
 fn the_base_type_unchecked_searches_its_category() {
     let rare = parse("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring");
     assert_eq!(
-        queried_base(&rare, false, true),
+        queried_base(&rare, false, Some(81.0)),
         SearchedBase::Type("Ruby Ring".to_owned())
     );
     // A ring among all the rings, also when nothing else narrows the search.
-    for narrowed in [false, true] {
+    for item_level in [None, Some(81.0)] {
         assert_eq!(
-            queried_base(&rare, true, narrowed),
+            queried_base(&rare, true, item_level),
             SearchedBase::Category("accessory.ring")
         );
     }
@@ -454,12 +454,12 @@ fn the_base_type_unchecked_searches_its_category() {
         "../../item/test-items/fr-rare-body-armour.txt"
     ));
     assert_eq!(
-        queried_base(&french, true, false),
+        queried_base(&french, true, None),
         SearchedBase::Category("armour.chest")
     );
     let flask = parse("Item Class: Mana Flasks\nRarity: Normal\nUltimate Mana Flask");
     assert_eq!(
-        queried_base(&flask, true, false),
+        queried_base(&flask, true, None),
         SearchedBase::Category("flask.mana")
     );
 }
@@ -485,15 +485,15 @@ fn a_waystone_is_searched_by_its_tier_only_when_it_can_be_read() {
     // A tier the game data doesn't know: among any base, its tier narrowing the waystones;
     // by its base type when nothing narrows the search.
     let unknown = parse("Item Class: Waystones\nRarity: Rare\nGrim Path\nWaystone (Tier 17)");
-    assert_eq!(queried_base(&unknown, false, true), SearchedBase::Any);
+    assert_eq!(queried_base(&unknown, false, Some(81.0)), SearchedBase::Any);
     assert_eq!(
-        queried_base(&unknown, false, false),
+        queried_base(&unknown, false, None),
         SearchedBase::Type("Waystone (Tier 17)".to_owned())
     );
     // A base without tier: by its base type, never among every tier.
     let tierless = parse("Item Class: Waystones\nRarity: Rare\nGrim Path\nStrange Waystone");
     assert_eq!(
-        queried_base(&tierless, false, true),
+        queried_base(&tierless, false, Some(81.0)),
         SearchedBase::Type("Strange Waystone".to_owned())
     );
     assert_eq!(searched_tier(&tierless, "Strange Waystone"), None);
@@ -504,10 +504,10 @@ fn a_base_the_game_data_doesnt_know_is_searched_when_nothing_else_narrows_the_se
     let rare = parse("Item Class: Rings\nRarity: Rare\nWoe Loop\nMystery Ring");
 
     assert_eq!(
-        queried_base(&rare, true, false),
+        queried_base(&rare, true, None),
         SearchedBase::Type("Mystery Ring".to_owned())
     );
-    assert_eq!(queried_base(&rare, true, true), SearchedBase::Any);
+    assert_eq!(queried_base(&rare, true, Some(81.0)), SearchedBase::Any);
 
     // A checked stat narrows it, an implicit too; the count of the unrevealed modifiers,
     // which any item may have, doesn't.

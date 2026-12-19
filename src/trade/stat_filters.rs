@@ -246,9 +246,10 @@ impl Source {
     }
 }
 
-/// The lines of `modifier`, the modifier `index` of the item, that one stat writes
-/// (`matched`): their stat on the trade site, searched on one of them, and what they give any
-/// item of the base, whose implicits roll as `implicits` tells.
+/// The lines of `modifier`, the modifier `index` of the item, of one match (`matched`), those
+/// one stat writes or a line found nowhere: their stat on the trade site, if any, searched on
+/// one of them, and what they give any item of the base, whose implicits roll as `implicits`
+/// tells.
 fn matched_lines(
     index: usize,
     modifier: &Modifier,
@@ -337,7 +338,8 @@ pub struct LineStats {
     lines: Vec<Line>,
     pseudo: Vec<PseudoTotal>,
     /// What each pseudo total reaches with the lines of the item that any item of its base may
-    /// have ([`Line::reach`]), the others left out.
+    /// have ([`Line::reach`]), the others left out; a total they give nothing to or take from
+    /// isn't listed (`pseudo::totals` keeps a total above zero only).
     pseudo_reach: Vec<(Pseudo, f64)>,
     /// The DPS the base of a weapon reaches with them, the physical one at the usual quality.
     dps_reach: Option<BaseDps>,
@@ -532,10 +534,10 @@ impl LineStats {
     /// What the filter of `property` with the `minimum` rules out of the offers: items of the
     /// base of the item for a DPS with a minimum beyond what the base reaches with its runes,
     /// the physical one at the usual quality ([`base_dps`]), and for a property of a waystone or
-    /// of a gem; items of the league only for the others (the item level, the sockets…). The
-    /// base is that of the item, also when its base type is unchecked and the search spans its
-    /// category, whose other bases may reach more: the damage of the bases isn't in the game
-    /// data.
+    /// of a gem; items of the league only for the others (the item level, the sockets, the tier
+    /// of a waystone, searched in place of its base type…). The base is that of the item, also
+    /// when its base type is unchecked and the search spans its category, whose other bases may
+    /// reach more: the damage of the bases isn't in the game data.
     fn property_rules_out(&self, property: Property, minimum: Option<f64>) -> RulesOut {
         // Without a minimum, any weapon passes.
         let beyond_the_base = |kind: fn(BaseDps) -> f64| {

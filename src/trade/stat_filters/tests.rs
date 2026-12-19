@@ -881,6 +881,25 @@ fn a_total_without_minimum_compares_only_what_the_base_never_has() {
 }
 
 #[test]
+fn a_total_the_base_takes_from_reads_as_one_it_never_has() {
+    // Written by hand: -13 from its implicit, +17 from a suffix. Whether the trade site rules
+    // the other rings of the base out of a total without limits is an open question
+    // (`backlog.md`, Edge cases).
+    let ring = parse(
+        "Item Class: Rings\nRarity: Rare\nVile Loop\nAmethyst Ring\n--------\n\
+         Item Level: 77\n--------\n{ Implicit Modifier }\n-13% to Chaos Resistance\n\
+         --------\n{ Suffix Modifier }\n+17% to Fire and Chaos Resistances",
+    );
+    let stats = line_stats(&ring);
+    // A sum of zero or below is no total (`pseudo::totals`): the -13 isn't kept.
+    assert!(stats.pseudo_reach.is_empty(), "{:?}", stats.pseudo_reach);
+    assert_eq!(
+        stats.pseudo_rules_out(Pseudo::ChaosResistance, None),
+        RulesOut::OfTheBase
+    );
+}
+
+#[test]
 fn a_dps_without_minimum_compares_nothing() {
     let bow = parse(include_str!(
         "../../item/test-items/en-owner-trade-rare-bow-mirrored.txt"
@@ -904,6 +923,7 @@ fn a_property_of_a_waystone_or_of_a_gem_compares_the_item_the_others_dont() {
             Property::Waystone(WaystoneProperty::ItemRarity),
             RulesOut::OfTheBase,
         ),
+        // Its tier is searched in place of its base type.
         (Property::WaystoneTier, RulesOut::OfTheLeague),
         (Property::ItemLevel, RulesOut::OfTheLeague),
         (Property::Sockets, RulesOut::OfTheLeague),
