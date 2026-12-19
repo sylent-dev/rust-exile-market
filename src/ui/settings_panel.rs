@@ -474,6 +474,7 @@ fn hotkey_action(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::fixtures::{click_frames, drawn_text, wheel};
 
     #[test]
     fn the_lines_of_the_checkboxes_hold_on_one_line_in_the_narrow_window() {
@@ -499,21 +500,6 @@ mod tests {
                 );
             }
         }
-    }
-
-    /// The events of a click at `at`, a frame each: the pointer there, pressed, then released.
-    fn click_frames(at: egui::Pos2) -> [Vec<egui::Event>; 3] {
-        let button = |pressed| egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        [
-            vec![egui::Event::PointerMoved(at)],
-            vec![button(true)],
-            vec![button(false)],
-        ]
     }
 
     /// The group Search of `settings`, drawn in English in `ctx` with `events`: the change they
@@ -552,13 +538,7 @@ mod tests {
             .map(String::as_str)
             .filter(|text| [ON_HOTKEY, PSEUDO_TOTALS].contains(text))
             .collect();
-        let title = output
-            .shapes
-            .iter()
-            .find_map(|clipped| match &clipped.shape {
-                egui::Shape::Text(text) if text.galley.text() == ON_HOTKEY => Some(text.pos),
-                _ => None,
-            });
+        let title = drawn_text(&output.shapes, |text| text == ON_HOTKEY).map(|text| text.pos);
         let expected: &[&str] = if crate::WORKS_WITH_THE_GAME {
             &[ON_HOTKEY, PSEUDO_TOTALS]
         } else {
@@ -694,15 +674,8 @@ mod tests {
                 panel.show(ui);
             }
         });
-        output
-            .shapes
-            .iter()
-            .find_map(|clipped| match &clipped.shape {
-                egui::Shape::Text(text) if text.galley.text().contains("isn't affiliated") => {
-                    Some(text.pos.y + text.galley.size().y)
-                }
-                _ => None,
-            })
+        drawn_text(&output.shapes, |text| text.contains("isn't affiliated"))
+            .map(|text| text.pos.y + text.galley.size().y)
     }
 
     #[test]
@@ -715,13 +688,7 @@ mod tests {
         );
         let panel = || SettingsPanel::new(&settings, &i18n, HotkeyState::Off);
         let height = crate::MIN_WINDOW_SIZE[1];
-        let wheel = egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: vec2(0.0, -400.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Unknown,
-            modifiers: egui::Modifiers::NONE,
-        };
+        let wheel = wheel(egui::MouseWheelUnit::Point, vec2(0.0, -400.0));
         let over = egui::Event::PointerMoved(egui::pos2(100.0, 200.0));
 
         assert_eq!(

@@ -370,15 +370,9 @@ mod tests {
 
         /// The addresses opened by a click at `at`, in a bar of `width`.
         fn click(&self, at: egui::Pos2, width: f32) -> Vec<String> {
-            let button = |pressed| egui::Event::PointerButton {
-                pos: at,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::NONE,
-            };
-            self.frame(vec![egui::Event::PointerMoved(at)], width);
-            self.frame(vec![button(true)], width);
-            self.frame(vec![button(false)], width).1
+            let [_, _, (_, opened)] =
+                crate::ui::fixtures::click_frames(at).map(|events| self.frame(events, width));
+            opened
         }
 
         /// The addresses opened by `key`, pressed then released.

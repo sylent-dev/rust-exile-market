@@ -885,7 +885,7 @@ fn the_requirements_are_written_for_a_gem_a_weapon_or_an_armour_only() {
 /// an offer bought by `sale`, with Copy whisper reading `whisper`: in the margin of the tooltip, which the
 /// band reaches out to.
 fn clicked(sale: Sale, whisper: WhisperButton, from_the_right: bool) -> Option<BandAction> {
-    use egui::{Event, Modifiers, PointerButton, RawInput};
+    use egui::{Event, RawInput};
 
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);
@@ -935,20 +935,11 @@ fn clicked(sale: Sale, whisper: WhisperButton, from_the_right: bool) -> Option<B
         area.left() + inset
     };
     let at = pos2(x, area.bottom() - inset);
-    let button = |pressed| Event::PointerButton {
-        pos: at,
-        button: PointerButton::Primary,
-        pressed,
-        modifiers: Modifiers::NONE,
-    };
-    [
-        frame(vec![Event::PointerMoved(at)]),
-        frame(vec![button(true)]),
-        frame(vec![button(false)]),
-    ]
-    .into_iter()
-    .flatten()
-    .next()
+    crate::ui::fixtures::click_frames(at)
+        .map(frame)
+        .into_iter()
+        .flatten()
+        .next()
 }
 
 /// An offer in person: Check on trade on the left, Copy whisper on the right, in each of its

@@ -8,6 +8,7 @@ use crate::tier_rolls::TierRolls;
 use crate::trade::pseudo::Pseudo;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::LineFacts;
+use crate::ui::fixtures::{click_frames, drawn_text_shapes};
 
 /// The stats of `item`, of whose lines nothing is known, its search looking for `base_type`.
 fn bare_stats<'a>(item: &'a Item, base_type: Option<&'a str>) -> Stats<'a> {
@@ -624,16 +625,15 @@ impl UnfoldedBlock {
 
     /// One frame after `events`: the texts drawn, each with its place and its color.
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Rect, Color32)> {
-        self.run(events)
-            .shapes
-            .iter()
-            .filter_map(|clipped| match &clipped.shape {
-                egui::Shape::Text(shape) => Some((
+        let output = self.run(events);
+        drawn_text_shapes(&output.shapes)
+            .into_iter()
+            .map(|shape| {
+                (
                     shape.galley.text().to_owned(),
                     shape.visual_bounding_rect(),
                     shape.fallback_color,
-                )),
-                _ => None,
+                )
             })
             .collect()
     }
@@ -668,18 +668,13 @@ impl UnfoldedBlock {
     /// Clicks at `at`, pressed then released in two frames, or in one for a quick click between
     /// two frames; the pointer then away.
     fn click_at(&mut self, at: egui::Pos2, in_one_frame: bool) {
-        let button = |pressed| egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        self.frame(vec![egui::Event::PointerMoved(at)]);
+        let [moved, pressed, released] = click_frames(at);
+        self.frame(moved);
         if in_one_frame {
-            self.frame(vec![button(true), button(false)]);
+            self.frame([pressed, released].concat());
         } else {
-            self.frame(vec![button(true)]);
-            self.frame(vec![button(false)]);
+            self.frame(pressed);
+            self.frame(released);
         }
         self.frame(vec![egui::Event::PointerGone]);
     }

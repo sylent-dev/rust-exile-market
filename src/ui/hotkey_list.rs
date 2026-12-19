@@ -373,7 +373,8 @@ fn centered(left: f32, rect: Rect, size: Vec2) -> Pos2 {
 mod tests {
     use super::*;
     use crate::language::Language;
-    use egui::{Event, PointerButton, RawInput};
+    use crate::ui::fixtures::{click_frames, wheel};
+    use egui::{Event, RawInput};
 
     /// The button, at the top left of the window.
     const BUTTON: Rect = Rect {
@@ -448,17 +449,9 @@ mod tests {
         fn click(&self, open: bool, at: Pos2) -> Vec<Option<HotkeyListAction>> {
             self.frame(open, vec![]);
             self.frame(open, vec![]);
-            let button = |pressed| Event::PointerButton {
-                pos: at,
-                button: PointerButton::Primary,
-                pressed,
-                modifiers: Modifiers::NONE,
-            };
-            vec![
-                self.frame(open, vec![Event::PointerMoved(at)]),
-                self.frame(open, vec![button(true)]),
-                self.frame(open, vec![button(false)]),
-            ]
+            click_frames(at)
+                .map(|events| self.frame(open, events))
+                .into()
         }
     }
 
@@ -507,13 +500,7 @@ mod tests {
         let window = Window::new();
         window.frame(true, vec![]);
         window.frame(true, vec![]);
-        let wheel = Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Line,
-            delta: vec2(0.0, -1.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Unknown,
-            modifiers: Modifiers::NONE,
-        };
+        let wheel = wheel(egui::MouseWheelUnit::Line, vec2(0.0, -1.0));
 
         assert_eq!(
             window.frame(true, vec![Event::PointerMoved(pos2(40.0, 600.0)), wheel]),

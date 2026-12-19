@@ -176,7 +176,7 @@ mod tests {
     use super::*;
     use crate::language::Language;
     use crate::league::Leagues;
-    use egui::{Event, Modifiers, PointerButton, Pos2, RawInput};
+    use egui::{Event, Pos2, RawInput};
 
     /// Draws the list alone, one frame per call, with a clock that goes past the animations.
     struct Window {
@@ -223,17 +223,9 @@ mod tests {
         fn click(&self, open: bool, at: Pos2) -> Vec<Option<LeagueListAction>> {
             self.frame(open, vec![]);
             self.frame(open, vec![]);
-            let button = |pressed| Event::PointerButton {
-                pos: at,
-                button: PointerButton::Primary,
-                pressed,
-                modifiers: Modifiers::NONE,
-            };
-            vec![
-                self.frame(open, vec![Event::PointerMoved(at)]),
-                self.frame(open, vec![button(true)]),
-                self.frame(open, vec![button(false)]),
-            ]
+            crate::ui::fixtures::click_frames(at)
+                .map(|events| self.frame(open, events))
+                .into()
         }
     }
 
