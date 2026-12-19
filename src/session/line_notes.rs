@@ -2,6 +2,8 @@
 //! as the game data know them, the first measure of what the data lack after a patch of the
 //! game.
 
+use log::Level;
+
 use crate::game_data::{self, LineMatch, StatSource, TradeGroup, TradeStats};
 use crate::item::Item;
 use crate::logging;
@@ -46,6 +48,32 @@ impl<'a> LineNote<'a> {
             None
         }
     }
+
+    /// The level and the sentence the log writes for the note of `text`, the lines of a
+    /// modifier of `group`.
+    fn log_entry(&self, group: TradeGroup, text: &str) -> (Level, String) {
+        match self {
+            Self::NotFound => (Level::Warn, format!("Stat not found: {text}")),
+            Self::Unlisted { ids, is_searched } => {
+                let ids = ids.join(", ");
+                let kept = if *is_searched {
+                    ", the line searched by its other id"
+                } else {
+                    ""
+                };
+                let sentence = format!("Trade id the trade site doesn't list, {ids}{kept}: {text}");
+                (Level::Warn, sentence)
+            }
+            Self::NoGroupId => (
+                Level::Warn,
+                format!("No {group:?} trade id for the stat: {text}"),
+            ),
+            Self::TradeSiteOnly => (
+                Level::Info,
+                format!("Stat known by the trade site only: {text}"),
+            ),
+        }
+    }
 }
 
 /// Logs the modifier lines of `item` that have a [`LineNote`], as the item is copied: an item
@@ -60,22 +88,8 @@ pub(super) fn write_to_log(item: &Item, trade: Option<&TradeStats>) {
             let lines = modifier.lines.get(found.lines).unwrap_or_default();
             let text = lines.iter().map(|line| line.text.as_str());
             let text = logging::plain(&text.collect::<Vec<_>>().join(" / "));
-            match note {
-                LineNote::NotFound => log::warn!("Stat not found: {text}"),
-                LineNote::Unlisted { ids, is_searched } => {
-                    let ids = ids.join(", ");
-                    let kept = if is_searched {
-                        ", the line searched by its other id"
-                    } else {
-                        ""
-                    };
-                    log::warn!("Trade id the trade site doesn't list, {ids}{kept}: {text}");
-                }
-                LineNote::NoGroupId => log::warn!("No {group:?} trade id for the stat: {text}"),
-                LineNote::TradeSiteOnly => {
-                    log::info!("Stat known by the trade site only: {text}");
-                }
-            }
+            let (level, sentence) = note.log_entry(group, &text);
+            log::log!(level, "{sentence}");
         }
     }
 }
@@ -167,5 +181,41 @@ mod tests {
                 None
             );
         }
+    }
+
+    #[test]
+    fn each_note_is_logged_at_its_level_with_its_sentence() {
+        let entry = |note: LineNote, group| note.log_entry(group, "+30 to maximum Mana");
+        let unlisted = |is_searched| LineNote::Unlisted {
+            ids: vec!["explicit.stat_1", "explicit.stat_2"],
+            is_searched,
+        };
+        let warn = |sentence: &str| (Level::Warn, sentence.to_owned());
+
+        assert_eq!(
+            [
+                entry(LineNote::NotFound, TradeGroup::Explicit),
+                entry(unlisted(false), TradeGroup::Explicit),
+                entry(unlisted(true), TradeGroup::Explicit),
+                entry(LineNote::NoGroupId, TradeGroup::Rune),
+                entry(LineNote::TradeSiteOnly, TradeGroup::Explicit),
+            ],
+            [
+                warn("Stat not found: +30 to maximum Mana"),
+                warn(
+                    "Trade id the trade site doesn't list, explicit.stat_1, explicit.stat_2: \
+                     +30 to maximum Mana"
+                ),
+                warn(
+                    "Trade id the trade site doesn't list, explicit.stat_1, explicit.stat_2, \
+                     the line searched by its other id: +30 to maximum Mana"
+                ),
+                warn("No Rune trade id for the stat: +30 to maximum Mana"),
+                (
+                    Level::Info,
+                    "Stat known by the trade site only: +30 to maximum Mana".to_owned()
+                ),
+            ]
+        );
     }
 }
