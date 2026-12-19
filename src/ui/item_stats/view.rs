@@ -9,8 +9,8 @@ mod tooltips;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align, Color32, CornerRadius, Frame, Label, Layout, Margin, Rect, Response, RichText, Sense,
-    Ui, Vec2, ViewportId, vec2,
+    Align, Color32, CornerRadius, CursorIcon, Frame, Label, Layout, Margin, Rect, Response,
+    RichText, Sense, Ui, UiBuilder, Vec2, ViewportId, vec2,
 };
 
 use super::Stats;
@@ -203,7 +203,8 @@ fn unsearchable_row(ui: &mut Ui, stat: &Stat<'_>, i18n: &Translator) {
 
 /// A stat with its filter, the checkbox on the first line of its text, and its range field,
 /// which the `filters` the player set fill; the item class searched in place of an unchecked
-/// base type, under it. A stat without filter is its text alone, the whole row across.
+/// base type, under it. A click on its checkbox or on its text checks or unchecks it. A stat
+/// without filter is its text alone, the whole row across.
 fn filter_row(ui: &mut Ui, stat: &Stat<'_>, filters: &mut Filters, i18n: &Translator) {
     let width = ui.available_width();
     let Some(filter) = stat.filtering.filter() else {
@@ -213,28 +214,21 @@ fn filter_row(ui: &mut Ui, stat: &Stat<'_>, filters: &mut Filters, i18n: &Transl
     let mut choice = filters.get(stat.key, || filter.default_choice());
     let before = choice.clone();
     let label = stat.text.label(i18n);
-    if widgets::check_box(
+    let checkbox = widgets::check_box(
         ui,
         choice.checked,
         vec2(CHECKBOX_COLUMN, line_height(ui)),
         &label,
-    )
-    .clicked()
-    {
-        choice.checked = !choice.checked;
-    }
+    );
     ui.add_space(COLUMN_GAP);
-    let note = match stat.text {
-        StatText::BaseType {
-            class: Some(class), ..
-        } if !choice.checked => Some(i18n.filter_item_class(class)),
-        _ => None,
-    };
     let column_width = filter_text_width(width, filter.limit);
-    text_column(ui, column_width, |ui| {
+    filter_text_column(ui, column_width, |ui, text_clicked| {
+        if checkbox.clicked() || text_clicked {
+            choice.checked = !choice.checked;
+        }
         stat_text(ui, stat, i18n);
-        if let Some(note) = &note {
-            faint_note(ui, note, column_width);
+        if let Some(note) = class_searched(stat.text, choice.checked, i18n) {
+            faint_note(ui, &note, column_width);
         }
     });
     let edited = filter.limit.and_then(|limit| {
@@ -305,6 +299,39 @@ fn text_column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
         ui.set_width(width);
         contents(ui);
     });
+}
+
+/// The column of the text of a filter, `width` across, which `contents` draws, told whether a
+/// click landed in it: that click checks or unchecks the filter, as one on its checkbox, and as
+/// one on the title of a checkbox of the settings does; the pointer is a hand over it.
+///
+/// The column takes the click under what it holds: its texts can't be selected, so that none
+/// takes the click from it, and keep their tooltips, which the hover of a widget drawn over them
+/// would hide. Read before `contents` draws, from where the column was the frame before, the
+/// click shows at once (the class searched under a base type). The column takes no keyboard:
+/// its checkbox has it, one stop per filter.
+fn filter_text_column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui, bool)) {
+    text_column(ui, width, |ui| {
+        let clickable = UiBuilder::new().sense(Sense::click() - Sense::FOCUSABLE);
+        ui.scope_builder(clickable, |ui| {
+            ui.style_mut().interaction.selectable_labels = false;
+            let column = ui.response();
+            let clicked = column.clicked();
+            column.on_hover_cursor(CursorIcon::PointingHand);
+            contents(ui, clicked);
+        });
+    });
+}
+
+/// The item class searched, in faint text under the base type `text` while it is unchecked
+/// (`checked`): the offers may have any base of that class.
+fn class_searched(text: StatText<'_>, checked: bool, i18n: &Translator) -> Option<String> {
+    match text {
+        StatText::BaseType {
+            class: Some(class), ..
+        } if !checked => Some(i18n.filter_item_class(class)),
+        _ => None,
+    }
 }
 
 /// The text of a stat and its roll, the tag of the passive skills of its radius after it (alone
