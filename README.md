@@ -8,7 +8,7 @@ Its site, with screenshots and answers to the common questions: [exile-market.sy
 - **Rare, magic and normal items, and jewels**: their stats and tiers, each stat a filter to tick, then the offers of similar items on the official trade site, and a price estimated from them.
 - The game in English or French, and the interface in both.
 
-Exile Market is a pre-alpha, out early to hear from the players: expect bugs, and report them through the bug icon of the title bar.
+Exile Market is an alpha: it does everything it promises, but bugs are still possible: report them through the bug icon of the title bar.
 
 Ask for help, share an idea or find a group on the [Discord server](https://discord.gg/nYRxbNankS).
 
