@@ -1,7 +1,6 @@
-//! The filters of the properties of the item: its base type, rarity, item level, sockets,
-//! quality and required level, the properties of a waystone or a gem, the DPS of a weapon, the
-//! pseudo totals, and the count of its unrevealed modifiers; with the values of the game they
-//! stay within.
+//! The filters of the properties of the item: those of the item itself ([`item_filters`]), the
+//! properties of a waystone or a gem, the DPS of a weapon and the pseudo totals; with the values
+//! of the game they stay within.
 
 use super::model::{Filtering, Limit, Stat, StatFilter, StatRoll, StatText};
 use super::rolls::{comparable_limit, decimals, floored_minimum};
@@ -118,9 +117,9 @@ pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Ve
 /// it ([`link::searched_tier`]), checked, from that tier to that tier, which the player widens,
 /// a bar of the tier under it; then its properties, in the order of the item: the item rarity
 /// and the drop chance checked, what the players run a map for, the others unchecked; a
-/// percentage with a minimum at the share `start` of its value (90 % by default), rounded down,
-/// as a modifier, the revives with their number; none for a property of zero or below, which
-/// searches nothing.
+/// percentage with a minimum at the share `start` of its value (90 % by default), rounded down
+/// to a whole number ([`floored_minimum`]), the revives with their number; none for a property
+/// of zero or below, which searches nothing.
 pub(super) fn waystone_filters(
     item: &Item,
     base_type: Option<&str>,

@@ -18,8 +18,8 @@ use crate::trade::pseudo::Pseudo;
 /// A small title of the stats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Group {
-    /// The base type, item level, sockets, quality and required level of a rare, magic or
-    /// normal item.
+    /// The filters of a rare, magic or normal item itself
+    /// ([`item_filters`](super::properties::item_filters)).
     Item,
     /// The DPS of a weapon.
     Weapon,
@@ -133,10 +133,10 @@ pub(super) enum StatRoll<'a> {
     /// on the base, from 0 to 1, when the modifier tables know them; under the last line of the
     /// modifier, its tier and the ranges of that tier, of all its lines for a hybrid, so that it
     /// reads as one modifier, then its origin when it is desecrated, fractured or crafted, or the
-    /// currency that adds it (an essence, an alloy). Also
-    /// the origin alone under a line of a unique that never varies (a fixed Vaal modifier),
-    /// without bar nor tier. Under the other lines of a hybrid whose part a line adds up, the
-    /// tier of the hybrid, "Hybrid" after its ranges. Boxed, so that a row stays small.
+    /// currency that adds it (an essence, an alloy). Also the origin alone under a line of a
+    /// unique that never varies (a fixed Vaal modifier), without bar nor tier. Under the other
+    /// lines of a hybrid whose part a line adds up, the tier of the hybrid, "Hybrid" after its
+    /// ranges. Boxed, so that a row stays small.
     Affix {
         share: Option<f32>,
         tier: Option<Box<TierRow<'a>>>,

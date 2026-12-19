@@ -2,7 +2,7 @@ use super::*;
 use crate::ui::fixtures::{click_frames, drawn_text, wheel};
 
 #[test]
-fn the_lines_of_the_checkboxes_hold_on_one_line_in_the_narrow_window() {
+fn the_lines_of_the_group_game_hold_on_one_line_in_the_narrow_window() {
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);
     // The narrowest window, less the padding of the settings and the checkbox before the line.

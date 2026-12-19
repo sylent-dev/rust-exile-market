@@ -564,8 +564,8 @@ fn slide_at(from: f32, to: f32, progress: f32) -> f32 {
     from + (to - from) * super::theme::motion::slowing(progress.clamp(0.0, 1.0))
 }
 
-/// A pill of [`segmented()`] or of [`pill_row()`]: its label, and what a screen reader says of it ("Log: This
-/// session").
+/// A pill of [`segmented()`] or of [`pill_row()`]: its label, and what a screen reader says of
+/// it ("Log: This session").
 pub struct Pill<'a> {
     pub label: &'a str,
     pub spoken: &'a str,

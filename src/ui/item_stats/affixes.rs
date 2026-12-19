@@ -236,9 +236,9 @@ fn unrevealed_stat<'a>(index: usize, affix: Affix) -> Stat<'a> {
 
 /// The tier under the line of the prefix or suffix `index`, `modifier`, that holds it: the tier
 /// of the hybrid of a line that adds up two modifiers; why a line searched from its values has
-/// no tier, but a crafted line no modifier holds; else its tier and the ranges of that tier, or of a modifier of one tier only the
-/// ranges without its number, also when the copy writes no tier; nothing when its value is
-/// fixed.
+/// no tier, but a crafted line no modifier holds; else its tier and the ranges of that tier, or
+/// of a modifier of one tier only the ranges without its number, also when the copy writes no
+/// tier; nothing when its value is fixed.
 fn modifier_tier_row<'a>(
     index: usize,
     modifier: &'a Modifier,

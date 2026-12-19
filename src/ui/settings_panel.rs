@@ -1,7 +1,9 @@
 //! The settings, in place of the content of the window: the language; under Game, always on top
-//! and close with the game; the price-check hotkey; under Search, the pseudo totals, the sellers
-//! searched and the share of the values of an item its filters start at; and at the bottom the
-//! disclaimer.
+//! and close with the game; the price-check hotkey; under Search, the search of the offers on
+//! the hotkey, the pseudo totals, the sellers searched and the share of the values of an item
+//! its filters start at; and at the bottom the disclaimer. Close with the game, the hotkey and
+//! its search show only where the application works with the game
+//! ([`crate::WORKS_WITH_THE_GAME`]).
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
@@ -445,7 +447,7 @@ fn filter_start_help(start: FilterStart) -> Message {
     }
 }
 
-/// What a checkbox does, in faint text.
+/// The line under a setting, in faint text.
 fn faint_line(text: String) -> LayoutJob {
     LayoutJob::simple_format(text, TextFormat::simple(text::small(), color::FAINT))
 }
