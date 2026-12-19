@@ -94,7 +94,8 @@ pub struct SettingsPanel<'a> {
 
 impl<'a> SettingsPanel<'a> {
     /// The settings, with what the price-check `hotkey` does now; its group, Close with the
-    /// game and the search on the hotkey are drawn only on a system where the game runs.
+    /// game and the search on the hotkey are drawn only on a system where the application works
+    /// with the game.
     #[must_use]
     pub fn new(settings: &'a Settings, i18n: &'a Translator, hotkey: HotkeyState) -> Self {
         Self {
@@ -161,7 +162,9 @@ impl<'a> SettingsPanel<'a> {
         );
         let language = self.language(ui);
         let game = self.game(ui);
-        let hotkey = crate::HAS_THE_GAME.then(|| self.hotkey(ui)).flatten();
+        let hotkey = crate::WORKS_WITH_THE_GAME
+            .then(|| self.hotkey(ui))
+            .flatten();
         let search = self.search(ui);
         self.disclaimer(ui);
         // A change wins over the click outside the list of the keys, which it closes too.
@@ -236,7 +239,8 @@ impl<'a> SettingsPanel<'a> {
         clicked
     }
 
-    /// The group Game: Always on top, then Close with the game on a system where the game runs.
+    /// The group Game: Always on top, then Close with the game on a system where the application
+    /// works with the game.
     fn game(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.group_label(ui, Message::SettingsGame);
         ui.add_space(CHOICE_GAP);
@@ -244,7 +248,7 @@ impl<'a> SettingsPanel<'a> {
         let always_on_top = self
             .check_row(ui, on_top, &ALWAYS_ON_TOP)
             .then_some(SettingChange::AlwaysOnTop(!on_top));
-        let close_with_game = crate::HAS_THE_GAME
+        let close_with_game = crate::WORKS_WITH_THE_GAME
             .then(|| {
                 ui.add_space(CHECK_ROW_GAP);
                 let close = self.settings.close_with_game();
@@ -255,12 +259,13 @@ impl<'a> SettingsPanel<'a> {
         always_on_top.or(close_with_game)
     }
 
-    /// The group Search: the search on the hotkey on a system where the game runs, the pseudo
-    /// totals shown or hidden, the sellers searched, then the share the filters start at.
+    /// The group Search: the search on the hotkey on a system where the application works with
+    /// the game, the pseudo totals shown or hidden, the sellers searched, then the share the
+    /// filters start at.
     fn search(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.group_label(ui, Message::SettingsSearch);
         ui.add_space(CHOICE_GAP);
-        let on_hotkey = crate::HAS_THE_GAME
+        let on_hotkey = crate::WORKS_WITH_THE_GAME
             .then(|| {
                 let searches = self.settings.hotkey().searches;
                 let clicked = self.check_row(ui, searches, &SEARCH_ON_HOTKEY);
@@ -532,7 +537,7 @@ mod tests {
     }
 
     #[test]
-    fn the_search_on_the_hotkey_comes_first_under_search_where_the_game_runs() {
+    fn the_search_on_the_hotkey_comes_first_under_search_where_it_works_with_the_game() {
         const ON_HOTKEY: &str = "Search the offers on the hotkey";
         const PSEUDO_TOTALS: &str = "Show the pseudo totals";
         let ctx = egui::Context::default();
@@ -554,7 +559,7 @@ mod tests {
                 egui::Shape::Text(text) if text.galley.text() == ON_HOTKEY => Some(text.pos),
                 _ => None,
             });
-        let expected: &[&str] = if crate::HAS_THE_GAME {
+        let expected: &[&str] = if crate::WORKS_WITH_THE_GAME {
             &[ON_HOTKEY, PSEUDO_TOTALS]
         } else {
             &[PSEUDO_TOTALS]
