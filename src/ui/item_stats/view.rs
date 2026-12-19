@@ -302,8 +302,8 @@ fn text_column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
 }
 
 /// The column of the text of a filter, `width` across, which `contents` draws, told whether a
-/// click landed in it: that click checks or unchecks the filter, as one on its checkbox, and as
-/// one on the title of a checkbox of the settings does; the pointer is a hand over it.
+/// click landed in it, on its texts or after them: that click checks or unchecks the filter, as
+/// one on its checkbox does; the pointer is a hand over the whole column.
 ///
 /// The column takes the click under what it holds: its texts can't be selected, so that none
 /// takes the click from it, and keep their tooltips, which the hover of a widget drawn over them
@@ -314,6 +314,8 @@ fn filter_text_column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui, bo
     text_column(ui, width, |ui| {
         let clickable = UiBuilder::new().sense(Sense::click() - Sense::FOCUSABLE);
         ui.scope_builder(clickable, |ui| {
+            // Its width, not only that of its texts, which egui would give it.
+            ui.set_min_width(ui.available_width());
             ui.style_mut().interaction.selectable_labels = false;
             let column = ui.response();
             let clicked = column.clicked();
@@ -323,15 +325,16 @@ fn filter_text_column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui, bo
     });
 }
 
-/// The item class searched, in faint text under the base type `text` while it is unchecked
-/// (`checked`): the offers may have any base of that class.
+/// The item class searched in place of the base type `text` while it isn't `checked`, in faint
+/// text under it: the offers may have any base of that class.
 fn class_searched(text: StatText<'_>, checked: bool, i18n: &Translator) -> Option<String> {
-    match text {
-        StatText::BaseType {
-            class: Some(class), ..
-        } if !checked => Some(i18n.filter_item_class(class)),
-        _ => None,
-    }
+    let StatText::BaseType {
+        class: Some(class), ..
+    } = text
+    else {
+        return None;
+    };
+    (!checked).then(|| i18n.filter_item_class(class))
 }
 
 /// The text of a stat and its roll, the tag of the passive skills of its radius after it (alone
