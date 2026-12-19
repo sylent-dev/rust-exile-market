@@ -9,7 +9,7 @@ use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
 use crate::item::{
     Item, MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, MAX_WAYSTONE_TIER, Range, Rarity,
-    USUAL_QUALITY, WaystoneProperty,
+    USUAL_QUALITY, WaystoneProperty, whole_dps,
 };
 use crate::settings::FilterStart;
 use crate::trade::link;
@@ -291,11 +291,12 @@ fn required_level_filter(item: &Item) -> Option<Stat<'static>> {
     ))
 }
 
-/// The filters of the DPS of a weapon, each kind it deals, with a minimum at the share `start`
-/// of its DPS (90 % by default) rounded down ([`floored_minimum`]): the physical one checked,
-/// the elemental one when it is at least the physical one, so that a weapon mostly elemental is
-/// compared with elemental ones, or in its place. On a rare or magic item, a DPS whose minimum
-/// any weapon of its base reaches compares nothing ([`LineStats::property_compares`]): unchecked.
+/// The filters of the DPS of a weapon, each kind it deals, shown whole as the item block shows
+/// it ([`whole_dps`]), with a minimum at the share `start` of its DPS (90 % by default) rounded
+/// down ([`floored_minimum`]): the physical one checked, the elemental one when it is at least
+/// the physical one, so that a weapon mostly elemental is compared with elemental ones, or in
+/// its place. On a rare or magic item, a DPS whose minimum any weapon of its base reaches
+/// compares nothing ([`LineStats::property_compares`]): unchecked.
 pub(super) fn dps_filters(
     item: &Item,
     line_stats: &LineStats,
@@ -319,10 +320,9 @@ pub(super) fn dps_filters(
     ]
     .into_iter()
     .filter_map(|(property, dps, checked)| {
-        // As the item block shows it.
-        let shown = dps.round();
+        let shown = f64::from(whole_dps(dps)?);
         let limit = Limit::minimum(floored_minimum(dps, start)).with_share_of(start, shown);
-        (shown >= 1.0).then(|| property_filter(property, shown, limit, checked))
+        Some(property_filter(property, shown, limit, checked))
     })
     .collect()
 }

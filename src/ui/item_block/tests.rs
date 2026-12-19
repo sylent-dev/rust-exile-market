@@ -399,13 +399,6 @@ fn a_state_tag_says_what_it_searches_gray_and_lit() {
     assert_eq!(state_tag(ItemState::Unidentified), None);
 }
 
-#[test]
-fn a_dps_under_one_or_past_the_largest_isnt_shown() {
-    assert_eq!(whole_dps(0.4), None);
-    assert_eq!(whole_dps(244.6), Some(245));
-    assert_eq!(whole_dps(2e6), None);
-}
-
 /// The base line of `text` and its tags with their kind, in the interface `language`.
 fn gem(text: &str, language: Language) -> (LayoutJob, Vec<(String, TagKind)>) {
     let item = Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read");

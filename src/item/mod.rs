@@ -46,7 +46,7 @@ pub use waystone::{
     MAX_WAYSTONE_TIER, WaystoneProperty, WaystonePropertyError, WaystoneValue, base_and_tier,
     waystone_property, without_tier,
 };
-pub use weapon::{BaseDps, DamageKind, Weapon, WeaponLines};
+pub use weapon::{BaseDps, DamageKind, Weapon, WeaponLines, whole_dps};
 
 use crate::language::Language;
 
