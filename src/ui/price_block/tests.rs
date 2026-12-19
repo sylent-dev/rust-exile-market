@@ -1,7 +1,7 @@
 use super::*;
 use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
-use crate::price::estimate::{Reference, Worth};
+use crate::price::estimate::{self, Reference, Worth};
 use crate::price::{CurrencyPrice, UniquePrice};
 use std::time::Duration;
 
@@ -117,57 +117,38 @@ fn item_of(text: &str) -> Item {
 }
 
 #[test]
-fn the_block_asks_to_search_only_an_item_to_estimate_whose_line_says_so() {
-    use NoEstimate::{NotSearched, Searching, UnpricedCurrencies};
-    use StatChecks::{Checked, Unchecked};
+fn before_a_search_the_line_asks_for_one_exactly_where_it_would_estimate_the_item() {
+    use StatChecks::{Checked, NoneToCheck, Unchecked};
 
-    let rare = item_of(include_str!("../../item/test-items/en-plain-rare-ring.txt"));
-    let gem = item_of(include_str!("../../item/test-items/en-owner-skill-gem.txt"));
-    let rune = CurrencyPrice {
-        name: "Lesser Charging Rune".to_owned(),
-        exchange_id: "lesser-charging-rune".to_owned(),
-        price: Price {
-            exalted: 120.0,
-            quantity: 40,
-            history: Vec::new(),
-        },
-    };
-    let to_estimate = || Err(NoFixedPrice::NotFixedName);
-    let asks = |item: &Item, price, estimate, checks| {
-        PriceBlock::asks_to_search(item, &price, &Err(estimate), checks)
-    };
-
-    assert!(asks(&rare, to_estimate(), NotSearched, Checked));
-    // Its line asks to check a stat first.
-    assert!(!asks(&rare, to_estimate(), NotSearched, Unchecked));
-    // A skill gem is priced by its level and its quality: nothing to check.
-    assert!(asks(&gem, to_estimate(), NotSearched, Unchecked));
-    // Its search is under way.
-    assert!(!asks(&rare, to_estimate(), Searching, Checked));
-    // Searched, no offer counted.
-    assert!(!asks(&rare, to_estimate(), UnpricedCurrencies, Checked));
-    // A fixed price.
-    let fixed = Ok((FixedPrice::Currency(&rune), RATES));
-    assert!(!asks(&rare, fixed, NotSearched, Checked));
-    // A fixed-name item whose price isn't there: the block says why, nothing to estimate.
-    for no_price in [
-        NoFixedPrice::PricesUnknown,
-        NoFixedPrice::NotPriced,
-        NoFixedPrice::NamesUnknown,
+    // The first search started by the hotkey reads the rule of the estimate
+    // (`ShownPrice::asks_first_search`): the line under the dashes never asks for a search that
+    // wouldn't estimate the item, and the hotkey never searches where the line asks for a stat.
+    for text in [
+        include_str!("../../item/test-items/en-plain-rare-ring.txt"),
+        include_str!("../../item/test-items/en-magic-mace.txt"),
+        include_str!("../../item/test-items/en-owner-normal-quarterstaff-exceptional.txt"),
+        include_str!("../../item/test-items/en-owner-skill-gem.txt"),
+        include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
     ] {
-        assert!(
-            !asks(&rare, Err(no_price), NotSearched, Checked),
-            "{no_price:?}"
-        );
+        let item = item_of(text);
+        for checks in [Checked, Unchecked, NoneToCheck] {
+            let line = estimate_hint(item.is_priced_by_stats(), checks, NoEstimate::NotSearched);
+            // Checked exactly where the search compares stats (`StatChecks::of`, pinned by
+            // `the_filters_of_an_item_by_default_compare_its_stats_or_ask_for_one` and
+            // `the_tier_of_a_waystone_alone_doesnt_compare_the_item`, `src/ui/item_stats/`).
+            let estimated = estimate::is_estimated_by_search(
+                &item,
+                NoFixedPrice::NotFixedName,
+                checks == Checked,
+            );
+            assert_eq!(
+                line == Some(EstimateHint::Search),
+                estimated,
+                "{}, {checks:?}",
+                item.base_type()
+            );
+        }
     }
-    // Estimated already.
-    let estimated = Ok(estimate(1680.0, 5, (1500.0, 2250.0)));
-    assert!(!PriceBlock::asks_to_search(
-        &rare,
-        &to_estimate(),
-        &estimated,
-        Checked
-    ));
 }
 
 /// An estimate of `exalted` Exalted Orbs from `counted` offers, from `cheapest` to `dearest`.

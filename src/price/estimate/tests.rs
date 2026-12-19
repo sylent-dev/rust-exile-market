@@ -1,5 +1,5 @@
 use super::*;
-use crate::item::QualityKind;
+use crate::item::{CopiedItem, QualityKind};
 use crate::trade::offers::OfferQuality;
 use crate::trade::offers::fixtures::item_offer;
 
@@ -501,4 +501,77 @@ fn a_search_without_estimate_tells_whether_some_offers_were_paid_in_a_currency_n
         reason(&[of_kind(wombgift(), Catalyst::Attack)], None),
         NoEstimate::UnpricedCurrencies
     );
+}
+
+/// The item of the copied `text`.
+fn item_of(text: &str) -> Item {
+    let copied = CopiedItem::from_text(text).expect("an item");
+    Item::parse(&copied).expect("an item the parser reads")
+}
+
+#[test]
+fn a_search_estimates_an_item_priced_by_its_stats_only_when_it_compares_some() {
+    for text in [
+        include_str!("../../item/test-items/en-plain-rare-ring.txt"),
+        include_str!("../../item/test-items/en-magic-mace.txt"),
+        include_str!("../../item/test-items/en-owner-rare-jewel-time-lost.txt"),
+    ] {
+        let item = item_of(text);
+        let estimated = |compares_stats| {
+            is_estimated_by_search(&item, NoFixedPrice::NotFixedName, compares_stats)
+        };
+
+        // The offers of any item of its base say nothing of its price.
+        assert_eq!(
+            (estimated(true), estimated(false)),
+            (true, false),
+            "{}",
+            item.base_type()
+        );
+    }
+}
+
+#[test]
+fn a_search_estimates_an_item_priced_by_its_base_whatever_it_compares() {
+    // A normal item, a skill gem and a waystone, rare but priced first by its tier, which its
+    // base type holds.
+    for text in [
+        include_str!("../../item/test-items/en-owner-normal-quarterstaff-exceptional.txt"),
+        include_str!("../../item/test-items/en-owner-skill-gem.txt"),
+        include_str!("../../item/test-items/en-owner-rare-waystone.txt"),
+    ] {
+        let item = item_of(text);
+        let estimated = |compares_stats| {
+            is_estimated_by_search(&item, NoFixedPrice::NotFixedName, compares_stats)
+        };
+
+        assert_eq!(
+            (estimated(true), estimated(false)),
+            (true, true),
+            "{}",
+            item.base_type()
+        );
+    }
+}
+
+#[test]
+fn a_search_never_estimates_an_item_whose_fixed_price_is_missing() {
+    let rare = item_of(include_str!("../../item/test-items/en-plain-rare-ring.txt"));
+    let gem = item_of(include_str!("../../item/test-items/en-owner-skill-gem.txt"));
+
+    for no_price in [
+        NoFixedPrice::PricesUnknown,
+        NoFixedPrice::NotPriced,
+        NoFixedPrice::NamesUnknown,
+    ] {
+        for item in [&rare, &gem] {
+            for compares_stats in [true, false] {
+                assert!(
+                    !is_estimated_by_search(item, no_price, compares_stats),
+                    "{no_price:?}, {}, {compares_stats}",
+                    item.base_type()
+                );
+            }
+        }
+    }
 }

@@ -386,6 +386,51 @@ fn an_item_none_of_whose_filters_compares_it_isnt_searched_by_the_hotkey() {
 }
 
 #[test]
+fn the_hotkey_reads_the_filters_as_the_player_left_them() {
+    use crate::trade::pseudo::Pseudo;
+
+    let now = Instant::now();
+    let ring = rare_ring("Woe Loop");
+    // Shown by Ctrl+C first, which searches nothing, for the player to change a filter.
+    let player_shown_the_ring = |settings: &[SettingChange]| {
+        let mut player = Player::new();
+        for &change in settings {
+            player.settings.apply(change);
+        }
+        assert_eq!(player.ctrl_c(&ring, now), None);
+        player
+    };
+
+    // Its total of life unchecked, nothing compares the ring: a search of its base alone
+    // wouldn't estimate it.
+    let mut player = player_shown_the_ring(&[]);
+    let total_of_life = FilterKey::Pseudo(Pseudo::Life);
+    player
+        .desk
+        .search
+        .filters
+        .set(total_of_life, filter(false, "30"));
+    assert_eq!(player.press(&ring, now), None);
+    assert_eq!(player.offers(), &OffersState::Idle);
+    let clicked = player.clicked_search().expect("an item to search");
+    assert!(!clicked.query.compares_stats());
+    // Without its total of life, its line of life checked: it compares the ring.
+    let mut player = player_shown_the_ring(&[SettingChange::PseudoTotals(PseudoTotals::Hidden)]);
+    let life = FilterKey::Stat(StatKey {
+        modifier: 0,
+        line: 0,
+    });
+    player.desk.search.filters.set(life, filter(true, "25"));
+    let order = player.press(&ring, now);
+    let clicked = player.clicked_search().expect("an item to search");
+    assert!(
+        clicked.query.compares_stats(),
+        "its line of life compares it"
+    );
+    assert_eq!(order, Some(Order::Search(clicked)));
+}
+
+#[test]
 fn an_item_with_a_fixed_name_is_never_searched_by_the_hotkey() {
     let now = Instant::now();
     for text in [

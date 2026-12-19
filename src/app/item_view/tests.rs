@@ -162,6 +162,19 @@ fn divines(amounts: &[f64]) -> Vec<crate::trade::offers::ItemOffer> {
         .collect()
 }
 
+/// A Lesser Charging Rune at 40,156 ex on `quantity` trades.
+fn charging_rune(quantity: u32) -> crate::price::CurrencyPrice {
+    crate::price::CurrencyPrice {
+        name: "Lesser Charging Rune".to_owned(),
+        exchange_id: "lesser-charging-rune".to_owned(),
+        price: crate::price::Price {
+            exalted: 40_156.0,
+            quantity,
+            history: Vec::new(),
+        },
+    }
+}
+
 /// The owner's amulet of mana quality.
 fn amulet() -> Item {
     Item::parse(
@@ -300,6 +313,17 @@ fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price
         None,
         "a fixed-name item isn't estimated"
     );
+    let rune = charging_rune(40);
+    assert_eq!(
+        estimate_of(
+            &offers,
+            &amulet,
+            &Ok((FixedPrice::Currency(&rune), RATES)),
+            Some(WORTH)
+        ),
+        None,
+        "nor an item with a fixed price"
+    );
     let _ = offers.search(searched(Vec::new()), now);
     assert_eq!(
         estimate_of(&offers, &amulet, &rare, Some(WORTH)),
@@ -350,20 +374,11 @@ fn the_price_of_a_unique_tells_its_suspicious_offers_in_every_priced_currency() 
 
 #[test]
 fn a_price_of_the_currency_exchange_on_few_trades_tells_no_suspicious_offer() {
-    use crate::price::{CurrencyPrice, MIN_TRADES, Price};
+    use crate::price::MIN_TRADES;
 
-    // A Lesser Charging Rune at 40,156 ex on one trade: its honest offers aren't bait.
-    let rune = |quantity| CurrencyPrice {
-        name: "Lesser Charging Rune".to_owned(),
-        exchange_id: "lesser-charging-rune".to_owned(),
-        price: Price {
-            exalted: 40_156.0,
-            quantity,
-            history: Vec::new(),
-        },
-    };
-    let thin = rune(MIN_TRADES - 1);
-    let traded = rune(MIN_TRADES);
+    // On too few trades, its honest offers aren't bait.
+    let thin = charging_rune(MIN_TRADES - 1);
+    let traded = charging_rune(MIN_TRADES);
 
     assert_eq!(
         reference(&Ok((FixedPrice::Currency(&thin), RATES)), Some(WORTH)),
@@ -483,25 +498,39 @@ fn the_estimate_leaves_out_another_kind_of_quality_only_when_the_quality_is_sear
     }
 }
 
+/// Whether the first search of `item`, with its `fixed` price and its `offers`, is asked for,
+/// its search comparing its stats or not (`compares_stats`).
+fn asks_first_search<'a>(
+    item: &'a Item,
+    offers: &Offers,
+    fixed: Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
+    compares_stats: bool,
+) -> bool {
+    let estimate_worth = estimate_worth(offers, item, &fixed, Some(WORTH));
+    let price = ShownPrice {
+        item,
+        estimate: shown_estimate(offers, item, estimate_worth),
+        fixed,
+        estimate_worth,
+        shows_no_search: shows_no_search(offers),
+    };
+    price.asks_first_search(compares_stats)
+}
+
 #[test]
 fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
     use crate::offers_state::fixtures::{after, answer as answered};
     use crate::trade::search::{Failure, Outcome, WaitCause};
-    use crate::ui::StatChecks;
 
     let amulet = amulet();
     let now = Instant::now();
-    let asks = |offers: &Offers, checks| {
-        let fixed = Err(NoFixedPrice::NotFixedName);
-        let estimate_worth = estimate_worth(offers, &amulet, &fixed, Some(WORTH));
-        let price = ShownPrice {
-            item: &amulet,
-            fixed,
-            estimate_worth,
-            estimate: shown_estimate(offers, &amulet, estimate_worth),
-            never_searched: never_searched(offers),
-        };
-        price.asks_first_search(checks)
+    let asks = |offers: &Offers, compares_stats| {
+        asks_first_search(
+            &amulet,
+            offers,
+            Err(NoFixedPrice::NotFixedName),
+            compares_stats,
+        )
     };
     // The offers after a search answered by `outcome`.
     let searched_with = |outcome| {
@@ -512,12 +541,12 @@ fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
     };
 
     let never_searched = Offers::default();
-    assert!(asks(&never_searched, StatChecks::Checked));
+    assert!(asks(&never_searched, true));
     // Its price block asks for a stat first.
-    assert!(!asks(&never_searched, StatChecks::Unchecked));
+    assert!(!asks(&never_searched, false));
     let mut searching = Offers::default();
     let _ = searching.search(searched(Vec::new()), now);
-    assert!(!asks(&searching, StatChecks::Checked));
+    assert!(!asks(&searching, true));
     // Searched once: the search block of a failure or of a wait beats no more, nor the refresh
     // block of its offers.
     for outcome in [
@@ -533,7 +562,31 @@ fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
         },
     ] {
         let offers = searched_with(outcome.clone());
-        assert!(!asks(&offers, StatChecks::Checked), "{outcome:?}");
+        assert!(!asks(&offers, true), "{outcome:?}");
+    }
+    // Left while it ran, for an item without offers, and shown again: the search counts as
+    // none.
+    let left = searching.swap(OffersState::Idle);
+    let _ = searching.swap(left);
+    assert!(asks(&searching, true));
+}
+
+#[test]
+fn the_first_search_of_an_item_with_a_fixed_name_is_never_asked_for() {
+    // A rare whose search compares its stats: only its fixed price can say no.
+    let amulet = amulet();
+    let rune = charging_rune(40);
+    let never_searched = Offers::default();
+
+    // Priced, or its price missing: the price block says why.
+    for fixed in [
+        Ok((FixedPrice::Currency(&rune), RATES)),
+        Err(NoFixedPrice::NotPriced),
+    ] {
+        assert!(
+            !asks_first_search(&amulet, &never_searched, fixed.clone(), true),
+            "{fixed:?}"
+        );
     }
 }
 

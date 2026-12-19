@@ -15,7 +15,8 @@
 //! median holds as long as fewer than half the offers of the page are bait, and doesn't move
 //! when the next offers load.
 
-use crate::item::Catalyst;
+use crate::item::{Catalyst, Item};
+use crate::price::fixed::NoFixedPrice;
 use crate::price::{self, CurrencyPrice, Orb, PriceList, Rates};
 use crate::trade::offers::ItemOffer;
 
@@ -110,6 +111,19 @@ impl OfferWorth {
             Self::Exalted(exalted) => Some(exalted),
             Self::OtherQuality(_) | Self::UnpricedCurrency | Self::Unpriced => None,
         }
+    }
+}
+
+/// Whether a search of its offers estimates `item`, which has no fixed price for the reason
+/// `no_price`: an item whose name has no fixed price, and for an item priced by its stats
+/// ([`Item::is_priced_by_stats`]), only a search that `compares_stats`, the offers of any item
+/// of its base saying nothing of its own price. Never an item with a fixed-name price that
+/// isn't known: its price block tells why.
+#[must_use]
+pub fn is_estimated_by_search(item: &Item, no_price: NoFixedPrice, compares_stats: bool) -> bool {
+    match no_price {
+        NoFixedPrice::NotFixedName => !item.is_priced_by_stats() || compares_stats,
+        NoFixedPrice::PricesUnknown | NoFixedPrice::NotPriced | NoFixedPrice::NamesUnknown => false,
     }
 }
 
