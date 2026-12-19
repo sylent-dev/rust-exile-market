@@ -200,7 +200,7 @@ impl ExileMarketApp {
             items: copied.map(CopiedItem::language),
             league: session.league(),
             always_on_top: self.settings.always_on_top(),
-            game: crate::HAS_THE_GAME.then(|| GameOnlySettings {
+            game: crate::WORKS_WITH_THE_GAME.then(|| GameOnlySettings {
                 close_with_game: self.settings.close_with_game(),
                 hotkey: self.settings.hotkey(),
             }),

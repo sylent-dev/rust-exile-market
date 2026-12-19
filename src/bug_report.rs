@@ -71,7 +71,7 @@ pub struct Facts<'a> {
     pub unread_limits: &'a UnreadLimits,
 }
 
-/// The settings that only a system where the game runs has.
+/// The settings that only a system where the application works with the game has.
 #[derive(Debug, Clone, Copy)]
 pub struct GameOnlySettings {
     pub close_with_game: bool,

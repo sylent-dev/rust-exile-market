@@ -714,9 +714,9 @@ fn a_failed_write_keeps_the_settings_of_the_session_without_a_panic() {
 }
 
 #[test]
-fn the_hotkey_searches_by_itself_only_turned_on_with_its_setting_where_the_game_runs() {
+fn the_hotkey_searches_by_itself_only_turned_on_with_its_setting_where_it_works_with_the_game() {
     let mut settings = Settings::default();
-    assert_eq!(settings.hotkey_searches(), crate::HAS_THE_GAME);
+    assert_eq!(settings.hotkey_searches(), crate::WORKS_WITH_THE_GAME);
 
     settings.apply(SettingChange::HotkeySearches(false));
     assert!(!settings.hotkey_searches());
@@ -724,5 +724,5 @@ fn the_hotkey_searches_by_itself_only_turned_on_with_its_setting_where_the_game_
     settings.apply(SettingChange::HotkeyOn(false));
     assert!(!settings.hotkey_searches(), "no hotkey copies anything");
     settings.apply(SettingChange::HotkeyOn(true));
-    assert_eq!(settings.hotkey_searches(), crate::HAS_THE_GAME);
+    assert_eq!(settings.hotkey_searches(), crate::WORKS_WITH_THE_GAME);
 }

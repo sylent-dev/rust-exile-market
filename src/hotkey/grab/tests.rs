@@ -141,6 +141,33 @@ fn the_game_isnt_left_while_no_other_window_is_told_active() {
 }
 
 #[test]
+fn the_last_active_window_tells_each_time_the_game_is_left() {
+    let mut last_active = LastActive::default();
+
+    // Alt+Tab from the game, the title of the other window changed, back in the game, then
+    // Alt+Tab again.
+    let told = [
+        Active::Game,
+        Active::Other,
+        Active::Other,
+        Active::Game,
+        Active::Other,
+    ]
+    .map(|active| last_active.told(active));
+
+    assert_eq!(
+        told,
+        [
+            ActiveChange::Changed,
+            ActiveChange::GameLeft,
+            ActiveChange::Unchanged,
+            ActiveChange::Changed,
+            ActiveChange::GameLeft,
+        ]
+    );
+}
+
+#[test]
 fn grabs_the_key_for_every_window_once_the_active_window_cant_be_followed() {
     let mut grab = Grab::default();
     assert_eq!(

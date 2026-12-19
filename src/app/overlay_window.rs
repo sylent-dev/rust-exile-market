@@ -134,7 +134,7 @@ impl OverlayWindow {
         desk: &mut Desk,
         mut content: impl FnMut(&mut Ui, &mut Desk, KeyboardOwner) -> DrawnItem,
     ) -> Option<DeskRequest> {
-        if !crate::HAS_THE_GAME {
+        if !crate::WORKS_WITH_THE_GAME {
             return None;
         }
         let id = ViewportId::from_hash_of("window-over-the-game");

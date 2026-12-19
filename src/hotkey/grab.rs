@@ -22,8 +22,7 @@ pub enum Active {
     /// The key and the window over the game stay as they were.
     Unknown,
     /// The active window can't be followed (a desktop that doesn't tell it, the X server lost):
-    /// the key falls back to every window, as before it followed the game, rather than never
-    /// working.
+    /// the key falls back to every window, rather than never working.
     NotFollowed,
 }
 
@@ -46,6 +45,38 @@ pub fn leaves_game(before: Option<Active>, active: Active) -> bool {
         Active::Other => before != Some(Active::Other),
         Active::Game | Active::Unknown | Active::NotFollowed => false,
     }
+}
+
+/// The last active window told, which tells when the game is left: on Linux by the thread that
+/// follows the active window, on Windows by `ForegroundFollow`.
+#[derive(Debug, Default)]
+pub struct LastActive(Option<Active>);
+
+impl LastActive {
+    /// Takes in `active`, the active window told now: what it changes against the one told
+    /// before it.
+    pub fn told(&mut self, active: Active) -> ActiveChange {
+        let before = self.0.replace(active);
+        if leaves_game(before, active) {
+            ActiveChange::GameLeft
+        } else if before == Some(active) {
+            ActiveChange::Unchanged
+        } else {
+            ActiveChange::Changed
+        }
+    }
+}
+
+/// What an active window told changes against the one told before it ([`LastActive::told`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActiveChange {
+    /// The same active window: told again, or its class or title changed.
+    Unchanged,
+    /// Another active window, which doesn't leave the game: the game, or none told, or none
+    /// followed.
+    Changed,
+    /// Another window became the active one, which leaves the game ([`leaves_game`]).
+    GameLeft,
 }
 
 /// The foreground window on Windows, as the thread that follows it reads it.
@@ -353,8 +384,8 @@ pub struct ForegroundFollow {
     last: Foreground,
     /// The foreground window can no longer be followed: the key is grabbed for every window.
     lost: bool,
-    /// The active window last followed, none before the first.
-    last_active: Option<Active>,
+    /// The active window last followed.
+    last_active: LastActive,
     grab: Grab,
 }
 
@@ -372,21 +403,18 @@ impl ForegroundFollow {
         Self {
             last: Foreground::NoWindow,
             lost: false,
-            last_active: None,
+            last_active: LastActive::default(),
             grab: Grab::new(on, keys),
         }
     }
-}
 
-#[cfg(any(target_os = "windows", test))]
-impl ForegroundFollow {
     /// A change of the foreground window, told by the thread that reads it.
     pub fn told(&mut self, foreground: Foreground) {
         self.last = foreground;
     }
 
     /// The foreground window can no longer be followed (its thread didn't start, or stopped):
-    /// from the next [`Self::follow`], the key is grabbed for every window, as before step 14c2.
+    /// from the next [`Self::follow`], the key is grabbed for every window.
     pub fn lose(&mut self) {
         self.lost = true;
     }
@@ -436,15 +464,16 @@ impl ForegroundFollow {
         } else {
             self.last.active(main_focused)
         };
-        let before = self.last_active.replace(active);
-        let key = if before == Some(active) {
-            Change::Nothing
-        } else {
-            self.grab.follow(active, grab, release)
+        let change = self.last_active.told(active);
+        let key = match change {
+            ActiveChange::Unchanged => Change::Nothing,
+            ActiveChange::Changed | ActiveChange::GameLeft => {
+                self.grab.follow(active, grab, release)
+            }
         };
         Followed {
             key,
-            leaves_game: leaves_game(before, active),
+            leaves_game: change == ActiveChange::GameLeft,
         }
     }
 }

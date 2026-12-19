@@ -13,7 +13,7 @@ tail -F ~/.local/state/exile-market/exile-market.log
 ## Avant
 
 1. Ferme Exile Market et le jeu.
-2. Dans Konsole (pas dans le terminal de VS Code : son bac à sable Flatpak n'a pas X11), dans le dossier du projet, sur la branche `feat/close-with-game` :
+2. Dans Konsole (pas dans le terminal de VS Code : son bac à sable Flatpak n'a pas X11), dans le dossier du projet, sur la branche à tester :
 
    ```
    cargo run --release

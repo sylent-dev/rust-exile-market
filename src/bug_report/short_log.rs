@@ -239,6 +239,7 @@ fn stamped(line: &str) -> Option<(&str, Option<Level>, &str)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::logging::window_told;
 
     fn texts(log: &str) -> Vec<String> {
         short_lines(log, Some("/home/player"))
@@ -422,13 +423,14 @@ mod tests {
     #[test]
     fn the_class_told_as_the_game_on_linux_stays_in_every_line() {
         let log = format!(
-            "2026-11-04T18:48:01.0+01:00 [INFO] The active window, \
-             {OF_CLASS}pathofexile.exe{IS_THE_GAME}\n\
+            "2026-11-04T18:48:01.0+01:00 [INFO] The active window, {}\n\
              2026-11-04T18:48:03.0+01:00 [INFO] Copy sent by the price-check hotkey to the window \
              {OF_CLASS}pathofexile.exe{BEFORE_CONTROL}still held)\n\
-             2026-11-04T18:48:05.0+01:00 [INFO] The active window, {OF_CLASS}firefox{ISNT_THE_GAME}\n\
+             2026-11-04T18:48:05.0+01:00 [INFO] The active window, {}\n\
              2026-11-04T18:48:07.0+01:00 [INFO] Copy sent by the price-check hotkey to the window \
-             {OF_CLASS}firefox{BEFORE_CONTROL}pressed by the application)"
+             {OF_CLASS}firefox{BEFORE_CONTROL}pressed by the application)",
+            window_told("pathofexile.exe", true),
+            window_told("firefox", false),
         );
 
         assert_eq!(
@@ -456,14 +458,14 @@ mod tests {
     #[test]
     fn the_class_told_as_the_game_on_windows_stays_in_every_line() {
         let log = format!(
-            "2026-11-04T18:48:01.0+01:00 [INFO] The foreground window, \
-             {OF_CLASS}POEWindowClass{IS_THE_GAME}\n\
+            "2026-11-04T18:48:01.0+01:00 [INFO] The foreground window, {}\n\
              2026-11-04T18:48:03.0+01:00 [INFO] Copy requested by the price-check hotkey from the \
              window {OF_CLASS}POEWindowClass{BEFORE_CONTROL}still held)\n\
-             2026-11-04T18:48:05.0+01:00 [INFO] The foreground window, \
-             {OF_CLASS}Chrome_WidgetWin_1{ISNT_THE_GAME}\n\
+             2026-11-04T18:48:05.0+01:00 [INFO] The foreground window, {}\n\
              2026-11-04T18:48:07.0+01:00 [INFO] Copy requested by the price-check hotkey from the \
-             window {OF_CLASS}Chrome_WidgetWin_1{BEFORE_CONTROL}pressed by the application)"
+             window {OF_CLASS}Chrome_WidgetWin_1{BEFORE_CONTROL}pressed by the application)",
+            window_told("POEWindowClass", true),
+            window_told("Chrome_WidgetWin_1", false),
         );
 
         assert_eq!(

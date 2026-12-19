@@ -13,28 +13,28 @@ use x11rb::rust_connection::RustConnection;
 
 use crate::game_window::{is_game_class, is_game_title};
 use crate::hotkey::grab::Active;
-use crate::logging::{self, IS_THE_GAME, ISNT_THE_GAME, OF_CLASS};
+use crate::logging;
 use crate::x11::{Result, Session};
 
 use super::window_class;
 
-/// Follows the active window of the desktop on a thread of its own, and tells `game` what it is:
+/// Follows the active window of the desktop on a thread of its own, and tells `tell` what it is:
 /// at the start, then at each change of the active window or of its class or title (a window may
-/// be titled after it is shown), until `game` returns `false`. When the desktop doesn't tell its
-/// active window (checked at the start), or the X server is lost, `game` is told once that it
+/// be titled after it is shown), until `tell` returns `false`. When the desktop doesn't tell its
+/// active window (checked at the start), or the X server is lost, `tell` is told once that it
 /// can't be followed ([`Active::NotFollowed`]), and the thread ends.
 ///
 /// # Errors
 ///
 /// When the X server can't be reached: told at once, before the thread starts.
-pub fn follow_game(mut game: impl FnMut(Active) -> bool + Send + 'static) -> Result<()> {
+pub fn follow_active_window(mut tell: impl FnMut(Active) -> bool + Send + 'static) -> Result<()> {
     let watch = ActiveWindow::connect()?;
     std::thread::Builder::new()
         .name("game-window".to_owned())
         .spawn(move || {
-            if let Err(error) = watch.follow(&mut game) {
+            if let Err(error) = watch.follow(&mut tell) {
                 log::warn!("The game window can't be followed: {error}");
-                game(Active::NotFollowed);
+                tell(Active::NotFollowed);
             }
         })?;
     Ok(())
@@ -69,12 +69,12 @@ impl ActiveWindow {
         Ok(Self { session, atoms })
     }
 
-    /// Follows the active window until `game` returns `false`.
+    /// Follows the active window until `tell` returns `false`.
     ///
     /// # Errors
     ///
     /// When the desktop doesn't tell its active window, or the X server is lost.
-    fn follow(&self, game: &mut impl FnMut(Active) -> bool) -> Result<()> {
+    fn follow(&self, tell: &mut impl FnMut(Active) -> bool) -> Result<()> {
         // Once, for the bug reports: the window over the game leans on what the window manager
         // does with the active window and the focus, checked on KWin only.
         match self.window_manager() {
@@ -125,7 +125,7 @@ impl ActiveWindow {
                     }
                 }
             });
-            if !game(kind) {
+            if !tell(kind) {
                 return Ok(());
             }
             self.wait_for_change(followed)?;
@@ -202,11 +202,10 @@ impl ActiveWindow {
         if !classes_told.contains(&class) {
             // The class of the game told by its title (a client run by Wine, whose class is
             // unknown): the bug report keeps it in the log as the game's.
-            if is_game {
-                log::info!("The active window, {OF_CLASS}{class}{IS_THE_GAME}");
-            } else {
-                log::info!("The active window, {OF_CLASS}{class}{ISNT_THE_GAME}");
-            }
+            log::info!(
+                "The active window, {}",
+                logging::window_told(&class, is_game)
+            );
             classes_told.insert(class);
         }
         Ok(if is_game { Named::Game } else { Named::Other })
@@ -284,7 +283,7 @@ fn window_manager_name(name: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hotkey::grab::leaves_game;
+    use crate::hotkey::grab::{ActiveChange, LastActive, leaves_game};
     use x11rb::protocol::xproto;
 
     const ROOT: Window = 0x410;
@@ -381,10 +380,11 @@ mod tests {
         let told = [Named::Game, Named::Overlay, Named::Game].map(Named::active);
 
         assert_eq!(told, [Active::Game, Active::Unknown, Active::Game]);
-        let mut before = None;
-        for active in told {
-            assert!(!leaves_game(before.replace(active), active), "{active:?}");
-        }
+        let mut last_active = LastActive::default();
+        assert_eq!(
+            told.map(|active| last_active.told(active)),
+            [ActiveChange::Changed; 3]
+        );
     }
 
     #[test]

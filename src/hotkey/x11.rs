@@ -4,9 +4,10 @@
 
 mod active_window;
 mod copy;
+mod in_game;
 
-pub use active_window::follow_game;
 pub use copy::{CopySender, SENT_AT};
+pub use in_game::InGame;
 
 use crate::logging;
 

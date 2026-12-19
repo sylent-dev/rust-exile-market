@@ -7,7 +7,7 @@ Avant, la fenêtre par-dessus le jeu ne se fermait que sur un clic hors d'elle, 
 ## Avant
 
 1. Ferme Exile Market et Exiled Exchange 2.
-2. Dans Konsole (pas dans le terminal de VS Code : son bac à sable Flatpak n'a pas X11), dans le dossier du projet, sur la branche `fix/overlay-closes-when-game-left-linux` :
+2. Dans Konsole (pas dans le terminal de VS Code : son bac à sable Flatpak n'a pas X11), dans le dossier du projet, sur la branche à tester :
 
    ```
    cargo run --release
