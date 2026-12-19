@@ -137,7 +137,7 @@ impl Measure {
                 let told = format!("{group:?} {:?}", text.replace('\n', " / "));
                 // Whatever is found, a search sends no id the names don't list.
                 let sent = found.iter().filter_map(|line| line.stat.as_ref());
-                for id in sent.flat_map(StatMatch::trade_ids) {
+                for id in sent.flat_map(StatMatch::searched_ids) {
                     if !listed.holds(id) {
                         self.wrong.push(format!("{told}: {id} isn't listed"));
                     }
@@ -145,8 +145,8 @@ impl Measure {
                 match found.as_slice() {
                     _ if is_the_stat(&found) => self.kept += 1,
                     [line] => match &line.stat {
-                        Some(other) if other.has_trade_id() => {
-                            let ids: Vec<&str> = other.trade_ids().collect();
+                        Some(other) if other.can_be_searched() => {
+                            let ids: Vec<&str> = other.searched_ids().collect();
                             let told = format!("{told} by {}", ids.join(", "));
                             match other.source {
                                 StatSource::TradeSite => self.on_the_trade_site.push(told),

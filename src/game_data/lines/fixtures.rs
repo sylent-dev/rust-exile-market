@@ -52,10 +52,10 @@ pub(super) fn stat_with<'a>(
 
 /// The ids `found` is searched by.
 pub(super) fn searched_ids<'a>(found: &StatMatch<'a>) -> Vec<&'a str> {
-    found.trade_ids().collect()
+    found.searched_ids().collect()
 }
 
 /// The ids of `found` the trade site doesn't list.
 pub(super) fn unlisted_ids<'a>(found: &StatMatch<'a>) -> Vec<&'a str> {
-    found.unlisted_trade_ids().collect()
+    found.unlisted_ids().collect()
 }

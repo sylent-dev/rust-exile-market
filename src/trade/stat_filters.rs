@@ -89,17 +89,17 @@ impl TradeValue {
 
 impl TradeStat {
     /// The stat `found` of `searched`; none when the trade site can't search it in the group
-    /// of its line (no id there, or none it lists: `StatMatch::trade_ids`), or for an option
+    /// of its line (no id there, or none it lists: `StatMatch::searched_ids`), or for an option
     /// stat whose option isn't known.
     fn new(found: &game_data::StatMatch, searched: SearchedLine<'_>) -> Option<Self> {
         let ids: Vec<String> = if found.stat.option {
             let option = found.matcher_value?;
             found
-                .trade_ids()
+                .searched_ids()
                 .map(|id| format!("{id}|{option}"))
                 .collect()
         } else {
-            found.trade_ids().map(str::to_owned).collect()
+            found.searched_ids().map(str::to_owned).collect()
         };
         if ids.is_empty() {
             return None;

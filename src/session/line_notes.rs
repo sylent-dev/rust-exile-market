@@ -34,13 +34,13 @@ impl<'a> LineNote<'a> {
         let Some(stat) = &found.stat else {
             return Some(Self::NotFound);
         };
-        let unlisted: Vec<&str> = stat.unlisted_trade_ids().collect();
+        let unlisted: Vec<&str> = stat.unlisted_ids().collect();
         if !unlisted.is_empty() {
             Some(Self::Unlisted {
                 ids: unlisted,
-                is_searched: stat.has_trade_id(),
+                is_searched: stat.can_be_searched(),
             })
-        } else if !stat.has_trade_id() {
+        } else if !stat.can_be_searched() {
             Some(Self::NoGroupId)
         } else if stat.source == StatSource::TradeSite {
             Some(Self::TradeSiteOnly)
