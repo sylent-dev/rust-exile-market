@@ -246,34 +246,33 @@ impl Source {
     }
 }
 
-/// The lines of `modifier`, the modifier `index` of the item, that the stat `found` writes:
-/// their stat on the trade site, searched on one of them, and what they give any item of the
-/// base, whose implicits roll as `implicits` tells.
-fn stat_lines(
+/// The lines of `modifier`, the modifier `index` of the item, that one stat writes
+/// (`matched`): their stat on the trade site, searched on one of them, and what they give any
+/// item of the base, whose implicits roll as `implicits` tells.
+fn matched_lines(
     index: usize,
     modifier: &Modifier,
-    found: &LineMatch<'_>,
+    matched: &LineMatch<'_>,
     implicits: ImplicitRolls,
 ) -> Vec<Line> {
     let source = Source::of(modifier.kind);
-    let numbers = found.counted_numbers(modifier);
+    let found = matched.stat.as_ref();
+    let numbers = matched.counted_numbers(modifier);
     // The first line with a number of the stat holds its filter: `Life that would be lost… is
     // instead Reserved` / `until you take no Damage to Life for # seconds`.
     let offset = numbers
         .iter()
         .position(|line| !line.is_empty())
         .unwrap_or(0);
-    let searched_index = found.lines.start + offset;
+    let searched_index = matched.lines.start + offset;
     let counted = numbers.get(offset).map_or(&[][..], Vec::as_slice);
     let searched = modifier.lines.get(searched_index).map(|line| SearchedLine {
         line,
         numbers: counted,
     });
     let stat = found
-        .stat
-        .as_ref()
         .zip(searched)
-        .and_then(|(stat, searched)| TradeStat::new(stat, searched));
+        .and_then(|(found, searched)| TradeStat::new(found, searched));
     // A line without number gives a total nothing.
     let reach = stat
         .as_ref()
@@ -282,9 +281,9 @@ fn stat_lines(
         .map_or(0.0, |(value, searched)| {
             line_reach(source, value, searched, implicits)
         });
-    let known = found.stat.is_some();
-    let game_id = found.stat.as_ref().and_then(|found| found.stat.id.clone());
-    found
+    let known = found.is_some();
+    let game_id = found.and_then(|found| found.stat.id.clone());
+    matched
         .lines
         .clone()
         .zip(numbers)
@@ -357,9 +356,9 @@ impl LineStats {
         let mut lines = Vec::new();
         let mut allowed_by_stats = Vec::new();
         for (index, modifier) in modifiers.iter().enumerate() {
-            for found in game_data::modifier_stats(item.language(), modifier, trade) {
-                allowed_by_stats.extend(found.stat.as_ref().and_then(affixes_allowed_by));
-                lines.extend(stat_lines(index, modifier, &found, implicits));
+            for matched in game_data::modifier_stats(item.language(), modifier, trade) {
+                allowed_by_stats.extend(matched.stat.as_ref().and_then(affixes_allowed_by));
+                lines.extend(matched_lines(index, modifier, &matched, implicits));
             }
         }
         let allowed = |affix: Affix| {
@@ -508,9 +507,10 @@ impl LineStats {
 
     /// What the filter of `pseudo` with the `minimum` rules out of the offers: items of the base
     /// of the item for a total that adds up a line of a modifier, with a minimum beyond what
-    /// the lines of the base reach ([`Line::reach`]); items of the league only for another
-    /// total; nothing for the count of the unrevealed modifiers, which any base may have, so
-    /// that no item of the league is ruled out by it alone.
+    /// the lines of the base reach ([`Line::reach`]), or without minimum when they give it
+    /// nothing or take from it; items of the league only for another total; nothing for the
+    /// count of the unrevealed modifiers, which any base may have, so that no item of the league
+    /// is ruled out by it alone.
     fn pseudo_rules_out(&self, pseudo: Pseudo, minimum: Option<f64>) -> RulesOut {
         if !pseudo.is_total() {
             return RulesOut::Nothing;
@@ -525,8 +525,6 @@ impl LineStats {
             .iter()
             .find(|total| total.pseudo == pseudo)
             .is_some_and(|total| total.lines.iter().any(|&key| self.is_of_a_modifier(key)));
-        // Beyond what any item of the base reaches; with an empty field, only what it never
-        // has.
         let beyond = minimum.map_or(reach <= 0.0, |minimum| minimum > reach);
         of_the_base_if(adds_a_modifier && beyond)
     }

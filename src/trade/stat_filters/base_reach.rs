@@ -7,19 +7,25 @@
 use super::{Line, SearchedLine, Source, TradeValue};
 use crate::item::{BaseDps, Item, Range, USUAL_QUALITY, WeaponLines};
 
-/// The stats of the game of the lines of a weapon its DPS counts: its increased physical
-/// damage, its added physical damage, its attack speed; its added elemental damage.
+/// The stat of the game of the increased physical damage of a weapon, which its physical DPS
+/// counts.
 const INCREASED_PHYSICAL: &str = "local_physical_damage_+%";
+/// The stat of the game of the physical damage added to a weapon, which its physical DPS
+/// counts.
 const ADDED_PHYSICAL: &str = "local_minimum_added_physical_damage";
+/// The stat of the game of the attack speed of a weapon, which both its DPS count.
 const ATTACK_SPEED: &str = "local_attack_speed_+%";
+/// The stats of the game of the fire, cold and lightning damage added to a weapon, which its
+/// elemental DPS counts.
 const ADDED_ELEMENTAL: [&str; 3] = [
     "local_minimum_added_fire_damage",
     "local_minimum_added_cold_damage",
     "local_minimum_added_lightning_damage",
 ];
 
-/// The lines each DPS counts.
+/// The stats of the game of the lines the physical DPS of a weapon counts.
 pub(super) const PHYSICAL_DPS: [&str; 3] = [INCREASED_PHYSICAL, ADDED_PHYSICAL, ATTACK_SPEED];
+/// The stats of the game of the lines the elemental DPS of a weapon counts.
 pub(super) const ELEMENTAL_DPS: [&str; 4] = [
     ADDED_ELEMENTAL[0],
     ADDED_ELEMENTAL[1],

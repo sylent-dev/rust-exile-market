@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::filters::Property;
-use crate::item::{CopiedItem, Item, ModifierOrigin, Range};
+use crate::item::{CopiedItem, Item, ModifierOrigin, Range, WaystoneProperty};
 use crate::language::Language;
 use crate::trade::pseudo::Pseudo;
 
@@ -857,6 +857,67 @@ fn a_minimum_the_base_reaches_exactly_compares_nothing() {
         stats.pseudo_rules_out(elemental, Some(13.0)),
         RulesOut::OfTheBase
     );
+}
+
+#[test]
+fn a_total_without_minimum_compares_only_what_the_base_never_has() {
+    let helmet = |rune: &str| {
+        parse(&format!(
+            "Item Class: Helmets\nRarity: Rare\nGale Crest\nHunter Hood\n--------\n\
+             Item Level: 80\n--------\n{rune}+20% to Fire Resistance"
+        ))
+    };
+    let elemental = Pseudo::ElementalResistance;
+    // Any helmet of the base with the rune has the total: an empty field rules none out.
+    let runed = helmet("+12% to Fire Resistance (rune)\n--------\n");
+    assert_eq!(
+        line_stats(&runed).pseudo_rules_out(elemental, None),
+        RulesOut::OfTheLeague
+    );
+    assert_eq!(
+        line_stats(&helmet("")).pseudo_rules_out(elemental, None),
+        RulesOut::OfTheBase
+    );
+}
+
+#[test]
+fn a_dps_without_minimum_compares_nothing() {
+    let bow = parse(include_str!(
+        "../../item/test-items/en-owner-trade-rare-bow-mirrored.txt"
+    ));
+    let stats = line_stats(&bow);
+    let physical = |minimum| stats.property_rules_out(Property::PhysicalDps, minimum);
+    // Its base reaches 152.9 with its rune.
+    assert_eq!(physical(Some(150.0)), RulesOut::OfTheLeague);
+    assert_eq!(physical(Some(155.0)), RulesOut::OfTheBase);
+    assert_eq!(physical(None), RulesOut::OfTheLeague);
+}
+
+#[test]
+fn a_property_of_a_waystone_or_of_a_gem_compares_the_item_the_others_dont() {
+    // Not a weapon: no DPS of its base to go beyond.
+    let stats = LineStats::default();
+    for (property, expected) in [
+        (Property::GemLevel, RulesOut::OfTheBase),
+        (Property::GemSockets, RulesOut::OfTheBase),
+        (
+            Property::Waystone(WaystoneProperty::ItemRarity),
+            RulesOut::OfTheBase,
+        ),
+        (Property::WaystoneTier, RulesOut::OfTheLeague),
+        (Property::ItemLevel, RulesOut::OfTheLeague),
+        (Property::Sockets, RulesOut::OfTheLeague),
+        (Property::Quality, RulesOut::OfTheLeague),
+        (Property::RequiredLevel, RulesOut::OfTheLeague),
+        (Property::PhysicalDps, RulesOut::OfTheLeague),
+        (Property::ElementalDps, RulesOut::OfTheLeague),
+    ] {
+        assert_eq!(
+            stats.property_rules_out(property, Some(1.0)),
+            expected,
+            "{property:?}"
+        );
+    }
 }
 
 #[test]
