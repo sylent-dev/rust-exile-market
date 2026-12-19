@@ -22,7 +22,7 @@ use base_reach::{ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_dps, line_reac
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
 use crate::filters::{Filter, FilterKey, Property, StatKey};
-use crate::game_data::{self, AffixLimits, TradeStats};
+use crate::game_data::{self, AffixLimits, LineMatch, TradeStats};
 use crate::item::{Affix, BaseDps, Item, Modifier, ModifierKind, Rarity, StatLine};
 
 /// The stats of the trade site of the lines that add prefixes or suffixes to those an item
@@ -235,6 +235,92 @@ impl Source {
     }
 }
 
+/// The lines of `modifier`, the modifier `index` of the item, that the stat `found` writes:
+/// their stat on the trade site, searched on one of them, and what they give any item of the
+/// base, whose implicits roll as `implicits` tells.
+fn stat_lines(
+    index: usize,
+    modifier: &Modifier,
+    found: &LineMatch<'_>,
+    implicits: ImplicitRolls,
+) -> Vec<Line> {
+    let source = Source::of(modifier.kind);
+    let numbers = found.counted_numbers(modifier);
+    // The first line with a number of the stat holds its filter: `Life that would be lost… is
+    // instead Reserved` / `until you take no Damage to Life for # seconds`.
+    let offset = numbers
+        .iter()
+        .position(|line| !line.is_empty())
+        .unwrap_or(0);
+    let searched_index = found.lines.start + offset;
+    let counted = numbers.get(offset).map_or(&[][..], Vec::as_slice);
+    let searched = modifier.lines.get(searched_index).map(|line| SearchedLine {
+        line,
+        numbers: counted,
+    });
+    let stat = found
+        .stat
+        .as_ref()
+        .zip(searched)
+        .and_then(|(stat, searched)| TradeStat::new(stat, searched));
+    // A line without number gives a total nothing.
+    let reach = stat
+        .as_ref()
+        .and_then(|stat| stat.value)
+        .zip(searched)
+        .map_or(0.0, |(value, searched)| {
+            line_reach(source, value, searched, implicits)
+        });
+    let known = found.stat.is_some();
+    let game_id = found.stat.as_ref().and_then(|found| found.stat.id.clone());
+    found
+        .lines
+        .clone()
+        .zip(numbers)
+        .map(|(line, numbers)| Line {
+            key: StatKey {
+                modifier: index,
+                line,
+            },
+            searched: searched_index,
+            stat: match &stat {
+                Some(stat) if line == searched_index => LineStat::Searched(stat.clone()),
+                Some(_) => LineStat::Continued,
+                None => LineStat::Unsearchable,
+            },
+            numbers: known.then_some(numbers),
+            game_id: game_id.clone(),
+            source,
+            reach,
+        })
+        .collect()
+}
+
+/// The prefixes or suffixes the stat `found` adds to those an item can have, negative when it
+/// takes some away ([`AFFIXES_ALLOWED`]); none for another stat.
+fn affixes_allowed_by(found: &game_data::StatMatch) -> Option<(Affix, f64)> {
+    let &(_, affix) = AFFIXES_ALLOWED
+        .iter()
+        .find(|(trade, _)| found.stat.is_trade_stat(trade))?;
+    Some((affix, *found.values.first()?))
+}
+
+/// The lines of `lines` a pseudo total may add up, each with the value `value` gives it: those
+/// that search a stat with a number and a game id, by which a total counts its lines.
+fn counted_lines(lines: &[Line], value: fn(&Line, TradeValue) -> f64) -> Vec<CountedLine<'_>> {
+    lines
+        .iter()
+        .filter_map(|line| {
+            let trade = line.trade_value()?;
+            Some(CountedLine {
+                key: line.key,
+                game_id: line.game_id.as_deref()?,
+                value: value(line, trade),
+            })
+        })
+        .collect()
+}
+
 /// The stats of the modifier lines of the copied item, and its pseudo totals.
 #[derive(Debug, Default)]
 pub struct LineStats {
@@ -256,91 +342,26 @@ impl LineStats {
     /// the language of `item`; `trade` holds the stats of the trade site, once it gave them.
     #[must_use]
     pub fn new(item: &Item, modifiers: &[Modifier], trade: Option<&TradeStats>) -> Self {
-        let language = item.language();
         let implicits = ImplicitRolls::of(item);
         let mut lines = Vec::new();
-        let (mut prefixes_allowed, mut suffixes_allowed) = (0.0, 0.0);
+        let mut allowed_by_stats = Vec::new();
         for (index, modifier) in modifiers.iter().enumerate() {
-            let source = Source::of(modifier.kind);
-            for found in game_data::modifier_stats(language, modifier, trade) {
-                let numbers = found.counted_numbers(modifier);
-                // The first line with a number of the stat holds its filter: `Life that would
-                // be lost… is instead Reserved` / `until you take no Damage to Life for #
-                // seconds`.
-                let offset = numbers
-                    .iter()
-                    .position(|line| !line.is_empty())
-                    .unwrap_or(0);
-                let searched_index = found.lines.start + offset;
-                let counted = numbers.get(offset).map_or(&[][..], Vec::as_slice);
-                let searched = modifier.lines.get(searched_index).map(|line| SearchedLine {
-                    line,
-                    numbers: counted,
-                });
-                let stat = found
-                    .stat
-                    .as_ref()
-                    .zip(searched)
-                    .and_then(|(stat, searched)| TradeStat::new(stat, searched));
-                // A line without number gives a total nothing.
-                let reach = stat
-                    .as_ref()
-                    .and_then(|stat| stat.value)
-                    .zip(searched)
-                    .map_or(0.0, |(value, searched)| {
-                        line_reach(source, value, searched, implicits)
-                    });
-                let known = found.stat.is_some();
-                let game_id = found.stat.as_ref().and_then(|found| found.stat.id.clone());
-                if let Some(stat) = &found.stat
-                    && let Some(&(_, affix)) = AFFIXES_ALLOWED
-                        .iter()
-                        .find(|(trade, _)| stat.stat.is_trade_stat(trade))
-                    && let Some(&value) = stat.values.first()
-                {
-                    match affix {
-                        Affix::Prefix => prefixes_allowed += value,
-                        Affix::Suffix => suffixes_allowed += value,
-                    }
-                }
-                for (line, numbers) in found.lines.zip(numbers) {
-                    let key = StatKey {
-                        modifier: index,
-                        line,
-                    };
-                    let line_stat = match &stat {
-                        Some(stat) if line == searched_index => LineStat::Searched(stat.clone()),
-                        Some(_) => LineStat::Continued,
-                        None => LineStat::Unsearchable,
-                    };
-                    lines.push(Line {
-                        key,
-                        searched: searched_index,
-                        stat: line_stat,
-                        numbers: known.then_some(numbers),
-                        game_id: game_id.clone(),
-                        source,
-                        reach,
-                    });
-                }
+            for found in game_data::modifier_stats(item.language(), modifier, trade) {
+                allowed_by_stats.extend(found.stat.as_ref().and_then(affixes_allowed_by));
+                lines.extend(stat_lines(index, modifier, &found, implicits));
             }
         }
-        // The lines a pseudo total adds up, each with the value `value` gives it.
-        let counted = |value: fn(&Line, TradeValue) -> f64| -> Vec<CountedLine<'_>> {
-            lines
-                .iter()
-                .filter_map(|line| {
-                    let trade = line.trade_value()?;
-                    Some(CountedLine {
-                        key: line.key,
-                        game_id: line.game_id.as_deref()?,
-                        value: value(line, trade),
-                    })
-                })
-                .collect()
+        let allowed = |affix: Affix| {
+            affixes(
+                allowed_by_stats
+                    .iter()
+                    .filter(|&&(of, _)| of == affix)
+                    .map(|&(_, value)| value)
+                    .sum(),
+            )
         };
-        let pseudo = pseudo::totals(&counted(|_, trade| trade.trade));
-        let pseudo_reach = pseudo::totals(&counted(|line, _| line.reach))
+        let pseudo = pseudo::totals(&counted_lines(&lines, |_, trade| trade.trade));
+        let pseudo_reach = pseudo::totals(&counted_lines(&lines, |line, _| line.reach))
             .into_iter()
             .map(|total| (total.pseudo, total.value))
             .collect();
@@ -350,8 +371,8 @@ impl LineStats {
             pseudo,
             pseudo_reach,
             dps_reach,
-            prefixes_allowed: affixes(prefixes_allowed),
-            suffixes_allowed: affixes(suffixes_allowed),
+            prefixes_allowed: allowed(Affix::Prefix),
+            suffixes_allowed: allowed(Affix::Suffix),
         }
     }
 

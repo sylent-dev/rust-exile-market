@@ -690,6 +690,20 @@ fn counts_the_affixes_a_rune_or_an_implicit_allows() {
 }
 
 #[test]
+fn the_affixes_two_lines_allow_add_up() {
+    // A rune that adds two suffixes and an implicit that takes one away: one, neither the
+    // first line alone nor the last.
+    let amulet = parse(
+        "Item Class: Amulets\nRarity: Rare\nDoom Idol\nGloam Amulet\n--------\n\
+         Item Level: 79\n--------\n+2 Suffix Modifiers allowed (rune)\n--------\n\
+         { Implicit Modifier }\n-1 Suffix Modifier allowed",
+    );
+    let stats = LineStats::new(&amulet, amulet.modifiers(), None);
+    assert_eq!(stats.affixes_allowed(Affix::Suffix), 1);
+    assert_eq!(stats.affixes_allowed(Affix::Prefix), 0);
+}
+
+#[test]
 fn a_tablet_and_a_corrupted_waystone_have_their_own_affix_limits() {
     let limits = |text: &str| {
         let item = parse(text);
