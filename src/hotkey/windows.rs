@@ -164,7 +164,7 @@ impl CopySender {
 /// # Errors
 ///
 /// When the thread can't start.
-pub fn follow_foreground(wake: impl Fn() + Send + 'static) -> io::Result<Receiver<Foreground>> {
+fn follow_foreground(wake: impl Fn() + Send + 'static) -> io::Result<Receiver<Foreground>> {
     let (sender, receiver) = mpsc::channel();
     thread::Builder::new()
         .name("game-window".to_owned())

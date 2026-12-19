@@ -22,8 +22,7 @@ pub enum Active {
     /// The key and the window over the game stay as they were.
     Unknown,
     /// The active window can't be followed (a desktop that doesn't tell it, the X server lost):
-    /// the key falls back to every window, as before it followed the game, rather than never
-    /// working.
+    /// the key falls back to every window, rather than never working.
     NotFollowed,
 }
 

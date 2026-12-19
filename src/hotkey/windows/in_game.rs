@@ -8,15 +8,13 @@ use global_hotkey::GlobalHotKeyManager;
 use super::follow_foreground;
 use crate::hotkey::{EventSender, GameEvent, Shortcut, grab};
 
-/// The hotkeys of the system, heard by a hidden window of the thread of the window.
-type Manager = GlobalHotKeyManager;
-
 /// The hotkey registered only while the game is the foreground window, on the thread of the
 /// window (Windows registers it only for a window of the thread that calls it), followed by
 /// [`crate::hotkey::PriceCheckHotkey::follow_game`], which tells the window when the game is left
 /// too.
 pub struct InGame {
-    manager: Manager,
+    /// The hotkeys of the system, heard by a hidden window of the thread of the window.
+    manager: GlobalHotKeyManager,
     /// The foreground window, read by a thread of its own; none once it can't be followed.
     foreground: Option<Receiver<grab::Foreground>>,
     follow: grab::ForegroundFollow,
@@ -28,7 +26,12 @@ impl InGame {
     /// Starts following the foreground window, the window woken through `events` at each change,
     /// and told through them when the game is left; when it can't be followed, the key is
     /// registered for every window. The hotkey `on` or off.
-    pub fn start(manager: Manager, shortcut: Shortcut, on: bool, events: EventSender) -> Self {
+    pub fn start(
+        manager: GlobalHotKeyManager,
+        shortcut: Shortcut,
+        on: bool,
+        events: EventSender,
+    ) -> Self {
         let woken = events.clone();
         let foreground = follow_foreground(move || woken.wake())
             .inspect_err(|error| {
