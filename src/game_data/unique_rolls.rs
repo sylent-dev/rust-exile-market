@@ -42,7 +42,7 @@ impl Rolled<'_> {
     }
 
     /// Whether its range is of one value: a number that never varies.
-    fn fixed(&self) -> bool {
+    fn is_fixed(&self) -> bool {
         self.range.max - self.range.min < SAME_VALUE
     }
 }
@@ -189,7 +189,7 @@ fn write_range(modifier: &mut Modifier, line_match: &LineMatch, pool: &mut Vec<R
         .position(|rolled| same(rolled) && rolled.holds(value))
         .or_else(|| {
             pool.iter()
-                .position(|rolled| same(rolled) && !rolled.fixed())
+                .position(|rolled| same(rolled) && !rolled.is_fixed())
         });
     if let Some(index) = index {
         roll.range = Some(pool.remove(index).range);
