@@ -12,6 +12,9 @@
 .app-ca-box.app-ca-none { display: none; }
 .app-ca-boxes .app-ca-nobox .app-ca-title { padding-left: 28px; display: inline-block; }
 .app-ca-win .stats .mod2 > .check { cursor: pointer; }
+/* 22ad: the text of a filter and the lines under it check it too, the pointer a hand over them (a line without
+   checkbox, the text of a group or a line the trade site can't search, keeps the arrow). */
+.app-ca-win .stats .mod2:has(> .check) > :is(.text, .roll2) { cursor: pointer; }
 /* The label of a window, of the page and not of the application: what the situation takes today, the clicks of
    the owner, and the lines a checked total or DPS counts twice. */
 .app-ca-score, .app-ca-twice { display: block; margin-top: 4px; }

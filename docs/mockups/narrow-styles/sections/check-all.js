@@ -259,7 +259,10 @@ document.addEventListener("click", event => {
   if (!w) return;
   const link = event.target.closest(".app-ca-action");
   const box = event.target.closest(".app-ca-box");
-  const check = event.target.closest(".stats .mod2 > .check");
+  // A click on the text of a filter, or on the lines under it, checks it too (22ad, a player, 2026-12-19), as the
+  // title of a checkbox of the settings does; its range field stays its own.
+  const text = event.target.closest(".stats .mod2 > .text, .stats .mod2 > .roll2");
+  const check = event.target.closest(".stats .mod2 > .check") || text?.parentElement.querySelector(":scope > .check");
   if (link) {
     if (link.classList.contains("is-off")) return;
     caApply(w, link.dataset.ca);

@@ -682,7 +682,49 @@ impl UnfoldedBlock {
     fn active_filters(&mut self) -> u32 {
         self.with_stats(|stats, filters| stats.active_filters(filters))
     }
+
+    /// What the screen readers are told after a frame without events.
+    fn screen_reader_tree(&mut self) -> egui::accesskit::TreeUpdate {
+        self.ctx.enable_accesskit();
+        let update = self.run(vec![]).platform_output.accesskit_update;
+        update.expect("what the screen readers are told")
+    }
+
+    /// Whether the checkbox of the filter `label` is checked, as the screen readers are told.
+    fn is_checked(&mut self, label: &str) -> bool {
+        let tree = self.screen_reader_tree();
+        let (_, checkbox) = tree
+            .nodes
+            .iter()
+            .find(|(_, node)| node.role() == Role::CheckBox && node.label() == Some(label))
+            .expect(label);
+        checkbox.toggled() == Some(egui::accesskit::Toggled::True)
+    }
+
+    /// What has the keyboard, as the screen readers are told: its role and its label.
+    fn focused(&mut self) -> (Role, String) {
+        let tree = self.screen_reader_tree();
+        let (_, node) = tree
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == tree.focus)
+            .expect("the widget with the keyboard");
+        (node.role(), node.label().unwrap_or_default().to_owned())
+    }
+
+    /// The pointer moved to `at`, then left there for `seconds`.
+    fn hover(&mut self, at: egui::Pos2, seconds: f64) -> egui::FullOutput {
+        let mut output = self.run(vec![egui::Event::PointerMoved(at)]);
+        let start = self.time;
+        while self.time - start < seconds {
+            output = self.run(vec![]);
+        }
+        output
+    }
 }
+
+/// A suffix of the owner's ring, unchecked at first, its tier and its ranges under it.
+const LIFE_PER_KILL: &str = "Gain 35 Life per enemy killed";
 
 /// The owner's ring, three totals and its rarity checked at first with its base.
 const BREACH_RING: &str = include_str!("../../item/test-items/en-owner-rare-ring-breach.txt");
@@ -868,4 +910,132 @@ fn the_links_end_at_the_right_edge_after_the_number_of_filters() {
         assert!(uncheck.right() < reset.left());
         assert!((reset.right() - (width - size::BAND_PADDING)).abs() < 1.5);
     }
+}
+
+#[test]
+fn a_click_on_the_text_of_a_filter_or_on_its_roll_checks_it_as_its_checkbox_does() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    assert!(!ring.is_checked(LIFE_PER_KILL));
+    assert_eq!(ring.active_filters(), 5);
+
+    ring.click(LIFE_PER_KILL);
+    assert!(ring.is_checked(LIFE_PER_KILL));
+    assert_eq!(ring.active_filters(), 6);
+    // Its tier, then its ranges, under the text.
+    ring.click("T2");
+    assert!(!ring.is_checked(LIFE_PER_KILL));
+    ring.click("29–40");
+    assert!(ring.is_checked(LIFE_PER_KILL));
+    assert_eq!(ring.active_filters(), 6);
+}
+
+#[test]
+fn a_click_after_a_short_text_in_its_column_checks_its_filter() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    let rarity = "Rarity: Rare";
+    assert!(ring.is_checked(rarity));
+    let (text, _) = ring.find(rarity).expect("the rarity");
+    // Its row has no range field: its column runs to the right edge of the block.
+    ring.click_at(egui::pos2(text.right() + 40.0, text.center().y), false);
+    assert!(!ring.is_checked(rarity));
+}
+
+#[test]
+fn a_click_on_the_range_field_of_a_filter_edits_it_and_checks_nothing() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    // The minimum of the life per enemy killed.
+    ring.click("32");
+    assert!(ring.ctx.text_edit_focused());
+    assert!(!ring.is_checked(LIFE_PER_KILL));
+}
+
+#[test]
+fn a_click_on_the_base_type_shows_the_class_searched_in_the_same_frame() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    let (base, class) = ("Base: Breach Ring", "Class searched: Rings");
+    assert!(ring.find(class).is_none());
+    let (text, _) = ring.find(base).expect("the base");
+    let [moved, pressed, released] = click_frames(text.center());
+    ring.frame(moved);
+    ring.frame(pressed);
+    let drawn = ring.frame(released);
+    assert!(drawn.iter().any(|(text, ..)| text == class), "{drawn:?}");
+
+    // The class searched, under the base, checks it again.
+    ring.click(class);
+    assert!(ring.is_checked(base));
+    assert!(ring.find(class).is_none());
+}
+
+#[test]
+fn the_pointer_is_a_hand_over_the_text_of_a_filter() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    let (text, _) = ring.find(LIFE_PER_KILL).expect("the line");
+    let over = ring.run(vec![egui::Event::PointerMoved(text.center())]);
+    assert_eq!(over.platform_output.cursor_icon, CursorIcon::PointingHand);
+    // Not over the title of its group, which checks nothing.
+    let (title, _) = ring.find("SUFFIXES").expect("the group");
+    let over = ring.run(vec![egui::Event::PointerMoved(title.center())]);
+    assert_eq!(over.platform_output.cursor_icon, CursorIcon::Default);
+}
+
+#[test]
+fn the_text_of_a_line_the_trade_site_cant_search_checks_nothing() {
+    let boots = "Item Class: Boots\nRarity: Unique\nStormtread\nLattice Sandals\n--------\n\
+                 Item Level: 72\n--------\n\
+                 { Unique Modifier }\n+52(40-60) to maximum Life\n\
+                 { Unique Modifier }\nGain 3(2-4) Thunder Charges when you Dodge Roll";
+    let mut boots = UnfoldedBlock::new(boots, Language::English, 420.0);
+    let line = "Gain 3 Thunder Charges when you Dodge Roll";
+    let (text, _) = boots.find(line).expect("the line");
+    let over = boots.run(vec![egui::Event::PointerMoved(text.center())]);
+    // Not a filter: its text can still be selected.
+    assert_ne!(over.platform_output.cursor_icon, CursorIcon::PointingHand);
+    let checked = boots.active_filters();
+    boots.click(line);
+    assert_eq!(boots.active_filters(), checked);
+}
+
+#[test]
+fn the_tooltip_of_the_text_of_a_filter_still_shows_under_the_pointer() {
+    let ring = include_str!("../../item/test-items/en-owner-rare-ring-catalyst.txt");
+    let mut ring = UnfoldedBlock::new(ring, Language::English, 420.0);
+    let (quality, _) = ring.find("Cold quality: 20%").expect("the quality filter");
+    let tooltip = Translator::new(Language::English).text(Message::FilterAnyQualityKind);
+    assert!(ring.find(&tooltip).is_none());
+
+    let output = ring.hover(quality.center(), 1.0);
+    let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+    assert!(texts.contains(&tooltip), "{texts:?}");
+}
+
+#[test]
+fn each_filter_is_one_stop_of_the_keyboard_its_checkbox() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    let checkbox = |label: &str| (Role::CheckBox, label.to_owned());
+    // Tab up to the checkbox of the first filter, past what the block shows above it.
+    let first = checkbox("Base: Breach Ring");
+    let mut presses = 0;
+    while ring.focused() != first {
+        assert!(presses < 10, "no checkbox of the base");
+        ring.press(egui::Key::Tab);
+        presses += 1;
+    }
+    let mut stops = Vec::new();
+    for _ in 0..5 {
+        ring.press(egui::Key::Tab);
+        stops.push(ring.focused());
+    }
+    let field = (Role::TextInput, String::new());
+    assert_eq!(
+        stops,
+        [
+            checkbox("Rarity: Rare"),
+            checkbox("Item level: 77"),
+            // Its minimum and its maximum.
+            field.clone(),
+            field,
+            checkbox("+18% total to Chaos Resistance"),
+        ]
+    );
 }
