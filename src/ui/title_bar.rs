@@ -58,6 +58,7 @@ enum Icon {
 const ICONS: [Icon; 4] = [Icon::Close, Icon::Minimize, Icon::Settings, Icon::BugReport];
 
 impl Icon {
+    /// What a click on the icon asks.
     fn action(self) -> TitleBarAction {
         match self {
             Self::BugReport => TitleBarAction::BugReport,
@@ -67,6 +68,7 @@ impl Icon {
         }
     }
 
+    /// The tooltip of the icon, which names what it does.
     fn tooltip(self) -> Message {
         match self {
             Self::BugReport => Message::BugReportTooltip,
@@ -81,6 +83,7 @@ impl Icon {
 /// league open.
 pub const LEAGUE_BLOCK_LEFT: f32 = PADDING_LEFT + EMBLEM_SIZE + EMBLEM_GAP;
 
+/// The title bar, in place of the one of the system.
 pub struct TitleBar<'a> {
     /// None before the leagues arrive at the first session.
     league: Option<&'a League>,
@@ -93,6 +96,8 @@ pub struct TitleBar<'a> {
 }
 
 impl<'a> TitleBar<'a> {
+    /// The title bar of `league`, in the words of `i18n`: the leagues not known yet, no icon
+    /// lit, their list closed.
     #[must_use]
     pub fn new(league: Option<&'a League>, i18n: &'a Translator) -> Self {
         Self {
@@ -376,7 +381,8 @@ fn minimize_mark(painter: &Painter, center: Pos2, color: Color32) {
 mod tests {
     use super::*;
     use crate::language::Language;
-    use egui::{Context, Event, Modifiers, RawInput};
+    use crate::ui::fixtures::{pointer_press, pointer_release};
+    use egui::{Context, Event, RawInput};
 
     const WINDOW: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(420.0, 720.0));
     /// The middle of the Close icon, at the right edge.
@@ -423,17 +429,11 @@ mod tests {
 
         /// What each frame returned: pointer over `at`, press, move by `moved`, release.
         fn press_and_release(&self, at: Pos2, moved: Vec2) -> Vec<Option<TitleBarAction>> {
-            let button = |pressed| Event::PointerButton {
-                pos: at + if pressed { Vec2::ZERO } else { moved },
-                button: PointerButton::Primary,
-                pressed,
-                modifiers: Modifiers::NONE,
-            };
             vec![
                 self.frame(vec![Event::PointerMoved(at)]),
-                self.frame(vec![button(true)]),
+                self.frame(vec![pointer_press(at)]),
                 self.frame(vec![Event::PointerMoved(at + moved)]),
-                self.frame(vec![button(false)]),
+                self.frame(vec![pointer_release(at + moved)]),
             ]
         }
     }

@@ -157,6 +157,7 @@ struct ApiStaticGroup {
     entries: Vec<ApiStatic>,
 }
 
+/// An item of the currency exchange in `/data/static`: its id and its name.
 #[derive(Deserialize)]
 struct ApiStatic {
     id: String,
@@ -172,6 +173,7 @@ struct ApiStatGroup {
     entries: Vec<ApiStat>,
 }
 
+/// A stat of a group of `/data/stats`: its id and its template.
 #[derive(Deserialize)]
 struct ApiStat {
     id: String,
@@ -196,6 +198,8 @@ pub struct TradeSite<T = Network> {
 }
 
 impl TradeSite {
+    /// The client of the data of the trade site, which sends nothing during the wait of
+    /// `refusal`, shared with the searches of offers.
     #[must_use]
     pub fn new(refusal: Refusal) -> Self {
         Self::with_guarded(Guarded::network(refusal))
@@ -227,6 +231,8 @@ impl<T: Transport> TradeSite<T> {
         item_names(SystemTime::now(), &english, &french)
     }
 
+    /// Downloads the items, the currency exchange and the stats of the trade site in
+    /// `language`.
     fn language_data(&mut self, language: Language) -> Result<LanguageData, NamesError> {
         Ok(LanguageData {
             language,
@@ -427,10 +433,12 @@ fn misalignment(english: &[&ApiItem], french: &[&ApiItem]) -> Option<String> {
     None
 }
 
+/// The uniques of `category`: its items with a name.
 fn uniques(category: &ApiItemCategory) -> impl Iterator<Item = &ApiItem> {
     category.entries.iter().filter(|item| item.name.is_some())
 }
 
+/// The name and the base type of `item`, if it is a unique.
 fn unique_name(item: &ApiItem) -> Option<UniqueName> {
     Some(UniqueName {
         name: item.name.clone()?,

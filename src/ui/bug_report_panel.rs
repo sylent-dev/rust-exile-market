@@ -44,12 +44,14 @@ pub enum BugReportAction {
     CopyLog,
 }
 
+/// The preview of the bug report, in place of the content of the window.
 pub struct BugReportPanel<'a> {
     report: &'a Report,
     i18n: &'a Translator,
 }
 
 impl<'a> BugReportPanel<'a> {
+    /// The preview of `report`, in the words of `i18n`.
     #[must_use]
     pub fn new(report: &'a Report, i18n: &'a Translator) -> Self {
         Self { report, i18n }
@@ -76,6 +78,8 @@ impl<'a> BugReportPanel<'a> {
             .inner
     }
 
+    /// Draws the title, the introduction, what the report carries and the log, then its pills;
+    /// what the player did, if anything.
     fn content(&self, ui: &mut Ui) -> Option<BugReportAction> {
         ui.spacing_mut().item_spacing = Vec2::ZERO;
         ui.label(
@@ -164,6 +168,7 @@ impl<'a> BugReportPanel<'a> {
         ui.add_space(BOX_GAP);
     }
 
+    /// The uppercase label `message`, without the spaces of [`Self::label`] around it.
     fn label_text(&self, ui: &mut Ui, message: Message) {
         widgets::small_title(ui, &self.i18n.text(message), color::WEAK);
     }
@@ -208,6 +213,7 @@ impl<'a> BugReportPanel<'a> {
         clicked.map(|index| BugReportAction::Choose(sessions[index]))
     }
 
+    /// Writes `message` as a small faint note, wrapped.
     fn note(&self, ui: &mut Ui, message: Message) {
         ui.add(
             Label::new(

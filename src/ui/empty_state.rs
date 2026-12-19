@@ -35,6 +35,8 @@ pub struct PriceDownload<'a> {
     pub quote: usize,
 }
 
+/// The window before the first item: how to use the application, or the download of the
+/// prices.
 pub struct EmptyState<'a> {
     i18n: &'a Translator,
     hotkey: HotkeyState,
@@ -64,6 +66,7 @@ impl<'a> EmptyState<'a> {
         self
     }
 
+    /// Draws it in place of the content of the window, over the emblem as a faint watermark.
     pub fn show(self, ui: &mut Ui) {
         CentralPanel::no_frame()
             .frame(Frame::NONE.fill(color::BAND_B))
@@ -138,6 +141,7 @@ impl<'a> EmptyState<'a> {
         });
     }
 
+    /// Writes `message` in the weak color of a hint.
     fn hint(&self, ui: &mut Ui, message: Message) {
         ui.label(
             RichText::new(self.i18n.text(message))

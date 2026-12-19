@@ -689,6 +689,38 @@ fn shares_of(item: &Item) -> Vec<String> {
         .collect()
 }
 
+/// A Temple Maul of 30.5 physical DPS, shown 31.
+fn maul_of_a_dps_with_decimals() -> Item {
+    parse(
+        "Item Class: Two Hand Maces\nRarity: Rare\nStorm Fall\nTemple Maul\n--------\n\
+         Physical Damage: 20-41 (augmented)\nAttacks per Second: 1.00\n--------\n\
+         Item Level: 80\n--------\n100% increased Physical Damage",
+    )
+}
+
+#[test]
+fn a_dps_with_decimals_is_shown_and_told_by_its_tooltip_rounded_as_the_item_block_shows_it() {
+    // Shown 31 and told of 31; its minimum, 27, is the same from 30.5 or 31.
+    let dps: Vec<String> = shares_of(&maul_of_a_dps_with_decimals())
+        .into_iter()
+        .filter(|text| text.contains("Dps"))
+        .collect();
+
+    assert_eq!(dps, ["■ PhysicalDps: 31 ≥27 · of 31"]);
+}
+
+#[test]
+fn the_minimum_of_a_dps_with_decimals_starts_from_its_dps_so_that_the_weapon_passes_it() {
+    // At 100 %, 30.5 rounded down, not the 31 shown, which the weapon wouldn't reach.
+    let maul = maul_of_a_dps_with_decimals();
+    let dps: Vec<String> = row_texts(rows_with(&maul, base_type(&maul), starting_at(100)))
+        .into_iter()
+        .filter(|text| text.contains("Dps"))
+        .collect();
+
+    assert_eq!(dps, ["■ PhysicalDps: 31 ≥30"]);
+}
+
 #[test]
 fn the_filters_at_a_share_of_the_item_tell_its_value_and_the_others_dont() {
     let maul = parse(

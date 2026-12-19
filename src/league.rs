@@ -25,6 +25,7 @@ pub struct League {
 }
 
 impl League {
+    /// The league of the id `id` on the trade site and the price database.
     #[must_use]
     pub fn new(id: impl Into<String>) -> Self {
         Self { id: id.into() }
@@ -55,6 +56,7 @@ impl League {
         self.id.strip_prefix(HARDCORE_PREFIX).unwrap_or(&self.id)
     }
 
+    /// Its mode, hardcore or softcore, told by its id.
     #[must_use]
     pub fn mode(&self) -> LeagueMode {
         if self.id == HARDCORE || self.id.starts_with(HARDCORE_PREFIX) {
@@ -64,6 +66,7 @@ impl League {
         }
     }
 
+    /// Whether it is Standard or Hardcore, the leagues that never end.
     #[must_use]
     pub fn is_permanent(&self) -> bool {
         self.id == STANDARD || self.id == HARDCORE
@@ -114,6 +117,7 @@ impl Leagues {
         &self.rows
     }
 
+    /// Whether `league` is among the leagues: a permanent league, or a current one.
     #[must_use]
     pub fn contains(&self, league: &League) -> bool {
         league.is_permanent() || self.current.contains(league)
@@ -167,6 +171,7 @@ impl Leagues {
         self.current.first().map(League::name)
     }
 
+    /// The first current league of `mode`, if any.
     fn first_current(&self, mode: LeagueMode) -> Option<League> {
         self.current
             .iter()
@@ -203,6 +208,7 @@ fn rows(current: &[League]) -> Vec<LeagueRow> {
     rows
 }
 
+/// The name of the league of `row`, written by its softcore league, or else its hardcore one.
 fn row_name(row: &LeagueRow) -> &str {
     row.softcore
         .as_ref()

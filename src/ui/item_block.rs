@@ -21,6 +21,7 @@ use crate::filters::Filters;
 use crate::i18n::{Message, NumberTag, Translator};
 use crate::item::{
     self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty,
+    whole_dps,
 };
 
 /// The space above and under the block.
@@ -54,8 +55,6 @@ const VALUE_NUMBER_GAP: f32 = 5.0;
 const TAG_SPACING: Vec2 = vec2(6.0, 5.0);
 /// The space around the text of a tag.
 const TAG_PADDING: Vec2 = vec2(7.0, 1.0);
-/// The largest DPS shown: far over any weapon, under the largest `u32`.
-const MAX_DPS: f64 = 1e6;
 
 /// What the player did in the item block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -735,17 +734,6 @@ fn top_color(item: &Item, number: NumberTag, value: u32) -> Option<Color32> {
         NumberTag::Sockets if value >= MAX_GEM_SOCKETS => Some(color::TIER_1),
         NumberTag::Quality | NumberTag::Sockets | NumberTag::ItemLevel => None,
     }
-}
-
-/// A DPS rounded to a whole number; none when it rounds to zero, or past [`MAX_DPS`].
-fn whole_dps(dps: f64) -> Option<u32> {
-    let rounded = dps.round();
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "a positive DPS under MAX_DPS"
-    )]
-    (1.0..=MAX_DPS).contains(&rounded).then_some(rounded as u32)
 }
 
 #[cfg(test)]

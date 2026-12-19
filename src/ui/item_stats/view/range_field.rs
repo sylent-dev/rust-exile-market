@@ -231,17 +231,7 @@ mod tests {
         assert!(at_rest.has_band_a && !at_rest.has_control && !at_rest.is_focused);
         // In the middle of the minimum.
         let at = at_rest.rect.left_center() + vec2(RANGE_COLUMN / 4.0, 0.0);
-        let button = |pressed| egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        let frames = [
-            field.frame(limit, vec![egui::Event::PointerMoved(at)]),
-            field.frame(limit, vec![button(true)]),
-            field.frame(limit, vec![button(false)]),
-        ];
+        let frames = crate::ui::fixtures::click_frames(at).map(|events| field.frame(limit, events));
         assert!(frames.iter().any(|frame| frame.is_focused));
         for frame in frames {
             assert_eq!(

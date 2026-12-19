@@ -20,6 +20,7 @@ pub enum Weight {
 }
 
 impl Weight {
+    /// The font family of the weight: each weight of Manrope is its own family.
     fn family(self) -> FontFamily {
         match self {
             Self::Regular => FontFamily::Proportional,
@@ -46,6 +47,7 @@ pub fn install(ctx: &Context) {
     ctx.set_fonts(definitions());
 }
 
+/// The embedded fonts and their families, each falling back to Manrope Regular.
 fn definitions() -> FontDefinitions {
     let mut definitions = FontDefinitions::empty();
     for (name, bytes) in [

@@ -1,4 +1,4 @@
-use egui::{Modifiers, Pos2};
+use egui::Pos2;
 
 use super::*;
 use crate::item::Item;
@@ -176,15 +176,9 @@ impl HintWindow {
 
     /// Whether a click at `at` clicked the link.
     fn click(&self, at: Pos2) -> bool {
-        let button = |pressed| egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: Modifiers::NONE,
-        };
-        self.frame(vec![egui::Event::PointerMoved(at)]);
-        self.frame(vec![button(true)]);
-        self.frame(vec![button(false)]).0
+        let [_, _, (clicked, ..)] =
+            crate::ui::fixtures::click_frames(at).map(|events| self.frame(events));
+        clicked
     }
 }
 

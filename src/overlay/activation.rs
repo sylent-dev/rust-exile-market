@@ -73,9 +73,11 @@ pub trait Screen {
     fn game_behind(&mut self, window: Window) -> Result<Option<Window>>;
     /// Shows the helper under the `overlay`, carrying the `game`; the helper.
     fn show_helper(&mut self, overlay: Window, game: Window) -> Result<Window>;
+    /// Hides the helper, the game it carried let go.
     fn hide_helper(&mut self) -> Result<()>;
     /// Asks the desktop to make `window` the active window.
     fn activate(&mut self, window: Window) -> Result<()>;
+    /// Gives the keyboard to `window`.
     fn set_focus(&mut self, window: Window) -> Result<()>;
 }
 
@@ -205,6 +207,8 @@ pub struct Activation<S: Screen = XScreen> {
 }
 
 impl Activation {
+    /// The activation of the window over the game, connected to the X server when the window
+    /// first opens.
     #[must_use]
     pub fn new() -> Self {
         Self::with(XScreen::connect)
@@ -218,6 +222,8 @@ impl Default for Activation {
 }
 
 impl<S: Screen> Activation<S> {
+    /// The activation, its screen opened by `connect` when the window first opens: the X
+    /// server, or a fake one in the tests.
     fn with(connect: fn() -> Result<S>) -> Self {
         Self {
             screen: LazyConnection::new(

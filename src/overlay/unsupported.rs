@@ -17,11 +17,13 @@ pub struct Activation;
     reason = "the interface of the activation of Linux, without its state"
 )]
 impl Activation {
+    /// The stand-in, which never makes the window the active window.
     #[must_use]
     pub fn new() -> Self {
         Self
     }
 
+    /// Nothing to carry: the window never becomes the active window.
     pub fn hotkey(&mut self) {}
 
     /// Never the active window.
@@ -30,8 +32,10 @@ impl Activation {
         false
     }
 
+    /// Nothing to give back: the game stays the active window.
     pub fn escape(&mut self) {}
 
+    /// Nothing to follow.
     pub fn editing(&mut self, _editing: bool) {}
 
     /// Esc is left to the game.
@@ -67,11 +71,13 @@ pub struct ClickWatch;
     reason = "the interface of the click watch of Linux and Windows, without its state"
 )]
 impl ClickWatch {
+    /// The stand-in, without thread: no click is read.
     #[must_use]
     pub fn start(_wake: impl Fn() + Send + 'static) -> Self {
         Self
     }
 
+    /// No click to read.
     pub fn watch(&mut self, _watching: bool) {}
 
     /// No click, and nothing that stopped.
@@ -91,6 +97,7 @@ pub struct KeyboardFocus;
     reason = "the interface of the keyboard of Linux, without its state"
 )]
 impl KeyboardFocus {
+    /// The stand-in, which never holds the keyboard.
     #[must_use]
     pub fn new() -> Self {
         Self

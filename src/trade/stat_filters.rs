@@ -489,6 +489,7 @@ impl LineStats {
         })
     }
 
+    /// The line `key` of the copied item.
     fn line(&self, key: StatKey) -> Option<&Line> {
         self.lines.iter().find(|line| line.key == key)
     }

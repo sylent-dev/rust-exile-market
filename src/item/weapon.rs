@@ -63,6 +63,22 @@ pub struct Dps {
     pub chaos: f64,
 }
 
+/// The largest DPS shown: far over any weapon, under the largest `u32`.
+const MAX_DPS: f64 = 1e6;
+
+/// A DPS of [`Dps`] rounded to a whole number, as the item block and the filters of the DPS
+/// show it; none when it rounds to zero, or past [`MAX_DPS`].
+#[must_use]
+pub fn whole_dps(dps: f64) -> Option<u32> {
+    let rounded = dps.round();
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a positive DPS under MAX_DPS"
+    )]
+    (1.0..=MAX_DPS).contains(&rounded).then_some(rounded as u32)
+}
+
 /// What lines of a weapon add to the damage and the speed of its base: their increased
 /// physical damage in percent, their added physical and elemental damage (the average of a
 /// hit), their increased attack speed in percent.
@@ -192,6 +208,13 @@ mod tests {
 
     fn range(kind: DamageKind, min: f64, max: f64) -> DamageRange {
         DamageRange { kind, min, max }
+    }
+
+    #[test]
+    fn a_dps_under_one_or_past_the_largest_isnt_shown() {
+        assert_eq!(whole_dps(0.4), None);
+        assert_eq!(whole_dps(244.6), Some(245));
+        assert_eq!(whole_dps(2e6), None);
     }
 
     #[test]

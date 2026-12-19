@@ -107,6 +107,7 @@ pub struct GameFocus<D: Desktop> {
 }
 
 impl<D: Desktop> GameFocus<D> {
+    /// What gives the focus back to the game on `desktop`, no click handled yet.
     pub fn new(desktop: D) -> Self {
         Self {
             desktop,

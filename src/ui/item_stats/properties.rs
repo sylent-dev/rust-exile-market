@@ -1,7 +1,6 @@
-//! The filters of the properties of the item: its base type, rarity, item level, sockets,
-//! quality and required level, the properties of a waystone or a gem, the DPS of a weapon, the
-//! pseudo totals, and the count of its unrevealed modifiers; with the values of the game they
-//! stay within.
+//! The filters of the properties of the item: those of the item itself ([`item_filters`]), the
+//! properties of a waystone or a gem, the DPS of a weapon and the pseudo totals; with the values
+//! of the game they stay within.
 
 use super::model::{Filtering, Limit, Stat, StatFilter, StatRoll, StatText};
 use super::rolls::{comparable_limit, decimals, floored_minimum};
@@ -9,7 +8,7 @@ use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
 use crate::item::{
     Item, MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, MAX_WAYSTONE_TIER, Range, Rarity,
-    USUAL_QUALITY, WaystoneProperty,
+    USUAL_QUALITY, WaystoneProperty, whole_dps,
 };
 use crate::settings::FilterStart;
 use crate::trade::link;
@@ -118,9 +117,9 @@ pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Ve
 /// it ([`link::searched_tier`]), checked, from that tier to that tier, which the player widens,
 /// a bar of the tier under it; then its properties, in the order of the item: the item rarity
 /// and the drop chance checked, what the players run a map for, the others unchecked; a
-/// percentage with a minimum at the share `start` of its value (90 % by default), rounded down,
-/// as a modifier, the revives with their number; none for a property of zero or below, which
-/// searches nothing.
+/// percentage with a minimum at the share `start` of its value (90 % by default), rounded down
+/// to a whole number ([`floored_minimum`]), the revives with their number; none for a property
+/// of zero or below, which searches nothing.
 pub(super) fn waystone_filters(
     item: &Item,
     base_type: Option<&str>,
@@ -291,11 +290,12 @@ fn required_level_filter(item: &Item) -> Option<Stat<'static>> {
     ))
 }
 
-/// The filters of the DPS of a weapon, each kind it deals, with a minimum at the share `start`
-/// of its DPS (90 % by default) rounded down ([`floored_minimum`]): the physical one checked,
-/// the elemental one when it is at least the physical one, so that a weapon mostly elemental is
-/// compared with elemental ones, or in its place. On a rare or magic item, a DPS whose minimum
-/// any weapon of its base reaches compares nothing ([`LineStats::property_compares`]): unchecked.
+/// The filters of the DPS of a weapon, each kind it deals, shown whole as the item block shows
+/// it ([`whole_dps`]), with a minimum at the share `start` of its DPS (90 % by default) rounded
+/// down ([`floored_minimum`]): the physical one checked, the elemental one when it is at least
+/// the physical one, so that a weapon mostly elemental is compared with elemental ones, or in
+/// its place. On a rare or magic item, a DPS whose minimum any weapon of its base reaches
+/// compares nothing ([`LineStats::property_compares`]): unchecked.
 pub(super) fn dps_filters(
     item: &Item,
     line_stats: &LineStats,
@@ -319,10 +319,9 @@ pub(super) fn dps_filters(
     ]
     .into_iter()
     .filter_map(|(property, dps, checked)| {
-        // As the item block shows it.
-        let shown = dps.round();
+        let shown = f64::from(whole_dps(dps)?);
         let limit = Limit::minimum(floored_minimum(dps, start)).with_share_of(start, shown);
-        (shown >= 1.0).then(|| property_filter(property, shown, limit, checked))
+        Some(property_filter(property, shown, limit, checked))
     })
     .collect()
 }

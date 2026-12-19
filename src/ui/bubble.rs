@@ -89,6 +89,8 @@ impl<'a> Bubble<'a> {
         self
     }
 
+    /// Draws the bubble at its place under the league block; what the player did with it, and
+    /// its bottom.
     pub fn show(&self, ctx: &Context) -> ShownBubble {
         let area = Area::new(Id::NULL.with(self.id))
             .order(Order::Foreground)
@@ -111,8 +113,9 @@ impl<'a> Bubble<'a> {
         }
     }
 
+    /// Draws its sentence, wrapped so that its pill and its cross stay in the bubble, then its
+    /// pill and its cross; the one the player clicked, if any.
     fn content(&self, ui: &mut Ui) -> Option<BubbleAction> {
-        // A long sentence wraps, so that the pill and the cross stay in the bubble.
         let text_width = ui.available_width()
             - widgets::pill_size(ui, &self.pill).x
             - CLOSE_ZONE

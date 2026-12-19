@@ -23,6 +23,7 @@ pub trait Focus {
     fn focused(&mut self) -> Result<Window>;
     /// The root window, which gets the keyboard when the window that had it hides.
     fn root(&self) -> Window;
+    /// Gives the keyboard to `window`.
     fn set_focus(&mut self, window: Window) -> Result<()>;
 }
 
@@ -43,6 +44,8 @@ pub struct KeyboardFocus<F = XFocus> {
 }
 
 impl KeyboardFocus {
+    /// The keyboard of the window over the game, connected to the X server at the first field
+    /// edited.
     #[must_use]
     pub fn new() -> Self {
         Self::with(XFocus::connect)
@@ -56,6 +59,8 @@ impl Default for KeyboardFocus {
 }
 
 impl<F: Focus> KeyboardFocus<F> {
+    /// The keyboard, its focus opened by `connect` at the first field edited: the X server, or
+    /// a fake one in the tests.
     fn with(connect: fn() -> Result<F>) -> Self {
         Self {
             focus: LazyConnection::new(connect, "The window over the game can't take the keyboard"),

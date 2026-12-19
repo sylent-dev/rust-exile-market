@@ -10,16 +10,19 @@ const PADDING_Y: f32 = 12.0;
 /// The space between the message and the hint.
 const HINT_GAP: f32 = 9.0;
 
+/// The message in place of an item whose copy can't be read, and its hint.
 pub struct UnreadableItem<'a> {
     i18n: &'a Translator,
 }
 
 impl<'a> UnreadableItem<'a> {
+    /// The message in the words of `i18n`.
     #[must_use]
     pub fn new(i18n: &'a Translator) -> Self {
         Self { i18n }
     }
 
+    /// Draws the message and its hint in place of the content of the window.
     pub fn show(self, ui: &mut Ui) {
         CentralPanel::no_frame()
             .frame(

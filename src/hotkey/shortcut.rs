@@ -102,6 +102,7 @@ const SHIFT: &str = "Shift";
 const ALT: &str = "Alt";
 
 impl KeyName {
+    /// The name of the key, as the settings and the interface write it.
     fn name(self) -> &'static str {
         match self {
             Self::Letter(index) => LETTERS[usize::from(index)],

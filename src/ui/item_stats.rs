@@ -1,6 +1,6 @@
 //! The stats of the item, unfolded under the item block: for a rare, magic or normal item,
-//! first the filters of its base type, item level, sockets, quality, required level and DPS,
-//! then of its pseudo totals for a rare or magic one, then its modifiers in the color of the
+//! first the filters of the item itself ([`properties::item_filters`]) and of its DPS, then of
+//! its pseudo totals for a rare or magic one, then its modifiers in the color of the
 //! game, grouped, the stats that vary first. A unique, or an implicit modifier of a rare, shows
 //! a bar of where its value falls in its range; a line of a prefix or a suffix, a bar over
 //! every tier of its modifier on the base of the item, from the modifier tables, and its range

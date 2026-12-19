@@ -198,6 +198,7 @@ fn serialize_shortcut<S: serde::Serializer>(
 fn deserialize_shortcut<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Shortcut, D::Error> {
+    /// The hotkey as the file holds it: a text, or any other value, which is ignored.
     #[derive(Deserialize)]
     #[serde(untagged)]
     enum Keys {

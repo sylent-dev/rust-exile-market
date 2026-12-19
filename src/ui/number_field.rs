@@ -6,6 +6,7 @@ use std::ops::Range;
 use egui::TextBuffer;
 use egui::text::CharIndex;
 
+/// The text of a number field, which takes the characters of a number only.
 pub struct NumberField<'a> {
     pub text: &'a mut String,
     /// The minus sign is allowed.

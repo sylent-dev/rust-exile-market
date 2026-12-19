@@ -94,6 +94,7 @@ struct Listening {
 }
 
 impl Listening {
+    /// Installs the hook of the mouse and its timer on this thread; why it failed otherwise.
     fn install() -> Result<Self, Box<dyn Error>> {
         let tick_ms = u32::try_from(TICK.as_millis()).expect("a tick of 20 ms");
         let timer = HWND::NULL

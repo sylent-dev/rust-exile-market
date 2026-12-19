@@ -250,6 +250,7 @@ impl Stats {
         (matcher.negate == other.negate && matcher.value == other.value).then_some(matcher)
     }
 
+    /// The number of stats of its language.
     pub fn len(&self) -> usize {
         self.list.len()
     }
