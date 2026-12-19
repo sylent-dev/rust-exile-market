@@ -3,10 +3,11 @@
 //! next search, then search again), and once they come, the offers of the trade site, the
 //! cheapest first.
 //!
-//! The `head` draws the title row; the `rows`, the list of the offers, whose rows are decided
-//! apart from the drawing ([`item_rows`], [`exchange_rows`]), and tested.
+//! The `head` draws the title row; the `list`, the titles of the columns and a row per offer,
+//! which `rows` decides apart from the drawing ([`item_rows`], [`exchange_rows`]), and tests.
 
 mod head;
+mod list;
 mod rows;
 
 use std::f32::consts::PI;
@@ -28,7 +29,8 @@ use crate::trade::offers::{ExchangeOffer, ItemOffer};
 use crate::trade::query::{EXCHANGE_SELLERS, SearchKind, Sellers};
 use crate::trade::search::Failure;
 use head::{Block, Head, block, failure_lines, failure_message, limited_lines, search_hint};
-use rows::{ColumnSet, Counting, OfferFacts, Row, exchange_rows, item_rows};
+use list::ColumnSet;
+use rows::{Counting, OfferFacts, Row, exchange_rows, item_rows};
 pub(super) use rows::{RowPrice, offer_price};
 
 /// The space above and under the content of the band, and between the label and a message.
