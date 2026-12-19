@@ -168,7 +168,7 @@ One entry per item: what it is, its kind (the section it sits in), what it depen
 
 - The loop of the application (desktop area review, 2026-12-17, low): `ItemView` copies five fields of `Surroundings` one by one, and the half of `ExileMarketApp::logic` that follows the game has no name of its own. Depends on nothing; cost: one small commit each.
 
-- The rules of `src/game_data/lines.rs` tested on stats written by hand (data area review, 2026-12-17, medium): its tests read the real stats of the game, which 1.0d generates again, so a change of the data can fail a test of a rule. A search given its stats (`game: &Stats`) would let them be written by hand, on a hot path to time before and after. To weigh in 1.0d, if its data fail those tests. Critical code: code review on Fable 5.2.
+- The rules of `src/game_data/lines.rs` tested on stats written by hand (data area review, 2026-12-17, medium): its tests read the real stats of the game, which 1.0d generates again, so a change of the data can fail a test of a rule; so do the tests of every file that finds the stat of a line (fourteen `tests.rs` on 2026-12-19, among them those of `src/trade/stat_filters/`, `src/tier_rolls/` and `src/ui/item_stats/`, and `src/session/line_notes.rs`). A search given its stats (`game: &Stats`) would let them be written by hand, on a hot path to time before and after. To weigh in 1.0d, if its data fail those tests. Critical code: code review on Fable 5.2.
 
 ## Process
 

@@ -263,7 +263,7 @@ impl Stats {
     /// group of the trade site, and a stat has ids only in the groups the trade site lists it
     /// in (none of these French stats has a crafted one on 2026-11-12: read in the group of its
     /// mark, a crafted line would lose the template of its table). Four French stats on
-    /// 2026-10-31 (`the_french_stats_with_other_english_templates`): `#% to all Maximum
+    /// 2026-10-31 (`only_the_listed_french_stats_have_other_english_templates`): `#% to all Maximum
     /// Resistances` of the waystones (`#% maximum Player Resistances` in English); `#% increased
     /// Rarity of Items found in Map` of the tablets, which the English data reads as the rarity
     /// of an item (`#% increased Rarity of Items found`); the mana recovery of the flasks, also

@@ -79,6 +79,15 @@ impl<'a> LineNote<'a> {
 /// Logs the modifier lines of `item` that have a [`LineNote`], as the item is copied: an item
 /// copied before the trade site gave its stats isn't told again once they arrive.
 pub(super) fn write_to_log(item: &Item, trade: Option<&TradeStats>) {
+    for (level, sentence) in log_entries(item, trade) {
+        log::log!(level, "{sentence}");
+    }
+}
+
+/// The level and the sentence of the note of each run of lines of `item` that has one, in the
+/// order of its lines: the lines of one stat joined by ` / `, made plain for the log.
+fn log_entries(item: &Item, trade: Option<&TradeStats>) -> Vec<(Level, String)> {
+    let mut entries = Vec::new();
     for modifier in item.modifiers() {
         let group = TradeGroup::of(modifier);
         for found in game_data::modifier_stats(item.language(), modifier, trade) {
@@ -88,10 +97,10 @@ pub(super) fn write_to_log(item: &Item, trade: Option<&TradeStats>) {
             let lines = modifier.lines.get(found.lines).unwrap_or_default();
             let text = lines.iter().map(|line| line.text.as_str());
             let text = logging::plain(&text.collect::<Vec<_>>().join(" / "));
-            let (level, sentence) = note.log_entry(group, &text);
-            log::log!(level, "{sentence}");
+            entries.push(note.log_entry(group, &text));
         }
     }
+    entries
 }
 
 #[cfg(test)]
@@ -214,6 +223,43 @@ mod tests {
                 (
                     Level::Info,
                     "Stat known by the trade site only: +30 to maximum Mana".to_owned()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_lines_of_an_item_are_logged_by_their_notes_with_the_group_of_their_modifier() {
+        // The trade site lists the maximum Life and the ordinary rarity, not the rarity of the
+        // unique gloves, a stat on two lines.
+        let trade = game_data::english_trade_stats(&[
+            ("explicit.stat_3299347043", "# to maximum Life"),
+            (
+                "explicit.stat_3917489142",
+                "#% increased Rarity of Items found",
+            ),
+        ]);
+        let text = "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring\n--------\n\
+                    Item Level: 80\n--------\n\
+                    { Implicit Modifier }\n+2 to Level of all Mark Skills\n--------\n\
+                    { Unique Modifier }\n+42 to maximum Life\n\
+                    { Unique Modifier }\n25% increased Rarity of Items found\n\
+                    Your other Modifiers to Rarity of Items found do not apply";
+        let item = Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read");
+
+        assert_eq!(
+            log_entries(&item, Some(&trade)),
+            [
+                (
+                    Level::Warn,
+                    "No Implicit trade id for the stat: +2 to Level of all Mark Skills".to_owned()
+                ),
+                (
+                    Level::Warn,
+                    "Trade id the trade site doesn't list, explicit.stat_1602191394, \
+                     explicit.stat_2261942307: 25% increased Rarity of Items found / \
+                     Your other Modifiers to Rarity of Items found do not apply"
+                        .to_owned()
                 ),
             ]
         );

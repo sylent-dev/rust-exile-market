@@ -24,7 +24,7 @@ fn every_stat_of_the_embedded_files_is_read() {
 }
 
 #[test]
-fn the_french_stats_with_other_english_templates() {
+fn only_the_listed_french_stats_have_other_english_templates() {
     let english: Vec<&str> = Stats::of(Language::English)
         .all()
         .map(|stat| stat.reference.as_str())
@@ -84,7 +84,7 @@ fn the_french_stats_with_other_english_templates() {
 /// grants, also written by one stat of that unique. A new string would change in silence
 /// the id a line is searched with.
 #[test]
-fn the_strings_two_stats_write_in_one_group() {
+fn only_the_listed_strings_are_written_by_two_stats_of_one_group() {
     let shared = |language| {
         let stats = Stats::of(language);
         let mut shared: Vec<&str> = stats
