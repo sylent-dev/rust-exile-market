@@ -217,6 +217,18 @@ pub const ISNT_THE_GAME: &str = ", isn't the game";
 /// Ctrl (`Copy sent … to the window of class steam_app_2694490 (Ctrl still held)`).
 pub const BEFORE_CONTROL: &str = " (Ctrl ";
 
+/// A window as the log tells it, by its `class` and whether it is the game, so that the bug
+/// report keeps the class of the game and hides the others (`of class steam, isn't the game`).
+#[cfg_attr(
+    all(not(any(target_os = "linux", target_os = "windows")), not(test)),
+    expect(dead_code, reason = "no hotkey on this system")
+)]
+#[must_use]
+pub fn window_told(class: &str, is_game: bool) -> String {
+    let game = if is_game { IS_THE_GAME } else { ISNT_THE_GAME };
+    format!("{OF_CLASS}{class}{game}")
+}
+
 /// The longest text of another program or of a web service written in a line of the log.
 const PLAIN_LENGTH: usize = 200;
 

@@ -475,18 +475,17 @@ fn each_opening_is_told_apart() {
 
 /// The sentences of the log that write the name of a window, with the words of `logging` the
 /// bug report reads (`short_log`): a sentence written otherwise would show the name of another
-/// window.
+/// window. The words of the active window, the game or not, are written by
+/// `logging::window_told`, which the tests of `short_log` read.
 #[test]
 fn the_log_writes_the_windows_as_the_bug_report_reads_them() {
     let x11_active_window = include_str!("../hotkey/x11/active_window.rs");
     let x11_copy = include_str!("../hotkey/x11/copy.rs");
     let windows = include_str!("../hotkey/windows.rs");
     for (source, sentence) in [
-        (x11_active_window, "{OF_CLASS}{class}{ISNT_THE_GAME}"),
-        (x11_active_window, "{OF_CLASS}{class}{IS_THE_GAME}"),
+        (x11_active_window, "logging::window_told(&class, is_game)"),
         (x11_copy, "to the window {OF_CLASS}{}{BEFORE_CONTROL}{}"),
-        (windows, "{OF_CLASS}{class}{ISNT_THE_GAME}"),
-        (windows, "{OF_CLASS}{class}{IS_THE_GAME}"),
+        (windows, "logging::window_told(&class, is_game)"),
         (
             windows,
             "from the window {OF_CLASS}{class}{BEFORE_CONTROL}{}",
@@ -496,6 +495,7 @@ fn the_log_writes_the_windows_as_the_bug_report_reads_them() {
     }
     for source in [x11_active_window, x11_copy, windows] {
         assert!(!source.contains("of class"), "the words written once");
+        assert!(!source.contains("_THE_GAME"), "the words written once");
         assert_eq!(
             source.matches("{OF_CLASS}").count(),
             source.matches("{OF_CLASS}{").count(),

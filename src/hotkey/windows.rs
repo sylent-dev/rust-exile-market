@@ -18,7 +18,7 @@ use super::Shortcut;
 use super::grab::Foreground;
 use super::sent_keys::{Held, Key, copy_keys_after_focus, modifiers_for_log, send_all};
 use crate::game_window::is_game_window;
-use crate::logging::{self, BEFORE_CONTROL, IS_THE_GAME, ISNT_THE_GAME, OF_CLASS};
+use crate::logging::{self, BEFORE_CONTROL, OF_CLASS};
 use crate::overlay::{KeyboardBack, Point, ScreenRect, Target};
 
 mod in_game;
@@ -195,6 +195,25 @@ struct ClassesTold {
     others: HashSet<String>,
 }
 
+impl ClassesTold {
+    /// Writes `class` to the log the first time a window of that class is in front, as the game
+    /// or not (`is_game`).
+    fn tell(&mut self, class: String, is_game: bool) {
+        let told = if is_game {
+            &mut self.games
+        } else {
+            &mut self.others
+        };
+        if !told.contains(&class) {
+            log::info!(
+                "The foreground window, {}",
+                logging::window_told(&class, is_game)
+            );
+            told.insert(class);
+        }
+    }
+}
+
 /// What the foreground window is: the game by its exact title and its class
 /// ([`is_game_window`]), read for the windows of the other applications only (the title of a
 /// window of this process is read through a message to the thread of the window, which this one
@@ -211,17 +230,11 @@ fn foreground(classes_told: &mut ClassesTold) -> Foreground {
     }
     let class = class_for_log(&window);
     let title = window.GetWindowText().unwrap_or_default();
-    if is_game_window(&title, &class) {
-        if !classes_told.games.contains(&class) {
-            log::info!("The foreground window, {OF_CLASS}{class}{IS_THE_GAME}");
-            classes_told.games.insert(class);
-        }
+    let is_game = is_game_window(&title, &class);
+    classes_told.tell(class, is_game);
+    if is_game {
         Foreground::Game
     } else {
-        if !classes_told.others.contains(&class) {
-            log::info!("The foreground window, {OF_CLASS}{class}{ISNT_THE_GAME}");
-            classes_told.others.insert(class);
-        }
         Foreground::Other
     }
 }
