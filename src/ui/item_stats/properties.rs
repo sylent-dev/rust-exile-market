@@ -295,7 +295,7 @@ fn required_level_filter(item: &Item) -> Option<Stat<'static>> {
 /// of its DPS (90 % by default) rounded down ([`floored_minimum`]): the physical one checked,
 /// the elemental one when it is at least the physical one, so that a weapon mostly elemental is
 /// compared with elemental ones, or in its place. On a rare or magic item, a DPS whose minimum
-/// any weapon of its base reaches compares nothing ([`LineStats::rules_out`]): unchecked.
+/// any weapon of its base reaches compares nothing ([`LineStats::property_compares`]): unchecked.
 pub(super) fn dps_filters(
     item: &Item,
     line_stats: &LineStats,
@@ -308,7 +308,7 @@ pub(super) fn dps_filters(
     // A normal item is priced by its base: its DPS is.
     let compares = |property, dps| {
         !item.is_priced_by_stats()
-            || line_stats.compares(FilterKey::Property(property), floored_minimum(dps, start))
+            || line_stats.property_compares(property, floored_minimum(dps, start))
     };
     let physical = compares(Property::PhysicalDps, dps.physical);
     let elemental = compares(Property::ElementalDps, dps.elemental)
@@ -341,16 +341,16 @@ fn property_filter(property: Property, value: f64, limit: Limit, checked: bool) 
 }
 
 /// The filter of a pseudo total, with a minimum at the share `start` of its value (90 % by
-/// default), checked if it compares the item ([`LineStats::rules_out`]): not when the lines of
-/// its base (its implicits at their best roll, its runes, its enchantments) reach its minimum,
-/// which any item of its base may then pass.
+/// default), checked if it compares the item ([`LineStats::pseudo_compares`]): not when the
+/// lines of its base (its implicits at their best roll, its runes, its enchantments) reach its
+/// minimum, which any item of its base may then pass.
 pub(super) fn pseudo_filter(
     total: &PseudoTotal,
     line_stats: &LineStats,
     start: FilterStart,
 ) -> Stat<'static> {
     let minimum = comparable_limit(total.value, decimals(total.value), Half::Minimum, start);
-    let compares = line_stats.compares(FilterKey::Pseudo(total.pseudo), minimum);
+    let compares = line_stats.pseudo_compares(total.pseudo, minimum);
     Stat {
         key: FilterKey::Pseudo(total.pseudo),
         text: StatText::Pseudo(total.pseudo, total.value),

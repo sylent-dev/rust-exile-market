@@ -161,7 +161,9 @@ pub struct SearchFilters {
     /// all for a base the game data doesn't know.
     pub any_base: bool,
     /// The filter of the rarity checked: the offers of the rarity of a normal, magic or rare
-    /// item only ([`RarityFilter::of`]), or else of any rarity that isn't unique.
+    /// item only ([`RarityFilter::of`]), or else of any rarity that isn't unique. It neither
+    /// compares the item ([`Self::compares_stats`]) nor narrows a search alone
+    /// ([`Self::narrows`]).
     pub searches_rarity: bool,
     /// The states the offers must have: the state tags the player lit.
     pub states: Vec<ItemState>,
@@ -172,7 +174,9 @@ pub struct SearchFilters {
 impl SearchFilters {
     /// Something other than the base type narrows the search: a stat that rules out items of
     /// the league (not the count of its unrevealed modifiers, which any item may have), or a
-    /// property with a limit.
+    /// property with a limit. Never the rarity ([`Self::searches_rarity`]), so that a base the
+    /// game data doesn't know isn't searched among every rare item of the league (`specs.md`,
+    /// Normal items, sockets and quality).
     #[must_use]
     pub fn narrows(&self) -> bool {
         self.stats
@@ -201,9 +205,10 @@ fn compares_stats(stats: &[StatFilter], properties: &[PropertyFilter]) -> bool {
             .any(|filter| filter.rules_out == RulesOut::OfTheBase && filter.limits_anything())
 }
 
-/// What a filter rules out of the offers ([`LineStats::rules_out`]).
+/// What a filter rules out of the offers, which [`LineStats`] tells for each kind of filter: a
+/// line, a pseudo total, a property.
 ///
-/// [`LineStats::rules_out`]: crate::trade::stat_filters::LineStats::rules_out
+/// [`LineStats`]: crate::trade::stat_filters::LineStats
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RulesOut {
     /// Items of the base of the item: it compares a stat of the item, what an estimate of a

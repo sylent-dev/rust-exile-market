@@ -638,7 +638,7 @@ fn the_filters_of_a_search_are_those_checked_and_any_base_when_it_is_unchecked()
 }
 
 #[test]
-fn the_rarity_is_searched_while_its_filter_is_checked_and_rules_out_nothing() {
+fn the_rarity_is_searched_while_its_filter_is_checked_and_neither_narrows_nor_compares() {
     let item = rare_ring(Language::English);
     let stats = line_stats(&item);
     let rarity = |checked| {
@@ -661,7 +661,6 @@ fn the_rarity_is_searched_while_its_filter_is_checked_and_rules_out_nothing() {
     );
     assert_eq!(rarity(false), SearchFilters::default());
     // It neither compares the item nor narrows a search of any base (`specs.md`).
-    assert_eq!(stats.rules_out(FilterKey::Rarity, None), RulesOut::Nothing);
     assert!(!rarity(true).narrows());
     assert!(!rarity(true).compares_stats());
 }
@@ -789,7 +788,7 @@ fn what_a_corruption_added_compares_the_item_not_what_any_item_of_its_base_may_h
             .iter()
             .position(|modifier| modifier.kind == kind)
             .expect("a modifier of that kind");
-        line_stats(item).rules_out(FilterKey::Stat(key(modifier, 0)), None)
+        line_stats(item).line_rules_out(key(modifier, 0))
     };
     let ring = parse(include_str!(
         "../../item/test-items/en-owner-rare-ring-catalyst.txt"
@@ -825,13 +824,16 @@ fn the_dexterity_a_corruption_added_isnt_what_the_base_reaches() {
         "../../item/test-items/en-owner-rare-ring-catalyst.txt"
     ));
     let stats = line_stats(&ring);
-    let dexterity = FilterKey::Pseudo(Pseudo::Dexterity);
-    assert_eq!(stats.rules_out(dexterity, Some(1.0)), RulesOut::OfTheBase);
+    let dexterity = Pseudo::Dexterity;
+    assert_eq!(
+        stats.pseudo_rules_out(dexterity, Some(1.0)),
+        RulesOut::OfTheBase
+    );
     // Its elemental resistance is its implicit alone, +10(7-10)% to all: no modifier adds to
     // it, so that even a minimum beyond the 36 it reaches with its catalyst compares nothing.
-    let elemental = FilterKey::Pseudo(Pseudo::ElementalResistance);
+    let elemental = Pseudo::ElementalResistance;
     assert_eq!(
-        stats.rules_out(elemental, Some(40.0)),
+        stats.pseudo_rules_out(elemental, Some(40.0)),
         RulesOut::OfTheLeague
     );
 }
@@ -846,12 +848,15 @@ fn a_minimum_the_base_reaches_exactly_compares_nothing() {
          +20% to Fire Resistance",
     );
     let stats = line_stats(&helmet);
-    let elemental = FilterKey::Pseudo(Pseudo::ElementalResistance);
+    let elemental = Pseudo::ElementalResistance;
     assert_eq!(
-        stats.rules_out(elemental, Some(12.0)),
+        stats.pseudo_rules_out(elemental, Some(12.0)),
         RulesOut::OfTheLeague
     );
-    assert_eq!(stats.rules_out(elemental, Some(13.0)), RulesOut::OfTheBase);
+    assert_eq!(
+        stats.pseudo_rules_out(elemental, Some(13.0)),
+        RulesOut::OfTheBase
+    );
 }
 
 #[test]

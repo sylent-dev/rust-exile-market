@@ -8,12 +8,13 @@
 //! with the sign of the stat: a `reduced` line of an `increased` stat, or an inverted stat
 //! (`#% less Damage`), has the other sign there, its minimum and its maximum swapped.
 //!
-//! Each filter of a search also tells what it rules out of the offers
-//! ([`LineStats::rules_out`]): it compares the item only when it rules out items of its base,
-//! those that have nothing but what the base gives, read once with the lines: its implicits
-//! at their best roll, its runes and its enchantments ([`Line::reach`]), and the damage of
-//! its base ([`base_reach::base_dps`]). A rare or magic item is estimated only from a search
-//! with such a filter, and a pseudo total or a DPS the base reaches starts unchecked.
+//! Each filter of a search also tells what it rules out of the offers ([`RulesOut`]), by its
+//! kind ([`LineStats::line_rules_out`], [`LineStats::pseudo_rules_out`] and
+//! [`LineStats::property_rules_out`]): it compares the item only when it rules out items of its
+//! base, those that have nothing but what the base gives, read once with the lines: its
+//! implicits at their best roll, its runes and its enchantments ([`Line::reach`]), and the
+//! damage of its base ([`base_reach::base_dps`]). A rare or magic item is estimated only from a
+//! search with such a filter, and a pseudo total or a DPS the base reaches starts unchecked.
 
 mod base_reach;
 
@@ -157,6 +158,16 @@ fn trade_value(found: &game_data::StatMatch, searched: SearchedLine<'_>) -> Opti
         // The field moves the numbers of the stat on its line by as much.
         slope: inverted * written_sign * numbers / values,
     })
+}
+
+/// What a filter that may compare the item rules out of the offers: items of its base when it
+/// `compares`, else items of the league only.
+fn of_the_base_if(compares: bool) -> RulesOut {
+    if compares {
+        RulesOut::OfTheBase
+    } else {
+        RulesOut::OfTheLeague
+    }
 }
 
 /// A number of affixes added up from the values of lines, rounded.
@@ -481,83 +492,86 @@ impl LineStats {
         self.lines.iter().find(|line| line.key == key)
     }
 
-    /// What the filter `key` with the `minimum` rules out of the offers: items of the base of
-    /// the item when it compares a stat of the item, the rule of the estimate of a rare or
-    /// magic item, which needs one, and of the filters checked by default. A line of a
-    /// modifier, not of the base (an implicit, a rune, an enchantment); a pseudo total that
-    /// adds up such a line, with a minimum beyond what the lines of the base reach; a DPS
-    /// with a minimum beyond what the base reaches with them, the physical one at the usual
-    /// quality; a property of a waystone or of a gem. The others rule out items of the league
-    /// only (an implicit, the item level…); the count of the unrevealed modifiers no item of
-    /// the league it alone would, any base may have one, nor the rarity, which never narrows a
-    /// search alone (`specs.md`, Normal items, sockets and quality). The base is that of the item,
-    /// also when its base type is unchecked and the search spans its category, whose other
-    /// bases may reach more: the damage of the bases isn't in the game data.
-    #[must_use]
-    pub fn rules_out(&self, key: FilterKey, minimum: Option<f64>) -> RulesOut {
-        let of_a_modifier = |key: &StatKey| {
-            self.line(*key)
-                .is_some_and(|line| line.source == Source::Modifier)
-        };
-        let of_the_base_if = |compares: bool| {
-            if compares {
-                RulesOut::OfTheBase
-            } else {
-                RulesOut::OfTheLeague
-            }
-        };
+    /// Whether the line `key` is of a modifier rolled on the item, which no other item of its
+    /// base has ([`Source::Modifier`]).
+    fn is_of_a_modifier(&self, key: StatKey) -> bool {
+        self.line(key)
+            .is_some_and(|line| line.source == Source::Modifier)
+    }
+
+    /// What the filter of the line `key` rules out of the offers: items of the base of the item
+    /// for a line of a modifier; items of the league only for a line of the base, an implicit,
+    /// a rune or an enchantment, which any item of the base may have.
+    fn line_rules_out(&self, key: StatKey) -> RulesOut {
+        of_the_base_if(self.is_of_a_modifier(key))
+    }
+
+    /// What the filter of `pseudo` with the `minimum` rules out of the offers: items of the base
+    /// of the item for a total that adds up a line of a modifier, with a minimum beyond what
+    /// the lines of the base reach ([`Line::reach`]); items of the league only for another
+    /// total; nothing for the count of the unrevealed modifiers, which any base may have, so
+    /// that no item of the league is ruled out by it alone.
+    fn pseudo_rules_out(&self, pseudo: Pseudo, minimum: Option<f64>) -> RulesOut {
+        if !pseudo.is_total() {
+            return RulesOut::Nothing;
+        }
+        let reach = self
+            .pseudo_reach
+            .iter()
+            .find(|(total, _)| *total == pseudo)
+            .map_or(0.0, |&(_, reach)| reach);
+        let adds_a_modifier = self
+            .pseudo
+            .iter()
+            .find(|total| total.pseudo == pseudo)
+            .is_some_and(|total| total.lines.iter().any(|&key| self.is_of_a_modifier(key)));
         // Beyond what any item of the base reaches; with an empty field, only what it never
         // has.
-        let beyond = |reach: f64| minimum.map_or(reach <= 0.0, |minimum| minimum > reach);
-        match key {
-            FilterKey::Stat(key) => of_the_base_if(of_a_modifier(&key)),
-            FilterKey::BaseType => RulesOut::OfTheLeague,
-            FilterKey::Rarity => RulesOut::Nothing,
-            FilterKey::Pseudo(pseudo) if !pseudo.is_total() => RulesOut::Nothing,
-            FilterKey::Pseudo(pseudo) => {
-                let reach = self
-                    .pseudo_reach
-                    .iter()
-                    .find(|(total, _)| *total == pseudo)
-                    .map_or(0.0, |&(_, reach)| reach);
-                let adds_a_modifier = self
-                    .pseudo
-                    .iter()
-                    .find(|total| total.pseudo == pseudo)
-                    .is_some_and(|total| total.lines.iter().any(of_a_modifier));
-                of_the_base_if(adds_a_modifier && beyond(reach))
+        let beyond = minimum.map_or(reach <= 0.0, |minimum| minimum > reach);
+        of_the_base_if(adds_a_modifier && beyond)
+    }
+
+    /// What the filter of `property` with the `minimum` rules out of the offers: items of the
+    /// base of the item for a DPS with a minimum beyond what the base reaches with its runes,
+    /// the physical one at the usual quality ([`base_dps`]), and for a property of a waystone or
+    /// of a gem; items of the league only for the others (the item level, the sockets…). The
+    /// base is that of the item, also when its base type is unchecked and the search spans its
+    /// category, whose other bases may reach more: the damage of the bases isn't in the game
+    /// data.
+    fn property_rules_out(&self, property: Property, minimum: Option<f64>) -> RulesOut {
+        // Without a minimum, any weapon passes.
+        let beyond_the_base = |kind: fn(BaseDps) -> f64| {
+            self.dps_reach
+                .map(kind)
+                .zip(minimum)
+                .is_some_and(|(reach, minimum)| minimum > reach)
+        };
+        match property {
+            Property::PhysicalDps => of_the_base_if(beyond_the_base(|base| base.physical)),
+            Property::ElementalDps => of_the_base_if(beyond_the_base(|base| base.elemental)),
+            Property::Waystone(_) | Property::GemLevel | Property::GemSockets => {
+                RulesOut::OfTheBase
             }
-            FilterKey::Property(property) => {
-                // A DPS beyond what the base reaches; without a minimum, any weapon passes.
-                let beyond_the_base = |kind: fn(BaseDps) -> f64| {
-                    self.dps_reach
-                        .map(kind)
-                        .zip(minimum)
-                        .is_some_and(|(reach, minimum)| minimum > reach)
-                };
-                match property {
-                    Property::PhysicalDps => of_the_base_if(beyond_the_base(|base| base.physical)),
-                    Property::ElementalDps => {
-                        of_the_base_if(beyond_the_base(|base| base.elemental))
-                    }
-                    Property::Waystone(_) | Property::GemLevel | Property::GemSockets => {
-                        RulesOut::OfTheBase
-                    }
-                    Property::ItemLevel
-                    | Property::Sockets
-                    | Property::Quality
-                    | Property::RequiredLevel
-                    | Property::WaystoneTier => RulesOut::OfTheLeague,
-                }
-            }
+            Property::ItemLevel
+            | Property::Sockets
+            | Property::Quality
+            | Property::RequiredLevel
+            | Property::WaystoneTier => RulesOut::OfTheLeague,
         }
     }
 
-    /// The filter `key` with the `minimum` compares a stat of the item: it rules out items of
-    /// its base ([`Self::rules_out`]).
+    /// The filter of the pseudo total `pseudo` with the `minimum` compares a stat of the item:
+    /// it rules out items of its base ([`Self::pseudo_rules_out`]).
     #[must_use]
-    pub fn compares(&self, key: FilterKey, minimum: f64) -> bool {
-        self.rules_out(key, Some(minimum)) == RulesOut::OfTheBase
+    pub fn pseudo_compares(&self, pseudo: Pseudo, minimum: f64) -> bool {
+        self.pseudo_rules_out(pseudo, Some(minimum)) == RulesOut::OfTheBase
+    }
+
+    /// The filter of `property` with the `minimum` compares a stat of the item: it rules out
+    /// items of its base ([`Self::property_rules_out`]).
+    #[must_use]
+    pub fn property_compares(&self, property: Property, minimum: f64) -> bool {
+        self.property_rules_out(property, Some(minimum)) == RulesOut::OfTheBase
     }
 
     /// The filters of the search, from every filter of the item as the player set it: those
@@ -581,7 +595,7 @@ impl LineStats {
                     ids: vec![pseudo.trade_id().to_owned()],
                     minimum: minimum.map(written),
                     maximum: maximum.map(written),
-                    rules_out: self.rules_out(*key, minimum),
+                    rules_out: self.pseudo_rules_out(*pseudo, minimum),
                 })
             }
             FilterKey::Stat(_)
@@ -602,7 +616,7 @@ impl LineStats {
                             property: *property,
                             minimum,
                             maximum,
-                            rules_out: self.rules_out(*key, minimum),
+                            rules_out: self.property_rules_out(*property, minimum),
                         })
                     }
                     FilterKey::Stat(_)
@@ -626,9 +640,7 @@ impl LineStats {
         checked
             .into_iter()
             .filter_map(|(key, filter)| match self.get(key)? {
-                LineStat::Searched(stat) => {
-                    Some(stat.filter(filter, self.rules_out(FilterKey::Stat(key), None)))
-                }
+                LineStat::Searched(stat) => Some(stat.filter(filter, self.line_rules_out(key))),
                 LineStat::Continued | LineStat::Unsearchable => None,
             })
             .collect()

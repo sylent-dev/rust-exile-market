@@ -21,12 +21,13 @@
 //! The DPS of a weapon and the pseudo totals start checked: the physical DPS, the elemental
 //! one when it is at least the physical one or in its place. On a rare or magic item, those
 //! any item of its base reaches start unchecked, since they compare nothing
-//! ([`LineStats::rules_out`]): its implicits at their best roll, with a catalyst on a ring,
-//! an amulet or a jewel, its runes and its enchantments, its damage at the usual quality. A
-//! line that a DPS or a total checked at first counts starts unchecked (the damage and the
-//! attack speed of a weapon, a line a total adds up). Every modifier of a rare starts
-//! unchecked, like Exiled Exchange 2: its value lies in the few modifiers the buyer needs,
-//! which the application can't tell, and several checked at once leave few offers.
+//! ([`LineStats::pseudo_compares`], [`LineStats::property_compares`]): its implicits at their
+//! best roll, with a catalyst on a ring, an amulet or a jewel, its runes and its enchantments,
+//! its damage at the usual quality. A line that a DPS or a total checked at first counts starts
+//! unchecked (the damage and the attack speed of a weapon, a line a total adds up). Every
+//! modifier of a rare starts unchecked, like Exiled Exchange 2: its value lies in the few
+//! modifiers the buyer needs, which the application can't tell, and several checked at once
+//! leave few offers.
 //!
 //! A desecrated modifier not revealed yet is a line of its group without filter, on a band of
 //! the desecrated green; its item gets a filter of its number of unrevealed modifiers, and

@@ -1,7 +1,8 @@
-//! What any item of the base of the copied item reaches on the trade site, which a filter
-//! must go beyond to compare the item ([`LineStats::rules_out`](super::LineStats::rules_out)):
-//! what each line gives it ([`line_reach`]), an implicit at its best roll ([`ImplicitRolls`]),
-//! and the DPS of a weapon ([`base_dps`]).
+//! What any item of the base of the copied item reaches on the trade site, which the filter of
+//! a total or of a DPS must go beyond to compare the item
+//! ([`super::LineStats::pseudo_rules_out`], [`super::LineStats::property_rules_out`]): what
+//! each line gives it ([`line_reach`]), an implicit at its best roll ([`ImplicitRolls`]), and
+//! the DPS of a weapon ([`base_dps`]).
 
 use super::{Line, SearchedLine, Source, TradeValue};
 use crate::item::{BaseDps, Item, Range, USUAL_QUALITY, WeaponLines};
