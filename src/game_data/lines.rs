@@ -526,4 +526,8 @@ pub fn equipment_strings(language: Language) -> Vec<(&'static str, Option<&'stat
 }
 
 #[cfg(test)]
+mod fixtures;
+#[cfg(test)]
+mod game_tests;
+#[cfg(test)]
 mod tests;

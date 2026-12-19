@@ -1,0 +1,173 @@
+//! The stats of the game as the embedded files hold them: what the application expects of
+//! them, to look at again when the game data are generated again.
+
+use super::*;
+
+#[test]
+fn every_stat_of_the_embedded_files_is_read() {
+    for (language, text) in [
+        (
+            Language::English,
+            include_str!("../../../assets/game-data/stats-en.ndjson"),
+        ),
+        (
+            Language::French,
+            include_str!("../../../assets/game-data/stats-fr.ndjson"),
+        ),
+    ] {
+        assert_eq!(
+            Stats::of(language).len(),
+            text.lines().count(),
+            "{language:?}"
+        );
+    }
+}
+
+#[test]
+fn the_french_stats_with_other_english_templates() {
+    let english: Vec<&str> = Stats::of(Language::English)
+        .all()
+        .map(|stat| stat.reference.as_str())
+        .collect();
+    let mut others = Vec::new();
+    for stat in Stats::of(Language::French).all() {
+        let references = Stats::english_references(stat);
+        assert!(
+            references
+                .iter()
+                .all(|reference| english.contains(reference)),
+            "{}",
+            stat.reference
+        );
+        if references != [stat.reference.as_str()] {
+            others.push((stat.reference.as_str(), references));
+        }
+    }
+
+    // Checked on 2026-10-31: a new one is to look at before adding it here.
+    assert_eq!(
+        others,
+        [
+            (
+                "#% chance to inflict Bleeding on Hit",
+                vec![
+                    "#% chance to inflict Bleeding on Hit",
+                    "#% chance to cause Bleeding on Hit"
+                ]
+            ),
+            (
+                "#% increased Flask Mana Recovery rate",
+                vec![
+                    "#% increased Flask Mana Recovery rate",
+                    "#% increased Mana Recovery from Flasks"
+                ]
+            ),
+            (
+                "#% increased Rarity of Items found in Map",
+                vec!["#% increased Rarity of Items found"]
+            ),
+            (
+                "#% to all Maximum Resistances",
+                vec!["#% maximum Player Resistances"]
+            ),
+        ]
+    );
+    // An English stat keeps its own.
+    let life = Stats::of(Language::English)
+        .by_id("base_maximum_life")
+        .expect("a stat");
+    assert_eq!(Stats::english_references(life), ["# to maximum Life"]);
+}
+
+/// When two stats write the same string, each with an id in the group of the line, the
+/// first of the file is taken (`Lookup::find` in `lines.rs`): the keystones a unique
+/// grants, also written by one stat of that unique. A new string would change in silence
+/// the id a line is searched with.
+#[test]
+fn the_strings_two_stats_write_in_one_group() {
+    let shared = |language| {
+        let stats = Stats::of(language);
+        let mut shared: Vec<&str> = stats
+            .by_string
+            .iter()
+            .filter(|(_, entries)| {
+                let stats: Vec<&Stat> = entries
+                    .iter()
+                    .filter_map(|&(stat, _)| stats.list.get(stat))
+                    .collect();
+                stats.iter().enumerate().any(|(index, stat)| {
+                    stats.iter().skip(index + 1).any(|other| {
+                        !std::ptr::eq(*stat, *other)
+                            && stat.ids.keys().any(|group| other.ids.contains_key(group))
+                    })
+                })
+            })
+            .map(|(string, _)| string.as_str())
+            .collect();
+        shared.sort_unstable();
+        shared
+    };
+
+    // Checked on 2026-11-10: a new one is to look at before adding it here.
+    assert_eq!(
+        shared(Language::English),
+        [
+            "Blood Magic",
+            "Eldritch Battery",
+            "Giant's Blood",
+            "Glancing Blows",
+            "Iron Reflexes",
+            "Pain Attunement",
+            "Unwavering Stance",
+            "Vaal Pact",
+            "Zealot's Oath",
+        ]
+    );
+    assert_eq!(shared(Language::French), [] as [&str; 0]);
+}
+
+/// A desecrated or a fractured line is searched by its explicit id ([`TradeGroup::of`]):
+/// without one, it couldn't be searched at all.
+#[test]
+fn every_desecrated_or_fractured_stat_has_an_explicit_id() {
+    for language in [Language::English, Language::French] {
+        let checked: Vec<&Stat> = Stats::of(language)
+            .list
+            .iter()
+            .filter(|stat| {
+                [TradeGroup::Desecrated, TradeGroup::Fractured]
+                    .into_iter()
+                    .any(|group| !stat.trade_ids(group).is_empty())
+            })
+            .collect();
+        assert!(!checked.is_empty(), "{language:?}: no stat to check");
+        let missing: Vec<&str> = checked
+            .iter()
+            .filter(|stat| stat.trade_ids(TradeGroup::Explicit).is_empty())
+            .map(|stat| stat.reference.as_str())
+            .collect();
+        assert!(missing.is_empty(), "{language:?}: {missing:#?}");
+    }
+}
+
+#[test]
+fn a_stat_has_its_ids_in_each_group() {
+    let (stat, matcher_index) = Stats::of(Language::English)
+        .find("# to maximum Life")
+        .next()
+        .unwrap();
+    let matcher = &stat.matchers[matcher_index];
+
+    assert_eq!(stat.id.as_deref(), Some("base_maximum_life"));
+    assert_eq!(stat.better, Better::Higher);
+    assert_eq!(
+        stat.trade_ids(TradeGroup::Explicit),
+        ["explicit.stat_3299347043"]
+    );
+    assert_eq!(
+        stat.trade_ids(TradeGroup::Fractured),
+        ["fractured.stat_3299347043"]
+    );
+    assert_eq!(stat.trade_ids(TradeGroup::Skill), [] as [String; 0]);
+    assert!(!matcher.negate);
+}
