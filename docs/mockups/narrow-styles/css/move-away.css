@@ -1,0 +1,34 @@
+/* Closing by moving away (20c): the screen of the game of 14b1 at half scale, its own classes (mv-) so that the
+   scene of 14b1 and its listener never take it for theirs; the zone that keeps the window open while the pointer
+   goes to it, the veil over the game once the window is pinned, and the controls of the scene. */
+.slot:has(.mv-screen) { width: 1280px; }
+.mv-screen {
+  position: relative; width: 1280px; height: 720px; overflow: hidden; border-radius: 6px; cursor: default;
+  background: radial-gradient(ellipse at 50% 60%, #2b2a24 0%, #15140f 70%, #0b0a08 100%);
+  user-select: none;
+}
+.mv-stage { position: absolute; left: 0; top: 0; width: 2560px; height: 1440px; transform: scale(.5); transform-origin: 0 0; }
+/* The window over the game, above the veil. */
+.mv-window { position: absolute; top: 0; width: 420px; display: none; z-index: 3; }
+.mv-window.is-open { display: block; }
+.mv-window .win { border-radius: 0; box-shadow: 0 0 40px rgba(0, 0, 0, .7); max-height: 1440px; overflow-y: auto; }
+/* The veil: a translucent black over the whole game, under the window; it takes every click while it shows. Its
+   darkness is a slider of the header (decision of 20c); shown at once (11) or faded in (12). */
+.mv-veil { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; }
+.mv-veil.is-on { opacity: var(--mv-veil, .5); pointer-events: auto; }
+:root[data-mv-veil-in="12"] .mv-veil { transition: opacity 120ms ease-out; }
+/* The zone that keeps the window open while the pointer goes to it: the radius around where Ctrl+D was pressed and
+   the funnel from there to the edge of the window, dashed; the cross of the press. Drawn while it applies. */
+.mv-zones { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
+.mv-zones polygon { fill: rgba(232, 232, 232, .07); stroke: rgba(232, 232, 232, .6); stroke-width: 3; stroke-dasharray: 14 10; }
+.mv-zones circle { fill: none; stroke: rgba(232, 232, 232, .35); stroke-width: 2; stroke-dasharray: 6 8; }
+.mv-zones path { stroke: #e8e8e8; stroke-width: 4; }
+/* The controls of the scene, which aren't decisions: the screens and the zones shown. */
+.mv-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; color: var(--page-text); font-size: 13px; }
+.mv-controls .group { display: inline-flex; align-items: center; gap: 4px; }
+.mv-controls button {
+  padding: 3px 10px; border: 1px solid #444a50; border-radius: 4px; background: transparent; color: var(--page-text);
+  font: inherit; cursor: pointer;
+}
+.mv-controls button[aria-pressed="true"] { border-color: #e8e8e8; color: #e8e8e8; }
+.mv-note { max-width: 1280px; line-height: 1.5; }
