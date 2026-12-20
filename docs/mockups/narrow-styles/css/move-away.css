@@ -12,11 +12,10 @@
 .mv-window { position: absolute; top: 0; width: 420px; display: none; z-index: 3; }
 .mv-window.is-open { display: block; }
 .mv-window .win { border-radius: 0; box-shadow: 0 0 40px rgba(0, 0, 0, .7); max-height: 1440px; overflow-y: auto; }
-/* The veil: a translucent black over the whole game, under the window; it takes every click while it shows. Its
-   darkness is a slider of the header (decision of 20c); shown at once (11) or faded in (12). */
+/* The veil: 20 % of black over the whole game, under the window, shown at once (owner, 2026-12-20); it takes every
+   click while it shows. */
 .mv-veil { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; }
-.mv-veil.is-on { opacity: var(--mv-veil, .5); pointer-events: auto; }
-:root[data-mv-veil-in="12"] .mv-veil { transition: opacity 120ms ease-out; }
+.mv-veil.is-on { opacity: .2; pointer-events: auto; }
 /* The zone that keeps the window open while the pointer goes to it: the radius around where Ctrl+D was pressed and
    the funnel from there to the edge of the window, dashed; the cross of the press. Drawn while it applies. */
 .mv-zones { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }

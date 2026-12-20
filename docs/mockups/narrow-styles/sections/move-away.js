@@ -12,56 +12,30 @@
 // The screen and the items of section Window over the game (14b1), at half scale; a click on an item, or D with the
 // pointer over it, stands for Ctrl+D.
 
-// The open decisions, each a group of tabs of the header, numbered once across the series; the default of each is
-// Claude Code's advice. The address keeps them, as the sliders.
-const MV_VARIANTS = {
-  mvName: { label: "20c · Name", options: { 1: "1 · By moving away", 2: "2 · Pointer moves away", 3: "3 · Like a tooltip" }, fallback: "2" },
-  mvCtrlD: { label: "20c · Ctrl+D pinned", options: { 4: "4 · Nothing", 5: "5 · Closes", 6: "6 · Closes, then copies" }, fallback: "6" },
-  mvEsc: { label: "20c · Esc, two screens", options: { 7: "7 · To the game", 8: "8 · Closes" }, fallback: "8" },
-  mvLine: { label: "20c · Line, one screen", options: { 9: "9 · Unchanged", 10: "10 · Follows the state" }, fallback: "10" },
-  mvVeilIn: { label: "20c · Veil shows", options: { 11: "11 · At once", 12: "12 · Fades in" }, fallback: "11" },
-};
-// The values tuned by eye, in the pixels of a game 1440 high (then scaled to the height of the game).
-const MV_SLIDERS = {
-  mvRadius: { label: "20c · Radius", min: 35, max: 280, step: 5, unit: "px", variable: "--mv-radius", fallback: 105 },
-  mvFunnel: { label: "20c · Funnel", min: 0, max: 280, step: 5, unit: "px", variable: "--mv-funnel", fallback: 70 },
-  mvGrace: { label: "20c · Grace", min: 0, max: 800, step: 50, unit: "ms", variable: "--mv-grace", fallback: 250 },
-  mvVeil: { label: "20c · Veil", min: 20, max: 85, step: 5, unit: "%", variable: "--mv-veil", scale: 100, fallback: 50 },
-};
-// Read from the address as base.js does for its own, which it read before this file was loaded.
-for (const [key, v] of Object.entries(MV_VARIANTS)) {
-  VARIANTS[key] = v;
-  chosen[key] = params.get(key) in v.options ? params.get(key) : v.fallback;
-}
-for (const [key, v] of Object.entries(MV_SLIDERS)) {
-  SLIDERS[key] = v;
-  const value = Number(params.get(key));
-  chosen[key] = params.has(key) && value >= v.min && value <= v.max ? value : v.fallback;
-}
+// Decided with the owner on 2026-12-20: the name 2, Ctrl+D while pinned 6, Esc on two screens 8, the line of a
+// single screen 10, the veil shown at once (11), at 20 % of black; the radius, the funnel and the grace left at
+// Claude Code's values, starting values to confirm in the game (the scene is at half scale: the hand travels half as
+// far as in the game). The values in the pixels of a game 1440 high (then scaled to the height of the game).
+const MV = { radius: 105, funnel: 70, grace: 250 };
 
-// The row of the setting, in Game, under Close with the game, checked: the default.
-const MV_NAMES = {
-  1: { en: "Close the window over the game by moving away", fr: "Fermer la fenêtre sur le jeu en s'éloignant" },
-  2: { en: "Close when the pointer moves away", fr: "Fermer quand le pointeur s'éloigne" },
-  3: { en: "Window over the game like a tooltip", fr: "Fenêtre sur le jeu comme une infobulle" },
-};
+// The row of the setting, under Hotkey, after Price check in the game, checked: the default. Not under Game, where
+// it would follow Close with the game, which quits the application: it is read as the window of the price there.
+const MV_NAME = { en: "Close when the pointer moves away", fr: "Fermer quand le pointeur s'éloigne" };
 const MV_HELP = {
   en: "The window over the game closes once the pointer moves away; a click in it keeps it until a click outside.",
   fr: "La fenêtre sur le jeu se ferme dès que le pointeur s'éloigne\u00a0; un clic dedans la garde jusqu'à un clic à côté.",
 };
-// The settings of 22aa at their first size, the row of 20c under Close with the game, with the name chosen in the tabs.
+const MV_HOTKEY_HELP = { en: HK_HELP, fr: "Copie l'objet sous le curseur et affiche son prix par-dessus le jeu." };
+// The settings of 22aa at their first size, the row of 20c under the row of the hotkey.
 const mvSettings = fr => {
   const lang = fr ? "fr" : "en";
-  const html = asSettings({ fr });
-  const after = `${CG_TEXT[lang].help}</span></div></div>`;
-  return html.replace(after, `${after}
-    <div class="field app-check-field">${cgRow(true, MV_NAMES[chosen.mvName][lang], MV_HELP[lang])}</div>`);
+  const after = `${MV_HOTKEY_HELP[lang]}</span></div></div>`;
+  return asSettings({ fr }).replace(after, `${after}
+    <div class="field app-check-field">${cgRow(true, MV_NAME[lang], MV_HELP[lang])}</div>`);
 };
-// Drawn again at each drawing of the sheet, so that the windows follow the tabs.
-const mvLive = draw => ({ toString: draw });
 
-// The line of the status bar on a single screen, where the keys go to the window: 9 keeps the one of today; 10
-// says "move away" until the window is pinned.
+// The line of the status bar on a single screen, where the keys go to the window: "move away" until the window is
+// pinned, then the line of today, "click outside" (10; 9 kept the line of today the whole time).
 const MV_LINE_MOVE = "Keys go here · Esc or move away: back to the game";
 const MV_LINE_MOVE_FR = "Les touches vont ici · Échap ou s'éloigner\u00a0: retour au jeu";
 
@@ -82,28 +56,23 @@ const mvScreen = `<div class="mv-screen"><div class="mv-stage">
   <div class="mv-controls">${mvControl("screens", "Screens", [["two", "Two"], ["one", "One"]])}${mvControl("zones", "Zones", [["on", "Shown"], ["off", "Hidden"]])}</div>
   <div class="ov-pointer-note mv-note">Click an item, or press <span class="ov-key">D</span> with the pointer over it: it stands for <span class="ov-key">Ctrl</span>+<span class="ov-key">D</span>. Then move the pointer: away, toward the window, into it and out; click in it to pin it; <span class="ov-key">Esc</span> as in the game. <b class="mv-status">Closed.</b></div>`;
 
-const MV_RULE = ssCard("The rule, the setting on (its default)", [
-  "<b>Opened</b> by Ctrl+D: it closes once the pointer leaves the dashed zone, the radius around where Ctrl+D was pressed and the funnel from there to the edge of the window, as a tooltip does. The pointer that goes to the window stays in it.",
-  "<b>Entered</b>: it closes once the pointer leaves it, after the grace, which the pointer coming back cancels.",
-  "<b>Pinned</b> by a click or a turn of the wheel in it (a filter, a search, a field, the stats shown): it stays. The veil covers the game; a click on it is taken whole, its press and its release, closes the window and the veil, and never reaches the game.",
-  "In each state, the game left closes it, and Ctrl+D on another item opens it there (pinned: 4 to 6). A window that grows or shrinks under the pointer was clicked, so pinned: it never closes for it.",
-  "The setting off: the closing of today, a click outside, which reaches the game.",
-]);
-const MV_DECISIONS = ssCard("The open decisions: the tabs and the sliders of the header, the default of each the advice of Claude Code", [
-  "<b>1 to 3</b>, the name of the setting, in the two windows on the right; in Game, under Close with the game. Advice 2: short, the window over the game named in its line.",
-  "<b>4 to 6</b>, Ctrl+D while pinned, the game not seeing the pointer under the veil. 4: nothing, a click outside first; 5: it closes, a second Ctrl+D copies; 6: it closes, the veil gone first, then the item under the pointer is copied. Advice 6, one press as everywhere else, to check in the probe of 20c5 (whether the game sees the pointer again once the veil is gone), else 5.",
-  "<b>7 and 8</b>, Esc on two screens while pinned, the game keeping the keyboard. 7: Esc goes to the game, which closes its panels; the window and the veil stay. 8: Esc closes them, taken from the game only while the window is pinned, as Ctrl+D is. Advice 8: the key of a window with a veil.",
-  `<b>9 and 10</b>, the line of the status bar on a single screen (Screens: One, under the screen). 9: « Esc or click outside » the whole time; 10: « Esc or move away » until it is pinned, then « Esc or click outside » (in French « ${MV_LINE_MOVE_FR} », then « ${PG_B_FR} »). Advice 10: it says what closes it now.`,
-  "<b>11 and 12</b>, the veil shown at once or faded in (120 ms). Advice 11: the veil is a window of its own, which a fade asks to draw a few times.",
-  "<b>Sliders</b>: the radius (105 px at 1440, a cell and a half), the funnel (how far it opens past the top and the bottom of the window, 70 px), the grace (250 ms), the darkness of the veil (50 %, the one of the probe). Tuned by eye, then scaled to the height of the game.",
+const MV_RULE = ssCard("The rule, the setting on (its default), decided with the owner on 2026-12-20", [
+  "<b>Opened</b> by Ctrl+D: it closes once the pointer leaves the dashed zone, the radius around where Ctrl+D was pressed (105 px at 1440, a cell and a half) and the funnel from there to the edge of the window (70 px past its top and its bottom), as a tooltip does. The pointer that goes to the window stays in it.",
+  "<b>Entered</b>: it closes once the pointer leaves it, after a grace of 250 ms, which the pointer coming back cancels.",
+  "<b>Pinned</b> by a click or a turn of the wheel in it (a filter, a search, a field, the stats shown): it stays. The veil, 20 % of black shown at once, covers the game; a click on it is taken whole, its press and its release, closes the window and the veil, and never reaches the game.",
+  "<b>Ctrl+D while pinned</b> (6): the window and the veil close, then the item under the pointer is copied, one press as everywhere else; 5 (they close, a second Ctrl+D copies) if the probe of 20c5 shows that the game doesn't see the pointer again once the veil is gone.",
+  "<b>Esc while pinned, on two screens</b> (8), where the game keeps the keyboard: it closes the window and the veil, taken from the game only while the window is pinned, as Ctrl+D is. On a single screen, Esc closes the window in each state, as today.",
+  `<b>The line of the status bar on a single screen</b> (10): « ${MV_LINE_MOVE} » until it is pinned, then « ${PG_B} » (« ${MV_LINE_MOVE_FR} », then « ${PG_B_FR} »).`,
+  "In each state, the game left closes it, and Ctrl+D on another item opens it there. A window that grows or shrinks under the pointer was clicked, so pinned: it never closes for it. The setting off: the closing of today, a click outside, which reaches the game.",
+  "The radius, the funnel and the grace are starting values, to confirm in the game (20c4): the scene is at half scale, the hand travels half as far as in the game.",
+  "Set aside: the names « Close the window over the game by moving away » (1) and « Window over the game like a tooltip » (3); Ctrl+D doing nothing while pinned (4); Esc left to the game (7); the line of today the whole time (9); the veil faded in (12), a window of its own drawn a few times; the veil at 50 %, the one of the probe.",
 ]);
 
-SECTIONS.unshift(["Closing by moving away (20c): move the pointer; click an item or press D over it for Ctrl+D; decisions 1 to 12 in the tabs", [
+SECTIONS.unshift(["Closing by moving away (20c): 2, 6, 8, 10 and 11 chosen, the veil at 20 %; move the pointer, click an item or press D over it for Ctrl+D", [
   ["Your screen, 2560 × 1440 at half scale: stash on the left, inventory on the right", mvScreen],
   ["The rule", MV_RULE],
-  ["The decisions", MV_DECISIONS],
-  ["The setting in Settings, in Game, checked by default: the name of the tabs (1 to 3)", mvLive(() => mvSettings(false))],
-  ["Le réglage, en français", mvLive(() => mvSettings(true))],
+  ["The setting in Settings, under Hotkey, checked by default", mvSettings(false)],
+  ["Le réglage, en français", mvSettings(true)],
 ]]);
 
 // The behaviour. The points are those of the screen of the game (2560 × 1440), twice those of the page.
@@ -150,11 +119,11 @@ function mvInHull(hull, q) {
 function mvZone() {
   const box = mvWindowBox();
   const p = mv.press;
-  const radius = chosen.mvRadius;
+  const radius = MV.radius;
   const edge = box.x + box.w / 2 < p.x ? box.x + box.w : box.x;
   const circle = Array.from({ length: 32 }, (_, i) => ({
     x: p.x + radius * Math.cos(i * Math.PI / 16), y: p.y + radius * Math.sin(i * Math.PI / 16) }));
-  return mvHull([...circle, { x: edge, y: box.y - chosen.mvFunnel }, { x: edge, y: box.y + box.h + chosen.mvFunnel }]);
+  return mvHull([...circle, { x: edge, y: box.y - MV.funnel }, { x: edge, y: box.y + box.h + MV.funnel }]);
 }
 function mvDrawZones() {
   const zones = mvFind(".mv-zones");
@@ -165,7 +134,7 @@ function mvDrawZones() {
   }
   const p = mv.press;
   zones.innerHTML = `<polygon points="${mvZone().map(q => `${q.x},${q.y}`).join(" ")}"/>`
-    + `<circle cx="${p.x}" cy="${p.y}" r="${chosen.mvRadius}"/>`
+    + `<circle cx="${p.x}" cy="${p.y}" r="${MV.radius}"/>`
     + `<path d="M${p.x - 16} ${p.y}h32M${p.x} ${p.y - 16}v32"/>`;
 }
 
@@ -173,7 +142,7 @@ function mvDrawZones() {
 function mvWindowHtml() {
   const html = OV_ITEMS[mv.key].window(mv.unfolded);
   if (mv.screens !== "one") return html;
-  const note = chosen.mvLine === "10" && mv.state !== "pinned" ? MV_LINE_MOVE : PG_B;
+  const note = mv.state !== "pinned" ? MV_LINE_MOVE : PG_B;
   return html.replace(/<div class="foot a ov-foot"><span>[^<]*<\/span>/, `<div class="foot a ov-foot"><span class="kb-note">${note}</span>`);
 }
 // Draws the scene from the state: after each change, and after the sheet is drawn again (a tab of the header).
@@ -241,11 +210,11 @@ function mvMove(q) {
         mvStatus("Back in the window before the end of the grace: it stays.");
       }
     } else if (!mv.grace) {
-      mvStatus(`Left the window: it closes in ${chosen.mvGrace} ms, unless the pointer comes back.`);
+      mvStatus(`Left the window: it closes in ${MV.grace} ms, unless the pointer comes back.`);
       mv.grace = setTimeout(() => {
         mv.grace = null;
         mvClose("the pointer left it");
-      }, chosen.mvGrace);
+      }, MV.grace);
     }
   }
 }
@@ -260,13 +229,8 @@ function mvHotkey() {
   const q = mv.pointer;
   const element = q && mvItemAt(q);
   if (mv.state === "pinned") {
-    if (chosen.mvCtrlD === "4") {
-      mvStatus("Ctrl+D does nothing while it is pinned (4): the game doesn't see the pointer under the veil; a click outside first.");
-    } else if (chosen.mvCtrlD === "6" && element) {
-      mvOpen(element.dataset.mvItem, q, "Ctrl+D while pinned (6), the veil gone first, then the copy,");
-    } else {
-      mvClose(chosen.mvCtrlD === "5" ? "Ctrl+D while pinned (5); a second Ctrl+D copies" : "Ctrl+D while pinned, over no item");
-    }
+    if (element) mvOpen(element.dataset.mvItem, q, "Ctrl+D while pinned, the veil gone first, then the copy,");
+    else mvClose("Ctrl+D while pinned, over no item");
   } else if (element) {
     mvOpen(element.dataset.mvItem, q);
   } else {
@@ -277,10 +241,10 @@ function mvEscape() {
   if (mv.state === "closed") return;
   if (mv.screens === "one") {
     mvClose("Esc (a single screen, where the window is the active one); the game is the active window again");
-  } else if (mv.state === "pinned" && chosen.mvEsc === "8") {
-    mvClose("Esc (8), taken from the game while the window is pinned");
+  } else if (mv.state === "pinned") {
+    mvClose("Esc, taken from the game while the window is pinned");
   } else {
-    mvStatus(`Esc went to the game, which keeps the keyboard on two screens (its panels close); the window stays${mv.state === "pinned" ? ", and the veil too (7)" : ""}.`);
+    mvStatus("Esc went to the game, which keeps the keyboard on two screens (its panels close); the window stays until the pointer moves away.");
   }
 }
 document.addEventListener("keydown", event => {
@@ -293,8 +257,8 @@ document.addEventListener("wheel", event => {
   if (event.target.closest?.(".mv-window")) mvPin("a turn of the wheel in it");
 }, { passive: true });
 document.addEventListener("click", event => {
-  // A tab draws the sheet again (its own listener runs first, and takes the tab out of the page): the scene is
-  // drawn again from its state.
+  // A tab of the header (the style, the league) draws the sheet again (its own listener runs first, and takes the
+  // tab out of the page): the scene is drawn again from its state.
   if (event.target.dataset?.variant) {
     mvRedraw();
     return;
@@ -319,10 +283,6 @@ document.addEventListener("click", event => {
   const element = event.target.closest("[data-mv-item]");
   if (element) mvOpen(element.dataset.mvItem, mvPoint(event, screen));
   else if (mv.state !== "closed") mvClose("a click in the game, which reaches it too");
-});
-// A slider of the header: the zone drawn again at once.
-document.addEventListener("input", event => {
-  if (event.target.dataset?.slider?.startsWith("mv")) mvDrawZones();
 });
 // The first drawing of the sheet comes after this file (render.js): the controls are set once it is there.
 addEventListener("load", mvRedraw);
