@@ -12,7 +12,10 @@ use egui::{
 use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
-use crate::overlay::{self, Activation, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target};
+use crate::overlay::{
+    self, Activation, KeyboardFocus, Overlay, PointerEvent, PointerWatch, ScreenRect, Target,
+    Watched,
+};
 use crate::ui::{self, KeyboardOwner};
 
 /// The window over the game: when it shows and where, the clicks in the game that close it, and
@@ -58,9 +61,11 @@ impl OverlayWindow {
             self.activation.hotkey();
         }
         let place = self.place;
-        let clicks_read = self
-            .pointer
-            .receive(|point| self.overlay.clicked(point, place));
+        let clicks_read = self.pointer.receive(|event| match event {
+            PointerEvent::Press(point) => self.overlay.clicked(point, place),
+            // Read by the rule of the next commit.
+            PointerEvent::Move(_) => {}
+        });
         // Without its clicks, the window couldn't close: it no longer opens.
         if !clicks_read && self.overlay.turn_off() {
             log::warn!(
@@ -107,7 +112,7 @@ impl OverlayWindow {
             ctx.request_repaint_after(after);
         }
         let shown = self.overlay.shown().is_some();
-        self.pointer.watch(shown);
+        self.pointer.watch(shown.then_some(Watched::Presses));
         let main_visible = ctx.input(|input| input.viewport().visible());
         if paint_while_hidden(shown, main_visible) {
             ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);

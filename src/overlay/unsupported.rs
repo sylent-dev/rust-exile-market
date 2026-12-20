@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 #[cfg(not(target_os = "windows"))]
-use super::Point;
+use super::{PointerEvent, Watched};
 
 /// The window over the game never becomes the active window on this system: only Wine holds
 /// the pointer of the game, on Linux.
@@ -61,7 +61,7 @@ impl Activation {
     }
 }
 
-/// No window over the game on this system (macOS): no click to watch.
+/// No window over the game on this system (macOS): no pointer to watch.
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub struct PointerWatch;
 
@@ -71,17 +71,17 @@ pub struct PointerWatch;
     reason = "the interface of the pointer watch of Linux and Windows, without its state"
 )]
 impl PointerWatch {
-    /// The stand-in, without thread: no click is read.
+    /// The stand-in, without thread: the pointer isn't read.
     #[must_use]
     pub fn start(_wake: impl Fn() + Send + 'static) -> Self {
         Self
     }
 
-    /// No click to read.
-    pub fn watch(&mut self, _watching: bool) {}
+    /// No pointer to read.
+    pub fn watch(&mut self, _watched: Option<Watched>) {}
 
-    /// No click, and nothing that stopped.
-    pub fn receive(&mut self, _handle: impl FnMut(Point)) -> bool {
+    /// No click nor move, and nothing that stopped.
+    pub fn receive(&mut self, _handle: impl FnMut(PointerEvent)) -> bool {
         true
     }
 }

@@ -3,9 +3,9 @@
 //! (`specs.md`, Window over the game).
 //!
 //! This module decides where the window goes, and when it opens and closes, without the system:
-//! the pointer and the game window come with the hotkey ([`crate::hotkey`]), the clicks from a
-//! thread that hears the presses of each system ([`PointerWatch`]), and the application draws the
-//! window. The keyboard goes to the window while one of its fields is edited ([`KeyboardFocus`]);
+//! the pointer and the game window come with the hotkey ([`crate::hotkey`]), the clicks and the
+//! moves of the pointer from a thread that reads them from each system ([`PointerWatch`]), and
+//! the application draws the window. The keyboard goes to the window while one of its fields is edited ([`KeyboardFocus`]);
 //! on Windows, the game gets it back after each other click in the window. On Linux, while the
 //! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]).
 
@@ -25,7 +25,8 @@ mod windows;
 #[cfg(target_os = "linux")]
 mod x11;
 
-// The presses of the buttons of each system, heard by the pointer watch.
+// The presses of the buttons and the place of the pointer of each system, read by the pointer
+// watch.
 #[cfg(target_os = "windows")]
 use self::windows as system;
 #[cfg(target_os = "linux")]
@@ -67,6 +68,33 @@ const PANEL_WIDTH_PER_HEIGHT: (i32, i32) = (370, 600);
 pub struct Point {
     pub x: i32,
     pub y: i32,
+}
+
+/// What the pointer did, told by the thread that watches it ([`PointerWatch`]).
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "windows")),
+    expect(dead_code, reason = "no pointer watched on this system")
+)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PointerEvent {
+    /// A button of the mouse pressed, where.
+    Press(Point),
+    /// The pointer moved, where to.
+    Move(Point),
+}
+
+/// What the thread of the pointer watches while the window is open, as the window needs it
+/// ([`PointerWatch::watch`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Watched {
+    /// The presses of the buttons: the window stays until a click outside it.
+    Presses,
+    /// The presses and the moves: the window closes when the pointer moves away.
+    #[cfg_attr(
+        any(not(test), not(any(target_os = "linux", target_os = "windows"))),
+        expect(dead_code, reason = "asked by the rule of the next commit")
+    )]
+    PressesAndMoves,
 }
 
 /// A rectangle of the screen, in physical pixels.

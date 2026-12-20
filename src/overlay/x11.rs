@@ -9,7 +9,7 @@ use super::Point;
 use super::pointer::{PointerSource, Polled, PolledPointer};
 use crate::x11::Session;
 
-/// The presses of the buttons, the pointer read every few dozen milliseconds.
+/// The presses of the buttons and the place of the pointer, read every few dozen milliseconds.
 pub(super) fn pointer_source() -> Result<impl PointerSource, Box<dyn Error>> {
     Ok(Polled::new(SystemPointer::connect()?))
 }

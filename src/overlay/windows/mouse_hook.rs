@@ -1,5 +1,6 @@
-//! The presses of the buttons of the mouse on Windows, told by a low-level hook of the mouse
-//! (`WH_MOUSE_LL`) while the window over the game is open, through the safe calls of `winsafe`.
+//! The pointer on Windows while the window over the game is open: the presses of the buttons of
+//! the mouse, told by a low-level hook of the mouse (`WH_MOUSE_LL`), and the place of the
+//! pointer, read at each tick of the thread, through the safe calls of `winsafe`.
 //!
 //! Windows sends the press and the release of a tap on a touchscreen within 1 to 3 ms, and a long
 //! press as a right click as short, which the buttons read every 20 ms miss; the hook is told of
@@ -9,9 +10,11 @@
 //! Every event of the mouse of the system, its moves too, waits for the hook to return: the
 //! thread waits in `GetMessage`, within which Windows calls the hook, rather than polling, and the
 //! hook only notes the press, since Windows removes a hook that answers too slowly without a word.
-//! The thread wakes at each tick of a timer of its own, to send the presses noted on and to read
-//! the orders of the application: `PostThreadMessage`, which would wake it at once, and
-//! `DispatchMessage` are `unsafe` in `winsafe`.
+//! The thread wakes at each tick of a timer of its own, to send the presses noted on, to read
+//! where the pointer is and to read the orders of the application: `PostThreadMessage`, which
+//! would wake it at once, and `DispatchMessage` are `unsafe` in `winsafe`. The moves are read at
+//! the tick rather than noted by the hook, which is called for each one: the application takes
+//! them in at each tick all the same, and the hook does no more than before.
 
 use std::cell::RefCell;
 use std::error::Error;
@@ -20,7 +23,7 @@ use winsafe::prelude::*;
 use winsafe::{HHOOK, HINSTANCE, HWND, MSG, co};
 
 use crate::overlay::Point;
-use crate::overlay::pointer::{PointerSource, TICK};
+use crate::overlay::pointer::{PointerSource, TICK, Tick};
 
 /// The code a low-level hook of the mouse is called with for an event of the mouse (`HC_ACTION`),
 /// which `winsafe` doesn't name.
@@ -39,7 +42,8 @@ thread_local! {
     static NOTED: RefCell<Vec<Option<Point>>> = const { RefCell::new(Vec::new()) };
 }
 
-/// The presses of the buttons, told by the hook while the window over the game is open.
+/// The presses of the buttons, told by the hook while the window over the game is open, and the
+/// place of the pointer.
 #[expect(
     clippy::unnecessary_wraps,
     reason = "the interface of the pointer of X11, whose connection may fail"
@@ -65,13 +69,13 @@ impl PointerSource for MouseHook {
         Ok(())
     }
 
-    fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
+    fn tick(&mut self) -> Result<Tick, Box<dyn Error>> {
         if self.listening.is_none() {
             return Err("the hook of the mouse isn't installed".into());
         }
         wait_for_tick()?;
         let noted = NOTED.with_borrow_mut(std::mem::take);
-        Ok(noted
+        let presses = noted
             .into_iter()
             .filter_map(|point| {
                 if point.is_none() {
@@ -79,7 +83,13 @@ impl PointerSource for MouseHook {
                 }
                 point
             })
-            .collect())
+            .collect();
+        // A place that can't be read tells no move, without a word: written at each tick, it
+        // would fill the log.
+        Ok(Tick {
+            presses,
+            pointer: pointer(),
+        })
     }
 
     fn stop(&mut self) {
@@ -151,13 +161,17 @@ fn wait_for_tick() -> Result<(), Box<dyn Error>> {
 /// window, would leave it open (`docs/tests/windows/overlay-window.md`, step 23).
 extern "system" fn on_mouse(code: i32, wparam: usize, lparam: isize) -> isize {
     if code == HC_ACTION && is_press(wparam) {
-        let point = winsafe::GetCursorPos().ok().map(|point| Point {
-            x: point.x,
-            y: point.y,
-        });
-        NOTED.with_borrow_mut(|noted| noted.push(point));
+        NOTED.with_borrow_mut(|noted| noted.push(pointer()));
     }
     winsafe::CallNextHookEx(code, wparam, lparam)
+}
+
+/// Where the pointer is; none when Windows can't tell.
+fn pointer() -> Option<Point> {
+    winsafe::GetCursorPos().ok().map(|point| Point {
+        x: point.x,
+        y: point.y,
+    })
 }
 
 /// Whether the message of an event of the mouse is a press of a button that counts as a click.

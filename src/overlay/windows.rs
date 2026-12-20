@@ -1,7 +1,7 @@
-//! The window over the game on Windows: the presses of the mouse told to the pointer watch
-//! ([`super::PointerWatch`]) by a hook ([`mouse_hook`]), and the focus given back to the game after
-//! a click in the window, kept while one of its fields is edited ([`super::game_focus`]), through
-//! the safe Win32 calls of `winsafe`.
+//! The window over the game on Windows: the presses of the mouse and the place of the pointer
+//! told to the pointer watch ([`super::PointerWatch`], [`mouse_hook`]), and the focus given back
+//! to the game after a click in the window, kept while one of its fields is edited
+//! ([`super::game_focus`]), through the safe Win32 calls of `winsafe`.
 
 use std::sync::{Mutex, PoisonError};
 

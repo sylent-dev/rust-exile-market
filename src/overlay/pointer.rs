@@ -1,16 +1,18 @@
-//! The clicks in the game while the window over the game is open: each press of a button of the
-//! mouse, heard from the system (its buttons read a few dozen times per second on X11, a hook of
-//! the mouse on Windows).
+//! The pointer while the window over the game is open: each press of a button of the mouse, and
+//! where the pointer goes, read from the system a few dozen times per second (its buttons and
+//! its place on X11; on Windows, a hook of the mouse for the presses, and its place at each tick
+//! of the thread).
 //!
 //! The game keeps the focus, so that its clicks never reach the application: the system tells
 //! them instead ([`super::system::pointer_source`]), which needs no grab and leaves every click to
-//! the game, only while the window is open.
+//! the game, only while the window is open. The moves are told only while the window asks for
+//! them ([`Watched::PressesAndMoves`]): each one wakes the interface up.
 
 use std::error::Error;
 use std::time::Duration;
 
-use super::Point;
 use super::system;
+use super::{Point, PointerEvent, Watched};
 use crate::worker::{OnDrop, Outbox, Waited, Worker};
 
 // The buttons read every few dozen milliseconds, on X11; tested on every system.
@@ -20,20 +22,28 @@ mod polled;
 #[cfg(any(target_os = "linux", test))]
 pub(super) use self::polled::{Polled, PolledPointer};
 
-/// How often the presses are taken, shorter than a click of a mouse, a press and its release
-/// about 100 ms apart: the pointer read that often on X11, the presses of the hook sent on that
-/// often on Windows.
+/// How often the pointer is read, shorter than a click of a mouse, a press and its release
+/// about 100 ms apart: its buttons and its place read that often on X11; on Windows, the presses
+/// of the hook sent on and its place read that often.
 pub(super) const TICK: Duration = Duration::from_millis(20);
 /// The wait of the thread while nothing is watched: it only ends with an order.
 const IDLE_WAIT: Duration = Duration::from_secs(3600);
 
-/// Where the thread hears the presses of the buttons: the system, or a fake one in the tests.
+/// What the pointer did during a tick.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Tick {
+    /// Each press of a button heard meanwhile, where it was, in order.
+    pub presses: Vec<Point>,
+    /// Where the pointer is at its end; none when the system couldn't tell.
+    pub pointer: Option<Point>,
+}
+
+/// Where the thread reads the pointer: the system, or a fake one in the tests.
 pub(super) trait PointerSource {
     /// Starts hearing the presses, the window open: a button already held is no press.
     fn start(&mut self) -> Result<(), Box<dyn Error>>;
-    /// Waits a short while, about [`TICK`], and gives each press heard meanwhile,
-    /// where it was, in order.
-    fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>>;
+    /// Waits a short while, about [`TICK`], and gives what the pointer did meanwhile.
+    fn tick(&mut self) -> Result<Tick, Box<dyn Error>>;
     /// Stops hearing them, the window closed.
     fn stop(&mut self);
 }
@@ -41,30 +51,32 @@ pub(super) trait PointerSource {
 /// What the thread tells the application.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Read {
-    /// A button pressed, where.
-    Click(Point),
-    /// The presses can no longer be heard (the X server out of reach, the hook of Windows not
+    /// What the pointer did.
+    Pointer(PointerEvent),
+    /// The pointer can no longer be read (the X server out of reach, the hook of Windows not
     /// installed), which the thread wrote to the log; the thread then waits to be stopped.
     Unreadable,
 }
 
-/// The thread that tells the clicks, each where it was pressed, for as long as this value lives.
+/// The thread that tells the clicks, each where it was pressed, and the moves of the pointer, for
+/// as long as this value lives.
 pub struct PointerWatch {
-    worker: Worker<Read, bool>,
-    watching: bool,
+    worker: Worker<Read, Option<Watched>>,
+    /// What the thread was last asked to watch; nothing while the window is closed.
+    watched: Option<Watched>,
     /// The thread stopped: the clicks can no longer be read.
     stopped: bool,
 }
 
 impl PointerWatch {
-    /// Starts the thread, idle until [`PointerWatch::watch`]; `wake` is called after each click,
-    /// and when the thread stops.
+    /// Starts the thread, idle until [`PointerWatch::watch`]; `wake` is called after each click
+    /// and each move told, and when the thread stops.
     #[must_use]
     pub fn start(wake: impl Fn() + Send + 'static) -> Self {
         Self::spawn(system::pointer_source, wake)
     }
 
-    /// Hears the presses of the source that `open` gives, on the thread, where it is opened.
+    /// Reads the pointer of the source that `open` gives, on the thread, where it is opened.
     fn spawn<S: PointerSource>(
         open: impl FnOnce() -> Result<S, Box<dyn Error>> + Send + 'static,
         wake: impl Fn() + Send + 'static,
@@ -87,27 +99,29 @@ impl PointerWatch {
         });
         Self {
             worker,
-            watching: false,
+            watched: None,
             stopped: false,
         }
     }
 
-    /// Reads the clicks while `watching`, the window open.
-    pub fn watch(&mut self, watching: bool) {
-        if self.watching != watching {
-            self.watching = watching;
-            self.worker.order(watching);
+    /// Reads what is `watched` of the pointer while the window is open; nothing while it is
+    /// closed.
+    /// Each time its moves are asked for, the thread first tells where the pointer is.
+    pub fn watch(&mut self, watched: Option<Watched>) {
+        if self.watched != watched {
+            self.watched = watched;
+            self.worker.order(watched);
         }
     }
 
-    /// Gives each click since the last call to `handle`, without waiting; `false` once the
-    /// clicks can no longer be heard (the X server out of reach, the hook of Windows not
-    /// installed, or the thread gone without being asked to stop), which the thread or the worker
-    /// wrote to the log.
-    pub fn receive(&mut self, mut handle: impl FnMut(Point)) -> bool {
+    /// Gives to `handle` what the pointer did since the last call, in order, without waiting;
+    /// `false` once the pointer can no longer be read (the X server out of reach, the hook of
+    /// Windows not installed, or the thread gone without being asked to stop), which the thread
+    /// or the worker wrote to the log.
+    pub fn receive(&mut self, mut handle: impl FnMut(PointerEvent)) -> bool {
         let mut unreadable = false;
         let lost = self.worker.receive(|read| match read {
-            Read::Click(point) => handle(point),
+            Read::Pointer(event) => handle(event),
             Read::Unreadable => unreadable = true,
         });
         if lost || unreadable {
@@ -117,16 +131,19 @@ impl PointerWatch {
     }
 }
 
-/// Sends each press of a button while the application watches, until it stops the thread (or
-/// stops listening), or the presses can't be heard: why, then.
+/// Sends what the pointer does while the application watches it, until it stops the thread (or
+/// stops listening), or the pointer can't be read: why, then.
 fn watch(
     source: &mut impl PointerSource,
-    outbox: &Outbox<Read, bool>,
+    outbox: &Outbox<Read, Option<Watched>>,
     wake: &dyn Fn(),
 ) -> Option<Box<dyn Error>> {
-    let mut watching = false;
+    let mut watched = None;
+    // Where the last move told left the pointer, since the last order: an order that asks for
+    // the moves is first told where the pointer is.
+    let mut told = None;
     loop {
-        let waited = if watching {
+        let waited = if watched.is_some() {
             outbox.pending_order()
         } else {
             Some(outbox.wait_for_order(IDLE_WAIT))
@@ -134,26 +151,23 @@ fn watch(
         match waited {
             Some(Waited::Stop) => return None,
             Some(Waited::Order(order)) => {
-                watching = order;
-                if order {
-                    if let Err(error) = source.start() {
-                        return Some(error);
-                    }
-                } else {
-                    source.stop();
+                if let Err(error) = switch(source, watched, order) {
+                    return Some(error);
                 }
+                watched = order;
+                told = None;
             }
             Some(Waited::Elapsed) | None => {}
         }
-        if !watching {
+        let Some(watched) = watched else {
             continue;
-        }
-        let presses = match source.presses() {
-            Ok(presses) => presses,
+        };
+        let tick = match source.tick() {
+            Ok(tick) => tick,
             Err(error) => return Some(error),
         };
-        for point in presses {
-            if !outbox.send(Read::Click(point)) {
+        for event in events(tick, watched, &mut told) {
+            if !outbox.send(Read::Pointer(event)) {
                 return None;
             }
             wake();
@@ -161,242 +175,39 @@ fn watch(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::VecDeque;
-    use std::sync::mpsc;
-
-    /// A pointer that gives prepared readings, then fails.
-    struct FakePointer(VecDeque<(Point, bool)>);
-
-    impl PolledPointer for FakePointer {
-        fn read(&mut self) -> Result<(Point, bool), Box<dyn Error>> {
-            self.0.pop_front().ok_or_else(|| "no more readings".into())
-        }
-    }
-
-    const AT: Point = Point { x: 4000, y: 500 };
-
-    /// The clicks the thread sends for `readings` of a polled pointer while watched, until it
-    /// stops.
-    fn clicks(readings: &[bool]) -> Vec<Point> {
-        let readings = readings.iter().map(|&down| (AT, down)).collect();
-        clicks_of(Polled::new(FakePointer(readings)))
-    }
-
-    /// The clicks the thread sends for the presses of `source` while watched, until it stops.
-    fn clicks_of(source: impl PointerSource + Send + 'static) -> Vec<Point> {
-        let (woken, wakes) = mpsc::channel();
-        let mut watch = PointerWatch::spawn(
-            move || Ok(source),
-            move || {
-                let _ = woken.send(());
-            },
-        );
-        watch.watch(true);
-        let mut clicks = Vec::new();
-        // Woken after each click, and once more when the source fails.
-        while wakes.recv_timeout(Duration::from_secs(5)).is_ok() {
-            if !watch.receive(|point| clicks.push(point)) {
-                break;
-            }
-        }
-        clicks
-    }
-
-    /// A source that tells prepared presses, those of each tick together, as the hook of Windows
-    /// does, then fails; or fails to start.
-    struct ToldPresses {
-        ticks: VecDeque<Vec<Point>>,
-        starts: bool,
-    }
-
-    impl PointerSource for ToldPresses {
-        fn start(&mut self) -> Result<(), Box<dyn Error>> {
-            if self.starts {
-                Ok(())
-            } else {
-                Err("no hook".into())
-            }
-        }
-
-        fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
-            self.ticks.pop_front().ok_or_else(|| "no more ticks".into())
-        }
-
-        fn stop(&mut self) {}
-    }
-
-    #[test]
-    fn sends_each_press_once_where_it_was() {
-        assert_eq!(clicks(&[false, true, true, false, true, false]), [AT, AT]);
-    }
-
-    /// A source that sends each call it gets, and tells no press.
-    struct RecordedCalls(mpsc::Sender<&'static str>);
-
-    impl PointerSource for RecordedCalls {
-        fn start(&mut self) -> Result<(), Box<dyn Error>> {
-            let _ = self.0.send("start");
+/// Starts `source` when the application starts watching, and stops it once it watches nothing:
+/// what it watches changing meanwhile leaves the source as it is, a button held still no press.
+fn switch(
+    source: &mut impl PointerSource,
+    was: Option<Watched>,
+    order: Option<Watched>,
+) -> Result<(), Box<dyn Error>> {
+    match (was, order) {
+        (None, Some(_)) => source.start(),
+        (Some(_), None) => {
+            source.stop();
             Ok(())
         }
-
-        fn presses(&mut self) -> Result<Vec<Point>, Box<dyn Error>> {
-            std::thread::sleep(TICK);
-            let _ = self.0.send("presses");
-            Ok(Vec::new())
-        }
-
-        fn stop(&mut self) {
-            let _ = self.0.send("stop");
-        }
-    }
-
-    /// Adds the calls of `recorded` to `seen`, the readings that follow each other as one, until
-    /// the source is read after its start number `starts`.
-    fn record_until_read(
-        recorded: &mpsc::Receiver<&'static str>,
-        seen: &mut Vec<&'static str>,
-        starts: usize,
-    ) {
-        loop {
-            let call = recorded
-                .recv_timeout(Duration::from_secs(5))
-                .expect("a call of the source");
-            if !(call == "presses" && seen.last() == Some(&"presses")) {
-                seen.push(call);
-            }
-            let started = seen.iter().filter(|&&call| call == "start").count();
-            if call == "presses" && started == starts {
-                return;
-            }
-        }
-    }
-
-    #[test]
-    fn the_source_is_stopped_when_the_window_closes_and_never_read_while_stopped() {
-        // A hook left installed while the thread waits outside of `GetMessage` would make the
-        // mouse of the whole system lag.
-        let (calls, recorded) = mpsc::channel();
-        let mut watch = PointerWatch::spawn(move || Ok(RecordedCalls(calls)), || {});
-        let mut seen = Vec::new();
-        watch.watch(true);
-        record_until_read(&recorded, &mut seen, 1);
-        watch.watch(false);
-        watch.watch(true);
-        record_until_read(&recorded, &mut seen, 2);
-        assert_eq!(seen, ["start", "presses", "stop", "start", "presses"]);
-    }
-
-    #[test]
-    fn each_press_told_is_a_click_in_order() {
-        // As the hook of Windows tells them, two in one tick too. That a tap of a touchscreen,
-        // pressed and released within 1 to 3 ms (issue #277), is told at all is checked by hand
-        // only (`docs/tests/windows/overlay-window.md`, step 23).
-        let other = Point { x: 10, y: 20 };
-        let ticks = [vec![], vec![AT, other], vec![], vec![AT]].into();
-        let source = ToldPresses {
-            ticks,
-            starts: true,
-        };
-        assert_eq!(clicks_of(source), [AT, other, AT]);
-    }
-
-    #[test]
-    fn a_source_that_cant_start_tells_the_clicks_unreadable() {
-        let (woken, wakes) = mpsc::channel();
-        let mut watch = PointerWatch::spawn(
-            || {
-                Ok(ToldPresses {
-                    ticks: VecDeque::from([vec![AT]]),
-                    starts: false,
-                })
-            },
-            move || {
-                let _ = woken.send(());
-            },
-        );
-        watch.watch(true);
-        wakes
-            .recv_timeout(Duration::from_secs(5))
-            .expect("woken up when the thread stops");
-
-        let mut clicks = Vec::new();
-        assert!(!watch.receive(|point| clicks.push(point)));
-        assert_eq!(clicks, []);
-    }
-
-    #[test]
-    fn a_button_held_when_the_watch_starts_is_no_click() {
-        assert_eq!(clicks(&[true, true, false, true]), [AT]);
-    }
-
-    /// A pointer read from the test, one reading at a time.
-    struct ChannelPointer(mpsc::Receiver<bool>);
-
-    impl PolledPointer for ChannelPointer {
-        fn read(&mut self) -> Result<(Point, bool), Box<dyn Error>> {
-            let down = self.0.recv()?;
-            Ok((AT, down))
-        }
-    }
-
-    #[test]
-    fn a_button_held_when_the_watch_starts_again_is_no_click() {
-        let (woken, wakes) = mpsc::channel();
-        let (readings, pointer) = mpsc::channel::<bool>();
-        let mut watch = PointerWatch::spawn(
-            move || Ok(Polled::new(ChannelPointer(pointer))),
-            move || {
-                let _ = woken.send(());
-            },
-        );
-        watch.watch(true);
-        readings.send(false).unwrap();
-        readings.send(true).unwrap();
-        wakes
-            .recv_timeout(Duration::from_secs(5))
-            .expect("woken up by the click");
-        let mut clicks = Vec::new();
-        assert!(watch.receive(|point| clicks.push(point)));
-        assert_eq!(clicks, [AT]);
-
-        // The window closed by that click, then opened again while the button is still held:
-        // the thread may take the first of these readings before or after the orders, and in
-        // both orders the button is still held when the watch starts again.
-        watch.watch(false);
-        watch.watch(true);
-        for down in [true, true, false, true] {
-            readings.send(down).unwrap();
-        }
-        // No more readings: the thread then tells that the pointer can't be read, after every
-        // click of these readings.
-        drop(readings);
-        while watch.receive(|point| clicks.push(point)) {
-            wakes
-                .recv_timeout(Duration::from_secs(10))
-                .expect("woken up by a click or by the end of the readings");
-        }
-        assert_eq!(clicks, [AT, AT]);
-    }
-
-    #[test]
-    fn tells_once_the_pointer_can_no_longer_be_read() {
-        let (woken, wakes) = mpsc::channel();
-        let mut watch = PointerWatch::spawn(
-            || Ok(Polled::new(FakePointer(VecDeque::new()))),
-            move || {
-                let _ = woken.send(());
-            },
-        );
-        assert!(watch.receive(|_| {}));
-        watch.watch(true);
-        wakes
-            .recv_timeout(Duration::from_secs(5))
-            .expect("woken up when the thread stops");
-
-        assert!(!watch.receive(|_| {}));
-        assert!(!watch.receive(|_| {}));
+        (None, None) | (Some(_), Some(_)) => Ok(()),
     }
 }
+
+/// What `tick` tells of what is `watched`: each press, then, with the moves, where
+/// the pointer is once it is no longer where the last move `told` left it. The presses come
+/// first: those of the hook of Windows were heard before the end of the tick, and a press read
+/// on X11 is where the pointer is.
+fn events(tick: Tick, watched: Watched, told: &mut Option<Point>) -> Vec<PointerEvent> {
+    let mut events: Vec<_> = tick.presses.into_iter().map(PointerEvent::Press).collect();
+    let moved = match watched {
+        Watched::Presses => None,
+        Watched::PressesAndMoves => tick.pointer.filter(|pointer| *told != Some(*pointer)),
+    };
+    if let Some(pointer) = moved {
+        *told = Some(pointer);
+        events.push(PointerEvent::Move(pointer));
+    }
+    events
+}
+
+#[cfg(test)]
+mod tests;
