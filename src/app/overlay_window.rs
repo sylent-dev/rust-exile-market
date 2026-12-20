@@ -1,6 +1,6 @@
 //! The window over the game, drawn by the application beside the main one: when it shows and
-//! where, the clicks that close it, the keyboard it takes, and the rules of its frames; the item
-//! in it is drawn by the application.
+//! where, the clicks and the moves of the pointer that close it, the keyboard it takes, and the
+//! rules of its frames; the item in it is drawn by the application.
 
 use std::time::Instant;
 
@@ -14,7 +14,6 @@ use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{
     self, Activation, KeyboardFocus, Overlay, PointerEvent, PointerWatch, ScreenRect, Target,
-    Watched,
 };
 use crate::ui::{self, KeyboardOwner};
 
@@ -23,7 +22,7 @@ use crate::ui::{self, KeyboardOwner};
 pub(super) struct OverlayWindow {
     /// When it shows, and where.
     overlay: Overlay,
-    /// The clicks in the game, which close it.
+    /// The clicks in the game and the moves of the pointer, which close it.
     pointer: PointerWatch,
     /// Where it was drawn, in physical pixels, while it is open.
     place: Option<ScreenRect>,
@@ -38,7 +37,8 @@ pub(super) struct OverlayWindow {
 }
 
 impl OverlayWindow {
-    /// The window, closed, with the thread of the clicks; `wake` is called after each click.
+    /// The window, closed, with the thread of the pointer; `wake` is called after each click and
+    /// each move it tells.
     pub(super) fn start(wake: impl Fn() + Send + 'static) -> Self {
         Self {
             overlay: Overlay::default(),
@@ -50,10 +50,11 @@ impl OverlayWindow {
         }
     }
 
-    /// Takes in what the hotkey tells of the game, in its order, then the clicks, at `now`: each
-    /// press is told before its keys, so before its item; the game left for another window
-    /// closes the window, and forgets the press told before it; and the clicks, pressed before
-    /// the items not taken in yet, close the window as it was, not the one these items open.
+    /// Takes in what the hotkey tells of the game, in its order, then the clicks and the moves
+    /// of the pointer, in theirs, at `now`: each press is told before its keys, so before its
+    /// item; the game left for another window closes the window, and forgets the press told
+    /// before it; and the clicks and the moves, older than the items not taken in yet, close
+    /// the window as it was, not the one these items open.
     pub(super) fn receive(&mut self, hotkey: &mut PriceCheckHotkey, now: Instant) {
         let mut pressed = false;
         hotkey.receive(|event| pressed |= self.overlay.told(event, now));
@@ -63,8 +64,7 @@ impl OverlayWindow {
         let place = self.place;
         let clicks_read = self.pointer.receive(|event| match event {
             PointerEvent::Press(point) => self.overlay.clicked(point, place),
-            // Read by the rule of the next commit.
-            PointerEvent::Move(_) => {}
+            PointerEvent::Move(point) => self.overlay.moved(point, place, now),
         });
         // Without its clicks, the window couldn't close: it no longer opens.
         if !clicks_read && self.overlay.turn_off() {
@@ -93,11 +93,14 @@ impl OverlayWindow {
     }
 
     /// Follows the window once the items are taken in, at `now`: forgets a hotkey that copied
-    /// nothing, makes the window the active one while the game holds the pointer, watches the
-    /// clicks while it is open, and asks for the frames it waits for and for those drawn while
-    /// the main window is hidden.
+    /// nothing, closes the window the pointer left, makes the window the active one while the
+    /// game holds the pointer, watches the pointer while it is open, and asks for the frames it
+    /// waits for and for those drawn while the main window is hidden.
     pub(super) fn follow(&mut self, ctx: &Context, hotkey: &PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
+            ctx.request_repaint_after(left);
+        }
+        if let Some(left) = self.overlay.close_once_left(now) {
             ctx.request_repaint_after(left);
         }
         // Asked again soon while it waits for the window to show, the desktop to activate it, or
@@ -112,7 +115,7 @@ impl OverlayWindow {
             ctx.request_repaint_after(after);
         }
         let shown = self.overlay.shown().is_some();
-        self.pointer.watch(shown.then_some(Watched::Presses));
+        self.pointer.watch(self.overlay.watched());
         let main_visible = ctx.input(|input| input.viewport().visible());
         if paint_while_hidden(shown, main_visible) {
             ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);

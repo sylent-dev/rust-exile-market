@@ -1,6 +1,6 @@
 //! The window over the game: the price beside the panel of the game the item is in, opened by
-//! the price-check hotkey and closed by a click in the game, or once the game is left
-//! (`specs.md`, Window over the game).
+//! the price-check hotkey and closed by a click in the game, once the game is left, or, with
+//! its setting, once the pointer moves away (`specs.md`, Window over the game).
 //!
 //! This module decides where the window goes, and when it opens and closes, without the system:
 //! the pointer and the game window come with the hotkey ([`crate::hotkey`]), the clicks and the
@@ -16,6 +16,7 @@ mod pointer;
 // The rules of the focus given back on Windows, tested on Linux too.
 #[cfg(any(target_os = "windows", test))]
 mod game_focus;
+mod keep_zone;
 #[cfg(target_os = "linux")]
 mod keyboard;
 #[cfg(not(target_os = "linux"))]
@@ -57,6 +58,11 @@ use crate::hotkey::{COPY_WAIT, GameEvent};
 /// is known by the instant it carries.
 const FORGOTTEN_AFTER: Duration = COPY_WAIT.saturating_add(Duration::from_secs(1));
 
+/// How long the window stays once the pointer that went in it is out of it, unless it comes back
+/// meanwhile (`specs.md`, Closing by moving away): a starting value of the mock-up, to try in
+/// the owner's game (step 20c4).
+const GRACE: Duration = Duration::from_millis(250);
+
 /// The width of the window, in points: the one of the narrow layout.
 pub const WIDTH: f32 = 420.0;
 /// The width of a panel of the game (inventory, stash) for its height: 370 for 600, the ratio
@@ -90,10 +96,6 @@ pub enum Watched {
     /// The presses of the buttons: the window stays until a click outside it.
     Presses,
     /// The presses and the moves: the window closes when the pointer moves away.
-    #[cfg_attr(
-        any(not(test), not(any(target_os = "linux", target_os = "windows"))),
-        expect(dead_code, reason = "asked by the rule of the next commit")
-    )]
     PressesAndMoves,
 }
 
@@ -167,12 +169,39 @@ struct Pending {
     told: Instant,
 }
 
-/// When the window shows: from the item the hotkey copied until a click in the game, or the
-/// game left.
+/// The window, open.
+#[derive(Debug, Clone, Copy)]
+struct Shown {
+    /// Where the hotkey that opened it was pressed.
+    target: Target,
+    /// What closes it.
+    state: State,
+}
+
+/// What closes the open window, besides the game left and an item that isn't the one of its
+/// hotkey (`specs.md`, Closing by moving away).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum State {
+    /// A click outside it: its setting off.
+    UntilClick,
+    /// Opened by the hotkey, the pointer not in it yet: the pointer leaving the zone that keeps
+    /// it ([`keep_zone`]), or a click outside it.
+    Opened,
+    /// The pointer went in it: the pointer out of it for [`GRACE`], or a click outside it.
+    Entered {
+        /// Since when the pointer is out of it, while it is.
+        left: Option<Instant>,
+    },
+    /// Pinned by a click in it: a click outside it.
+    Pinned,
+}
+
+/// When the window shows: from the item the hotkey copied until a click in the game, the game
+/// left, or the pointer moved away.
 #[derive(Debug, Default)]
 pub struct Overlay {
-    /// Where the window shows, while it is open.
-    shown: Option<Target>,
+    /// Where the window shows and what closes it, while it is open.
+    shown: Option<Shown>,
     /// The last hotkey that prepared the clipboard, until its item arrives.
     pending: Option<Pending>,
     /// Turned off for good: it would no longer close.
@@ -182,6 +211,8 @@ pub struct Overlay {
     leave_field: bool,
     /// How many times the window opened, or opened again on another item.
     openings: u64,
+    /// The window that opens next closes when the pointer moves away (its setting).
+    closes_by_moving_away: bool,
 }
 
 impl Overlay {
@@ -228,7 +259,12 @@ impl Overlay {
                 // Without target, the window would show the item at the place of another: it
                 // closes. A hotkey pressed just before the window was turned off opens nothing.
                 if !self.is_off {
-                    self.shown = target;
+                    let state = if self.closes_by_moving_away {
+                        State::Opened
+                    } else {
+                        State::UntilClick
+                    };
+                    self.shown = target.map(|target| Shown { target, state });
                     self.openings += 1;
                 }
                 true
@@ -265,12 +301,86 @@ impl Overlay {
         left
     }
 
+    /// Whether the window closes when the pointer moves away (its setting), from its next
+    /// opening: the open one stays as it is.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "turned on by its setting in step 20c4")
+    )]
+    pub fn close_by_moving_away(&mut self, on: bool) {
+        self.closes_by_moving_away = on;
+    }
+
     /// A button of the mouse pressed at `point`: outside the `window` (in the game), it closes
-    /// it; in it, the window takes the click.
+    /// it; in it, the window takes the click, which pins a window that the pointer moving away
+    /// would close.
     pub fn clicked(&mut self, point: Point, window: Option<ScreenRect>) {
-        if self.shown.is_some() && !window.is_some_and(|window| window.contains(point)) {
+        let Some(shown) = &mut self.shown else {
+            return;
+        };
+        if !window.is_some_and(|window| window.contains(point)) {
             self.shown = None;
+            return;
         }
+        match shown.state {
+            State::Opened | State::Entered { .. } => {
+                shown.state = State::Pinned;
+                log::info!("A click in the window over the game pins it");
+            }
+            State::UntilClick | State::Pinned => {}
+        }
+    }
+
+    /// The pointer moved to `point`, told at `now`, the window drawn at `window`. Opened by the
+    /// hotkey, the window closes once the pointer leaves the zone that keeps it
+    /// ([`keep_zone`]), unless it goes in the window; from then on, it closes once the pointer
+    /// has been out of it for [`GRACE`] ([`Self::close_once_left`]). Pinned, or its setting
+    /// off, it stays wherever the pointer goes.
+    pub fn moved(&mut self, point: Point, window: Option<ScreenRect>, now: Instant) {
+        let Some(shown) = &mut self.shown else {
+            return;
+        };
+        let is_in_window = window.is_some_and(|window| window.contains(point));
+        match shown.state {
+            State::Opened | State::Entered { .. } if is_in_window => {
+                shown.state = State::Entered { left: None };
+            }
+            State::Opened => {
+                if !keep_zone::holds(shown.target, window, point) {
+                    self.shown = None;
+                    log::info!("The pointer moved away: the window over the game closes");
+                }
+            }
+            State::Entered { left: None } => shown.state = State::Entered { left: Some(now) },
+            // Out of it already, the grace runs; pinned, or its setting off, it stays.
+            State::Entered { left: Some(_) } | State::UntilClick | State::Pinned => {}
+        }
+    }
+
+    /// Closes the window once the pointer that went in it has been out of it for [`GRACE`], at
+    /// `now`; while the pointer is out of it, the time left until then.
+    pub fn close_once_left(&mut self, now: Instant) -> Option<Duration> {
+        let State::Entered { left: Some(left) } = self.shown?.state else {
+            return None;
+        };
+        let time_left = GRACE
+            .checked_sub(now.saturating_duration_since(left))
+            .filter(|time_left| !time_left.is_zero());
+        if time_left.is_none() {
+            self.shown = None;
+            log::info!("The pointer left the window over the game: it closes");
+        }
+        time_left
+    }
+
+    /// What the thread of the pointer watches while the window is open: its presses, and its
+    /// moves while one of them can close the window.
+    #[must_use]
+    pub fn watched(&self) -> Option<Watched> {
+        Some(match self.shown?.state {
+            State::UntilClick | State::Pinned => Watched::Presses,
+            State::Opened | State::Entered { .. } => Watched::PressesAndMoves,
+        })
     }
 
     /// The game is left: its windows are gone, or another window became the active window of the
@@ -296,7 +406,7 @@ impl Overlay {
     /// Where the window shows, while it is open.
     #[must_use]
     pub fn shown(&self) -> Option<Target> {
-        self.shown
+        self.shown.map(|shown| shown.target)
     }
 
     /// While the window is open, a number that changes each time it opens, or opens again on the
