@@ -61,14 +61,14 @@ pub fn init() {
 
     let mut loggers: Vec<Box<dyn SharedLogger>> = Vec::new();
     #[cfg(debug_assertions)]
-    loggers.push(Box::new(QuietClipboard(simplelog::TermLogger::new(
+    loggers.push(Box::new(QuietCrates(simplelog::TermLogger::new(
         LevelFilter::Debug,
         config.clone(),
         simplelog::TerminalMode::Stderr,
         simplelog::ColorChoice::Auto,
     ))));
     let log_file = open_file().map(|log_file| {
-        loggers.push(Box::new(QuietClipboard(WriteLogger::new(
+        loggers.push(Box::new(QuietCrates(WriteLogger::new(
             LevelFilter::Info,
             config,
             log_file.file,
@@ -104,17 +104,29 @@ pub fn init() {
     }));
 }
 
-/// A logger without the messages of `arboard` but its warnings and errors: it logs every
-/// reading of the X11 clipboard that times out, and the clipboard watching logs the lasting
-/// failures itself; its warnings and errors explain a whisper that couldn't be copied.
-struct QuietClipboard<L>(Box<L>);
+/// A logger without the messages of [`QUIET_CRATES`] but their warnings and errors.
+struct QuietCrates<L>(Box<L>);
+
+/// The crates whose messages below the warnings are left out: `arboard` logs every reading of
+/// the X11 clipboard that times out (the clipboard watching logs the lasting failures itself;
+/// its warnings and errors explain a whisper that couldn't be copied); `zbus`, each step of
+/// the D-Bus connection that accesskit opens on Linux for the screen readers; `tracing`, the
+/// target it gives to the spans without a field of every crate (those of zbus, and those of
+/// winit at each frame in a debug build), written to the log on Linux only, where calloop
+/// turns on its feature `log`.
+const QUIET_CRATES: [&str; 3] = ["arboard", "tracing", "zbus"];
 
 /// Whether a message of `target` at `level` is logged.
 fn kept(target: &str, level: Level) -> bool {
-    level <= Level::Warn || !(target == "arboard" || target.starts_with("arboard::"))
+    level <= Level::Warn
+        || !QUIET_CRATES.iter().any(|name| {
+            target
+                .strip_prefix(name)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
+        })
 }
 
-impl<L: SharedLogger> Log for QuietClipboard<L> {
+impl<L: SharedLogger> Log for QuietCrates<L> {
     fn enabled(&self, metadata: &Metadata) -> bool {
         kept(metadata.target(), metadata.level()) && self.0.enabled(metadata)
     }
@@ -130,7 +142,7 @@ impl<L: SharedLogger> Log for QuietClipboard<L> {
     }
 }
 
-impl<L: SharedLogger + 'static> SharedLogger for QuietClipboard<L> {
+impl<L: SharedLogger + 'static> SharedLogger for QuietCrates<L> {
     fn level(&self) -> LevelFilter {
         self.0.level()
     }
@@ -287,12 +299,19 @@ mod tests {
     }
 
     #[test]
-    fn the_clipboard_logs_only_its_warnings_and_errors() {
+    fn the_quiet_crates_log_only_their_warnings_and_errors() {
         assert!(!kept("arboard::platform::linux::x11", Level::Info));
         assert!(!kept("arboard", Level::Debug));
         assert!(kept("arboard::platform::linux::x11", Level::Warn));
         assert!(kept("arboard", Level::Error));
         assert!(kept("rust_exile_market::clipboard", Level::Info));
         assert!(kept("arboardish", Level::Info), "another crate");
+        // The lines of the D-Bus connection: a span with fields has the target of its module,
+        // one without has the target of `tracing` (tried with tracing 0.1.44 on 2026-12-19).
+        assert!(!kept("zbus::connection::handshake::common", Level::Info));
+        assert!(!kept("zbus::proxy", Level::Info));
+        assert!(!kept("tracing::span", Level::Info));
+        assert!(kept("zbus::connection", Level::Warn));
+        assert!(kept("zbus_names", Level::Info), "another crate");
     }
 }

@@ -3,7 +3,7 @@
 //! left and a light one along the bottom and the right, as the box shadow `inset` of the
 //! mock-up (section "Soft relief (22i)").
 //!
-//! egui casts a shadow outside a shape only (epaint 0.37), so the shape is painted as a mesh, a
+//! egui casts a shadow outside a shape only (epaint 0.38), so the shape is painted as a mesh, a
 //! vertex at the center of each pixel near its edges, each colored by the shadows the mock-up
 //! casts there: the gaussian blur of the shape moved by the depth, read from its distance to
 //! the point.

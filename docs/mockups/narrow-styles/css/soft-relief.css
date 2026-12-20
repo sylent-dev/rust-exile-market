@@ -6,7 +6,7 @@
    game the status bar says it (14b2).
    The line made transparent stays: the fill runs under it and the shadows start inside it, as CSS casts a box
    shadow inset (1 px for a box and a field, 2 px for a radio, as drawn at scale 1).
-   egui has no shadow inside a shape (epaint 0.37: a Shadow is cast outside): the application paints the shape as
+   egui has no shadow inside a shape (epaint 0.38: a Shadow is cast outside): the application paints the shape as
    a mesh, a vertex at the center of each pixel near its edges, colored as this shadow (src/ui/relief.rs). */
 :root {
   --soft-depth: 1px; --soft-blur: 2.5px; --soft-dark: rgba(0, 0, 0, .7); --soft-light: rgba(255, 255, 255, .03);
