@@ -198,6 +198,17 @@ fn its_window_closes_when_the_pointer_moves_away_by_default_and_is_saved_once_tu
 }
 
 #[test]
+fn the_window_over_the_game_closes_as_its_setting_says() {
+    use crate::overlay::Closing;
+    let mut settings = Settings::default();
+    assert_eq!(settings.overlay_closing(), Closing::ByMovingAway);
+
+    settings.apply(SettingChange::ClosesWhenPointerMovesAway(false));
+
+    assert_eq!(settings.overlay_closing(), Closing::OnClick);
+}
+
+#[test]
 fn the_keys_chosen_are_kept_and_saved() {
     let directory = TestDirectory::new("hotkey-keys-chosen");
     let mut settings = Settings::default();

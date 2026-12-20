@@ -13,7 +13,8 @@ use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{
-    self, Activation, KeyboardFocus, Overlay, PointerEvent, PointerWatch, ScreenRect, Target,
+    self, Activation, Closing, KeyboardFocus, Overlay, PointerEvent, PointerWatch, ScreenRect,
+    Target,
 };
 use crate::ui::{self, KeyboardOwner};
 
@@ -82,12 +83,13 @@ impl OverlayWindow {
     }
 
     /// An item arrived, which the hotkey that prepared the clipboard at `hotkey` copied, if any:
-    /// the window opens on the item of the last hotkey, and closes on any other.
-    pub(super) fn copied(&mut self, hotkey: Option<Instant>) {
+    /// the window opens on the item of the last hotkey, and closes on any other. The window
+    /// that opens closes as `closing` says, its setting then.
+    pub(super) fn copied(&mut self, hotkey: Option<Instant>, closing: Closing) {
         let was_open = self.overlay.shown().is_some();
         // A window that opens is laid out once before it shows; an open one keeps its height
         // until the next frame, without blinking.
-        if self.overlay.copied(hotkey) && !was_open {
+        if self.overlay.copied(hotkey, closing) && !was_open {
             self.item_height = None;
         }
     }
@@ -168,6 +170,10 @@ impl OverlayWindow {
             // in the window nor press its buttons nor type in its fields.
             if self.activation.escape_closes() {
                 keep_only_esc(ui);
+            }
+            // The thread of the pointer tells its presses and its moves, not its wheel.
+            if wheel_turned(ui) {
+                self.overlay.scrolled();
             }
             let keyboard = KeyboardOwner {
                 window_holds_it: self.keyboard.held(),
@@ -308,6 +314,17 @@ fn keep_only_esc(ui: &Ui) {
             _ => true,
         });
     });
+}
+
+/// Whether the wheel turned in the frame of the window over the game: over it, where the system
+/// sends its turns.
+fn wheel_turned(ui: &Ui) -> bool {
+    ui.input(|input| {
+        input
+            .events
+            .iter()
+            .any(|event| matches!(event, egui::Event::MouseWheel { .. }))
+    })
 }
 
 /// What a frame of the window over the game saw once its content is drawn, for the focus given

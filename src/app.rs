@@ -395,7 +395,8 @@ impl ExileMarketApp {
     /// and has its first search sent when the desk starts it.
     fn apply_clipboard_event(&mut self, event: ClipboardEvent, now: Instant) {
         if let ClipboardEvent::Copied { hotkey, .. } = &event {
-            self.overlay_window.copied(*hotkey);
+            self.overlay_window
+                .copied(*hotkey, self.settings.overlay_closing());
         }
         self.view = self.view.after(&event);
         let order = self.desk.apply_clipboard_event(event, now, &self.settings);

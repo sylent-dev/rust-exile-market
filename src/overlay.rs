@@ -99,6 +99,16 @@ pub enum Watched {
     PressesAndMoves,
 }
 
+/// What closes the window that opens, besides the game left: its setting (`specs.md`, Closing
+/// by moving away).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Closing {
+    /// A click outside it.
+    OnClick,
+    /// The pointer moving away, until a click in it pins it; a click outside it too.
+    ByMovingAway,
+}
+
 /// A rectangle of the screen, in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScreenRect {
@@ -178,6 +188,17 @@ struct Shown {
     state: State,
 }
 
+impl Shown {
+    /// Pins a window that the pointer moving away would close, after `what` the player did in
+    /// it: it stays until a click outside it.
+    fn pin(&mut self, what: &str) {
+        if matches!(self.state, State::Opened | State::Entered { .. }) {
+            self.state = State::Pinned;
+            log::info!("{what} in the window over the game pins it");
+        }
+    }
+}
+
 /// What closes the open window, besides the game left and an item that isn't the one of its
 /// hotkey (`specs.md`, Closing by moving away).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -192,7 +213,7 @@ enum State {
         /// Since when the pointer is out of it, while it is.
         left: Option<Instant>,
     },
-    /// Pinned by a click in it: a click outside it.
+    /// Pinned by a click or a turn of the wheel in it: a click outside it.
     Pinned,
 }
 
@@ -211,8 +232,6 @@ pub struct Overlay {
     leave_field: bool,
     /// How many times the window opened, or opened again on another item.
     openings: u64,
-    /// The window that opens next closes when the pointer moves away (its setting).
-    closes_by_moving_away: bool,
 }
 
 impl Overlay {
@@ -252,17 +271,18 @@ impl Overlay {
     /// beside an item it isn't. So does the item of an older hotkey, arriving after a newer one
     /// was told (two quick hotkeys while the main window is minimized): the window then opens
     /// again with the item of the newer one, without ever showing an item at the wrong place.
-    pub fn copied(&mut self, hotkey: Option<Instant>) -> bool {
+    /// The window that opens, or opens again on another item, closes as `closing` says, its
+    /// setting then: changed while the window is open, it applies at the next opening.
+    pub fn copied(&mut self, hotkey: Option<Instant>, closing: Closing) -> bool {
         match self.pending {
             Some(Pending { target, copy, .. }) if hotkey == Some(copy) => {
                 self.pending = None;
                 // Without target, the window would show the item at the place of another: it
                 // closes. A hotkey pressed just before the window was turned off opens nothing.
                 if !self.is_off {
-                    let state = if self.closes_by_moving_away {
-                        State::Opened
-                    } else {
-                        State::UntilClick
+                    let state = match closing {
+                        Closing::OnClick => State::UntilClick,
+                        Closing::ByMovingAway => State::Opened,
                     };
                     self.shown = target.map(|target| Shown { target, state });
                     self.openings += 1;
@@ -301,16 +321,6 @@ impl Overlay {
         left
     }
 
-    /// Whether the window closes when the pointer moves away (its setting), from its next
-    /// opening: the open one stays as it is.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "turned on by its setting in step 20c4")
-    )]
-    pub fn close_by_moving_away(&mut self, on: bool) {
-        self.closes_by_moving_away = on;
-    }
-
     /// A button of the mouse pressed at `point`: outside the `window` (in the game), it closes
     /// it; in it, the window takes the click, which pins a window that the pointer moving away
     /// would close.
@@ -318,16 +328,18 @@ impl Overlay {
         let Some(shown) = &mut self.shown else {
             return;
         };
-        if !window.is_some_and(|window| window.contains(point)) {
+        if window.is_some_and(|window| window.contains(point)) {
+            shown.pin("A click");
+        } else {
             self.shown = None;
-            return;
         }
-        match shown.state {
-            State::Opened | State::Entered { .. } => {
-                shown.state = State::Pinned;
-                log::info!("A click in the window over the game pins it");
-            }
-            State::UntilClick | State::Pinned => {}
+    }
+
+    /// The wheel turned in the window, told by its frame: it pins a window that the pointer
+    /// moving away would close, as a click in it does.
+    pub fn scrolled(&mut self) {
+        if let Some(shown) = &mut self.shown {
+            shown.pin("A turn of the wheel");
         }
     }
 

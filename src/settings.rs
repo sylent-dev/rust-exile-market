@@ -18,6 +18,7 @@ use crate::hotkey::Shortcut;
 use crate::language::Language;
 use crate::league::League;
 use crate::logging;
+use crate::overlay::Closing;
 use crate::trade::query::Sellers;
 use crate::update::{ClosedUpdate, LeagueOfTheMoment, Release};
 
@@ -376,6 +377,17 @@ impl Settings {
     #[must_use]
     pub fn hotkey_searches(&self) -> bool {
         crate::WORKS_WITH_THE_GAME && self.hotkey.on && self.hotkey.searches
+    }
+
+    /// What closes the window over the game that opens: the pointer moving away, with its
+    /// setting, or a click outside it.
+    #[must_use]
+    pub fn overlay_closing(&self) -> Closing {
+        if self.hotkey.closes_when_pointer_moves_away {
+            Closing::ByMovingAway
+        } else {
+            Closing::OnClick
+        }
     }
 
     /// Whether the pseudo totals are among the filters of a rare or magic item.

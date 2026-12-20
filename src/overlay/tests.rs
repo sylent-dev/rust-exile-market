@@ -104,7 +104,7 @@ fn opens_when_the_item_of_the_hotkey_arrives() {
 
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
     assert_eq!(overlay.shown(), None);
-    assert!(overlay.copied(Some(now)));
+    assert!(overlay.copied(Some(now), Closing::OnClick));
     assert_eq!(overlay.shown(), Some(target(4557, 966)));
 }
 
@@ -112,7 +112,7 @@ fn opens_when_the_item_of_the_hotkey_arrives() {
 fn an_item_copied_with_ctrl_c_opens_nothing() {
     let mut overlay = Overlay::default();
 
-    assert!(!overlay.copied(None));
+    assert!(!overlay.copied(None, Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -121,9 +121,9 @@ fn an_item_copied_with_ctrl_c_closes_the_open_window() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
-    assert!(!overlay.copied(None));
+    assert!(!overlay.copied(None, Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -136,7 +136,7 @@ fn a_hotkey_without_copy_replaces_the_one_before() {
     overlay.hotkey(Some(target(4557, 966)), None, now);
 
     // An item the clipboard watching still took for the copy of the empty cell.
-    assert!(!overlay.copied(Some(empty_cell)));
+    assert!(!overlay.copied(Some(empty_cell), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -146,10 +146,10 @@ fn an_item_copied_with_ctrl_c_while_a_hotkey_waits_opens_nothing() {
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
 
-    assert!(!overlay.copied(None));
+    assert!(!overlay.copied(None, Closing::OnClick));
     assert_eq!(overlay.shown(), None);
     // The item of the hotkey may still come.
-    assert!(overlay.copied(Some(now)));
+    assert!(overlay.copied(Some(now), Closing::OnClick));
     assert_eq!(overlay.shown(), Some(target(4557, 966)));
 }
 
@@ -160,7 +160,7 @@ fn the_item_of_an_older_hotkey_opens_nothing() {
     let now = older + Duration::from_secs(2);
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
 
-    assert!(!overlay.copied(Some(older)));
+    assert!(!overlay.copied(Some(older), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -175,7 +175,7 @@ fn a_hotkey_that_copied_nothing_is_forgotten() {
         Some(Duration::from_millis(1600))
     );
     assert_eq!(overlay.expire(now + Duration::from_millis(2100)), None);
-    assert!(!overlay.copied(Some(now)));
+    assert!(!overlay.copied(Some(now), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -185,11 +185,11 @@ fn the_hotkey_on_another_item_moves_the_open_window() {
     let now = Instant::now();
     let later = now + Duration::from_secs(5);
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     overlay.hotkey(Some(target(2860, 500)), Some(later), later);
     assert_eq!(overlay.shown(), Some(target(4557, 966)));
-    overlay.copied(Some(later));
+    overlay.copied(Some(later), Closing::OnClick);
     assert_eq!(overlay.shown(), Some(target(2860, 500)));
 }
 
@@ -198,7 +198,7 @@ fn the_hotkey_on_an_empty_cell_keeps_the_open_window() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     overlay.hotkey(
         Some(target(4400, 900)),
@@ -215,7 +215,7 @@ fn a_hotkey_without_target_copies_without_opening() {
     let now = Instant::now();
     overlay.hotkey(None, Some(now), now);
 
-    assert!(overlay.copied(Some(now)));
+    assert!(overlay.copied(Some(now), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -225,10 +225,10 @@ fn a_hotkey_without_target_closes_the_open_window() {
     let now = Instant::now();
     let later = now + Duration::from_secs(5);
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     overlay.hotkey(None, Some(later), later);
-    assert!(overlay.copied(Some(later)));
+    assert!(overlay.copied(Some(later), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -238,7 +238,7 @@ fn the_item_of_an_older_hotkey_closes_the_window_until_the_newer_one_arrives() {
     let first = Instant::now();
     let second = first + Duration::from_millis(400);
     overlay.hotkey(Some(target(4557, 966)), Some(first), first);
-    overlay.copied(Some(first));
+    overlay.copied(Some(first), Closing::OnClick);
     overlay.hotkey(Some(target(4557, 966)), Some(second), first);
     overlay.hotkey(
         Some(target(2860, 500)),
@@ -247,9 +247,9 @@ fn the_item_of_an_older_hotkey_closes_the_window_until_the_newer_one_arrives() {
     );
 
     // The item of the second hotkey (the first arrives late) closes it, the third opens it.
-    assert!(!overlay.copied(Some(second)));
+    assert!(!overlay.copied(Some(second), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
-    assert!(overlay.copied(Some(second + Duration::from_millis(1))));
+    assert!(overlay.copied(Some(second + Duration::from_millis(1)), Closing::OnClick));
     assert_eq!(overlay.shown(), Some(target(2860, 500)));
 }
 
@@ -267,14 +267,14 @@ fn turned_off_it_closes_and_never_opens_again() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     assert!(overlay.turn_off());
     assert_eq!(overlay.shown(), None);
     assert!(!overlay.turn_off());
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
     // The item still counts as copied by the hotkey.
-    assert!(overlay.copied(Some(now)));
+    assert!(overlay.copied(Some(now), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -285,7 +285,7 @@ fn a_hotkey_pressed_just_before_it_was_turned_off_opens_nothing() {
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
     overlay.turn_off();
 
-    assert!(overlay.copied(Some(now)));
+    assert!(overlay.copied(Some(now), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -303,7 +303,7 @@ fn a_click_in_the_game_closes_it_and_a_click_in_it_doesnt() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
     let window = target(4557, 966).place(420, 300);
 
     overlay.clicked(
@@ -323,7 +323,7 @@ fn the_game_left_closes_it() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     overlay.game_left();
 
@@ -349,7 +349,7 @@ fn the_item_of_a_hotkey_pressed_before_the_game_was_left_only_shows_in_the_main_
     assert!(!overlay.told(GameEvent::GameLeft, now));
 
     assert!(!overlay.waiting());
-    assert!(!overlay.copied(Some(now)));
+    assert!(!overlay.copied(Some(now), Closing::OnClick));
     assert_eq!(overlay.shown(), None);
 }
 
@@ -358,7 +358,7 @@ fn a_hotkey_pressed_once_back_in_the_game_opens_it_again() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.told(press(target(4557, 966), now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     // Alt+Tab, then Ctrl+D once back, as the hotkey tells them.
     let later = now + Duration::from_secs(3);
@@ -366,7 +366,7 @@ fn a_hotkey_pressed_once_back_in_the_game_opens_it_again() {
     assert_eq!(overlay.shown(), None);
     assert!(overlay.told(press(target(3000, 400), later), later));
 
-    assert!(overlay.copied(Some(later)));
+    assert!(overlay.copied(Some(later), Closing::OnClick));
     assert_eq!(overlay.shown(), Some(target(3000, 400)));
 }
 
@@ -375,7 +375,7 @@ fn a_click_before_the_window_was_drawn_closes_it() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     overlay.clicked(Point { x: 4000, y: 500 }, None);
     assert_eq!(overlay.shown(), None);
@@ -387,13 +387,13 @@ fn each_opening_has_its_own_number() {
     let now = Instant::now();
     assert_eq!(overlay.opened(), None);
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
     let first = overlay.opened();
 
     // Opened again on another item, without closing in between.
     let later = now + Duration::from_millis(500);
     overlay.hotkey(Some(target(3000, 400)), Some(later), later);
-    overlay.copied(Some(later));
+    overlay.copied(Some(later), Closing::OnClick);
 
     assert!(first.is_some());
     assert!(overlay.opened().is_some());
@@ -405,7 +405,7 @@ fn esc_closes_it() {
     let mut overlay = Overlay::default();
     let now = Instant::now();
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
 
     overlay.close();
 
@@ -436,9 +436,8 @@ fn ms(milliseconds: u64) -> Duration {
 /// and where it is drawn.
 fn opened_by_the_hotkey(now: Instant) -> (Overlay, Option<ScreenRect>) {
     let mut overlay = Overlay::default();
-    overlay.close_by_moving_away(true);
     overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::ByMovingAway);
     (overlay, Some(target(ITEM.x, ITEM.y).place(420, 300)))
 }
 
@@ -621,6 +620,49 @@ fn a_click_in_it_during_the_grace_pins_it() {
 }
 
 #[test]
+fn a_turn_of_the_wheel_in_it_pins_it_as_a_click_does() {
+    let now = Instant::now();
+    // Before the thread of the pointer told that it is in the window, and after.
+    for (mut overlay, window) in [opened_by_the_hotkey(now), entered(now)] {
+        overlay.scrolled();
+
+        assert_eq!(overlay.watched(), Some(Watched::Presses));
+        overlay.moved(AWAY, window, now + ms(100));
+        assert_eq!(overlay.close_once_left(now + ms(100 + 2 * GRACE_MS)), None);
+        assert!(overlay.shown().is_some());
+        overlay.clicked(AWAY, window);
+        assert_eq!(overlay.shown(), None);
+    }
+}
+
+#[test]
+fn a_turn_of_the_wheel_during_the_grace_pins_it() {
+    let now = Instant::now();
+    let (mut overlay, window) = entered(now);
+    overlay.moved(AWAY, window, now + ms(100));
+
+    overlay.scrolled();
+
+    assert_eq!(overlay.close_once_left(now + ms(100 + GRACE_MS)), None);
+    assert!(overlay.shown().is_some());
+}
+
+#[test]
+fn a_turn_of_the_wheel_changes_nothing_closed_or_with_the_setting_off() {
+    let now = Instant::now();
+    let mut closed = Overlay::default();
+    closed.scrolled();
+    assert_eq!(closed.shown(), None);
+
+    let mut overlay = Overlay::default();
+    overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
+    overlay.copied(Some(now), Closing::OnClick);
+    overlay.scrolled();
+    assert_eq!(overlay.watched(), Some(Watched::Presses));
+    assert!(overlay.shown().is_some());
+}
+
+#[test]
 fn pinned_it_closes_on_a_click_outside_it() {
     let (mut overlay, window) = pinned(Instant::now());
 
@@ -660,7 +702,7 @@ fn the_hotkey_on_another_item_opens_it_there_as_any_hotkey_does() {
     let other = target(2860, 500);
     for (mut overlay, _) in [opened_by_the_hotkey(now), entered(now), pinned(now)] {
         overlay.hotkey(Some(other), Some(later), later);
-        overlay.copied(Some(later));
+        overlay.copied(Some(later), Closing::ByMovingAway);
         let window = Some(other.place(420, 300));
 
         assert_eq!(overlay.shown(), Some(other));
@@ -677,7 +719,7 @@ fn its_setting_off_it_stays_wherever_the_pointer_goes_until_a_click_outside_it()
     let now = Instant::now();
     let mut overlay = Overlay::default();
     overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
     let window = Some(target(ITEM.x, ITEM.y).place(420, 300));
 
     overlay.moved(AWAY, window, now + ms(100));
@@ -694,28 +736,28 @@ fn its_setting_off_it_stays_wherever_the_pointer_goes_until_a_click_outside_it()
 }
 
 #[test]
-fn its_setting_applies_at_the_next_opening() {
+fn each_opening_closes_as_its_setting_says_then() {
     let now = Instant::now();
     let later = now + ms(5000);
+    let open = |overlay: &mut Overlay, at: Instant, closing| {
+        overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(at), at);
+        overlay.copied(Some(at), closing);
+    };
 
-    // Turned off while the window is open: this one still closes when the pointer moves away.
+    // Its setting on.
     let (mut overlay, window) = opened_by_the_hotkey(now);
-    overlay.close_by_moving_away(false);
     overlay.moved(AWAY, window, now + ms(100));
     assert_eq!(overlay.shown(), None);
-    // The next one doesn't.
-    overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(later), later);
-    overlay.copied(Some(later));
+    // Turned off since: the next window stays wherever the pointer goes.
+    open(&mut overlay, later, Closing::OnClick);
     overlay.moved(AWAY, window, later + ms(100));
     assert!(overlay.shown().is_some());
 
-    // Turned on while the window is open: this one stays, the next one closes.
-    overlay.close_by_moving_away(true);
+    // Turned on while that window is open: it stays, until it opens again on another item.
+    let last = later + ms(5000);
     overlay.moved(AWAY, window, later + ms(200));
     assert!(overlay.shown().is_some());
-    let last = later + ms(5000);
-    overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(last), last);
-    overlay.copied(Some(last));
+    open(&mut overlay, last, Closing::ByMovingAway);
     overlay.moved(AWAY, window, last + ms(100));
     assert_eq!(overlay.shown(), None);
 }
@@ -723,8 +765,7 @@ fn its_setting_applies_at_the_next_opening() {
 #[test]
 fn the_moves_of_the_pointer_are_watched_only_while_one_can_close_it() {
     let now = Instant::now();
-    let mut closed = Overlay::default();
-    closed.close_by_moving_away(true);
+    let closed = Overlay::default();
     assert_eq!(closed.watched(), None);
 
     let (overlay, _) = opened_by_the_hotkey(now);
@@ -742,6 +783,6 @@ fn the_moves_of_the_pointer_are_watched_only_while_one_can_close_it() {
     // Its setting off.
     let mut overlay = Overlay::default();
     overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
-    overlay.copied(Some(now));
+    overlay.copied(Some(now), Closing::OnClick);
     assert_eq!(overlay.watched(), Some(Watched::Presses));
 }
