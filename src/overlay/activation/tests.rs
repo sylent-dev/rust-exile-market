@@ -211,10 +211,10 @@ fn a_button_held_or_another_grab_without_the_window_of_wine_changes_nothing() {
 }
 
 #[test]
-fn closed_with_esc_the_game_is_the_active_window_again() {
+fn left_without_a_click_the_game_is_the_active_window_again() {
     let (mut activation, desk, now) = opened_active();
 
-    activation.escape();
+    activation.back_to_game();
     activation.follow(None, || false, now);
 
     assert!(!activation.holds());
@@ -236,11 +236,11 @@ fn closed_by_a_click_the_desktop_chooses_even_when_it_is_late() {
 }
 
 #[test]
-fn esc_after_another_window_became_active_leaves_it_there() {
+fn left_after_another_window_became_active_the_active_window_stays_there() {
     let (mut activation, desk, now) = opened_active();
     desk.borrow_mut().active = Some(MAIN);
 
-    activation.escape();
+    activation.back_to_game();
     activation.follow(None, || false, now);
 
     let desk = desk.borrow();

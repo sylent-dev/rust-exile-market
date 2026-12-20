@@ -736,6 +736,74 @@ fn its_setting_off_it_stays_wherever_the_pointer_goes_until_a_click_outside_it()
 }
 
 #[test]
+fn left_without_a_click_the_game_gets_the_active_window_back_once() {
+    let now = Instant::now();
+
+    // The pointer moved away from the item.
+    let (mut overlay, window) = opened_by_the_hotkey(now);
+    assert!(!overlay.take_back_to_game());
+    overlay.moved(AWAY, window, now + ms(100));
+    assert!(overlay.take_back_to_game());
+    assert!(!overlay.take_back_to_game(), "told once");
+
+    // The pointer left the window for longer than the grace.
+    let (mut overlay, window) = entered(now);
+    overlay.moved(AWAY, window, now + ms(100));
+    assert!(!overlay.take_back_to_game(), "still open");
+    overlay.close_once_left(now + ms(100 + GRACE_MS));
+    assert!(overlay.take_back_to_game());
+
+    // Esc, in each state.
+    for (mut overlay, _) in [opened_by_the_hotkey(now), entered(now), pinned(now)] {
+        overlay.close();
+        assert!(overlay.take_back_to_game());
+    }
+    // Esc once it is closed gives nothing back.
+    let mut closed = Overlay::default();
+    closed.close();
+    assert!(!closed.take_back_to_game());
+}
+
+#[test]
+fn closed_by_a_click_or_the_game_left_the_active_window_stays_where_it_went() {
+    let now = Instant::now();
+
+    let (mut overlay, window) = opened_by_the_hotkey(now);
+    overlay.clicked(AWAY, window);
+    assert_eq!(overlay.shown(), None);
+    assert!(!overlay.take_back_to_game());
+
+    let (mut overlay, _) = entered(now);
+    overlay.game_left();
+    assert!(!overlay.take_back_to_game());
+
+    // An item copied with Ctrl+C, which only shows in the main window.
+    let (mut overlay, _) = opened_by_the_hotkey(now);
+    overlay.copied(None, Closing::ByMovingAway);
+    assert_eq!(overlay.shown(), None);
+    assert!(!overlay.take_back_to_game());
+
+    let (mut overlay, _) = pinned(now);
+    overlay.turn_off();
+    assert!(!overlay.take_back_to_game());
+}
+
+#[test]
+fn the_line_of_the_status_bar_knows_while_moving_away_closes_it() {
+    let now = Instant::now();
+    assert!(!Overlay::default().moving_away_closes());
+    assert!(opened_by_the_hotkey(now).0.moving_away_closes());
+    assert!(entered(now).0.moving_away_closes());
+    assert!(!pinned(now).0.moving_away_closes());
+
+    // Its setting off.
+    let mut overlay = Overlay::default();
+    overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
+    overlay.copied(Some(now), Closing::OnClick);
+    assert!(!overlay.moving_away_closes());
+}
+
+#[test]
 fn each_opening_closes_as_its_setting_says_then() {
     let now = Instant::now();
     let later = now + ms(5000);

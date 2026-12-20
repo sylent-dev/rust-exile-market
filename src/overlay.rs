@@ -192,7 +192,7 @@ impl Shown {
     /// Pins a window that the pointer moving away would close, after `what` the player did in
     /// it: it stays until a click outside it.
     fn pin(&mut self, what: &str) {
-        if matches!(self.state, State::Opened | State::Entered { .. }) {
+        if self.state.closes_by_moving_away() {
             self.state = State::Pinned;
             log::info!("{what} in the window over the game pins it");
         }
@@ -217,6 +217,13 @@ enum State {
     Pinned,
 }
 
+impl State {
+    /// Whether the pointer moving away closes the window.
+    fn closes_by_moving_away(self) -> bool {
+        matches!(self, Self::Opened | Self::Entered { .. })
+    }
+}
+
 /// When the window shows: from the item the hotkey copied until a click in the game, the game
 /// left, or the pointer moved away.
 #[derive(Debug, Default)]
@@ -232,6 +239,9 @@ pub struct Overlay {
     leave_field: bool,
     /// How many times the window opened, or opened again on another item.
     openings: u64,
+    /// The player left the window without a click (Esc, the pointer moved away) since
+    /// [`Self::take_back_to_game`] was last asked.
+    back_to_game: bool,
 }
 
 impl Overlay {
@@ -359,7 +369,7 @@ impl Overlay {
             }
             State::Opened => {
                 if !keep_zone::holds(shown.target, window, point) {
-                    self.shown = None;
+                    self.leave();
                     log::info!("The pointer moved away: the window over the game closes");
                 }
             }
@@ -379,20 +389,44 @@ impl Overlay {
             .checked_sub(now.saturating_duration_since(left))
             .filter(|time_left| !time_left.is_zero());
         if time_left.is_none() {
-            self.shown = None;
+            self.leave();
             log::info!("The pointer left the window over the game: it closes");
         }
         time_left
+    }
+
+    /// Closes the window the player leaves without a click: the active window of the desktop
+    /// stays where it was, so the game is made it again ([`Self::take_back_to_game`]).
+    fn leave(&mut self) {
+        if self.shown.take().is_some() {
+            self.back_to_game = true;
+        }
+    }
+
+    /// Whether the player left the window without a click since the last call (Esc, the
+    /// pointer moved away): where the window was the active one (a single screen), the game
+    /// becomes it again. Not after a click, where the desktop activates the window clicked,
+    /// nor once the game is left.
+    pub fn take_back_to_game(&mut self) -> bool {
+        std::mem::take(&mut self.back_to_game)
     }
 
     /// What the thread of the pointer watches while the window is open: its presses, and its
     /// moves while one of them can close the window.
     #[must_use]
     pub fn watched(&self) -> Option<Watched> {
-        Some(match self.shown?.state {
-            State::UntilClick | State::Pinned => Watched::Presses,
-            State::Opened | State::Entered { .. } => Watched::PressesAndMoves,
+        Some(if self.shown?.state.closes_by_moving_away() {
+            Watched::PressesAndMoves
+        } else {
+            Watched::Presses
         })
+    }
+
+    /// Whether the open window closes once the pointer moves away: its setting on, until a
+    /// click or a turn of the wheel in it pins it.
+    #[must_use]
+    pub fn moving_away_closes(&self) -> bool {
+        self.watched() == Some(Watched::PressesAndMoves)
     }
 
     /// The game is left: its windows are gone, or another window became the active window of the
@@ -430,7 +464,7 @@ impl Overlay {
 
     /// Closes the window (Esc, while it is the active window on a single screen).
     pub fn close(&mut self) {
-        self.shown = None;
+        self.leave();
     }
 }
 

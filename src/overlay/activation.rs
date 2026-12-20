@@ -199,9 +199,10 @@ pub struct Activation<S: Screen = XScreen> {
     /// when no item comes (an empty cell), the window becomes it again. Forgotten once no press
     /// waits for its item.
     carry: bool,
-    /// The window closes with Esc: the game becomes the active window again. Never after a click,
-    /// where the desktop activates the window clicked.
-    escaped: bool,
+    /// The player leaves the window without a click (Esc, the pointer moved away): the game
+    /// becomes the active window again. Never after a click, where the desktop activates the
+    /// window clicked.
+    back_to_game: bool,
     /// A field of the window was edited at the last frame.
     editing: bool,
 }
@@ -234,7 +235,7 @@ impl<S: Screen> Activation<S> {
             before: State::Idle,
             opened: None,
             carry: false,
-            escaped: false,
+            back_to_game: false,
             editing: false,
         }
     }
@@ -245,9 +246,11 @@ impl<S: Screen> Activation<S> {
         self.carry = self.state.game().is_some();
     }
 
-    /// The window is closed with Esc: the game becomes the active window again.
-    pub fn escape(&mut self) {
-        self.escaped = true;
+    /// The player left the window without a click (Esc, the pointer moved away): the game
+    /// becomes the active window again when the window closes, at the next
+    /// [`Self::follow`].
+    pub fn back_to_game(&mut self) {
+        self.back_to_game = true;
     }
 
     /// Whether a field of the window is edited, at the end of each frame.
@@ -292,12 +295,12 @@ impl<S: Screen> Activation<S> {
             if opened.is_some() {
                 self.open(carry, now);
             } else {
-                let escaped = std::mem::take(&mut self.escaped);
+                let back_to_game = std::mem::take(&mut self.back_to_game);
                 let state = std::mem::replace(&mut self.state, State::Idle);
-                self.release(state, escaped);
+                self.release(state, back_to_game);
             }
         }
-        self.escaped = false;
+        self.back_to_game = false;
         self.advance(&pending, now);
         // Its item came, or never will (an empty cell).
         if !pending() {

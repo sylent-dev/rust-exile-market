@@ -52,6 +52,8 @@ donation-link = Support on Ko-fi
 status-keyboard = Keys go to this window · Enter or Esc: back to the game
 # In the window over the game, the whole time it is open on a single screen, where it becomes the active window so that the game lets the mouse go: the keys no longer reach the game.
 status-keyboard-single-screen = Keys go here · Esc or click outside: back to the game
+# In place of the line above while the window closes once the pointer moves away, until a click or a turn of the wheel in it pins it.
+status-keyboard-single-screen-move-away = Keys go here · Esc or move away: back to the game
 
 ## Window before the first item
 

@@ -52,6 +52,8 @@ donation-link = Soutenir sur Ko-fi
 status-keyboard = Les touches vont dans cette fenêtre · Entrée ou Échap : retour au jeu
 # Dans la fenêtre par-dessus le jeu, tout le temps où elle est ouverte sur un seul écran, où elle devient la fenêtre active pour que le jeu lâche la souris : les touches n'atteignent plus le jeu.
 status-keyboard-single-screen = Les touches vont ici · Échap ou clic ailleurs : retour au jeu
+# À la place de la ligne ci-dessus tant que la fenêtre se ferme dès que le pointeur s'éloigne, jusqu'à ce qu'un clic ou un tour de molette dedans l'épingle.
+status-keyboard-single-screen-move-away = Les touches vont ici · Échap ou s'éloigner : retour au jeu
 
 ## Fenêtre avant le premier objet
 

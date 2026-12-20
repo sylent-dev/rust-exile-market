@@ -35,6 +35,8 @@ pub struct KeyboardOwner {
     pub window_holds_it: bool,
     /// The window is the active window, on a single screen.
     pub window_is_active: bool,
+    /// The window closes once the pointer moves away, until a click in it pins it.
+    pub moving_away_closes: bool,
 }
 
 /// What the status bar shows.
@@ -44,10 +46,8 @@ enum Line<'a> {
     /// The version, the author and the link to the donation page, with the newer version, if one
     /// is out.
     Author(Option<&'a Release>),
-    /// The keys go to the window over the game, not to the game.
-    Keyboard,
-    /// The window over the game is the active window on a single screen: the keys go to it.
-    KeyboardSingleScreen,
+    /// The keys go to the window over the game, not to the game, with what gives them back.
+    Keyboard(Message),
 }
 
 /// The space on each side of the league name.
@@ -82,14 +82,19 @@ impl<'a> StatusBar<'a> {
 
     /// In place of the ages of the sources while the window over the game has the keys, as
     /// `keyboard` says, so that the game gets none: the active window on a single screen, where
-    /// Esc or a click outside gives them back, even while one of its fields is edited, since it
-    /// says more; otherwise a field edited, where Enter or Esc gives the keyboard back.
+    /// Esc gives them back, and the pointer moving away while it closes the window, a click
+    /// outside otherwise, even while one of its fields is edited, since it says more;
+    /// otherwise a field edited, where Enter or Esc gives the keyboard back.
     #[must_use]
     pub fn keyboard(mut self, keyboard: KeyboardOwner) -> Self {
         if keyboard.window_is_active {
-            self.line = Line::KeyboardSingleScreen;
+            self.line = Line::Keyboard(if keyboard.moving_away_closes {
+                Message::StatusKeyboardSingleScreenMoveAway
+            } else {
+                Message::StatusKeyboardSingleScreen
+            });
         } else if keyboard.window_holds_it {
-            self.line = Line::Keyboard;
+            self.line = Line::Keyboard(Message::StatusKeyboard);
         }
         self
     }
@@ -128,10 +133,7 @@ impl<'a> StatusBar<'a> {
                     match self.line {
                         Line::Sources(prices, trade) => self.sources_line(ui, prices, trade),
                         Line::Author(update) => self.author_line(ui, update),
-                        Line::Keyboard => self.keyboard_line(ui, Message::StatusKeyboard),
-                        Line::KeyboardSingleScreen => {
-                            self.keyboard_line(ui, Message::StatusKeyboardSingleScreen);
-                        }
+                        Line::Keyboard(message) => self.keyboard_line(ui, message),
                     }
                 });
             });

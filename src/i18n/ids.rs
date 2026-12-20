@@ -43,6 +43,7 @@ messages! {
     StatusTradeIdle => "status-trade-idle",
     StatusKeyboard => "status-keyboard",
     StatusKeyboardSingleScreen => "status-keyboard-single-screen",
+    StatusKeyboardSingleScreenMoveAway => "status-keyboard-single-screen-move-away",
     EmptyCopy => "empty-copy",
     EmptyPrice => "empty-price",
     EmptyDisplayMode => "empty-display-mode",

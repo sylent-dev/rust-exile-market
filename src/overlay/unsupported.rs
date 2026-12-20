@@ -33,7 +33,7 @@ impl Activation {
     }
 
     /// Nothing to give back: the game stays the active window.
-    pub fn escape(&mut self) {}
+    pub fn back_to_game(&mut self) {}
 
     /// Nothing to follow.
     pub fn editing(&mut self, _editing: bool) {}

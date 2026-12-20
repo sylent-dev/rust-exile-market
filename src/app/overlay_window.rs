@@ -96,8 +96,9 @@ impl OverlayWindow {
 
     /// Follows the window once the items are taken in, at `now`: forgets a hotkey that copied
     /// nothing, closes the window the pointer left, makes the window the active one while the
-    /// game holds the pointer, watches the pointer while it is open, and asks for the frames it
-    /// waits for and for those drawn while the main window is hidden.
+    /// game holds the pointer and the game once the player left the window without a click,
+    /// watches the pointer while it is open, and asks for the frames it waits for and for
+    /// those drawn while the main window is hidden.
     pub(super) fn follow(&mut self, ctx: &Context, hotkey: &PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
             ctx.request_repaint_after(left);
@@ -109,6 +110,11 @@ impl OverlayWindow {
         // the game to hold the pointer. A press on its way, not received yet, is pending too: its
         // copy makes the game the active window before it is told.
         let waiting = self.overlay.waiting();
+        // Left without a click, where the desktop would choose the active window (Esc, the
+        // pointer moved away): the game becomes it again.
+        if self.overlay.take_back_to_game() {
+            self.activation.back_to_game();
+        }
         if let Some(after) = self.activation.follow(
             self.overlay.opened(),
             || waiting || hotkey.on_its_way(),
@@ -178,6 +184,7 @@ impl OverlayWindow {
             let keyboard = KeyboardOwner {
                 window_holds_it: self.keyboard.held(),
                 window_is_active: self.activation.holds(),
+                moving_away_closes: self.overlay.moving_away_closes(),
             };
             // Its own ids: the scroll and the panels of the main window are its own.
             let drawn = ui
@@ -191,7 +198,6 @@ impl OverlayWindow {
             if self.activation.escape_closes()
                 && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
             {
-                self.activation.escape();
                 self.overlay.close();
                 ui.ctx().request_repaint();
             }

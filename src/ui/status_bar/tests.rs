@@ -37,13 +37,24 @@ fn the_keyboard_held_takes_the_place_of_the_sources() {
     let field = KeyboardOwner {
         window_holds_it: true,
         window_is_active: false,
+        moving_away_closes: false,
     };
     let game = KeyboardOwner {
         window_holds_it: false,
-        window_is_active: false,
+        ..field
+    };
+    // On two screens, the pointer moving away gives no key back: the game has them.
+    let entered = KeyboardOwner {
+        moving_away_closes: true,
+        ..field
     };
 
-    assert_eq!(keyboard_line(&i18n, field), Line::Keyboard);
+    for held in [field, entered] {
+        assert_eq!(
+            keyboard_line(&i18n, held),
+            Line::Keyboard(Message::StatusKeyboard)
+        );
+    }
     assert_eq!(
         keyboard_line(&i18n, game),
         Line::Sources(
@@ -59,6 +70,7 @@ fn on_a_single_screen_the_line_says_esc_closes_even_while_a_field_is_edited() {
     let single_screen = KeyboardOwner {
         window_holds_it: false,
         window_is_active: true,
+        moving_away_closes: false,
     };
     // The frame the window becomes the active one while a field holds the keyboard, on Linux.
     let single_screen_while_held = KeyboardOwner {
@@ -66,13 +78,38 @@ fn on_a_single_screen_the_line_says_esc_closes_even_while_a_field_is_edited() {
         ..single_screen
     };
 
+    for keyboard in [single_screen, single_screen_while_held] {
+        assert_eq!(
+            keyboard_line(&i18n, keyboard),
+            Line::Keyboard(Message::StatusKeyboardSingleScreen)
+        );
+    }
+}
+
+#[test]
+fn on_a_single_screen_the_line_says_moving_away_closes_until_the_window_is_pinned() {
+    let i18n = Translator::new(crate::language::Language::English);
+    let opened = KeyboardOwner {
+        window_holds_it: false,
+        window_is_active: true,
+        moving_away_closes: true,
+    };
+    let pinned = KeyboardOwner {
+        moving_away_closes: false,
+        ..opened
+    };
+
     assert_eq!(
-        keyboard_line(&i18n, single_screen),
-        Line::KeyboardSingleScreen
+        keyboard_line(&i18n, opened),
+        Line::Keyboard(Message::StatusKeyboardSingleScreenMoveAway)
     );
     assert_eq!(
-        keyboard_line(&i18n, single_screen_while_held),
-        Line::KeyboardSingleScreen
+        i18n.text(Message::StatusKeyboardSingleScreenMoveAway),
+        "Keys go here · Esc or move away: back to the game"
+    );
+    assert_eq!(
+        keyboard_line(&i18n, pinned),
+        Line::Keyboard(Message::StatusKeyboardSingleScreen)
     );
 }
 
