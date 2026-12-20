@@ -300,6 +300,8 @@ impl<S: Screen> Activation<S> {
                 self.release(state, back_to_game);
             }
         }
+        // Forgotten when the window didn't close: left, then opened again on another item
+        // before this frame, it would otherwise give the game back at a later click outside.
         self.back_to_game = false;
         self.advance(&pending, now);
         // Its item came, or never will (an empty cell).
@@ -582,6 +584,9 @@ fn stay_active(
 fn give_back(screen: &mut impl Screen, game: Window, helper: Window) -> Result<()> {
     if screen.active()? == Some(helper) {
         screen.activate(game)?;
+        log::info!(
+            "The game is made the active window again, in place of the window over the game"
+        );
     }
     Ok(())
 }
