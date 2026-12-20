@@ -625,17 +625,17 @@ fn a_press_told_by_the_thread_is_a_click_and_a_move_is_a_move() {
     // By the item, where a move keeps the window and a click, in the game, closes it.
     let (mut overlay, window) = opened_by_the_hotkey(now);
 
-    overlay.pointer(PointerEvent::Move(BY_THE_ITEM), window, now + ms(100));
+    overlay.pointer_told(PointerEvent::Move(BY_THE_ITEM), window, now + ms(100));
     assert!(overlay.shown().is_some());
-    overlay.pointer(PointerEvent::Press(BY_THE_ITEM), window, now + ms(200));
+    overlay.pointer_told(PointerEvent::Press(BY_THE_ITEM), window, now + ms(200));
     assert_eq!(overlay.shown(), None);
 
     // Away from it, where a move closes it; in it, where a press pins it.
     let (mut overlay, window) = opened_by_the_hotkey(now);
-    overlay.pointer(PointerEvent::Move(AWAY), window, now + ms(100));
+    overlay.pointer_told(PointerEvent::Move(AWAY), window, now + ms(100));
     assert_eq!(overlay.shown(), None);
     let (mut overlay, window) = opened_by_the_hotkey(now);
-    overlay.pointer(PointerEvent::Press(IN_THE_WINDOW), window, now + ms(100));
+    overlay.pointer_told(PointerEvent::Press(IN_THE_WINDOW), window, now + ms(100));
     assert!(!overlay.moving_away_closes());
     assert!(overlay.shown().is_some());
 }

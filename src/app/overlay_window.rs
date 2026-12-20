@@ -64,7 +64,7 @@ impl OverlayWindow {
         let place = self.place;
         let clicks_read = self
             .pointer
-            .receive(|event| self.overlay.pointer(event, place, now));
+            .receive(|event| self.overlay.pointer_told(event, place, now));
         // Without its clicks, the window couldn't close: it no longer opens.
         if !clicks_read && self.overlay.turn_off() {
             log::warn!(

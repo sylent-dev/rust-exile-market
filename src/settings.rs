@@ -172,7 +172,9 @@ pub struct HotkeySetting {
     #[serde(deserialize_with = "or_searching")]
     pub searches: bool,
     /// Whether the window over the game closes when the pointer moves away (`specs.md`, Closing
-    /// by moving away); off, it stays until a click outside it.
+    /// by moving away); off, it stays until a click outside it. Named after the cursor, the
+    /// word of the interface, as its key of the settings file; the code says pointer for what
+    /// the system reads.
     #[serde(deserialize_with = "or_closing")]
     pub closes_when_cursor_moves_away: bool,
 }

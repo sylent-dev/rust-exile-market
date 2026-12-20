@@ -78,7 +78,7 @@ pub struct Point {
 
 /// What the pointer did, told by the thread that watches it ([`PointerWatch`]).
 #[cfg_attr(
-    all(not(test), not(any(target_os = "linux", target_os = "windows"))),
+    not(any(test, target_os = "linux", target_os = "windows")),
     expect(dead_code, reason = "no pointer watched on this system")
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -333,7 +333,7 @@ impl Overlay {
 
     /// Takes in what the thread of the pointer tells, at `now`, the window drawn at `window`:
     /// a press ([`Self::clicked`]) or a move ([`Self::moved`]).
-    pub fn pointer(&mut self, event: PointerEvent, window: Option<ScreenRect>, now: Instant) {
+    pub fn pointer_told(&mut self, event: PointerEvent, window: Option<ScreenRect>, now: Instant) {
         match event {
             PointerEvent::Press(point) => self.clicked(point, window),
             PointerEvent::Move(point) => self.moved(point, window, now),
