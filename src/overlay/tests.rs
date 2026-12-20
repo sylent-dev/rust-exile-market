@@ -620,6 +620,27 @@ fn a_click_in_it_during_the_grace_pins_it() {
 }
 
 #[test]
+fn a_press_told_by_the_thread_is_a_click_and_a_move_is_a_move() {
+    let now = Instant::now();
+    // By the item, where a move keeps the window and a click, in the game, closes it.
+    let (mut overlay, window) = opened_by_the_hotkey(now);
+
+    overlay.pointer(PointerEvent::Move(BY_THE_ITEM), window, now + ms(100));
+    assert!(overlay.shown().is_some());
+    overlay.pointer(PointerEvent::Press(BY_THE_ITEM), window, now + ms(200));
+    assert_eq!(overlay.shown(), None);
+
+    // Away from it, where a move closes it; in it, where a press pins it.
+    let (mut overlay, window) = opened_by_the_hotkey(now);
+    overlay.pointer(PointerEvent::Move(AWAY), window, now + ms(100));
+    assert_eq!(overlay.shown(), None);
+    let (mut overlay, window) = opened_by_the_hotkey(now);
+    overlay.pointer(PointerEvent::Press(IN_THE_WINDOW), window, now + ms(100));
+    assert!(!overlay.moving_away_closes());
+    assert!(overlay.shown().is_some());
+}
+
+#[test]
 fn a_turn_of_the_wheel_in_it_pins_it_as_a_click_does() {
     let now = Instant::now();
     // Before the thread of the pointer told that it is in the window, and after.

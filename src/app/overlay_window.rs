@@ -13,8 +13,7 @@ use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{
-    self, Activation, Closing, KeyboardFocus, Overlay, PointerEvent, PointerWatch, ScreenRect,
-    Target,
+    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target,
 };
 use crate::ui::{self, KeyboardOwner};
 
@@ -63,10 +62,9 @@ impl OverlayWindow {
             self.activation.hotkey();
         }
         let place = self.place;
-        let clicks_read = self.pointer.receive(|event| match event {
-            PointerEvent::Press(point) => self.overlay.clicked(point, place),
-            PointerEvent::Move(point) => self.overlay.moved(point, place, now),
-        });
+        let clicks_read = self
+            .pointer
+            .receive(|event| self.overlay.pointer(event, place, now));
         // Without its clicks, the window couldn't close: it no longer opens.
         if !clicks_read && self.overlay.turn_off() {
             log::warn!(

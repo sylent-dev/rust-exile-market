@@ -78,7 +78,7 @@ pub struct Point {
 
 /// What the pointer did, told by the thread that watches it ([`PointerWatch`]).
 #[cfg_attr(
-    not(any(target_os = "linux", target_os = "windows")),
+    all(not(test), not(any(target_os = "linux", target_os = "windows"))),
     expect(dead_code, reason = "no pointer watched on this system")
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -331,10 +331,19 @@ impl Overlay {
         left
     }
 
+    /// Takes in what the thread of the pointer tells, at `now`, the window drawn at `window`:
+    /// a press ([`Self::clicked`]) or a move ([`Self::moved`]).
+    pub fn pointer(&mut self, event: PointerEvent, window: Option<ScreenRect>, now: Instant) {
+        match event {
+            PointerEvent::Press(point) => self.clicked(point, window),
+            PointerEvent::Move(point) => self.moved(point, window, now),
+        }
+    }
+
     /// A button of the mouse pressed at `point`: outside the `window` (in the game), it closes
     /// it; in it, the window takes the click, which pins a window that the pointer moving away
     /// would close.
-    pub fn clicked(&mut self, point: Point, window: Option<ScreenRect>) {
+    fn clicked(&mut self, point: Point, window: Option<ScreenRect>) {
         let Some(shown) = &mut self.shown else {
             return;
         };
@@ -358,7 +367,7 @@ impl Overlay {
     /// ([`keep_zone`]), unless it goes in the window; from then on, it closes once the pointer
     /// has been out of it for [`GRACE`] ([`Self::close_once_left`]). Pinned, or its setting
     /// off, it stays wherever the pointer goes.
-    pub fn moved(&mut self, point: Point, window: Option<ScreenRect>, now: Instant) {
+    fn moved(&mut self, point: Point, window: Option<ScreenRect>, now: Instant) {
         let Some(shown) = &mut self.shown else {
             return;
         };
