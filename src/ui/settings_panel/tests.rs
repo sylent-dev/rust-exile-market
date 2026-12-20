@@ -237,6 +237,68 @@ fn the_settings_scroll_to_their_disclaimer_and_open_again_at_the_top() {
     assert_eq!(disclaimer_bottom(&ctx, panel(), 3.0, vec![]), None);
 }
 
+/// The group Hotkey of `settings`, drawn in English in `ctx` with `events`, the list of its keys
+/// open or not: what the player did, and what the frame drew.
+fn hotkey_group(
+    ctx: &egui::Context,
+    settings: &Settings,
+    keys_open: bool,
+    events: Vec<egui::Event>,
+) -> (Option<SettingsAction>, egui::FullOutput) {
+    let i18n = Translator::new(crate::language::Language::English);
+    let panel = SettingsPanel::new(settings, &i18n, HotkeyState::Off).keys_open(keys_open);
+    let input = egui::RawInput {
+        events,
+        ..Default::default()
+    };
+    let mut action = None;
+    let output = crate::ui::fixtures::run_frame(ctx, input, |ui| {
+        ui.vertical(|ui| action = panel.hotkey(ui));
+    });
+    (action, output)
+}
+
+#[test]
+fn closing_when_the_pointer_moves_away_comes_under_the_hotkey_checked_at_first() {
+    const PRICE_CHECK: &str = "Price check in the game";
+    const CLOSE: &str = "Close when the pointer moves away";
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let mut settings = Settings::default();
+
+    let (_, output) = hotkey_group(&ctx, &settings, false, vec![]);
+
+    let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+    let checkboxes: Vec<&str> = texts
+        .iter()
+        .map(String::as_str)
+        .filter(|text| [PRICE_CHECK, CLOSE].contains(text))
+        .collect();
+    assert_eq!(checkboxes, [PRICE_CHECK, CLOSE]);
+    let title = drawn_text(&output.shapes, |text| text == CLOSE)
+        .expect("the title of the row")
+        .pos;
+    let click = |settings: &Settings, keys_open| {
+        let [_, _, (action, _)] = click_frames(title + vec2(4.0, 4.0))
+            .map(|events| hotkey_group(&ctx, settings, keys_open, events));
+        action
+    };
+    let change = |closes| {
+        Some(SettingsAction::Change(
+            SettingChange::ClosesWhenPointerMovesAway(closes),
+        ))
+    };
+    assert_eq!(click(&settings, false), change(false));
+    settings.apply(SettingChange::ClosesWhenPointerMovesAway(false));
+    assert_eq!(click(&settings, false), change(true));
+    // A click outside the open list of the keys, which the change closes too: under the rows,
+    // such a click only closes the list.
+    let [_, _, (below, _)] = click_frames(title + vec2(4.0, 300.0))
+        .map(|events| hotkey_group(&ctx, &settings, true, events));
+    assert_eq!(below, Some(SettingsAction::CloseKeys));
+    assert_eq!(click(&settings, true), change(true));
+}
+
 #[test]
 fn keys_chosen_in_the_list_change_the_setting() {
     let keys = Shortcut::CHOICES[1];
@@ -260,18 +322,24 @@ fn the_button_that_closes_the_list_isnt_a_click_outside_it() {
 
 #[test]
 fn the_checkbox_turns_the_hotkey_on_or_off() {
+    let off = SettingChange::HotkeyOn(false);
     assert_eq!(
-        hotkey_action(Some(false), false, None),
-        Some(SettingsAction::Change(SettingChange::HotkeyOn(false)))
+        hotkey_action(Some(off), false, None),
+        Some(SettingsAction::Change(off))
     );
     assert_eq!(hotkey_action(None, false, None), None);
 }
 
 #[test]
-fn the_checkbox_clicked_while_the_list_is_open_changes_the_setting() {
+fn a_checkbox_clicked_while_the_list_is_open_changes_its_setting() {
     // A change of a setting closes the list too (`OpenLists::settings`).
-    assert_eq!(
-        hotkey_action(Some(false), false, Some(HotkeyListAction::Close)),
-        Some(SettingsAction::Change(SettingChange::HotkeyOn(false)))
-    );
+    for change in [
+        SettingChange::HotkeyOn(false),
+        SettingChange::ClosesWhenPointerMovesAway(false),
+    ] {
+        assert_eq!(
+            hotkey_action(Some(change), false, Some(HotkeyListAction::Close)),
+            Some(SettingsAction::Change(change))
+        );
+    }
 }

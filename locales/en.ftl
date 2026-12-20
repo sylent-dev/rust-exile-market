@@ -575,6 +575,10 @@ settings-hotkey = Hotkey
 # The hotkey turned on or off; its keys are drawn after it, in a button that opens the list of the keys.
 settings-hotkey-price-check = Price check in the game
 settings-hotkey-help = Copies the item under the cursor and shows its price over the game.
+# Under the hotkey: the window over the game closes by itself when the pointer moves away, or stays until a click outside it.
+settings-close-when-pointer-moves-away = Close when the pointer moves away
+# The line under Close when the pointer moves away, what it does.
+settings-close-when-pointer-moves-away-help = The window over the game closes once the pointer moves away; a click in it keeps it until a click outside.
 # The tooltip of the button of the keys of the hotkey.
 settings-hotkey-change = Change the key
 # On the right of the default keys, in the list of the keys of the hotkey.

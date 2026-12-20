@@ -62,6 +62,11 @@ const CLOSE_WITH_GAME: CheckRow = CheckRow {
     line: Message::SettingsCloseWithGameHelp,
 };
 
+const CLOSE_WHEN_POINTER_MOVES_AWAY: CheckRow = CheckRow {
+    title: Message::SettingsCloseWhenPointerMovesAway,
+    line: Message::SettingsCloseWhenPointerMovesAwayHelp,
+};
+
 const SEARCH_ON_HOTKEY: CheckRow = CheckRow {
     title: Message::SettingsSearchOnHotkey,
     line: Message::SettingsSearchOnHotkeyHelp,
@@ -362,7 +367,8 @@ impl<'a> SettingsPanel<'a> {
 
     /// The price-check hotkey: its checkbox, the button of its keys on the right of the row and
     /// their list under it, then a line under its title, what it does, or in the color of the
-    /// warnings that its key is taken.
+    /// warnings that its key is taken; under it, whether its window closes when the pointer
+    /// moves away.
     fn hotkey(&self, ui: &mut Ui) -> Option<SettingsAction> {
         self.group_label(ui, Message::SettingsHotkey);
         ui.add_space(CHOICE_GAP);
@@ -405,7 +411,13 @@ impl<'a> SettingsPanel<'a> {
             faint_line(self.i18n.text(Message::SettingsHotkeyHelp))
         };
         line_under_title(ui, line);
-        hotkey_action(checked.then_some(!on), button.clicked(), list)
+        ui.add_space(CHECK_ROW_GAP);
+        let closes = self.settings.hotkey().closes_when_pointer_moves_away;
+        let closing = self
+            .check_row(ui, closes, &CLOSE_WHEN_POINTER_MOVES_AWAY)
+            .then_some(SettingChange::ClosesWhenPointerMovesAway(!closes));
+        let turned = checked.then_some(SettingChange::HotkeyOn(!on));
+        hotkey_action(turned.or(closing), button.clicked(), list)
     }
 
     /// The disclaimer at the bottom of the settings, small and faint.
@@ -452,17 +464,17 @@ fn faint_line(text: String) -> LayoutJob {
     LayoutJob::simple_format(text, TextFormat::simple(text::small(), color::FAINT))
 }
 
-/// What the player did with the hotkey in a frame: the checkbox `turned` on or off, the button of
-/// the keys `toggled`, and what they did with the `list`. The click on the button that closes the
-/// list is outside it too: the button wins, so that the list doesn't close then open again. The
+/// What the player did with the hotkey in a frame: the setting a checkbox `changed`, the button
+/// of the keys `toggled`, and what they did with the `list`. The click on the button that closes
+/// the list is outside it too: the button wins, so that the list doesn't close then open again. A
 /// checkbox wins over the click outside the list, which its change closes too.
 fn hotkey_action(
-    turned: Option<bool>,
+    changed: Option<SettingChange>,
     toggled: bool,
     list: Option<HotkeyListAction>,
 ) -> Option<SettingsAction> {
-    if let Some(on) = turned {
-        return Some(SettingsAction::Change(SettingChange::HotkeyOn(on)));
+    if let Some(change) = changed {
+        return Some(SettingsAction::Change(change));
     }
     if toggled {
         return Some(SettingsAction::ToggleKeys);

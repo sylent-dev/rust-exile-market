@@ -77,6 +77,8 @@ messages! {
     SettingsHotkey => "settings-hotkey",
     SettingsHotkeyPriceCheck => "settings-hotkey-price-check",
     SettingsHotkeyHelp => "settings-hotkey-help",
+    SettingsCloseWhenPointerMovesAway => "settings-close-when-pointer-moves-away",
+    SettingsCloseWhenPointerMovesAwayHelp => "settings-close-when-pointer-moves-away-help",
     SettingsHotkeyChange => "settings-hotkey-change",
     SettingsHotkeyDefault => "settings-hotkey-default",
     KeyShift => "key-shift",

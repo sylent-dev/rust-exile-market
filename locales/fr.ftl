@@ -586,6 +586,10 @@ settings-hotkey = Raccourci
 # Le raccourci activé ou non, ses touches après lui, dans un bouton qui ouvre la liste des touches.
 settings-hotkey-price-check = Estimer le prix en jeu
 settings-hotkey-help = Copie l'objet sous le curseur et affiche son prix par-dessus le jeu.
+# Sous le raccourci : la fenêtre sur le jeu se ferme toute seule quand le pointeur s'éloigne, ou reste jusqu'à un clic à côté.
+settings-close-when-pointer-moves-away = Fermer quand le pointeur s'éloigne
+# La ligne sous Fermer quand le pointeur s'éloigne, ce qu'elle fait.
+settings-close-when-pointer-moves-away-help = La fenêtre sur le jeu se ferme dès que le pointeur s'éloigne ; un clic dedans la garde jusqu'à un clic à côté.
 # L'infobulle du bouton des touches du raccourci.
 settings-hotkey-change = Changer la touche
 # À droite des touches par défaut, dans la liste des touches du raccourci.
