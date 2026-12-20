@@ -408,12 +408,12 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
     {
         let _ = write!(
             settings,
-            " · Close with the game: {} · Hotkey: {}, {} · Close when the pointer moves away: {} · \
+            " · Close with the game: {} · Hotkey: {}, {} · Close when the cursor moves away: {} · \
              Search on the hotkey: {}",
             on_off(close_with_game),
             on_off(hotkey.on),
             hotkey.keys,
-            on_off(hotkey.closes_when_pointer_moves_away),
+            on_off(hotkey.closes_when_cursor_moves_away),
             on_off(hotkey.searches)
         );
     }

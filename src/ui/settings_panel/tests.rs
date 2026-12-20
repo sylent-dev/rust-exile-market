@@ -261,7 +261,7 @@ fn hotkey_group(
 #[test]
 fn closing_when_the_pointer_moves_away_comes_under_the_hotkey_checked_at_first() {
     const PRICE_CHECK: &str = "Price check in the game";
-    const CLOSE: &str = "Close when the pointer moves away";
+    const CLOSE: &str = "Close when the cursor moves away";
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);
     let mut settings = Settings::default();
@@ -285,11 +285,11 @@ fn closing_when_the_pointer_moves_away_comes_under_the_hotkey_checked_at_first()
     };
     let change = |closes| {
         Some(SettingsAction::Change(
-            SettingChange::ClosesWhenPointerMovesAway(closes),
+            SettingChange::ClosesWhenCursorMovesAway(closes),
         ))
     };
     assert_eq!(click(&settings, false), change(false));
-    settings.apply(SettingChange::ClosesWhenPointerMovesAway(false));
+    settings.apply(SettingChange::ClosesWhenCursorMovesAway(false));
     assert_eq!(click(&settings, false), change(true));
     // A click outside the open list of the keys, which the change closes too: under the rows,
     // such a click only closes the list.
@@ -335,7 +335,7 @@ fn a_checkbox_clicked_while_the_list_is_open_changes_its_setting() {
     // A change of a setting closes the list too (`OpenLists::settings`).
     for change in [
         SettingChange::HotkeyOn(false),
-        SettingChange::ClosesWhenPointerMovesAway(false),
+        SettingChange::ClosesWhenCursorMovesAway(false),
     ] {
         assert_eq!(
             hotkey_action(Some(change), false, Some(HotkeyListAction::Close)),

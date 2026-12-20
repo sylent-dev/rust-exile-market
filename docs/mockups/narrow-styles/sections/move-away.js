@@ -20,10 +20,10 @@ const MV = { radius: 105, funnel: 70, grace: 250 };
 
 // The row of the setting, under Hotkey, after Price check in the game, checked: the default. Not under Game, where
 // it would follow Close with the game, which quits the application: it is read as the window of the price there.
-const MV_NAME = { en: "Close when the pointer moves away", fr: "Fermer quand le pointeur s'éloigne" };
+const MV_NAME = { en: "Close when the cursor moves away", fr: "Fermer quand le curseur s'éloigne" };
 const MV_HELP = {
-  en: "The window over the game closes once the pointer moves away; a click in it keeps it until a click outside.",
-  fr: "La fenêtre sur le jeu se ferme dès que le pointeur s'éloigne\u00a0; un clic dedans la garde jusqu'à un clic à côté.",
+  en: "The window over the game closes once the cursor moves away; a click in it keeps it until a click outside.",
+  fr: "La fenêtre par-dessus le jeu se ferme dès que le curseur s'éloigne\u00a0; un clic dedans la garde jusqu'à un clic ailleurs.",
 };
 const MV_HOTKEY_HELP = { en: HK_HELP, fr: "Copie l'objet sous le curseur et affiche son prix par-dessus le jeu." };
 // The settings of 22aa at their first size, the row of 20c under the row of the hotkey.

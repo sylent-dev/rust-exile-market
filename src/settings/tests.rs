@@ -185,14 +185,14 @@ fn the_hotkey_searches_by_default_and_is_saved_once_turned_off() {
 fn its_window_closes_when_the_pointer_moves_away_by_default_and_is_saved_once_turned_off() {
     let directory = TestDirectory::new("hotkey-closes");
     let mut settings = Settings::default();
-    assert!(settings.hotkey().closes_when_pointer_moves_away);
+    assert!(settings.hotkey().closes_when_cursor_moves_away);
 
-    assert!(settings.apply(SettingChange::ClosesWhenPointerMovesAway(false)));
-    assert!(!settings.apply(SettingChange::ClosesWhenPointerMovesAway(false)));
+    assert!(settings.apply(SettingChange::ClosesWhenCursorMovesAway(false)));
+    assert!(!settings.apply(SettingChange::ClosesWhenCursorMovesAway(false)));
     directory.file().save(&settings);
 
     let loaded = directory.file().load();
-    assert!(!loaded.hotkey().closes_when_pointer_moves_away);
+    assert!(!loaded.hotkey().closes_when_cursor_moves_away);
     assert!(loaded.hotkey().on, "the hotkey itself stays on");
     assert!(loaded.hotkey().searches, "and still searches");
 }
@@ -203,7 +203,7 @@ fn the_window_over_the_game_closes_as_its_setting_says() {
     let mut settings = Settings::default();
     assert_eq!(settings.overlay_closing(), Closing::ByMovingAway);
 
-    settings.apply(SettingChange::ClosesWhenPointerMovesAway(false));
+    settings.apply(SettingChange::ClosesWhenCursorMovesAway(false));
 
     assert_eq!(settings.overlay_closing(), Closing::OnClick);
 }
@@ -337,7 +337,7 @@ fn the_file_is_readable_toml() {
     assert_eq!(table["hotkey"]["keys"].as_str(), Some("Ctrl+D"));
     assert_eq!(table["hotkey"]["searches"].as_bool(), Some(true));
     assert_eq!(
-        table["hotkey"]["closes_when_pointer_moves_away"].as_bool(),
+        table["hotkey"]["closes_when_cursor_moves_away"].as_bool(),
         Some(true)
     );
 }
@@ -439,8 +439,8 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         "[hotkey]\non = \"yes\"\nkeys = \"Alt+G\"",
         "[hotkey]\nsearches = \"yes\"\nkeys = \"Alt+G\"",
         "[hotkey]\nsearches = 0",
-        "[hotkey]\ncloses_when_pointer_moves_away = \"no\"\nkeys = \"Alt+G\"",
-        "[hotkey]\ncloses_when_pointer_moves_away = 0",
+        "[hotkey]\ncloses_when_cursor_moves_away = \"no\"\nkeys = \"Alt+G\"",
+        "[hotkey]\ncloses_when_cursor_moves_away = 0",
     ] {
         let directory = TestDirectory::new("odd-value");
         directory.write(&format!("{kept}{odd}\n"));
@@ -456,7 +456,7 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         assert_eq!(settings.language(), LanguageSetting::System, "{odd}");
         assert!(settings.hotkey().on, "{odd}");
         assert!(settings.hotkey().searches, "{odd}");
-        assert!(settings.hotkey().closes_when_pointer_moves_away, "{odd}");
+        assert!(settings.hotkey().closes_when_cursor_moves_away, "{odd}");
         assert!(!settings.close_with_game(), "{odd}");
         assert_eq!(settings.pseudo_totals(), PseudoTotals::Shown, "{odd}");
         assert_eq!(
@@ -472,7 +472,7 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         assert!(directory.0.join(FILE_NAME).exists(), "{odd}");
     }
     let directory = TestDirectory::new("odd-value-of-the-hotkey");
-    for switch in ["on", "searches", "closes_when_pointer_moves_away"] {
+    for switch in ["on", "searches", "closes_when_cursor_moves_away"] {
         directory.write(&format!("[hotkey]\n{switch} = \"yes\"\nkeys = \"Alt+G\"\n"));
         assert_eq!(
             directory.file().load().hotkey().keys.to_string(),
@@ -700,7 +700,7 @@ fn the_file_of_the_version_0_4_0_is_read_with_every_setting() {
     assert_eq!(settings.filter_settings().start.percent(), 75);
     assert!(!settings.hotkey().searches);
     assert!(
-        settings.hotkey().closes_when_pointer_moves_away,
+        settings.hotkey().closes_when_cursor_moves_away,
         "new with 0.5.0, on at first"
     );
 }
@@ -709,7 +709,7 @@ fn the_file_of_the_version_0_4_0_is_read_with_every_setting() {
 /// over the game left open when the pointer moves away.
 fn every_setting() -> Settings {
     let mut settings = every_setting_of_0_4_0();
-    settings.apply(SettingChange::ClosesWhenPointerMovesAway(false));
+    settings.apply(SettingChange::ClosesWhenCursorMovesAway(false));
     settings
 }
 
@@ -726,7 +726,7 @@ fn the_file_of_the_version_0_5_0_is_read_with_every_setting() {
     let settings = directory.file().load();
 
     assert_eq!(settings, every_setting());
-    assert!(!settings.hotkey().closes_when_pointer_moves_away);
+    assert!(!settings.hotkey().closes_when_cursor_moves_away);
 }
 
 /// Until a version changes the format on purpose, with its own file next to this one.

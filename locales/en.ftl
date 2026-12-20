@@ -52,7 +52,7 @@ donation-link = Support on Ko-fi
 status-keyboard = Keys go to this window · Enter or Esc: back to the game
 # In the window over the game, the whole time it is open on a single screen, where it becomes the active window so that the game lets the mouse go: the keys no longer reach the game.
 status-keyboard-single-screen = Keys go here · Esc or click outside: back to the game
-# In place of the line above while the window closes once the pointer moves away, until a click or a turn of the wheel in it pins it.
+# In place of the line above while the window closes once the cursor moves away, until a click or a turn of the wheel in it pins it.
 status-keyboard-single-screen-move-away = Keys go here · Esc or move away: back to the game
 
 ## Window before the first item
@@ -577,10 +577,10 @@ settings-hotkey = Hotkey
 # The hotkey turned on or off; its keys are drawn after it, in a button that opens the list of the keys.
 settings-hotkey-price-check = Price check in the game
 settings-hotkey-help = Copies the item under the cursor and shows its price over the game.
-# Under the hotkey: the window over the game closes by itself when the pointer moves away, or stays until a click outside it.
-settings-close-when-pointer-moves-away = Close when the pointer moves away
-# The line under Close when the pointer moves away, what it does.
-settings-close-when-pointer-moves-away-help = The window over the game closes once the pointer moves away; a click in it keeps it until a click outside.
+# Under the hotkey: the window over the game closes by itself when the cursor moves away, or stays until a click outside it.
+settings-close-when-cursor-moves-away = Close when the cursor moves away
+# The line under Close when the cursor moves away, what it does.
+settings-close-when-cursor-moves-away-help = The window over the game closes once the cursor moves away; a click in it keeps it until a click outside.
 # The tooltip of the button of the keys of the hotkey.
 settings-hotkey-change = Change the key
 # On the right of the default keys, in the list of the keys of the hotkey.

@@ -267,7 +267,7 @@ impl ExileMarketApp {
             // next search.
             SettingChange::CloseWithGame(_)
             | SettingChange::HotkeySearches(_)
-            | SettingChange::ClosesWhenPointerMovesAway(_)
+            | SettingChange::ClosesWhenCursorMovesAway(_)
             | SettingChange::PseudoTotals(_)
             | SettingChange::FilterStart(_)
             | SettingChange::Sellers(_) => {}

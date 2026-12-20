@@ -174,7 +174,7 @@ pub struct HotkeySetting {
     /// Whether the window over the game closes when the pointer moves away (`specs.md`, Closing
     /// by moving away); off, it stays until a click outside it.
     #[serde(deserialize_with = "or_closing")]
-    pub closes_when_pointer_moves_away: bool,
+    pub closes_when_cursor_moves_away: bool,
 }
 
 impl Default for HotkeySetting {
@@ -183,7 +183,7 @@ impl Default for HotkeySetting {
             on: true,
             keys: Shortcut::default(),
             searches: true,
-            closes_when_pointer_moves_away: true,
+            closes_when_cursor_moves_away: true,
         }
     }
 }
@@ -288,11 +288,9 @@ fn or_searching<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<boo
 /// Whether the window over the game closes when the pointer moves away: it does when the file
 /// doesn't say it readably.
 fn or_closing<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
-    or_else(
-        deserializer,
-        "hotkey.closes_when_pointer_moves_away",
-        || HotkeySetting::default().closes_when_pointer_moves_away,
-    )
+    or_else(deserializer, "hotkey.closes_when_cursor_moves_away", || {
+        HotkeySetting::default().closes_when_cursor_moves_away
+    })
 }
 
 /// A change the player makes in the settings panel.
@@ -308,7 +306,7 @@ pub enum SettingChange {
     /// The first search of an item to estimate started by the hotkey, or left to a click.
     HotkeySearches(bool),
     /// The window over the game closed when the pointer moves away, or on a click outside it.
-    ClosesWhenPointerMovesAway(bool),
+    ClosesWhenCursorMovesAway(bool),
     PseudoTotals(PseudoTotals),
     Sellers(Sellers),
     FilterStart(FilterStart),
@@ -383,7 +381,7 @@ impl Settings {
     /// setting, or a click outside it.
     #[must_use]
     pub fn overlay_closing(&self) -> Closing {
-        if self.hotkey.closes_when_pointer_moves_away {
+        if self.hotkey.closes_when_cursor_moves_away {
             Closing::ByMovingAway
         } else {
             Closing::OnClick
@@ -494,8 +492,8 @@ impl Settings {
             SettingChange::HotkeySearches(searches) => {
                 mem::replace(&mut self.hotkey.searches, searches) != searches
             }
-            SettingChange::ClosesWhenPointerMovesAway(closes) => {
-                mem::replace(&mut self.hotkey.closes_when_pointer_moves_away, closes) != closes
+            SettingChange::ClosesWhenCursorMovesAway(closes) => {
+                mem::replace(&mut self.hotkey.closes_when_cursor_moves_away, closes) != closes
             }
             SettingChange::PseudoTotals(pseudo_totals) => {
                 mem::replace(&mut self.pseudo_totals, pseudo_totals) != pseudo_totals

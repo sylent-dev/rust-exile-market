@@ -62,9 +62,9 @@ const CLOSE_WITH_GAME: CheckRow = CheckRow {
     line: Message::SettingsCloseWithGameHelp,
 };
 
-const CLOSE_WHEN_POINTER_MOVES_AWAY: CheckRow = CheckRow {
-    title: Message::SettingsCloseWhenPointerMovesAway,
-    line: Message::SettingsCloseWhenPointerMovesAwayHelp,
+const CLOSE_WHEN_CURSOR_MOVES_AWAY: CheckRow = CheckRow {
+    title: Message::SettingsCloseWhenCursorMovesAway,
+    line: Message::SettingsCloseWhenCursorMovesAwayHelp,
 };
 
 const SEARCH_ON_HOTKEY: CheckRow = CheckRow {
@@ -412,10 +412,10 @@ impl<'a> SettingsPanel<'a> {
         };
         line_under_title(ui, line);
         ui.add_space(CHECK_ROW_GAP);
-        let closes = self.settings.hotkey().closes_when_pointer_moves_away;
+        let closes = self.settings.hotkey().closes_when_cursor_moves_away;
         let closing = self
-            .check_row(ui, closes, &CLOSE_WHEN_POINTER_MOVES_AWAY)
-            .then_some(SettingChange::ClosesWhenPointerMovesAway(!closes));
+            .check_row(ui, closes, &CLOSE_WHEN_CURSOR_MOVES_AWAY)
+            .then_some(SettingChange::ClosesWhenCursorMovesAway(!closes));
         let turned = checked.then_some(SettingChange::HotkeyOn(!on));
         hotkey_action(turned.or(closing), button.clicked(), list)
     }
