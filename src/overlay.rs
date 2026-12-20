@@ -203,8 +203,8 @@ impl Shown {
 /// hotkey (`specs.md`, Closing by moving away).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {
-    /// A click outside it: its setting off.
-    UntilClick,
+    /// A click outside it: its setting off ([`Closing::OnClick`]).
+    OnClick,
     /// Opened by the hotkey, the pointer not in it yet: the pointer leaving the zone that keeps
     /// it ([`keep_zone`]), or a click outside it.
     Opened,
@@ -291,7 +291,7 @@ impl Overlay {
                 // closes. A hotkey pressed just before the window was turned off opens nothing.
                 if !self.is_off {
                     let state = match closing {
-                        Closing::OnClick => State::UntilClick,
+                        Closing::OnClick => State::OnClick,
                         Closing::ByMovingAway => State::Opened,
                     };
                     self.shown = target.map(|target| Shown { target, state });
@@ -378,13 +378,13 @@ impl Overlay {
             }
             State::Opened => {
                 if !keep_zone::holds(shown.target, window, point) {
-                    self.leave();
+                    self.close_and_give_back();
                     log::info!("The pointer moved away: the window over the game closes");
                 }
             }
             State::Entered { left: None } => shown.state = State::Entered { left: Some(now) },
             // Out of it already, the grace runs; pinned, or its setting off, it stays.
-            State::Entered { left: Some(_) } | State::UntilClick | State::Pinned => {}
+            State::Entered { left: Some(_) } | State::OnClick | State::Pinned => {}
         }
     }
 
@@ -398,7 +398,7 @@ impl Overlay {
             .checked_sub(now.saturating_duration_since(left))
             .filter(|time_left| !time_left.is_zero());
         if time_left.is_none() {
-            self.leave();
+            self.close_and_give_back();
             log::info!("The pointer left the window over the game: it closes");
         }
         time_left
@@ -406,7 +406,7 @@ impl Overlay {
 
     /// Closes the window the player leaves without a click: the active window of the desktop
     /// stays where it was, so the game is made it again ([`Self::take_back_to_game`]).
-    fn leave(&mut self) {
+    fn close_and_give_back(&mut self) {
         if self.shown.take().is_some() {
             self.back_to_game = true;
         }
@@ -435,7 +435,8 @@ impl Overlay {
     /// click or a turn of the wheel in it pins it.
     #[must_use]
     pub fn moving_away_closes(&self) -> bool {
-        self.watched() == Some(Watched::PressesAndMoves)
+        self.shown
+            .is_some_and(|shown| shown.state.closes_by_moving_away())
     }
 
     /// The game is left: its windows are gone, or another window became the active window of the
@@ -471,9 +472,10 @@ impl Overlay {
         self.shown.map(|_| self.openings)
     }
 
-    /// Closes the window (Esc, while it is the active window on a single screen).
-    pub fn close(&mut self) {
-        self.leave();
+    /// Esc pressed in the window, while it is the active window on a single screen: it closes,
+    /// and the game becomes the active window again.
+    pub fn escaped(&mut self) {
+        self.close_and_give_back();
     }
 }
 

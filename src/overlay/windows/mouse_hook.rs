@@ -109,7 +109,7 @@ impl Listening {
         let tick_ms = u32::try_from(TICK.as_millis()).expect("a tick of 20 ms");
         let timer = HWND::NULL
             .SetTimer(0, tick_ms, None)
-            .map_err(|error| format!("the timer of the clicks can't be set: {error}"))?;
+            .map_err(|error| format!("the timer of the pointer can't be set: {error}"))?;
         // The module of this executable, as the probe of #277 gave it.
         let hook = HINSTANCE::GetModuleHandle(None).and_then(|module| {
             HHOOK::SetWindowsHookEx(co::WH::MOUSE_LL, on_mouse, Some(&module), None)
@@ -136,7 +136,7 @@ impl Drop for Listening {
 /// Removes the timer of the thread; a tick already posted still ends a wait, which is harmless.
 fn kill_timer(timer: usize) {
     if let Err(error) = HWND::NULL.KillTimer(timer) {
-        log::warn!("The timer of the clicks can't be removed: {error}");
+        log::warn!("The timer of the pointer can't be removed: {error}");
     }
 }
 
@@ -145,7 +145,7 @@ fn wait_for_tick() -> Result<(), Box<dyn Error>> {
     let mut message = MSG::default();
     loop {
         if !winsafe::GetMessage(&mut message, None, 0, 0)? {
-            return Err("the thread of the clicks was asked to quit".into());
+            return Err("the thread of the pointer was asked to quit".into());
         }
         if message.message == co::WM::TIMER {
             return Ok(());

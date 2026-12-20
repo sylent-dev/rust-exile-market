@@ -407,7 +407,7 @@ fn esc_closes_it() {
     overlay.hotkey(Some(target(4557, 966)), Some(now), now);
     overlay.copied(Some(now), Closing::OnClick);
 
-    overlay.close();
+    overlay.escaped();
 
     assert_eq!(overlay.shown(), None);
     assert_eq!(overlay.opened(), None);
@@ -776,12 +776,12 @@ fn left_without_a_click_the_game_gets_the_active_window_back_once() {
 
     // Esc, in each state.
     for (mut overlay, _) in [opened_by_the_hotkey(now), entered(now), pinned(now)] {
-        overlay.close();
+        overlay.escaped();
         assert!(overlay.take_back_to_game());
     }
     // Esc once it is closed gives nothing back.
     let mut closed = Overlay::default();
-    closed.close();
+    closed.escaped();
     assert!(!closed.take_back_to_game());
 }
 

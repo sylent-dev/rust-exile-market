@@ -196,7 +196,7 @@ impl OverlayWindow {
             if self.activation.escape_closes()
                 && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
             {
-                self.overlay.close();
+                self.overlay.escaped();
                 ui.ctx().request_repaint();
             }
             // A click in it took the focus of the game: given back once it is released,
