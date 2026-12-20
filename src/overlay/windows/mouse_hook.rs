@@ -20,7 +20,7 @@ use winsafe::prelude::*;
 use winsafe::{HHOOK, HINSTANCE, HWND, MSG, co};
 
 use crate::overlay::Point;
-use crate::overlay::clicks::{PressSource, TICK};
+use crate::overlay::pointer::{PointerSource, TICK};
 
 /// The code a low-level hook of the mouse is called with for an event of the mouse (`HC_ACTION`),
 /// which `winsafe` doesn't name.
@@ -44,7 +44,7 @@ thread_local! {
     clippy::unnecessary_wraps,
     reason = "the interface of the pointer of X11, whose connection may fail"
 )]
-pub(in crate::overlay) fn press_source() -> Result<impl PressSource, Box<dyn Error>> {
+pub(in crate::overlay) fn pointer_source() -> Result<impl PointerSource, Box<dyn Error>> {
     Ok(MouseHook { listening: None })
 }
 
@@ -53,7 +53,7 @@ struct MouseHook {
     listening: Option<Listening>,
 }
 
-impl PressSource for MouseHook {
+impl PointerSource for MouseHook {
     fn start(&mut self) -> Result<(), Box<dyn Error>> {
         if self.listening.is_none() {
             self.listening = Some(Listening::install()?);

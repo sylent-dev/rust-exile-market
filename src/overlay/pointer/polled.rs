@@ -4,11 +4,11 @@
 use std::error::Error;
 use std::thread;
 
-use super::{PressSource, TICK};
+use super::{PointerSource, TICK};
 use crate::overlay::Point;
 
 /// Where a polled source reads the pointer: the system, or a fake one in the tests.
-pub(in crate::overlay) trait PointerSource {
+pub(in crate::overlay) trait PolledPointer {
     /// Where the pointer is, and whether a button is held.
     fn read(&mut self) -> Result<(Point, bool), Box<dyn Error>>;
 }
@@ -20,7 +20,7 @@ pub(in crate::overlay) struct Polled<P> {
     held: bool,
 }
 
-impl<P: PointerSource> Polled<P> {
+impl<P: PolledPointer> Polled<P> {
     /// Reads `pointer`; a button held when it starts is no press.
     pub(in crate::overlay) fn new(pointer: P) -> Self {
         Self {
@@ -30,7 +30,7 @@ impl<P: PointerSource> Polled<P> {
     }
 }
 
-impl<P: PointerSource> PressSource for Polled<P> {
+impl<P: PolledPointer> PointerSource for Polled<P> {
     fn start(&mut self) -> Result<(), Box<dyn Error>> {
         self.held = true;
         Ok(())

@@ -63,14 +63,14 @@ impl Activation {
 
 /// No window over the game on this system (macOS): no click to watch.
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-pub struct ClickWatch;
+pub struct PointerWatch;
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 #[expect(
     clippy::unused_self,
-    reason = "the interface of the click watch of Linux and Windows, without its state"
+    reason = "the interface of the pointer watch of Linux and Windows, without its state"
 )]
-impl ClickWatch {
+impl PointerWatch {
     /// The stand-in, without thread: no click is read.
     #[must_use]
     pub fn start(_wake: impl Fn() + Send + 'static) -> Self {
