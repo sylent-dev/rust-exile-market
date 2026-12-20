@@ -59,8 +59,8 @@ use crate::hotkey::{COPY_WAIT, GameEvent};
 const FORGOTTEN_AFTER: Duration = COPY_WAIT.saturating_add(Duration::from_secs(1));
 
 /// How long the window stays once the pointer that went in it is out of it, unless it comes back
-/// meanwhile (`specs.md`, Closing by moving away): a starting value of the mock-up, to try in
-/// the owner's game (step 20c4).
+/// meanwhile (`specs.md`, Closing by moving away): the value of the mock-up, kept after a first
+/// try in the owner's game on 2026-12-20 ([`keep_zone`]).
 const GRACE: Duration = Duration::from_millis(250);
 
 /// The width of the window, in points: the one of the narrow layout.

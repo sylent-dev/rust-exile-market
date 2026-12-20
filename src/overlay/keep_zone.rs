@@ -12,11 +12,12 @@ use super::{Point, ScreenRect, Target};
 /// the game window.
 const REFERENCE_HEIGHT: i32 = 1440;
 /// The radius of the circle around the point of the hotkey, in a game [`REFERENCE_HEIGHT`] high:
-/// a cell and a half of the inventory. A starting value of the mock-up, to try in the owner's
-/// game (step 20c4).
+/// a cell and a half of the inventory. The value of the mock-up, kept after a first try in the
+/// owner's game on 2026-12-20 (two screens of 2560 × 1440, a few openings: "the feel is
+/// good").
 const RADIUS: i32 = 105;
 /// How far past its top and its bottom the near edge of the window is extended, in a game
-/// [`REFERENCE_HEIGHT`] high: a cell of the inventory. A starting value too.
+/// [`REFERENCE_HEIGHT`] high: a cell of the inventory. Kept after the same try.
 const EXTENSION: i32 = 70;
 /// How many points stand for the circle, as the mock-up draws it: they leave out less than
 /// 0.5 % of its radius, half a pixel in a game [`REFERENCE_HEIGHT`] high.
