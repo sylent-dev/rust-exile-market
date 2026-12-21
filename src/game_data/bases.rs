@@ -20,6 +20,9 @@ pub enum Category {
     Bow,
     Buckler,
     Charm,
+    /// The crest shields, of strength and intelligence: shields of their own since Path of
+    /// Exile 2 1.0, as the targes.
+    CrestShield,
     Crossbow,
     Dagger,
     Flail,
@@ -41,9 +44,14 @@ pub enum Category {
     Spear,
     Staff,
     Talisman,
+    /// The targes, of strength and dexterity.
+    Targe,
     /// The tablets of the Atlas.
     #[serde(rename = "TowerAugment")]
     Tablet,
+    /// The traps.
+    #[serde(rename = "TrapTool")]
+    Trap,
     #[serde(rename = "Two Hand Axe")]
     TwoHandAxe,
     #[serde(rename = "Two Hand Mace")]
@@ -71,9 +79,12 @@ impl Category {
             | Self::Bow
             | Self::Warstaff
             | Self::Staff
-            | Self::Talisman => 2,
+            | Self::Talisman
+            | Self::Trap => 2,
             Self::Helmet
             | Self::Shield
+            | Self::Targe
+            | Self::CrestShield
             | Self::Gloves
             | Self::Boots
             | Self::OneHandAxe
@@ -108,6 +119,7 @@ impl Category {
             | Self::Boots
             | Self::Bow
             | Self::Buckler
+            | Self::CrestShield
             | Self::Crossbow
             | Self::Dagger
             | Self::Flail
@@ -123,6 +135,8 @@ impl Category {
             | Self::Spear
             | Self::Staff
             | Self::Talisman
+            | Self::Targe
+            | Self::Trap
             | Self::TwoHandAxe
             | Self::TwoHandMace
             | Self::TwoHandSword
@@ -156,6 +170,7 @@ impl Category {
             | Self::Boots
             | Self::Bow
             | Self::Buckler
+            | Self::CrestShield
             | Self::Crossbow
             | Self::Dagger
             | Self::Flail
@@ -170,6 +185,8 @@ impl Category {
             | Self::Spear
             | Self::Staff
             | Self::Talisman
+            | Self::Targe
+            | Self::Trap
             | Self::TwoHandAxe
             | Self::TwoHandMace
             | Self::TwoHandSword
@@ -183,7 +200,9 @@ impl Category {
     /// The id of the category on the trade site (`weapon.bow`), as Exiled Exchange 2 maps it
     /// (`CATEGORY_TO_TRADE_ID`); a flask by the `tags` of its base, since the trade site tells
     /// the life flasks from the mana flasks. Checked on the trade site on 2026-10-28, the
-    /// waystones and the tablets on 2026-10-31.
+    /// waystones and the tablets on 2026-10-31, the traps, the targes and the crest shields on
+    /// 2026-12-21, when `armour.shield` is any shield: a shield of the data of before Path of
+    /// Exile 2 1.0, which don't tell the targes and the crest shields from the tower shields.
     fn trade_id(self, tags: &[String]) -> &'static str {
         let tagged = |tag: &str| tags.iter().any(|candidate| candidate == tag);
         match self {
@@ -193,11 +212,13 @@ impl Category {
             Self::BodyArmour => "armour.chest",
             Self::Boots => "armour.boots",
             Self::Buckler => "armour.buckler",
+            Self::CrestShield => "armour.crestshield",
             Self::Focus => "armour.focus",
             Self::Gloves => "armour.gloves",
             Self::Helmet => "armour.helmet",
             Self::Quiver => "armour.quiver",
             Self::Shield => "armour.shield",
+            Self::Targe => "armour.targe",
             Self::Charm => "flask.charm",
             Self::Flask if tagged("life_flask") => "flask.life",
             Self::Flask if tagged("mana_flask") => "flask.mana",
@@ -216,6 +237,7 @@ impl Category {
             Self::Spear => "weapon.spear",
             Self::Staff => "weapon.staff",
             Self::Talisman => "weapon.talisman",
+            Self::Trap => "weapon.trap",
             Self::TwoHandAxe => "weapon.twoaxe",
             Self::TwoHandMace => "weapon.twomace",
             Self::TwoHandSword => "weapon.twosword",
@@ -447,6 +469,41 @@ mod tests {
             category(Language::English, "Exceptional Mammoth Targe"),
             None
         );
+    }
+
+    /// Bases the generator writes from the sources of Path of Exile 2 1.0 (Exiled Exchange 2
+    /// at `a025aeb`, RePoE at `6e752dd`, 2026-12-21), which the embedded files don't hold yet;
+    /// their ids as the trade site lists them on that day (`/api/trade2/data/filters`), their
+    /// sockets as Exiled Exchange 2 counts them (`getMaxSockets`).
+    #[test]
+    fn the_shields_and_the_traps_of_path_of_exile_2_1_0_are_read_as_the_other_equipment() {
+        let bases = read(concat!(
+            r#"{"name":"Amphora Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}"#,
+            "\n",
+            r#"{"name":"Aureate Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}"#,
+            "\n",
+            r#"{"name":"Blacksteel Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}"#,
+        ));
+        let read = |name: &str| {
+            let base = &bases[name];
+            let category = base.category;
+            (
+                category,
+                category.trade_id(&base.spawn.tags),
+                category.usual_sockets(),
+            )
+        };
+
+        assert_eq!(read("Amphora Trap"), (Category::Trap, "weapon.trap", 2));
+        assert_eq!(read("Aureate Targe"), (Category::Targe, "armour.targe", 1));
+        assert_eq!(
+            read("Blacksteel Crest Shield"),
+            (Category::CrestShield, "armour.crestshield", 1)
+        );
+        for category in [Category::Trap, Category::Targe, Category::CrestShield] {
+            assert!(category.is_weapon_or_armour(), "{category:?}");
+            assert_eq!(category.max_quality(), 30, "{category:?}");
+        }
     }
 
     #[test]
