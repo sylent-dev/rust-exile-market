@@ -508,13 +508,18 @@ fn the_stats_of_one_language_and_those_of_other_trade_ids_are_noted() {
         stat("both", &[("both", "")], "explicit.stat_1"),
         stat("other ids", &[("other ids", "")], "explicit.stat_2"),
         stat("english", &[("english", "")], "explicit.stat_4"),
+        stat("two stats", &[("two stats", "")], "explicit.stat_6"),
+        stat("two stats", &[("the second", "")], "explicit.stat_7"),
     ];
-    // A second stat of a template, with the ids of the English one, hides no difference.
+    // A second stat of a template, with the ids of the English one, hides no difference, and
+    // the two stats of a template in another order are none.
     let french = [
         stat("both", &[("les deux", "")], "explicit.stat_1"),
         stat("other ids", &[("autres ids", "")], "explicit.stat_3"),
         stat("other ids", &[("les mêmes ids", "")], "explicit.stat_2"),
         stat("french", &[("français", "")], "explicit.stat_5"),
+        stat("two stats", &[("la seconde", "")], "explicit.stat_7"),
+        stat("two stats", &[("deux stats", "")], "explicit.stat_6"),
     ];
     let english: Vec<&str> = english.iter().map(String::as_str).collect();
     let french: Vec<&str> = french.iter().map(String::as_str).collect();

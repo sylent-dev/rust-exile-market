@@ -256,7 +256,7 @@ pub fn totals(lines: &[CountedLine<'_>]) -> Vec<PseudoTotal> {
                 .iter()
                 .filter_map(|line| {
                     // Once, by the first stat of the rule it may be: one at most in the game
-                    // data (`a_stat_of_the_game_data_is_one_stat_of_a_rule_at_most`).
+                    // data (`a_stat_of_the_game_data_is_one_stat_of_the_rules_at_most`).
                     let &(_, multiplier) = rule.stats.iter().find(|(stat, _)| line.may_be(stat))?;
                     Some((line.key, line.value * multiplier))
                 })
@@ -451,32 +451,36 @@ mod tests {
     }
 
     /// A line counts once in a total, by the first stat of the rule it may be, and makes or
-    /// rules out a filter by any of them: a stat of the game data that were two stats a rule
-    /// names, merged by a patch of the game, would be counted by one of them without a word.
+    /// rules out a filter by any of them: a stat of the game data that were two stats the rules
+    /// name, merged by a patch of the game, would be counted by one of them without a word, or
+    /// in the totals of two rules.
     #[test]
-    fn a_stat_of_the_game_data_is_one_stat_of_a_rule_at_most() {
-        for language in [Language::English, Language::French] {
-            for rule in &RULES {
-                let named: Vec<&str> = rule
-                    .stats
+    fn a_stat_of_the_game_data_is_one_stat_of_the_rules_at_most() {
+        let mut named: Vec<&str> = RULES
+            .iter()
+            .flat_map(|rule| {
+                rule.stats
                     .iter()
                     .map(|&(stat, _)| stat)
                     .chain(rule.required.iter().copied())
                     .chain(rule.excluded.iter().copied())
+            })
+            .collect();
+        named.sort_unstable();
+        named.dedup();
+
+        for language in [Language::English, Language::French] {
+            for &stat in &named {
+                let game_ids = game_data::stat_game_ids(language, stat)
+                    .unwrap_or_else(|| panic!("{stat} in the {language:?} game data"));
+                let also: Vec<&str> = game_ids
+                    .into_iter()
+                    .filter(|&id| id != stat && named.contains(&id))
                     .collect();
-                for &stat in &named {
-                    let game_ids = game_data::stat_game_ids(language, stat)
-                        .unwrap_or_else(|| panic!("{stat} in the {language:?} game data"));
-                    let also: Vec<&str> = game_ids
-                        .into_iter()
-                        .filter(|&id| id != stat && named.contains(&id))
-                        .collect();
-                    assert!(
-                        also.is_empty(),
-                        "{stat} may also be {also:?} in the {language:?} game data ({:?})",
-                        rule.pseudo
-                    );
-                }
+                assert!(
+                    also.is_empty(),
+                    "{stat} may also be {also:?} in the {language:?} game data"
+                );
             }
         }
     }

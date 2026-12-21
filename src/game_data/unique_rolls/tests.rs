@@ -434,9 +434,6 @@ fn rolls_as_the_game(text: &str, poe2scout: &UniqueModifiers) -> usize {
     given
 }
 
-/// The stats of the database (English) matched with the stat of a copied line of another stat
-/// by an id of the trade site they share, in each language: the lines a language writes the
-/// same for two stats. A new pair, after the game data is generated again, must be checked.
 /// The charm slots as the generator writes them from the sources of Path of Exile 2 1.0
 /// (Exiled Exchange 2 at `a025aeb`, 2026-12-21): the two stats of a belt, one text in English
 /// and two in French. The code review of 1.0d1: the first game id alone was compared.
@@ -460,6 +457,9 @@ fn a_stat_merged_in_one_language_is_the_same_as_each_of_its_stats_in_the_other()
     assert!(!same_stat(&additional, &slots));
 }
 
+/// The stats of the database (English) matched with the stat of a copied line of another stat
+/// by an id of the trade site they share, in each language: the lines a language writes the
+/// same for two stats. A new pair, after the game data is generated again, must be checked.
 #[test]
 fn the_stats_matched_by_a_trade_id_are_known() {
     use crate::game_data::stats::Stats;

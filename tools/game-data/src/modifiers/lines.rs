@@ -198,25 +198,22 @@ impl<'a> LineTranslator<'a> {
             if translation.is_some_and(|translation| translation.hidden == Some(true)) {
                 continue;
             }
-            let Some(text) =
-                translation.and_then(|translation| ModifierTranslation::new(modifier, translation))
-            else {
+            let text = match translation.map(|found| ModifierTranslation::new(modifier, found)) {
+                Some(Some(text)) => text,
                 // Without translation, a stat is one the game doesn't write, e.g.
                 // `dummy_stat_display_nothing`, unless it rolls: a translation RePoE doesn't
                 // have (`minion_area_of_effect_+%` of a hybrid of the Abyss on the jewels).
+                None if !stat.rolls() => continue,
                 // With a translation without its text, it is a line the game writes, whatever
                 // its value but 0 (`block_%_damage_taken_while_active_blocking` of a desecrated
-                // suffix of the shields, in the export 1.0.0.5.3). Such a line can't be found.
-                let is_written = if translation.is_some() {
-                    !stat.is_zero()
-                } else {
-                    stat.rolls()
-                };
-                if is_written {
+                // suffix of the shields, in the export 1.0.0.5.3).
+                Some(None) if stat.is_zero() => continue,
+                // A line the game writes, which can't be found without its text.
+                None | Some(None) => {
                     lines.push(Line::unknown(stat.id.clone()));
                     ranges.push(Vec::new());
+                    continue;
                 }
-                continue;
             };
             // The game writes no line of values all 0: the `0% increased Quantity of Waystones
             // found in Map` RePoE gives the additional Essence of a tablet.
