@@ -198,6 +198,10 @@ fn the_no_break_spaces_and_the_spaces_around_the_lines_are_normalized() {
         "# à tous les Attributs"
     );
     assert_eq!(
+        normalize("#\u{202f}% d'Augmentation de l'Armure"),
+        "# % d'Augmentation de l'Armure"
+    );
+    assert_eq!(
         normalize("Increases and Reductions to\n Fire Damage"),
         "Increases and Reductions to\nFire Damage"
     );

@@ -11,6 +11,12 @@ use crate::Result;
 use crate::modifiers;
 use crate::report::Report;
 
+/// A string as the application looks it up, by the file of the application itself: two
+/// strings the same once written so are one string for it.
+#[path = "../../../src/game_data/stats/normalized.rs"]
+mod normalized;
+use normalized::normalize;
+
 /// The groups of the trade site that the application can search.
 const GROUPS: [&str; 9] = [
     "explicit",
@@ -240,17 +246,6 @@ impl Matcher {
     fn reads_as(&self, other: &Self) -> bool {
         self.value == other.value && self.negate == other.negate
     }
-}
-
-/// A string as the application looks it up (`normalize` in `src/game_data/stats.rs`): the
-/// no-break spaces of French as spaces, and each line without the spaces around it. Two
-/// strings the same once written so are one string for it.
-fn normalize(text: &str) -> String {
-    text.replace(['\u{a0}', '\u{202f}'], " ")
-        .lines()
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// Whether a flag is off, left unwritten.

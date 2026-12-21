@@ -392,15 +392,8 @@ impl Stats {
     }
 }
 
-/// A line as the strings are looked up: the no-break spaces of French (`#\u{a0}%`) as
-/// spaces, and each line without the spaces around it.
-pub(super) fn normalize(text: &str) -> String {
-    text.replace(['\u{a0}', '\u{202f}'], " ")
-        .lines()
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join("\n")
-}
+mod normalized;
+pub(super) use normalized::normalize;
 
 #[cfg(test)]
 mod game_tests;
