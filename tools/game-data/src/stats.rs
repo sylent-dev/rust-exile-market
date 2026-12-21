@@ -180,10 +180,11 @@ impl Stat {
     /// trade site lists in a group the application reads, and the trade ids of both. It keeps
     /// the game id of the other one too: no place in a group tells the one the application
     /// names (`additional_all_attributes` is the last of its group, `local_attack_speed_+%`
-    /// the first of its own). A stat of the Sanctum alone gives its strings only (`Players
-    /// have #% increased Movement Speed`). An error when the application can't read both as
-    /// one: another better side, option or sign, or a string that gives another value or
-    /// negates in one of them only.
+    /// the first of its own). A stat of the Sanctum alone gives its strings only (those of the
+    /// other one already, in every group of Exiled Exchange 2 at `a025aeb`), neither its game
+    /// id nor its better side, which isn't compared (`map_player_base_slow_potency_+%`). An
+    /// error when the application can't read both as one: another better side, option or
+    /// sign, or a string that gives another value or negates in one of them only.
     fn merge(self, other: Self) -> Result<Self> {
         let (mut stat, other) = if other.can_be_searched() && !self.can_be_searched() {
             (other, self)

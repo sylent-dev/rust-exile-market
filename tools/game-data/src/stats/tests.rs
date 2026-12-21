@@ -37,6 +37,14 @@ const PHYSICAL_REDUCTION: &str = r##"{"resolve": {"strat": "trivial-merge"}, "st
 /// physiques`): a text of its own (line 3074).
 const PHYSICAL_REDUCTION_FRENCH: &str = r##"{"resolve": {"strat": "trivial-merge"}, "stats": [{"ref": "#% additional Physical Damage Reduction", "better": 1, "matchers": [{"string": "Vous gagnez une Réduction supplémentaire des Dégâts Physiques de #%"}], "trade": {"ids": {"explicit": ["explicit.stat_3771516363"], "fractured": ["fractured.stat_3771516363"], "enchant": ["enchant.stat_3771516363"], "desecrated": ["desecrated.stat_3771516363"]}}, "id": "base_additional_physical_damage_reduction_%"}, {"ref": "#% additional Physical Damage Reduction", "better": 1, "matchers": [{"string": "Vous gagnez une Réduction supplémentaire des Dégâts physiques de #%"}], "trade": {"ids": {"sanctum": ["sanctum.stat_3470883829"]}}, "id": "map_player_base_additional_physical_damage_reduction_%"}]}"##;
 
+/// The movement speed, of the items then of the Sanctum, which writes it with other words
+/// (English, line 3099).
+const MOVEMENT_SPEED: &str = r##"{"resolve": {"strat": "trivial-merge"}, "stats": [{"ref": "#% increased Movement Speed", "better": 1, "matchers": [{"string": "#% increased Movement Speed"}, {"string": "#% reduced Movement Speed", "negate": true}], "trade": {"ids": {"explicit": ["explicit.stat_2250533757"], "implicit": ["implicit.stat_2250533757"], "fractured": ["fractured.stat_2250533757"], "enchant": ["enchant.stat_2250533757"], "rune": ["rune.stat_2250533757"], "desecrated": ["desecrated.stat_2250533757"], "crafted": ["crafted.stat_2250533757"], "pseudo": ["pseudo.pseudo_increased_movement_speed"]}}, "id": "base_movement_velocity_+%"}, {"ref": "#% increased Movement Speed", "better": 1, "matchers": [{"string": "Players have #% increased Movement Speed"}, {"string": "Players have #% reduced Movement Speed", "negate": true}], "trade": {"ids": {"sanctum": ["sanctum.stat_1416455556"]}}, "id": "map_players_movement_speed_+%"}]}"##;
+
+/// The slowing potency, better lower on an item and higher in the Sanctum (English, line
+/// 3100).
+const SLOWING_POTENCY: &str = r##"{"resolve": {"strat": "trivial-merge"}, "stats": [{"ref": "#% increased Slowing Potency of Debuffs on You", "better": -1, "matchers": [{"string": "#% increased Slowing Potency of Debuffs on You"}, {"string": "#% reduced Slowing Potency of Debuffs on You", "negate": true}], "trade": {"ids": {"explicit": ["explicit.stat_924253255"], "implicit": ["implicit.stat_924253255"], "fractured": ["fractured.stat_924253255"], "enchant": ["enchant.stat_924253255"], "rune": ["rune.stat_924253255"], "desecrated": ["desecrated.stat_924253255"], "crafted": ["crafted.stat_924253255"]}}, "id": "base_slow_potency_+%"}, {"ref": "#% increased Slowing Potency of Debuffs on You", "better": 1, "matchers": [{"string": "#% increased Slowing Potency of Debuffs on You"}, {"string": "#% reduced Slowing Potency of Debuffs on You", "negate": true}], "trade": {"ids": {"sanctum": ["sanctum.stat_978111083"]}}, "id": "map_player_base_slow_potency_+%"}]}"##;
+
 /// The stats of `lines` as the application reads them.
 fn reduced(lines: &[&str]) -> Vec<Value> {
     reduce(&lines.join("\n"))
@@ -280,8 +288,28 @@ fn a_member_of_the_sanctum_alone_gives_its_strings_only() {
         ]
     );
 
-    // The Sanctum last, with a string and a better side of its own, as the movement speed
-    // (`Players have #% increased Movement Speed`) and the slowing potency of Exiled Exchange 2.
+    // The Sanctum last, with another better side: the one of the items is kept.
+    assert_eq!(
+        reduced(&[SLOWING_POTENCY]),
+        [
+            json!({"ref": "#% increased Slowing Potency of Debuffs on You",
+                "id": "base_slow_potency_+%", "better": -1,
+                "matchers": [
+                    {"string": "#% increased Slowing Potency of Debuffs on You"},
+                    {"string": "#% reduced Slowing Potency of Debuffs on You", "negate": true}],
+                "ids": {
+                    "crafted": ["crafted.stat_924253255"],
+                    "desecrated": ["desecrated.stat_924253255"],
+                    "enchant": ["enchant.stat_924253255"],
+                    "explicit": ["explicit.stat_924253255"],
+                    "fractured": ["fractured.stat_924253255"],
+                    "implicit": ["implicit.stat_924253255"],
+                    "rune": ["rune.stat_924253255"]}})
+        ]
+    );
+
+    // Written by hand, a shape no group of Exiled Exchange 2 has at `a025aeb`: a string of its
+    // own beside the shared one joins the stat too.
     let speed = group(
         "trivial-merge",
         &[
@@ -299,6 +327,27 @@ fn a_member_of_the_sanctum_alone_gives_its_strings_only() {
         [json!({"ref": "speed", "id": "speed", "better": 1,
             "matchers": [{"string": "# Speed"}, {"string": "Players have # Speed"}],
             "ids": {"explicit": ["explicit.stat_1"]}})]
+    );
+}
+
+#[test]
+fn a_member_of_the_sanctum_alone_written_as_no_other_stays_a_stat_without_trade_id() {
+    let stats = reduced(&[MOVEMENT_SPEED]);
+
+    assert_eq!(stats.len(), 2);
+    assert_eq!(stats[0]["id"], "base_movement_velocity_+%");
+    assert_eq!(
+        stats[0]["ids"]["explicit"],
+        json!(["explicit.stat_2250533757"])
+    );
+    assert_eq!(stats[0].get("merged_ids"), None);
+    assert_eq!(
+        stats[1],
+        json!({"ref": "#% increased Movement Speed", "id": "map_players_movement_speed_+%",
+            "better": 1,
+            "matchers": [
+                {"string": "Players have #% increased Movement Speed"},
+                {"string": "Players have #% reduced Movement Speed", "negate": true}]})
     );
 }
 
