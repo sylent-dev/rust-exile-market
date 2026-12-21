@@ -255,7 +255,8 @@ pub fn totals(lines: &[CountedLine<'_>]) -> Vec<PseudoTotal> {
             let added: Vec<(StatKey, f64)> = lines
                 .iter()
                 .filter_map(|line| {
-                    // Once, by the first stat of the rule it may be.
+                    // Once, by the first stat of the rule it may be: one at most in the game
+                    // data (`a_stat_of_the_game_data_is_one_stat_of_a_rule_at_most`).
                     let &(_, multiplier) = rule.stats.iter().find(|(stat, _)| line.may_be(stat))?;
                     Some((line.key, line.value * multiplier))
                 })
@@ -447,6 +448,37 @@ mod tests {
                 (Pseudo::Strength, vec![3]),
             ]
         );
+    }
+
+    /// A line counts once in a total, by the first stat of the rule it may be, and makes or
+    /// rules out a filter by any of them: a stat of the game data that were two stats a rule
+    /// names, merged by a patch of the game, would be counted by one of them without a word.
+    #[test]
+    fn a_stat_of_the_game_data_is_one_stat_of_a_rule_at_most() {
+        for language in [Language::English, Language::French] {
+            for rule in &RULES {
+                let named: Vec<&str> = rule
+                    .stats
+                    .iter()
+                    .map(|&(stat, _)| stat)
+                    .chain(rule.required.iter().copied())
+                    .chain(rule.excluded.iter().copied())
+                    .collect();
+                for &stat in &named {
+                    let game_ids = game_data::stat_game_ids(language, stat)
+                        .unwrap_or_else(|| panic!("{stat} in the {language:?} game data"));
+                    let also: Vec<&str> = game_ids
+                        .into_iter()
+                        .filter(|&id| id != stat && named.contains(&id))
+                        .collect();
+                    assert!(
+                        also.is_empty(),
+                        "{stat} may also be {also:?} in the {language:?} game data ({:?})",
+                        rule.pseudo
+                    );
+                }
+            }
+        }
     }
 
     /// The totals add up the values of the trade site, which are those of the game: no stat of

@@ -757,6 +757,32 @@ fn counts_the_affixes_allowed_by_a_line_the_trade_site_finds() {
     }
 }
 
+/// The DPS of a base adds up the lines of the game stats `base_reach` names, each in its own
+/// part of the damage: each is a stat of the game data in every language, and none may be two
+/// of them, which a patch of the game that merged two would count twice without a word.
+#[test]
+fn the_stats_of_the_dps_are_stats_of_the_game_data_each_one_of_them_only() {
+    let mut named: Vec<&str> = PHYSICAL_DPS.iter().chain(&ELEMENTAL_DPS).copied().collect();
+    named.sort_unstable();
+    named.dedup();
+    assert_eq!(named.len(), 6);
+
+    for language in [Language::English, Language::French] {
+        for &stat in &named {
+            let game_ids = game_data::stat_game_ids(language, stat)
+                .unwrap_or_else(|| panic!("{stat} in the {language:?} game data"));
+            let also: Vec<&str> = game_ids
+                .into_iter()
+                .filter(|&id| id != stat && named.contains(&id))
+                .collect();
+            assert!(
+                also.is_empty(),
+                "{stat} may also be {also:?} in the {language:?} game data"
+            );
+        }
+    }
+}
+
 #[test]
 fn two_copies_of_one_base_reach_the_physical_dps_of_that_base_with_their_runes() {
     // Two Warmonger Bows at 30 % quality, of other lines: 56-84 at their base, a hit of 70,
