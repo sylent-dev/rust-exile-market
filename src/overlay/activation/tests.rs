@@ -211,15 +211,33 @@ fn a_button_held_or_another_grab_without_the_window_of_wine_changes_nothing() {
 }
 
 #[test]
-fn closed_with_esc_the_game_is_the_active_window_again() {
+fn left_without_a_click_the_game_is_the_active_window_again() {
     let (mut activation, desk, now) = opened_active();
 
-    activation.escape();
+    activation.back_to_game();
     activation.follow(None, || false, now);
 
     assert!(!activation.holds());
     let desk = desk.borrow();
     assert_eq!(desk.active, Some(GAME));
+    assert_eq!(desk.helper, None);
+}
+
+#[test]
+fn left_then_opened_again_in_the_same_frame_a_later_click_leaves_the_desktop_to_choose() {
+    let (mut activation, desk, now) = opened_active();
+
+    // The pointer moved away, and the item of another hotkey opened the window again
+    // before the frame followed it: the window becomes the active one again.
+    activation.back_to_game();
+    activation.follow(Some(2), || false, now);
+    activation.follow(Some(2), || false, now);
+    assert!(activation.holds());
+    // Closed by a click outside, the desktop late: the helper still is the active one.
+    activation.follow(None, || false, later(now, 100));
+
+    let desk = desk.borrow();
+    assert_eq!(desk.activated, [HELPER, HELPER]);
     assert_eq!(desk.helper, None);
 }
 
@@ -236,11 +254,11 @@ fn closed_by_a_click_the_desktop_chooses_even_when_it_is_late() {
 }
 
 #[test]
-fn esc_after_another_window_became_active_leaves_it_there() {
+fn left_after_another_window_became_active_the_active_window_stays_there() {
     let (mut activation, desk, now) = opened_active();
     desk.borrow_mut().active = Some(MAIN);
 
-    activation.escape();
+    activation.back_to_game();
     activation.follow(None, || false, now);
 
     let desk = desk.borrow();

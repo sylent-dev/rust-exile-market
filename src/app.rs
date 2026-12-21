@@ -262,10 +262,12 @@ impl ExileMarketApp {
             SettingChange::AlwaysOnTop(_) => {
                 ctx.send_viewport_cmd(ViewportCommand::WindowLevel(self.settings.window_level()));
             }
-            // Read when the game closes, at the next copy of the hotkey, at each frame by the
-            // filters of the item shown, and by the next search.
+            // Read when the game closes, at the next copy of the hotkey, when the window over
+            // the game next opens, at each frame by the filters of the item shown, and by the
+            // next search.
             SettingChange::CloseWithGame(_)
             | SettingChange::HotkeySearches(_)
+            | SettingChange::ClosesWhenCursorMovesAway(_)
             | SettingChange::PseudoTotals(_)
             | SettingChange::FilterStart(_)
             | SettingChange::Sellers(_) => {}
@@ -393,7 +395,8 @@ impl ExileMarketApp {
     /// and has its first search sent when the desk starts it.
     fn apply_clipboard_event(&mut self, event: ClipboardEvent, now: Instant) {
         if let ClipboardEvent::Copied { hotkey, .. } = &event {
-            self.overlay_window.copied(*hotkey);
+            self.overlay_window
+                .copied(*hotkey, self.settings.overlay_closing());
         }
         self.view = self.view.after(&event);
         let order = self.desk.apply_clipboard_event(event, now, &self.settings);

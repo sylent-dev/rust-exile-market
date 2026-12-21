@@ -91,6 +91,32 @@ fn esc_leaves_a_field_before_the_frame_reads_it() {
     assert_eq!(seen, Some((false, true)));
 }
 
+/// Whether the frame of the window sees a turn of the wheel among `events`, the keys of the
+/// game taken out of it first, as on a single screen.
+fn sees_the_wheel(events: Vec<egui::Event>) -> bool {
+    let mut turned = false;
+    egui_frame(&Context::default(), 0.0, events, |ui| {
+        keep_only_esc(ui);
+        turned = wheel_turned(ui);
+    });
+    turned
+}
+
+#[test]
+fn a_frame_tells_the_turn_of_the_wheel_and_nothing_else_as_one() {
+    let wheel = crate::ui::fixtures::wheel(egui::MouseWheelUnit::Line, vec2(0.0, -1.0));
+    let over = egui::Event::PointerMoved(egui::pos2(100.0, 100.0));
+
+    assert!(sees_the_wheel(vec![over.clone(), wheel]));
+    // The pointer over it, a key of the game, a click (told by the thread of the pointer).
+    assert!(!sees_the_wheel(vec![
+        over,
+        key(Key::Space),
+        crate::ui::fixtures::pointer_press(egui::pos2(100.0, 100.0)),
+    ]));
+    assert!(!sees_the_wheel(vec![]));
+}
+
 #[test]
 fn paints_while_hidden_only_for_the_window_over_the_game_and_a_hidden_main_window() {
     assert!(paint_while_hidden(true, Some(false)));

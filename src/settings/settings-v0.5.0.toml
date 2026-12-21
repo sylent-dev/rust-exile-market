@@ -1,0 +1,18 @@
+language = "french"
+always_on_top = true
+close_with_game = true
+pseudo_totals = "hidden"
+sellers = "in_person"
+filter_start = 75
+league = "HC Forbidden Rites"
+closed_new_leagues = ["Runes of Aldur", "HC Runes of Aldur"]
+
+[hotkey]
+on = false
+keys = "Alt+G"
+searches = false
+closes_when_cursor_moves_away = false
+
+[closed_update]
+version = "0.2.0"
+league = "Forbidden Rites"

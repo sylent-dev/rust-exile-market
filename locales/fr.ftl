@@ -52,6 +52,8 @@ donation-link = Soutenir sur Ko-fi
 status-keyboard = Les touches vont dans cette fenêtre · Entrée ou Échap : retour au jeu
 # Dans la fenêtre par-dessus le jeu, tout le temps où elle est ouverte sur un seul écran, où elle devient la fenêtre active pour que le jeu lâche la souris : les touches n'atteignent plus le jeu.
 status-keyboard-single-screen = Les touches vont ici · Échap ou clic ailleurs : retour au jeu
+# À la place de la ligne ci-dessus tant que la fenêtre se ferme dès que le curseur s'éloigne, jusqu'à ce qu'un clic ou un tour de molette dedans l'épingle.
+status-keyboard-single-screen-move-away = Les touches vont ici · Échap ou s'éloigner : retour au jeu
 
 ## Fenêtre avant le premier objet
 
@@ -586,6 +588,10 @@ settings-hotkey = Raccourci
 # Le raccourci activé ou non, ses touches après lui, dans un bouton qui ouvre la liste des touches.
 settings-hotkey-price-check = Estimer le prix en jeu
 settings-hotkey-help = Copie l'objet sous le curseur et affiche son prix par-dessus le jeu.
+# Sous le raccourci : la fenêtre par-dessus le jeu se ferme toute seule quand le curseur s'éloigne, ou reste jusqu'à un clic ailleurs.
+settings-close-when-cursor-moves-away = Fermer quand le curseur s'éloigne
+# La ligne sous Fermer quand le curseur s'éloigne, ce qu'elle fait.
+settings-close-when-cursor-moves-away-help = La fenêtre par-dessus le jeu se ferme dès que le curseur s'éloigne ; un clic dedans la garde jusqu'à un clic ailleurs.
 # L'infobulle du bouton des touches du raccourci.
 settings-hotkey-change = Changer la touche
 # À droite des touches par défaut, dans la liste des touches du raccourci.

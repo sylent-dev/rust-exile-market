@@ -1,4 +1,4 @@
-//! The pointer under X11, read by the click watch ([`super::ClickWatch`]): `QueryPointer` on the
+//! The pointer under X11, read by the pointer watch ([`super::PointerWatch`]): `QueryPointer` on the
 //! root window, which needs no grab.
 
 use std::error::Error;
@@ -6,11 +6,11 @@ use std::error::Error;
 use x11rb::protocol::xproto::KeyButMask;
 
 use super::Point;
-use super::clicks::{PointerSource, Polled, PressSource};
+use super::pointer::{PointerSource, Polled, PolledPointer};
 use crate::x11::Session;
 
-/// The presses of the buttons, the pointer read every few dozen milliseconds.
-pub(super) fn press_source() -> Result<impl PressSource, Box<dyn Error>> {
+/// The presses of the buttons and the place of the pointer, read every few dozen milliseconds.
+pub(super) fn pointer_source() -> Result<impl PointerSource, Box<dyn Error>> {
     Ok(Polled::new(SystemPointer::connect()?))
 }
 
@@ -35,7 +35,7 @@ impl SystemPointer {
     }
 }
 
-impl PointerSource for SystemPointer {
+impl PolledPointer for SystemPointer {
     fn read(&mut self) -> Result<(Point, bool), Box<dyn Error>> {
         self.session.drop_events();
         let reply = self.session.pointer()?;

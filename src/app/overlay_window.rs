@@ -1,6 +1,6 @@
 //! The window over the game, drawn by the application beside the main one: when it shows and
-//! where, the clicks that close it, the keyboard it takes, and the rules of its frames; the item
-//! in it is drawn by the application.
+//! where, the clicks and the moves of the pointer that close it, the keyboard it takes, and the
+//! rules of its frames; the item in it is drawn by the application.
 
 use std::time::Instant;
 
@@ -12,7 +12,9 @@ use egui::{
 use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
-use crate::overlay::{self, Activation, ClickWatch, KeyboardFocus, Overlay, ScreenRect, Target};
+use crate::overlay::{
+    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target,
+};
 use crate::ui::{self, KeyboardOwner};
 
 /// The window over the game: when it shows and where, the clicks in the game that close it, and
@@ -20,8 +22,8 @@ use crate::ui::{self, KeyboardOwner};
 pub(super) struct OverlayWindow {
     /// When it shows, and where.
     overlay: Overlay,
-    /// The clicks in the game, which close it.
-    clicks: ClickWatch,
+    /// The clicks in the game and the moves of the pointer, which close it.
+    pointer: PointerWatch,
     /// Where it was drawn, in physical pixels, while it is open.
     place: Option<ScreenRect>,
     /// The height of the item in it at the last frame, without the status bar, in points; none
@@ -35,11 +37,12 @@ pub(super) struct OverlayWindow {
 }
 
 impl OverlayWindow {
-    /// The window, closed, with the thread of the clicks; `wake` is called after each click.
+    /// The window, closed, with the thread of the pointer; `wake` is called after each click and
+    /// each move it tells.
     pub(super) fn start(wake: impl Fn() + Send + 'static) -> Self {
         Self {
             overlay: Overlay::default(),
-            clicks: ClickWatch::start(wake),
+            pointer: PointerWatch::start(wake),
             place: None,
             item_height: None,
             keyboard: KeyboardFocus::new(),
@@ -47,10 +50,11 @@ impl OverlayWindow {
         }
     }
 
-    /// Takes in what the hotkey tells of the game, in its order, then the clicks, at `now`: each
-    /// press is told before its keys, so before its item; the game left for another window
-    /// closes the window, and forgets the press told before it; and the clicks, pressed before
-    /// the items not taken in yet, close the window as it was, not the one these items open.
+    /// Takes in what the hotkey tells of the game, in its order, then the clicks and the moves
+    /// of the pointer, in theirs, at `now`: each press is told before its keys, so before its
+    /// item; the game left for another window closes the window, and forgets the press told
+    /// before it; and the clicks and the moves, older than the items not taken in yet, close
+    /// the window as it was, not the one these items open.
     pub(super) fn receive(&mut self, hotkey: &mut PriceCheckHotkey, now: Instant) {
         let mut pressed = false;
         hotkey.receive(|event| pressed |= self.overlay.told(event, now));
@@ -59,8 +63,8 @@ impl OverlayWindow {
         }
         let place = self.place;
         let clicks_read = self
-            .clicks
-            .receive(|point| self.overlay.clicked(point, place));
+            .pointer
+            .receive(|event| self.overlay.pointer_told(event, place, now));
         // Without its clicks, the window couldn't close: it no longer opens.
         if !clicks_read && self.overlay.turn_off() {
             log::warn!(
@@ -77,28 +81,38 @@ impl OverlayWindow {
     }
 
     /// An item arrived, which the hotkey that prepared the clipboard at `hotkey` copied, if any:
-    /// the window opens on the item of the last hotkey, and closes on any other.
-    pub(super) fn copied(&mut self, hotkey: Option<Instant>) {
+    /// the window opens on the item of the last hotkey, and closes on any other. The window
+    /// that opens closes as `closing` says, its setting then.
+    pub(super) fn copied(&mut self, hotkey: Option<Instant>, closing: Closing) {
         let was_open = self.overlay.shown().is_some();
         // A window that opens is laid out once before it shows; an open one keeps its height
         // until the next frame, without blinking.
-        if self.overlay.copied(hotkey) && !was_open {
+        if self.overlay.copied(hotkey, closing) && !was_open {
             self.item_height = None;
         }
     }
 
     /// Follows the window once the items are taken in, at `now`: forgets a hotkey that copied
-    /// nothing, makes the window the active one while the game holds the pointer, watches the
-    /// clicks while it is open, and asks for the frames it waits for and for those drawn while
-    /// the main window is hidden.
+    /// nothing, closes the window the pointer left, makes the window the active one while the
+    /// game holds the pointer and the game once the player left the window without a click,
+    /// watches the pointer while it is open, and asks for the frames it waits for and for
+    /// those drawn while the main window is hidden.
     pub(super) fn follow(&mut self, ctx: &Context, hotkey: &PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
+            ctx.request_repaint_after(left);
+        }
+        if let Some(left) = self.overlay.close_once_left(now) {
             ctx.request_repaint_after(left);
         }
         // Asked again soon while it waits for the window to show, the desktop to activate it, or
         // the game to hold the pointer. A press on its way, not received yet, is pending too: its
         // copy makes the game the active window before it is told.
         let waiting = self.overlay.waiting();
+        // Left without a click, where the desktop would choose the active window (Esc, the
+        // pointer moved away): the game becomes it again.
+        if self.overlay.take_back_to_game() {
+            self.activation.back_to_game();
+        }
         if let Some(after) = self.activation.follow(
             self.overlay.opened(),
             || waiting || hotkey.on_its_way(),
@@ -107,7 +121,7 @@ impl OverlayWindow {
             ctx.request_repaint_after(after);
         }
         let shown = self.overlay.shown().is_some();
-        self.clicks.watch(shown);
+        self.pointer.watch(self.overlay.watched());
         let main_visible = ctx.input(|input| input.viewport().visible());
         if paint_while_hidden(shown, main_visible) {
             ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
@@ -161,9 +175,14 @@ impl OverlayWindow {
             if self.activation.escape_closes() {
                 keep_only_esc(ui);
             }
+            // The thread of the pointer tells its presses and its moves, not its wheel.
+            if wheel_turned(ui) {
+                self.overlay.scrolled();
+            }
             let keyboard = KeyboardOwner {
                 window_holds_it: self.keyboard.held(),
                 window_is_active: self.activation.holds(),
+                moving_away_closes: self.overlay.moving_away_closes(),
             };
             // Its own ids: the scroll and the panels of the main window are its own.
             let drawn = ui
@@ -177,8 +196,7 @@ impl OverlayWindow {
             if self.activation.escape_closes()
                 && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
             {
-                self.activation.escape();
-                self.overlay.close();
+                self.overlay.escaped();
                 ui.ctx().request_repaint();
             }
             // A click in it took the focus of the game: given back once it is released,
@@ -300,6 +318,17 @@ fn keep_only_esc(ui: &Ui) {
             _ => true,
         });
     });
+}
+
+/// Whether the wheel turned in the frame of the window over the game: over it, where the system
+/// sends its turns.
+fn wheel_turned(ui: &Ui) -> bool {
+    ui.input(|input| {
+        input
+            .events
+            .iter()
+            .any(|event| matches!(event, egui::Event::MouseWheel { .. }))
+    })
 }
 
 /// What a frame of the window over the game saw once its content is drawn, for the focus given

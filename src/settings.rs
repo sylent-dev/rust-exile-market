@@ -18,6 +18,7 @@ use crate::hotkey::Shortcut;
 use crate::language::Language;
 use crate::league::League;
 use crate::logging;
+use crate::overlay::Closing;
 use crate::trade::query::Sellers;
 use crate::update::{ClosedUpdate, LeagueOfTheMoment, Release};
 
@@ -150,8 +151,8 @@ pub struct FilterSettings {
     pub start: FilterStart,
 }
 
-/// The price-check hotkey (`specs.md`, Settings): on and searching by default, so that a file
-/// written before either existed takes both.
+/// The price-check hotkey (`specs.md`, Settings): on, searching, and its window closed when the
+/// pointer moves away by default, so that a file written before any of them existed takes them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HotkeySetting {
@@ -170,6 +171,12 @@ pub struct HotkeySetting {
     /// first search started by the hotkey); off, a search runs on a click only.
     #[serde(deserialize_with = "or_searching")]
     pub searches: bool,
+    /// Whether the window over the game closes when the pointer moves away (`specs.md`, Closing
+    /// by moving away); off, it stays until a click outside it. Named after the cursor, the
+    /// word of the interface, as its key of the settings file; the code says pointer for what
+    /// the system reads.
+    #[serde(deserialize_with = "or_closing")]
+    pub closes_when_cursor_moves_away: bool,
 }
 
 impl Default for HotkeySetting {
@@ -178,6 +185,7 @@ impl Default for HotkeySetting {
             on: true,
             keys: Shortcut::default(),
             searches: true,
+            closes_when_cursor_moves_away: true,
         }
     }
 }
@@ -279,6 +287,14 @@ fn or_searching<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<boo
     })
 }
 
+/// Whether the window over the game closes when the pointer moves away: it does when the file
+/// doesn't say it readably.
+fn or_closing<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+    or_else(deserializer, "hotkey.closes_when_cursor_moves_away", || {
+        HotkeySetting::default().closes_when_cursor_moves_away
+    })
+}
+
 /// A change the player makes in the settings panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingChange {
@@ -291,6 +307,8 @@ pub enum SettingChange {
     HotkeyKeys(Shortcut),
     /// The first search of an item to estimate started by the hotkey, or left to a click.
     HotkeySearches(bool),
+    /// The window over the game closed when the pointer moves away, or on a click outside it.
+    ClosesWhenCursorMovesAway(bool),
     PseudoTotals(PseudoTotals),
     Sellers(Sellers),
     FilterStart(FilterStart),
@@ -347,7 +365,8 @@ impl Settings {
         self.close_with_game
     }
 
-    /// The price-check hotkey: on or off, its keys, and whether it searches.
+    /// The price-check hotkey: on or off, its keys, whether it searches, and whether its window
+    /// closes when the pointer moves away.
     #[must_use]
     pub fn hotkey(&self) -> HotkeySetting {
         self.hotkey
@@ -358,6 +377,17 @@ impl Settings {
     #[must_use]
     pub fn hotkey_searches(&self) -> bool {
         crate::WORKS_WITH_THE_GAME && self.hotkey.on && self.hotkey.searches
+    }
+
+    /// What closes the window over the game that opens: the pointer moving away, with its
+    /// setting, or a click outside it.
+    #[must_use]
+    pub fn overlay_closing(&self) -> Closing {
+        if self.hotkey.closes_when_cursor_moves_away {
+            Closing::ByMovingAway
+        } else {
+            Closing::OnClick
+        }
     }
 
     /// Whether the pseudo totals are among the filters of a rare or magic item.
@@ -463,6 +493,9 @@ impl Settings {
             SettingChange::HotkeyKeys(keys) => mem::replace(&mut self.hotkey.keys, keys) != keys,
             SettingChange::HotkeySearches(searches) => {
                 mem::replace(&mut self.hotkey.searches, searches) != searches
+            }
+            SettingChange::ClosesWhenCursorMovesAway(closes) => {
+                mem::replace(&mut self.hotkey.closes_when_cursor_moves_away, closes) != closes
             }
             SettingChange::PseudoTotals(pseudo_totals) => {
                 mem::replace(&mut self.pseudo_totals, pseudo_totals) != pseudo_totals
