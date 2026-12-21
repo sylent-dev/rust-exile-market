@@ -66,7 +66,6 @@ const TABLETS: &str = "tablet";
 pub struct SourceModifier {
     domain: String,
     generation_type: String,
-    is_essence_only: bool,
     /// The modifiers of one type can't be on the same item: its tiers.
     #[serde(rename = "type")]
     kind: String,
@@ -401,8 +400,8 @@ fn released_spawn(
 /// The tiers of the prefixes and suffixes of `modifiers` that roll (with the currency and the
 /// spawn weights of `currency_spawns` for those only a currency adds), grouped by table, their lines
 /// written by `translator`. Notes in `report` those left out without an error, which a patch may
-/// have brought: one only a currency adds that its lists don't have, and those of a domain the
-/// application doesn't read.
+/// have brought: one named as those only a currency adds that its lists don't have, and those of
+/// a domain the application doesn't read.
 fn group_tiers(
     modifiers: &BTreeMap<String, SourceModifier>,
     translator: &LineTranslator<'_>,
@@ -420,16 +419,17 @@ fn group_tiers(
             continue;
         }
         let currency_spawn = currency_spawns.get(id.as_str());
-        if currency_spawn.is_none() && currencies::is_of_a_currency(id, modifier) {
+        // A modifier only a currency adds rolls on the bases of its list alone.
+        if currency_spawn.is_none() && currencies::is_of_a_currency(id) {
             report.note(
                 "Modifiers of a currency that ESSENCES and ALLOYS don't list, left out",
                 id,
             );
+            continue;
         }
-        let rolls = (currency_spawn.is_some() || !modifier.is_essence_only)
-            && spawn_weights(modifier, currency_spawn)
-                .iter()
-                .any(SpawnWeight::rolls);
+        let rolls = spawn_weights(modifier, currency_spawn)
+            .iter()
+            .any(SpawnWeight::rolls);
         if !rolls {
             continue;
         }

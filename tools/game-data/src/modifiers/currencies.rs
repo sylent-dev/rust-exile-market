@@ -229,12 +229,14 @@ pub(super) struct CurrencySpawn {
     pub(super) spawn: Vec<SpawnWeight>,
 }
 
-/// Whether the modifier `id` is one only a currency adds, by its flag or by its name.
-pub(super) fn is_of_a_currency(id: &str, modifier: &SourceModifier) -> bool {
-    modifier.is_essence_only
-        || CURRENCY_ID_PREFIXES
-            .iter()
-            .any(|prefix| id.starts_with(prefix))
+/// Whether the modifier `id` is one only a currency adds, by its name: RePoE no longer tells
+/// it (`is_essence_only` is empty for every modifier since its export of Path of Exile 2 1.0,
+/// read on 2026-12-21; of the 44 it marked before, the one prefix or suffix of a domain the
+/// application reads, `EssenceGrantedPassive`, is named as an essence).
+pub(super) fn is_of_a_currency(id: &str) -> bool {
+    CURRENCY_ID_PREFIXES
+        .iter()
+        .any(|prefix| id.starts_with(prefix))
 }
 
 /// The currency and the spawn weights of each modifier of `currencies` by its id, `default` at 0
