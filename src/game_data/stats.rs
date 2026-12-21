@@ -104,7 +104,7 @@ pub struct Stat {
     /// `# to all Attributes` is `base_all_attributes` on a weapon and
     /// `additional_all_attributes` elsewhere, which the copied text doesn't tell apart.
     #[serde(default)]
-    pub(super) merged_ids: Vec<String>,
+    pub(super) merged_game_ids: Vec<String>,
     pub better: Better,
     pub(super) matchers: Vec<Matcher>,
     #[serde(default)]
@@ -122,7 +122,10 @@ impl Stat {
     /// The ids in the files of the game of the stats it may be: its own, then those of the
     /// stats merged into it. A rule that names a game stat asks each of them.
     pub fn game_ids(&self) -> impl Iterator<Item = &str> {
-        self.id.iter().chain(&self.merged_ids).map(String::as_str)
+        self.id
+            .iter()
+            .chain(&self.merged_game_ids)
+            .map(String::as_str)
     }
 
     /// Whether it may be a game stat `other` may be too.
@@ -259,7 +262,7 @@ impl Stats {
             .get(&stat.reference)?
             .iter()
             .filter_map(|&index| self.list.get(index))
-            .filter(|other| other.id == stat.id && other.merged_ids == stat.merged_ids);
+            .filter(|other| other.id == stat.id && other.merged_game_ids == stat.merged_game_ids);
         let twin = same.next()?;
         if same.next().is_some() {
             return None;

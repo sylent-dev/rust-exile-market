@@ -138,7 +138,7 @@ fn the_members_of_a_group_written_the_same_are_one_stat_with_the_ids_of_them_all
         reduced(&[ARMOUR]),
         [
             json!({"ref": "# to Armour", "id": "local_base_physical_damage_reduction_rating",
-                "merged_ids": ["base_physical_damage_reduction_rating"],
+                "merged_game_ids": ["base_physical_damage_reduction_rating"],
                 "better": 1, "matchers": [{"string": "# to Armour"}],
                 "ids": {
                     "desecrated": ["desecrated.stat_3484657501", "desecrated.stat_809229260"],
@@ -253,7 +253,7 @@ fn two_strings_the_same_but_for_a_no_break_space_are_written_the_same() {
         stats,
         [
             json!({"ref": "# to all Attributes", "id": "base_all_attributes",
-                "merged_ids": ["additional_all_attributes"], "better": 1,
+                "merged_game_ids": ["additional_all_attributes"], "better": 1,
                 "matchers": [
                     {"string": "#\u{a0}à tous les Attributs"},
                     {"string": "# à tous les Attributs"}],
@@ -264,6 +264,30 @@ fn two_strings_the_same_but_for_a_no_break_space_are_written_the_same() {
                     "fractured": ["fractured.stat_2897413282", "fractured.stat_1379411836"],
                     "implicit": ["implicit.stat_1379411836"],
                     "rune": ["rune.stat_2897413282", "rune.stat_1379411836"]}})
+        ]
+    );
+}
+
+/// The code review of 1.0d1: a third member written as the second was compared with the first
+/// alone, and its string written twice. Written by hand: no group has three such members.
+#[test]
+fn a_string_two_members_write_to_the_letter_is_kept_once_beside_its_no_break_space() {
+    let three = group(
+        "trivial-merge",
+        &[
+            stat("first", &[("#\u{a0}à la Force", "")], "explicit.stat_1"),
+            stat("second", &[("# à la Force", "")], "explicit.stat_2"),
+            stat("third", &[("# à la Force", "")], "explicit.stat_3"),
+        ],
+    );
+
+    assert_eq!(
+        reduced(&[&three]),
+        [
+            json!({"ref": "first", "id": "first", "merged_game_ids": ["second", "third"],
+            "better": 1,
+            "matchers": [{"string": "#\u{a0}à la Force"}, {"string": "# à la Force"}],
+            "ids": {"explicit": ["explicit.stat_1", "explicit.stat_2", "explicit.stat_3"]}})
         ]
     );
 }
@@ -340,7 +364,7 @@ fn a_member_of_the_sanctum_alone_written_as_no_other_stays_a_stat_without_trade_
         stats[0]["ids"]["explicit"],
         json!(["explicit.stat_2250533757"])
     );
-    assert_eq!(stats[0].get("merged_ids"), None);
+    assert_eq!(stats[0].get("merged_game_ids"), None);
     assert_eq!(
         stats[1],
         json!({"ref": "#% increased Movement Speed", "id": "map_players_movement_speed_+%",
@@ -373,7 +397,7 @@ fn a_member_written_as_two_stats_that_share_no_string_joins_them() {
         reduced(&[&joined]),
         [
             json!({"ref": "first", "id": "first",
-                "merged_ids": ["second", "second too", "both"], "better": 1,
+                "merged_game_ids": ["second", "second too", "both"], "better": 1,
                 "matchers": [{"string": "first string"}, {"string": "second string"}],
                 "ids": {"explicit": ["explicit.stat_1", "explicit.stat_3", "explicit.stat_4"]}}),
             json!({"ref": "apart", "id": "apart", "better": 1,

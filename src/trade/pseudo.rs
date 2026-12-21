@@ -278,10 +278,10 @@ mod tests {
     use crate::language::Language;
 
     /// The game stats the line of each modifier may be, and its value: what [`lines`] borrows.
-    type LineStats = Vec<(Vec<String>, f64)>;
+    type LineGameIds = Vec<(Vec<String>, f64)>;
 
     /// A line for each of `stats`, which may be this game stat only.
-    fn each(stats: &[(&str, f64)]) -> LineStats {
+    fn each(stats: &[(&str, f64)]) -> LineGameIds {
         let merged: Vec<(&[&str], f64)> = stats
             .iter()
             .map(|(stat, value)| (std::slice::from_ref(stat), *value))
@@ -290,7 +290,7 @@ mod tests {
     }
 
     /// A line for each of `stats`, which may be any of its game stats.
-    fn merged_stats(stats: &[(&[&str], f64)]) -> LineStats {
+    fn merged_stats(stats: &[(&[&str], f64)]) -> LineGameIds {
         stats
             .iter()
             .map(|&(game_ids, value)| {
@@ -301,7 +301,7 @@ mod tests {
     }
 
     /// The lines of `stats`, one per modifier.
-    fn lines(stats: &LineStats) -> Vec<CountedLine<'_>> {
+    fn lines(stats: &LineGameIds) -> Vec<CountedLine<'_>> {
         stats
             .iter()
             .enumerate()
@@ -314,7 +314,7 @@ mod tests {
     }
 
     /// The totals of the item of `stats`, with their values.
-    fn values_of(stats: &LineStats) -> Vec<(Pseudo, f64)> {
+    fn values_of(stats: &LineGameIds) -> Vec<(Pseudo, f64)> {
         totals(&lines(stats))
             .into_iter()
             .map(|total| (total.pseudo, total.value))

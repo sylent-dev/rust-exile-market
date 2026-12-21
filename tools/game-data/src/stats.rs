@@ -140,7 +140,7 @@ pub struct Stat {
     id: Option<String>,
     /// The game ids of the stats merged into it ([`Stat::merge`]).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    merged_ids: Vec<String>,
+    merged_game_ids: Vec<String>,
     better: i8,
     matchers: Vec<Matcher>,
     /// Its ids on the trade site, by group.
@@ -192,43 +192,61 @@ impl Stat {
             (self, other)
         };
         if other.can_be_searched() {
-            let read_as = |stat: &Self| (stat.better, stat.option, stat.inverted);
-            if read_as(&stat) != read_as(&other) {
+            let reading = |stat: &Self| (stat.better, stat.option, stat.inverted);
+            if reading(&stat) != reading(&other) {
                 return Err(format!(
                     "{} is written as {} with another better side, option or sign",
                     other.template, stat.template
                 )
                 .into());
             }
-            for (group, ids) in other.ids {
-                let merged = stat.ids.entry(group).or_default();
-                for id in ids {
-                    if !merged.contains(&id) {
-                        merged.push(id);
-                    }
-                }
-            }
-            for id in other.id.into_iter().chain(other.merged_ids) {
-                if stat.id.as_ref() != Some(&id) && !stat.merged_ids.contains(&id) {
-                    stat.merged_ids.push(id);
+            stat.add_trade_ids(other.ids);
+            stat.add_game_ids(other.id.into_iter().chain(other.merged_game_ids));
+        }
+        stat.add_strings(other.matchers)?;
+        Ok(stat)
+    }
+
+    /// Adds `ids`, the ids of another stat on the trade site by group, each once, after its
+    /// own.
+    fn add_trade_ids(&mut self, ids: BTreeMap<String, Vec<String>>) {
+        for (group, ids) in ids {
+            let own = self.ids.entry(group).or_default();
+            for id in ids {
+                if !own.contains(&id) {
+                    own.push(id);
                 }
             }
         }
-        for matcher in other.matchers {
-            match stat.matcher_written_as(&matcher) {
+    }
+
+    /// Adds `ids`, the game ids of another stat, each once, after its own.
+    fn add_game_ids(&mut self, ids: impl Iterator<Item = String>) {
+        for id in ids {
+            if self.id.as_ref() != Some(&id) && !self.merged_game_ids.contains(&id) {
+                self.merged_game_ids.push(id);
+            }
+        }
+    }
+
+    /// Adds `matchers`, the strings of another stat, each once: one it hasn't, or has but for
+    /// a no-break space, which a copied line may write. An error for a string it reads another
+    /// way.
+    fn add_strings(&mut self, matchers: Vec<Matcher>) -> Result<()> {
+        for matcher in matchers {
+            match self.matcher_written_as(&matcher) {
                 Some(same) if !same.reads_as(&matcher) => {
                     return Err(format!(
                         "{} is read two ways by the stats written as {}",
-                        matcher.string, stat.template
+                        matcher.string, self.template
                     )
                     .into());
                 }
-                Some(same) if *same == matcher => {}
-                // New, or the same but for a no-break space, which a copied line may write.
-                Some(_) | None => stat.matchers.push(matcher),
+                _ if self.matchers.contains(&matcher) => {}
+                _ => self.matchers.push(matcher),
             }
         }
-        Ok(stat)
+        Ok(())
     }
 }
 
@@ -343,7 +361,7 @@ fn reduce_one(stat: SourceStat) -> Result<Stat> {
     }
     let mut matchers = Vec::new();
     for matcher in stat.matchers {
-        let strings = std::iter::once(matcher.string).chain(matcher.advanced);
+        let strings = iter::once(matcher.string).chain(matcher.advanced);
         for string in strings {
             let reduced = Matcher {
                 string,
@@ -358,7 +376,7 @@ fn reduce_one(stat: SourceStat) -> Result<Stat> {
     Ok(Stat {
         template: stat.template,
         id: stat.id,
-        merged_ids: Vec::new(),
+        merged_game_ids: Vec::new(),
         better: stat.better,
         matchers,
         ids,

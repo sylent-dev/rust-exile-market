@@ -131,7 +131,7 @@ fn stats(templates: &[StatTemplate], english: &HashMap<&str, String>) -> Stats {
                 list.push(Stat {
                     reference: reference.clone(),
                     id: None,
-                    merged_ids: Vec::new(),
+                    merged_game_ids: Vec::new(),
                     better: Better::Neither,
                     matchers: Vec::new(),
                     ids: BTreeMap::new(),

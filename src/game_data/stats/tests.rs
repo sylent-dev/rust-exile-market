@@ -74,7 +74,7 @@ fn two_stats_with_the_same_template_and_id_have_no_twin() {
 }
 
 /// `# to all Attributes` as the generator merges it: local on a weapon, global elsewhere.
-const ATTRIBUTES: &str = r##"{"ref":"# to all Attributes","id":"base_all_attributes","merged_ids":["additional_all_attributes"],"better":1,"matchers":[{"string":"# to all Attributes"}],"ids":{"explicit":["explicit.stat_2897413282","explicit.stat_1379411836"]}}"##;
+const ATTRIBUTES: &str = r##"{"ref":"# to all Attributes","id":"base_all_attributes","merged_game_ids":["additional_all_attributes"],"better":1,"matchers":[{"string":"# to all Attributes"}],"ids":{"explicit":["explicit.stat_2897413282","explicit.stat_1379411836"]}}"##;
 
 #[test]
 fn a_merged_stat_may_be_each_of_its_game_stats() {
@@ -109,7 +109,7 @@ fn the_twin_of_a_merged_stat_is_merged_from_the_same_stats() {
     let english = Stats::read(ATTRIBUTES);
     let french = |id: &str, merged: &str| {
         Stats::read(&format!(
-            r##"{{"ref":"# to all Attributes","id":"{id}","merged_ids":[{merged}],"better":1,"matchers":[{{"string":"# à tous les Attributs"}}]}}"##
+            r##"{{"ref":"# to all Attributes","id":"{id}","merged_game_ids":[{merged}],"better":1,"matchers":[{{"string":"# à tous les Attributs"}}]}}"##
         ))
     };
     let twin = |french: &Stats| {
@@ -147,7 +147,7 @@ fn a_stat_has_the_template_of_the_english_stat_that_may_be_one_of_its_game_stats
     // In English, the rarity of the items is one stat with that of a tablet; two stats written
     // apart follow it. None has an explicit id: the game ids alone link them.
     let english = Stats::read(&[
-        r##"{"ref":"#% increased Rarity of Items found in Map","id":"map_item_drop_rarity_+%","merged_ids":["base_item_found_rarity_+%"],"better":1,"matchers":[{"string":"#% increased Rarity of Items found"}]}"##,
+        r##"{"ref":"#% increased Rarity of Items found in Map","id":"map_item_drop_rarity_+%","merged_game_ids":["base_item_found_rarity_+%"],"better":1,"matchers":[{"string":"#% increased Rarity of Items found"}]}"##,
         r##"{"ref":"# to Strength","id":"additional_strength","better":1,"matchers":[{"string":"# to Strength"}]}"##,
         r##"{"ref":"# to Dexterity","id":"additional_dexterity","better":1,"matchers":[{"string":"# to Dexterity"}]}"##,
     ].join("\n"));
@@ -171,14 +171,14 @@ fn a_stat_has_the_template_of_the_english_stat_that_may_be_one_of_its_game_stats
     // Two English stats French writes as one, under the template of the second: its own.
     assert_eq!(
         references(
-            r##"{"ref":"# to Dexterity","id":"additional_strength","merged_ids":["additional_dexterity"],"better":1,"matchers":[{"string":"# à la Force"}]}"##
+            r##"{"ref":"# to Dexterity","id":"additional_strength","merged_game_ids":["additional_dexterity"],"better":1,"matchers":[{"string":"# à la Force"}]}"##
         ),
         ["# to Dexterity"]
     );
     // The same under a template of its own: that of the first English stat it may be.
     assert_eq!(
         references(
-            r##"{"ref":"# to Might","id":"might","merged_ids":["additional_dexterity","additional_strength"],"better":1,"matchers":[{"string":"# à la Force"}]}"##
+            r##"{"ref":"# to Might","id":"might","merged_game_ids":["additional_dexterity","additional_strength"],"better":1,"matchers":[{"string":"# à la Force"}]}"##
         ),
         ["# to Strength"]
     );
