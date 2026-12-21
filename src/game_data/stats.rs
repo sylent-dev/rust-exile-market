@@ -129,7 +129,7 @@ impl Stat {
     }
 
     /// Whether it may be a game stat `other` may be too.
-    fn shares_a_game_id_with(&self, other: &Self) -> bool {
+    pub(super) fn shares_a_game_id_with(&self, other: &Self) -> bool {
         self.game_ids()
             .any(|id| other.game_ids().any(|theirs| theirs == id))
     }

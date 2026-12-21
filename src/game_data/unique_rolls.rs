@@ -143,11 +143,12 @@ fn stats_of<'a>(text: &str, kind: ModifierKind, trade: Option<&'a TradeStats>) -
         .collect()
 }
 
-/// Whether two stats, of two languages, are one: the same English template, and the same game
-/// id unless one of them is a stat of the trade site, which has none.
+/// Whether two stats, of two languages, are one: the same English template, and a game stat
+/// both may be (a language may write with one text, merged into one stat, what the other writes
+/// with two) unless one of them is a stat of the trade site, which has none.
 fn same_stat(first: &Stat, second: &Stat) -> bool {
     first.reference == second.reference
-        && (first.id == second.id || first.id.is_none() || second.id.is_none())
+        && (first.id.is_none() || second.id.is_none() || first.shares_a_game_id_with(second))
 }
 
 /// Whether two stats share an id of the trade site in `group`, which searches them as one: two
