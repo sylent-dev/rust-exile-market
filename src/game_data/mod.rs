@@ -45,6 +45,17 @@ pub use trade_site::fixtures::{english_trade_stats, trade_stats};
 pub use unique_rolls::fixtures::soul_tether_modifiers;
 pub use unique_rolls::{UniqueModifiers, with_unique_rolls};
 
+/// The game ids of the stat that may be the game stat `id` (`base_maximum_life`) in the game
+/// data of `language`: several for a stat merged from those a line can't tell apart; none when
+/// no stat may be it.
+#[cfg(test)]
+#[must_use]
+pub fn stat_game_ids(language: crate::language::Language, id: &str) -> Option<Vec<&'static str>> {
+    stats::Stats::of(language)
+        .by_id(id)
+        .map(|stat| stat.game_ids().collect())
+}
+
 /// Whether the stat of the game id `id` (`base_maximum_life`) in the game data of `language`
 /// has the other sign on the trade site; none when no stat has this id.
 #[cfg(test)]

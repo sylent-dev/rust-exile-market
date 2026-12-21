@@ -405,14 +405,15 @@ fn only_the_prefixes_and_suffixes_that_roll_are_kept_without_their_hidden_stats(
         assert_ne!(text, kept);
         text
     };
+    // The last but one, the same under the name of an essence that no list of the currencies
+    // has.
     let modifiers = format!(
-        r#"{{"Kept": {kept}, "Monster": {}, "Unique": {}, "Essence": {}, "Nowhere": {}}}"#,
+        r#"{{"Kept": {kept}, "Monster": {}, "Unique": {}, "EssenceOfLife1": {kept}, "Nowhere": {}}}"#,
         other(r#""domain": "item""#, r#""domain": "monster""#),
         other(
             r#""generation_type": "suffix""#,
             r#""generation_type": "unique""#
         ),
-        other(r#""is_essence_only": false"#, r#""is_essence_only": true"#),
         other(
             r#"{"tag": "ring", "weight": 1}"#,
             r#"{"tag": "ring", "weight": 0}"#
@@ -500,26 +501,81 @@ fn a_modifier_with_a_stat_that_rolls_without_translation_is_left_out() {
     assert_eq!(types, [serde_json::json!("MinionLife")]);
 }
 
+/// A desecrated suffix of the shields and the translations of its two stats, copied from
+/// `mods.json` and `stat_descriptions.json` of the RePoE fork at `6e752dd` (its export
+/// 1.0.0.5.3, 2026-12-21), with the fields the generator reads: the second translation is the
+/// only one of the file without its English text, while the game writes the line (`You take
+/// +(8-15)% of damage from Blocked Hits while Blocking`).
+const WITHOUT_TEXT: &str = r#"{"AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking": {"domain": "desecrated", "generation_type": "suffix", "required_level": 65, "spawn_weights": [{"tag": "dex_shield", "weight": 0}, {"tag": "dex_int_shield", "weight": 0}, {"tag": "shield", "weight": 1}, {"tag": "default", "weight": 0}, {"tag": "ulaman_mod", "weight": 1}], "stats": [{"id": "physical_hit_and_dot_damage_%_taken_as_lightning_while_active_blocking", "max": 40, "min": 30}, {"id": "block_%_damage_taken_while_active_blocking", "max": 15, "min": 8}], "type": "PhysicalTakenAsLightningAndGlancingWhilActiveBlocking"}}"#;
+const WITHOUT_TEXT_TRANSLATIONS: &str = r##"[
+    {"ids": ["physical_hit_and_dot_damage_%_taken_as_lightning_while_active_blocking"], "English": [{"condition": [{"min": null, "max": null, "negated": null}], "format": ["#"], "index_handlers": [[]], "string": "{0}% of [Physical] damage taken as [Lightning] damage while [ActiveBlocking|Blocking]", "reminder_text": null, "is_markup": null}], "hidden": null},
+    {"ids": ["block_%_damage_taken_while_active_blocking"], "English": [], "hidden": null}
+]"##;
+
+#[test]
+fn a_translation_without_text_is_a_line_that_cant_be_found_unless_its_value_is_0() {
+    let shield = r#"{"Shield": {"domain": "item", "name": "Shield", "release_state": "released", "tags": ["shield", "default"]}}"#;
+    let template = "#% of Physical damage taken as Lightning damage while Blocking";
+    let templates = Templates::from([(template.to_owned(), template.to_owned())]);
+    let reduced = |modifiers: &str| {
+        let mut report = Report::default();
+        let (tables, _) = reduce(
+            &fixtures::repoe(modifiers, shield, WITHOUT_TEXT_TRANSLATIONS),
+            &templates,
+            &[],
+            &mut report,
+        )
+        .expect("reduced");
+        (tables.len(), report.to_markdown("a commit"))
+    };
+
+    let with_values = |values: &str| {
+        let modifiers = WITHOUT_TEXT.replace(r#""max": 15, "min": 8"#, values);
+        assert_ne!(modifiers, WITHOUT_TEXT);
+        reduced(&modifiers)
+    };
+    let left_out = "## Modifier lines without template, their modifier left out\n\n\
+                    - `block_%_damage_taken_while_active_blocking`\n";
+
+    // The line can't be found, nor the modifier, named in the report: with the value of the
+    // file, which rolls, and with a fixed one, which the game writes as well (written by
+    // hand: a stat without translation at all isn't written then).
+    let (tables, report) = reduced(WITHOUT_TEXT);
+    assert_eq!(tables, 0);
+    assert!(report.contains(left_out), "{report}");
+    let (tables, report) = with_values(r#""max": 8, "min": 8"#);
+    assert_eq!(tables, 0);
+    assert!(report.contains(left_out), "{report}");
+
+    // The game writes no line of a value of 0: the modifier keeps its other line, and nothing
+    // is noted (written by hand).
+    let (tables, report) = with_values(r#""max": 0, "min": 0"#);
+    assert_eq!(tables, 1);
+    assert!(!report.contains("without template"), "{report}");
+}
+
 /// The parser review of 2026-11-10: the new modifiers of the essences and of the alloys
 /// were found by comparing lists by hand.
 #[test]
 fn a_modifier_of_a_currency_not_listed_and_the_other_domains_are_noted() {
-    let source = |domain: &str, kind: &str, essence_only: bool| -> SourceModifier {
+    let source = |domain: &str, kind: &str, spawn: &str| -> SourceModifier {
         serde_json::from_str(&format!(
-            r#"{{"domain": "{domain}", "generation_type": "{kind}", "is_essence_only": {essence_only},
-                "type": "Life", "required_level": 1, "spawn_weights": [], "stats": []}}"#
+            r#"{{"domain": "{domain}", "generation_type": "{kind}", "type": "Life",
+                "required_level": 1, "spawn_weights": {spawn}, "stats": []}}"#
         ))
         .expect("a modifier")
     };
+    let rolling = r#"[{"tag": "ring", "weight": 1}]"#;
     let modifiers: BTreeMap<String, SourceModifier> = [
-        ("EssenceNewOne1", source("item", "prefix", true)),
-        ("EssenceListed1", source("item", "prefix", true)),
-        ("AlloyNewOne1", source("item", "suffix", false)),
-        ("OddlyNamed1", source("delve", "suffix", true)),
-        ("Ordinary1", source("item", "suffix", false)),
-        ("Heist1", source("heist", "suffix", false)),
-        ("Heist2", source("heist", "prefix", false)),
-        ("Unique1", source("heist", "unique", true)),
+        ("EssenceNewOne1", source("item", "prefix", "[]")),
+        ("EssenceRolling1", source("item", "prefix", rolling)),
+        ("EssenceListed1", source("item", "prefix", "[]")),
+        ("AlloyNewOne1", source("item", "suffix", "[]")),
+        ("EssenceOfDelve1", source("delve", "suffix", "[]")),
+        ("Ordinary1", source("item", "suffix", "[]")),
+        ("Heist1", source("heist", "suffix", "[]")),
+        ("Heist2", source("heist", "prefix", "[]")),
+        ("EssenceUnique1", source("heist", "unique", "[]")),
     ]
     .into_iter()
     .map(|(id, modifier)| (id.to_owned(), modifier))
@@ -541,7 +597,7 @@ fn a_modifier_of_a_currency_not_listed_and_the_other_domains_are_noted() {
     )
     .expect("grouped");
 
-    // None of them rolls.
+    // None of them rolls but one of a currency that no list has, left out as the others.
     assert!(grouped.is_empty());
     // Every section of the report, whole: nothing else is noted.
     let text = report.to_markdown("a commit");
@@ -549,7 +605,7 @@ fn a_modifier_of_a_currency_not_listed_and_the_other_domains_are_noted() {
     assert_eq!(
         sections,
         "Modifiers of a currency that ESSENCES and ALLOYS don't list, left out\n\n\
-         - `AlloyNewOne1`\n- `EssenceNewOne1`\n\
+         - `AlloyNewOne1`\n- `EssenceNewOne1`\n- `EssenceRolling1`\n\
          \n## Prefixes and suffixes of a domain the application doesn't read, left out\n\n\
          - `delve: 1`\n- `heist: 2`\n"
     );

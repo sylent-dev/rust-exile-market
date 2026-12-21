@@ -194,32 +194,43 @@ impl<'a> LineTranslator<'a> {
         // The translations written, once each: one can write several stats.
         let mut written: Vec<&Translation> = Vec::new();
         for stat in &modifier.stats {
-            let Some(&translation) = by_stat.get(stat.id.as_str()) else {
-                // A stat the game doesn't write, e.g. `dummy_stat_display_nothing`; one that
-                // rolls is written by a translation RePoE doesn't have (`minion_area_of_effect_+%`
-                // of a hybrid of the Abyss on the jewels), whose line can't be found.
-                if stat.rolls() {
+            let translation = by_stat.get(stat.id.as_str()).copied();
+            if translation.is_some_and(|translation| translation.hidden == Some(true)) {
+                continue;
+            }
+            let text = match translation.map(|found| ModifierTranslation::new(modifier, found)) {
+                Some(Some(text)) => text,
+                // Without translation, a stat is one the game doesn't write, e.g.
+                // `dummy_stat_display_nothing`, unless it rolls: a translation RePoE doesn't
+                // have (`minion_area_of_effect_+%` of a hybrid of the Abyss on the jewels).
+                None if !stat.rolls() => continue,
+                // With a translation without its text, it is a line the game writes, whatever
+                // its value but 0 (`block_%_damage_taken_while_active_blocking` of a desecrated
+                // suffix of the shields, in the export 1.0.0.5.3).
+                Some(None) if stat.is_zero() => continue,
+                // A line the game writes, which can't be found without its text.
+                None | Some(None) => {
                     lines.push(Line::unknown(stat.id.clone()));
                     ranges.push(Vec::new());
+                    continue;
                 }
-                continue;
             };
             // The game writes no line of values all 0: the `0% increased Quantity of Waystones
             // found in Map` RePoE gives the additional Essence of a tablet.
-            let all_zero = translation
+            let all_zero = text
+                .translation
                 .ids
                 .iter()
                 .filter_map(|id| modifier.stat(id))
                 .all(StatRange::is_zero);
             let already_written = written
                 .iter()
-                .any(|&before| std::ptr::eq(before, translation));
-            if translation.hidden == Some(true) || all_zero || already_written {
+                .any(|&before| std::ptr::eq(before, text.translation));
+            if all_zero || already_written {
                 continue;
             }
-            written.push(translation);
-            let (line, line_ranges) =
-                self.line(&ModifierTranslation::new(modifier, translation)?)?;
+            written.push(text.translation);
+            let (line, line_ranges) = self.line(&text)?;
             lines.push(line);
             ranges.push(line_ranges);
         }
@@ -365,16 +376,15 @@ struct ModifierTranslation<'t> {
 }
 
 impl<'t> ModifierTranslation<'t> {
-    /// `translation` of the stats of `modifier`; an error when it has no text.
-    fn new(modifier: &'t SourceModifier, translation: &'t Translation) -> Result<Self> {
+    /// `translation` of the stats of `modifier`; none when it has no text.
+    fn new(modifier: &'t SourceModifier, translation: &'t Translation) -> Option<Self> {
         // `max_by_key` keeps the last of the maximums: the variants reversed, the first one.
         let with_most_values = translation
             .english
             .iter()
             .rev()
-            .max_by_key(|variant| placeholders(&variant.string).len())
-            .ok_or("a translation without text")?;
-        Ok(Self {
+            .max_by_key(|variant| placeholders(&variant.string).len())?;
+        Some(Self {
             modifier,
             translation,
             with_most_values,

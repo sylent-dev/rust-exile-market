@@ -39,7 +39,7 @@ pub(super) fn tables(
 /// A modifier of `mods.json`, rolling where `spawn` says, with `stats`.
 pub(super) fn modifier(kind: &str, level: u32, spawn: &str, stats: &str) -> String {
     format!(
-        r#"{{"domain": "item", "generation_type": "suffix", "is_essence_only": false, "type": "{kind}", "required_level": {level}, "spawn_weights": {spawn}, "stats": {stats}}}"#
+        r#"{{"domain": "item", "generation_type": "suffix", "type": "{kind}", "required_level": {level}, "spawn_weights": {spawn}, "stats": {stats}}}"#
     )
 }
 

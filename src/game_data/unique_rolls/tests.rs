@@ -434,6 +434,29 @@ fn rolls_as_the_game(text: &str, poe2scout: &UniqueModifiers) -> usize {
     given
 }
 
+/// The charm slots as the generator writes them from the sources of Path of Exile 2 1.0
+/// (Exiled Exchange 2 at `a025aeb`, 2026-12-21): the two stats of a belt, one text in English
+/// and two in French. The code review of 1.0d1: the first game id alone was compared.
+#[test]
+fn a_stat_merged_in_one_language_is_the_same_as_each_of_its_stats_in_the_other() {
+    let read = |line: &str| serde_json::from_str::<Stat>(line).expect("a stat");
+    let english = read(
+        r#"{"ref":"Has # Charm Slot","id":"local_additional_charm_slots","merged_game_ids":["local_charm_slots"],"better":1,"matchers":[{"string":"Has # Charm Slots"},{"string":"Has # Charm Slot","value":1}],"ids":{"explicit":["explicit.stat_2582079000","explicit.stat_1416292992"],"implicit":["implicit.stat_1416292992"]}}"#,
+    );
+    let additional = read(
+        r#"{"ref":"Has # Charm Slot","id":"local_additional_charm_slots","better":1,"matchers":[{"string":"A # Emplacements de Charme"},{"string":"A # Emplacement de Charme","value":1}],"ids":{"explicit":["explicit.stat_2582079000"]}}"#,
+    );
+    let slots = read(
+        r#"{"ref":"Has # Charm Slot","id":"local_charm_slots","better":1,"matchers":[{"string":"Possède # Emplacements de Charme"},{"string":"Possède # Emplacement de Charme","value":1}],"ids":{"explicit":["explicit.stat_1416292992"],"implicit":["implicit.stat_1416292992"]}}"#,
+    );
+
+    assert!(same_stat(&english, &additional));
+    assert!(same_stat(&english, &slots));
+    assert!(same_stat(&slots, &english));
+    // Two stats of one template and of other game stats aren't one.
+    assert!(!same_stat(&additional, &slots));
+}
+
 /// The stats of the database (English) matched with the stat of a copied line of another stat
 /// by an id of the trade site they share, in each language: the lines a language writes the
 /// same for two stats. A new pair, after the game data is generated again, must be checked.

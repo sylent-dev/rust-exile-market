@@ -11,7 +11,7 @@ use crate::report::Report;
 
 /// The categories of the bases the application searches by their filters: the equipment,
 /// the jewels, the flasks, the charms, the waystones (`Map`) and the tablets (`TowerAugment`).
-const CATEGORIES: [&str; 32] = [
+const CATEGORIES: [&str; 35] = [
     "Amulet",
     "Belt",
     "Body Armour",
@@ -19,6 +19,7 @@ const CATEGORIES: [&str; 32] = [
     "Bow",
     "Buckler",
     "Charm",
+    "CrestShield",
     "Crossbow",
     "Dagger",
     "Flail",
@@ -38,15 +39,20 @@ const CATEGORIES: [&str; 32] = [
     "Spear",
     "Staff",
     "Talisman",
+    "Targe",
     "TowerAugment",
+    "TrapTool",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword",
     "Wand",
     "Warstaff",
 ];
-/// The categories left out: the currencies, the gems and the other items without base filters.
-const LEFT_OUT_CATEGORIES: [&str; 14] = [
+/// The categories left out: the currencies, the gems and the other items without base filters;
+/// and the Assassin Coins of Path of Exile 2 1.0 (`Prospero's Coin`), whose modifiers are of a
+/// domain of their own that the application doesn't read (`backlog.md`, owner, 2026-12-21).
+const LEFT_OUT_CATEGORIES: [&str; 15] = [
+    "AssassinCoin",
     "Breachstone",
     "BrequelFruit",
     "Currency",
@@ -266,6 +272,31 @@ mod tests {
                 base("Irradiated Tablet", "TowerAugment"),
                 base("Mammoth Targe", "Shield"),
                 base("Waystone (Tier 12)", "Map"),
+            ]
+        );
+    }
+
+    /// Lines of `items.ndjson` of Exiled Exchange 2 at `a025aeb` (2026-12-21), its first of
+    /// Path of Exile 2 1.0, with the fields the generator reads: the shields are tower shields
+    /// (`Shield`), targes or crest shields, the traps are bases, and so is the Assassin Coin.
+    #[test]
+    fn the_shields_and_the_traps_of_path_of_exile_2_1_0_are_kept_and_the_assassin_coin_left_out() {
+        let kept = bases(&[
+            r#"{"name": "Amphora Trap", "refName": "Amphora Trap", "namespace": "ITEM", "craftable": {"category": "TrapTool"}}"#,
+            r#"{"name": "Aureate Targe", "refName": "Aureate Targe", "namespace": "ITEM", "craftable": {"category": "Targe"}}"#,
+            r#"{"name": "Blacksteel Crest Shield", "refName": "Blacksteel Crest Shield", "namespace": "ITEM", "craftable": {"category": "CrestShield"}}"#,
+            r#"{"name": "Aged Tower Shield", "refName": "Aged Tower Shield", "namespace": "ITEM", "craftable": {"category": "Shield"}}"#,
+            r#"{"name": "Prospero's Coin", "refName": "Prospero's Coin", "namespace": "ITEM", "craftable": {"category": "AssassinCoin"}}"#,
+        ])
+        .expect("read");
+
+        assert_eq!(
+            kept,
+            [
+                base("Aged Tower Shield", "Shield"),
+                base("Amphora Trap", "TrapTool"),
+                base("Aureate Targe", "Targe"),
+                base("Blacksteel Crest Shield", "CrestShield"),
             ]
         );
     }
