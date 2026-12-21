@@ -201,12 +201,18 @@ impl<'a> LineTranslator<'a> {
             let Some(text) =
                 translation.and_then(|translation| ModifierTranslation::new(modifier, translation))
             else {
-                // A stat the game doesn't write, e.g. `dummy_stat_display_nothing`; one that
-                // rolls is written by a translation RePoE doesn't have (`minion_area_of_effect_+%`
-                // of a hybrid of the Abyss on the jewels) or has without its text
-                // (`block_%_damage_taken_while_active_blocking` of a desecrated suffix of the
-                // shields, in its export 1.0.0.5.3), whose line can't be found.
-                if stat.rolls() {
+                // Without translation, a stat is one the game doesn't write, e.g.
+                // `dummy_stat_display_nothing`, unless it rolls: a translation RePoE doesn't
+                // have (`minion_area_of_effect_+%` of a hybrid of the Abyss on the jewels).
+                // With a translation without its text, it is a line the game writes, whatever
+                // its value but 0 (`block_%_damage_taken_while_active_blocking` of a desecrated
+                // suffix of the shields, in the export 1.0.0.5.3). Such a line can't be found.
+                let is_written = if translation.is_some() {
+                    !stat.is_zero()
+                } else {
+                    stat.rolls()
+                };
+                if is_written {
                     lines.push(Line::unknown(stat.id.clone()));
                     ranges.push(Vec::new());
                 }

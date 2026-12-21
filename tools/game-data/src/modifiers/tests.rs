@@ -513,7 +513,7 @@ const WITHOUT_TEXT_TRANSLATIONS: &str = r##"[
 ]"##;
 
 #[test]
-fn a_translation_without_text_is_a_stat_without_translation() {
+fn a_translation_without_text_is_a_line_that_cant_be_found_unless_its_value_is_0() {
     let shield = r#"{"Shield": {"domain": "item", "name": "Shield", "release_state": "released", "tags": ["shield", "default"]}}"#;
     let template = "#% of Physical damage taken as Lightning damage while Blocking";
     let templates = Templates::from([(template.to_owned(), template.to_owned())]);
@@ -529,22 +529,27 @@ fn a_translation_without_text_is_a_stat_without_translation() {
         (tables.len(), report.to_markdown("a commit"))
     };
 
-    // Its stat rolls: the line can't be found, nor the modifier, named in the report.
+    let with_values = |values: &str| {
+        let modifiers = WITHOUT_TEXT.replace(r#""max": 15, "min": 8"#, values);
+        assert_ne!(modifiers, WITHOUT_TEXT);
+        reduced(&modifiers)
+    };
+    let left_out = "## Modifier lines without template, their modifier left out\n\n\
+                    - `block_%_damage_taken_while_active_blocking`\n";
+
+    // The line can't be found, nor the modifier, named in the report: with the value of the
+    // file, which rolls, and with a fixed one, which the game writes as well (written by
+    // hand: a stat without translation at all isn't written then).
     let (tables, report) = reduced(WITHOUT_TEXT);
     assert_eq!(tables, 0);
-    assert!(
-        report.contains(
-            "## Modifier lines without template, their modifier left out\n\n\
-             - `block_%_damage_taken_while_active_blocking`\n"
-        ),
-        "{report}"
-    );
+    assert!(report.contains(left_out), "{report}");
+    let (tables, report) = with_values(r#""max": 8, "min": 8"#);
+    assert_eq!(tables, 0);
+    assert!(report.contains(left_out), "{report}");
 
-    // A value that doesn't roll is one the game doesn't write: the modifier keeps its other
-    // line, and nothing is noted.
-    let fixed = WITHOUT_TEXT.replace(r#""max": 15, "min": 8"#, r#""max": 8, "min": 8"#);
-    assert_ne!(fixed, WITHOUT_TEXT);
-    let (tables, report) = reduced(&fixed);
+    // The game writes no line of a value of 0: the modifier keeps its other line, and nothing
+    // is noted (written by hand).
+    let (tables, report) = with_values(r#""max": 0, "min": 0"#);
     assert_eq!(tables, 1);
     assert!(!report.contains("without template"), "{report}");
 }
