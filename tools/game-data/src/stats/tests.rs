@@ -29,6 +29,14 @@ const ATTRIBUTES: &str = r##"{"resolve": {"strat": "select", "test": ["WEAPON", 
 /// its 38 keystones and to two of its 12 other members (English, line 3063).
 const KEYSTONES: &str = r##"{"resolve": {"strat": "filter", "test": ["Jewel", null, null]}, "stats": [{"ref": "#(Ancestral Bond-Zealot's Oath)", "better": 1, "matchers": [{"string": "Vaal Pact", "advanced": "Vaal Pact(Ancestral Bond-Zealot's Oath)", "value": 20}, {"string": "Blood Magic", "advanced": "Blood Magic(Ancestral Bond-Zealot's Oath)", "value": 5}], "trade": {"ids": {"explicit": ["explicit.stat_3831171903"]}, "option": true}, "id": "local_vivisection_random_keystone_index"}, {"ref": "Blood Magic", "better": 1, "matchers": [{"string": "Blood Magic"}], "trade": {"ids": {"explicit": ["explicit.stat_2801937280"]}}, "id": "keystone_blood_magic"}, {"ref": "Vaal Pact", "better": 1, "matchers": [{"string": "Vaal Pact"}], "trade": {"ids": {"explicit": ["explicit.stat_2257118425"]}}, "id": "keystone_vaal_pact"}]}"##;
 
+/// The physical damage reduction, of the items then of the Sanctum, written the same (English,
+/// line 3097).
+const PHYSICAL_REDUCTION: &str = r##"{"resolve": {"strat": "trivial-merge"}, "stats": [{"ref": "#% additional Physical Damage Reduction", "better": 1, "matchers": [{"string": "#% additional Physical Damage Reduction"}], "trade": {"ids": {"explicit": ["explicit.stat_3771516363"], "fractured": ["fractured.stat_3771516363"], "enchant": ["enchant.stat_3771516363"], "desecrated": ["desecrated.stat_3771516363"]}}, "id": "base_additional_physical_damage_reduction_%"}, {"ref": "#% additional Physical Damage Reduction", "better": 1, "matchers": [{"string": "#% additional Physical Damage Reduction"}], "trade": {"ids": {"sanctum": ["sanctum.stat_3470883829"]}}, "id": "map_player_base_additional_physical_damage_reduction_%"}]}"##;
+
+/// The same in French, where the member of the Sanctum writes another capital (`Dégâts
+/// physiques`): a text of its own (line 3074).
+const PHYSICAL_REDUCTION_FRENCH: &str = r##"{"resolve": {"strat": "trivial-merge"}, "stats": [{"ref": "#% additional Physical Damage Reduction", "better": 1, "matchers": [{"string": "Vous gagnez une Réduction supplémentaire des Dégâts Physiques de #%"}], "trade": {"ids": {"explicit": ["explicit.stat_3771516363"], "fractured": ["fractured.stat_3771516363"], "enchant": ["enchant.stat_3771516363"], "desecrated": ["desecrated.stat_3771516363"]}}, "id": "base_additional_physical_damage_reduction_%"}, {"ref": "#% additional Physical Damage Reduction", "better": 1, "matchers": [{"string": "Vous gagnez une Réduction supplémentaire des Dégâts physiques de #%"}], "trade": {"ids": {"sanctum": ["sanctum.stat_3470883829"]}}, "id": "map_player_base_additional_physical_damage_reduction_%"}]}"##;
+
 /// The stats of `lines` as the application reads them.
 fn reduced(lines: &[&str]) -> Vec<Value> {
     reduce(&lines.join("\n"))
@@ -44,6 +52,17 @@ fn error(lines: &[&str]) -> String {
         .err()
         .expect("an error")
         .to_string()
+}
+
+/// What the report notes of the stats of `english` and of `french`, its sections whole; empty
+/// when it notes nothing.
+fn differences(english: &[&str], french: &[&str]) -> String {
+    let read = |lines: &[&str]| reduce(&lines.join("\n")).expect("read");
+    let mut report = Report::default();
+    report_differences(&read(english), &read(french), &mut report);
+    let text = report.to_markdown("a commit");
+    text.split_once("\n## ")
+        .map_or_else(String::new, |(_, sections)| sections.to_owned())
 }
 
 /// A stat written `strings`, each with what it gives (`"value": 1`, `"negate": true` or
@@ -408,4 +427,44 @@ fn the_error_of_a_line_is_the_one_of_its_kind() {
         error(&[new_group]),
         "line 1: unknown group heist in # to Armour"
     );
+}
+
+#[test]
+fn the_stats_of_one_language_and_those_of_other_trade_ids_are_noted() {
+    let english = [
+        stat("both", &[("both", "")], "explicit.stat_1"),
+        stat("other ids", &[("other ids", "")], "explicit.stat_2"),
+        stat("english", &[("english", "")], "explicit.stat_4"),
+    ];
+    // A second stat of a template, with the ids of the English one, hides no difference.
+    let french = [
+        stat("both", &[("les deux", "")], "explicit.stat_1"),
+        stat("other ids", &[("autres ids", "")], "explicit.stat_3"),
+        stat("other ids", &[("les mêmes ids", "")], "explicit.stat_2"),
+        stat("french", &[("français", "")], "explicit.stat_5"),
+    ];
+    let english: Vec<&str> = english.iter().map(String::as_str).collect();
+    let french: Vec<&str> = french.iter().map(String::as_str).collect();
+
+    assert_eq!(
+        differences(&english, &french),
+        "Stats in English only\n\n- `english`\n\
+         \n## Stats in French only\n\n- `french`\n\
+         \n## Stats with other trade ids in French\n\n- `other ids`\n"
+    );
+}
+
+/// The code review of 1.0d1: the last stat of a template hid the others, and the stat of the
+/// Sanctum French keeps apart, without id, made a difference of the same ids.
+#[test]
+fn a_stat_of_the_sanctum_kept_apart_in_one_language_isnt_a_difference() {
+    assert_eq!(
+        differences(&[PHYSICAL_REDUCTION], &[PHYSICAL_REDUCTION_FRENCH]),
+        ""
+    );
+    // The stats the report compares: one in English, two in French, the second without id.
+    assert_eq!(reduced(&[PHYSICAL_REDUCTION]).len(), 1);
+    let french = reduced(&[PHYSICAL_REDUCTION_FRENCH]);
+    assert_eq!(french.len(), 2);
+    assert_eq!(french[1].get("ids"), None);
 }

@@ -383,12 +383,22 @@ pub fn report_differences(english: &[Stat], french: &[Stat], report: &mut Report
     }
 }
 
-/// The ids on the trade site of each stat of `stats`, by its template.
-fn trade_ids(stats: &[Stat]) -> BTreeMap<&str, &BTreeMap<String, Vec<String>>> {
-    stats
-        .iter()
-        .map(|stat| (stat.template.as_str(), &stat.ids))
-        .collect()
+/// The ids on the trade site of the stats of `stats` it lists in a group the application
+/// reads, by their template, in any order: a template may be that of several stats, such as a
+/// member of the Sanctum alone written as no other member of its group, a stat of its own
+/// without id.
+fn trade_ids(stats: &[Stat]) -> BTreeMap<&str, Vec<&BTreeMap<String, Vec<String>>>> {
+    let mut by_template: BTreeMap<&str, Vec<_>> = BTreeMap::new();
+    for stat in stats {
+        let listed = by_template.entry(stat.template.as_str()).or_default();
+        if stat.can_be_searched() {
+            listed.push(&stat.ids);
+        }
+    }
+    for listed in by_template.values_mut() {
+        listed.sort();
+    }
+    by_template
 }
 
 #[cfg(test)]
