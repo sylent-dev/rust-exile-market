@@ -223,28 +223,40 @@ pub struct PseudoTotal {
     pub lines: Vec<StatKey>,
 }
 
-/// A modifier line the trade site searches: its key, the game id of its stat and its value
-/// there, the value of the game for a stat that isn't inverted, as those of the rules.
+/// A modifier line the trade site searches: its key, the game ids of the stats its stat may
+/// be (two for a stat local on some items and global on others) and its value there, the value
+/// of the game for a stat that isn't inverted, as those of the rules.
 #[derive(Debug, Clone, Copy)]
 pub struct CountedLine<'a> {
     pub key: StatKey,
-    pub game_id: &'a str,
+    pub game_ids: &'a [String],
     pub value: f64,
+}
+
+impl CountedLine<'_> {
+    /// Whether its stat may be the game stat `id`.
+    fn may_be(&self, id: &str) -> bool {
+        self.game_ids.iter().any(|own| own == id)
+    }
 }
 
 /// The pseudo totals of the item of `lines` that are filters, in the order of the rules:
 /// those of its rules whose lines it has, above zero.
 #[must_use]
 pub fn totals(lines: &[CountedLine<'_>]) -> Vec<PseudoTotal> {
-    let has = |stats: &[&str]| lines.iter().any(|line| stats.contains(&line.game_id));
+    let has = |stats: &[&str]| {
+        lines
+            .iter()
+            .any(|line| stats.iter().any(|stat| line.may_be(stat)))
+    };
     RULES
         .iter()
         .filter_map(|rule| {
             let added: Vec<(StatKey, f64)> = lines
                 .iter()
                 .filter_map(|line| {
-                    let &(_, multiplier) =
-                        rule.stats.iter().find(|(stat, _)| *stat == line.game_id)?;
+                    // Once, by the first stat of the rule it may be.
+                    let &(_, multiplier) = rule.stats.iter().find(|(stat, _)| line.may_be(stat))?;
                     Some((line.key, line.value * multiplier))
                 })
                 .collect();
@@ -265,25 +277,53 @@ mod tests {
     use crate::game_data;
     use crate::language::Language;
 
+    /// The game stats the line of each modifier may be, and its value: what [`lines`] borrows.
+    type LineStats = Vec<(Vec<String>, f64)>;
+
+    /// A line for each of `stats`, which may be this game stat only.
+    fn each(stats: &[(&str, f64)]) -> LineStats {
+        let merged: Vec<(&[&str], f64)> = stats
+            .iter()
+            .map(|(stat, value)| (std::slice::from_ref(stat), *value))
+            .collect();
+        merged_stats(&merged)
+    }
+
+    /// A line for each of `stats`, which may be any of its game stats.
+    fn merged_stats(stats: &[(&[&str], f64)]) -> LineStats {
+        stats
+            .iter()
+            .map(|&(game_ids, value)| {
+                let game_ids = game_ids.iter().map(|&id| id.to_owned()).collect();
+                (game_ids, value)
+            })
+            .collect()
+    }
+
     /// The lines of `stats`, one per modifier.
-    fn lines<'a>(stats: &[(&'a str, f64)]) -> Vec<CountedLine<'a>> {
+    fn lines(stats: &LineStats) -> Vec<CountedLine<'_>> {
         stats
             .iter()
             .enumerate()
-            .map(|(modifier, &(game_id, value))| CountedLine {
+            .map(|(modifier, (game_ids, value))| CountedLine {
                 key: StatKey { modifier, line: 0 },
-                game_id,
-                value,
+                game_ids,
+                value: *value,
             })
             .collect()
     }
 
     /// The totals of the item of `stats`, with their values.
-    fn values(stats: &[(&str, f64)]) -> Vec<(Pseudo, f64)> {
+    fn values_of(stats: &LineStats) -> Vec<(Pseudo, f64)> {
         totals(&lines(stats))
             .into_iter()
             .map(|total| (total.pseudo, total.value))
             .collect()
+    }
+
+    /// The totals of the item whose lines are each one of `stats`, with their values.
+    fn values(stats: &[(&str, f64)]) -> Vec<(Pseudo, f64)> {
+        values_of(&each(stats))
     }
 
     #[test]
@@ -342,6 +382,39 @@ mod tests {
     }
 
     #[test]
+    fn a_line_that_may_be_two_game_stats_counts_once_by_the_one_a_rule_names() {
+        // `# to all Attributes`, local on a weapon and global elsewhere: the rules name the
+        // second of its stats.
+        let attributes: &[&str] = &["base_all_attributes", ALL_ATTRIBUTES];
+
+        assert_eq!(
+            values_of(&merged_stats(&[(attributes, 10.0)])),
+            [(Pseudo::AllAttributes, 10.0)]
+        );
+        assert_eq!(
+            values_of(&merged_stats(&[
+                (&[LIFE], 65.0),
+                (&[STRENGTH], 12.0),
+                (attributes, 5.0)
+            ])),
+            [(Pseudo::Life, 99.0), (Pseudo::Strength, 17.0)]
+        );
+        // The first of its stats alone, which no rule names, adds up nothing.
+        assert_eq!(
+            values_of(&merged_stats(&[(&["base_all_attributes"], 10.0)])),
+            []
+        );
+        // What rules a total out is asked of each game stat of a line too.
+        assert_eq!(
+            values_of(&merged_stats(&[
+                (attributes, 10.0),
+                (&["local_dexterity", DEXTERITY], 20.0)
+            ])),
+            [(Pseudo::Dexterity, 30.0)]
+        );
+    }
+
+    #[test]
     fn a_total_of_zero_or_below_isnt_a_filter() {
         assert_eq!(values(&[(CHAOS, -10.0)]), []);
         assert_eq!(
@@ -356,7 +429,8 @@ mod tests {
 
     #[test]
     fn a_total_knows_the_lines_it_adds_up() {
-        let lines = lines(&[(FIRE, 38.0), (LIFE, 65.0), (COLD, 22.0), (STRENGTH, 12.0)]);
+        let stats = each(&[(FIRE, 38.0), (LIFE, 65.0), (COLD, 22.0), (STRENGTH, 12.0)]);
+        let lines = lines(&stats);
         let added: Vec<(Pseudo, Vec<usize>)> = totals(&lines)
             .into_iter()
             .map(|total| {

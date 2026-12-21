@@ -100,6 +100,11 @@ pub struct Stat {
     /// Its id in the files of the game, e.g. `base_maximum_life`; none for a stat of the trade
     /// site only, such as a pseudo stat.
     pub id: Option<String>,
+    /// The game ids of the other stats written the same, which the generator merges into it:
+    /// `# to all Attributes` is `base_all_attributes` on a weapon and
+    /// `additional_all_attributes` elsewhere, which the copied text doesn't tell apart.
+    #[serde(default)]
+    pub(super) merged_ids: Vec<String>,
     pub better: Better,
     pub(super) matchers: Vec<Matcher>,
     #[serde(default)]
@@ -114,6 +119,18 @@ pub struct Stat {
 }
 
 impl Stat {
+    /// The ids in the files of the game of the stats it may be: its own, then those of the
+    /// stats merged into it. A rule that names a game stat asks each of them.
+    pub fn game_ids(&self) -> impl Iterator<Item = &str> {
+        self.id.iter().chain(&self.merged_ids).map(String::as_str)
+    }
+
+    /// Whether it may be a game stat `other` may be too.
+    fn shares_a_game_id_with(&self, other: &Self) -> bool {
+        self.game_ids()
+            .any(|id| other.game_ids().any(|theirs| theirs == id))
+    }
+
     /// The ids of the stat in `group`: none when it can't be there; two for a stat that is
     /// local on some items and global on others (`# to Accuracy Rating` of a weapon or of a
     /// ring), which the copied text doesn't tell apart.
@@ -229,18 +246,20 @@ impl Stats {
     }
 
     /// The matcher of these stats at the place of the matcher `matcher_index` of `stat`, a
-    /// stat of another language: the stat with the same English template and game id, whose
+    /// stat of another language: the stat with the same English template and game ids, whose
     /// strings are in the same order in every language (checked on 2026-10-26: 2,616 of the
     /// 2,901 French strings with `#` of the equipment line up). None when two stats have
-    /// this template and id, or when the matcher there doesn't negate like the other or
-    /// doesn't give the same value: the strings don't line up.
+    /// this template and these ids, when the stats merged into one of them aren't those of
+    /// the other (a language may write two stats with one text and the other with two), or
+    /// when the matcher there doesn't negate like the other or doesn't give the same value:
+    /// the strings don't line up.
     pub fn twin(&self, stat: &Stat, matcher_index: usize) -> Option<&Matcher> {
         let mut same = self
             .by_reference()
             .get(&stat.reference)?
             .iter()
             .filter_map(|&index| self.list.get(index))
-            .filter(|other| other.id == stat.id);
+            .filter(|other| other.id == stat.id && other.merged_ids == stat.merged_ids);
         let twin = same.next()?;
         if same.next().is_some() {
             return None;
@@ -257,13 +276,14 @@ impl Stats {
 
     /// The English templates of `stat`, a stat of any language, as the English stats and the
     /// modifier tables write them, the first the most likely: an English stat its own; a stat
-    /// of another language its own when an English stat has it with the same game id, else
-    /// that of the English stat of its game id; then those of the English stats that share an
-    /// explicit id of the trade site with it, which searches them as one, a line its language
-    /// writes the same. The explicit ids whatever the game marks the line: the tables know no
-    /// group of the trade site, and a stat has ids only in the groups the trade site lists it
-    /// in (none of these French stats has a crafted one on 2026-11-12: read in the group of its
-    /// mark, a crafted line would lose the template of its table). Four French stats on
+    /// of another language its own when an English stat has it with one of its game ids, else
+    /// that of the first English stat with one of them (the stats merged into one in a language
+    /// may be two in the other); then those of the English stats that share an explicit id of
+    /// the trade site with it, which searches them as one, a line its language writes the
+    /// same. The explicit ids whatever the game marks the line: the tables know no group of
+    /// the trade site, and a stat has ids only in the groups the trade site lists it in (none
+    /// of these French stats has a crafted one on 2026-11-12: read in the group of its mark,
+    /// a crafted line would lose the template of its table). Four French stats on
     /// 2026-10-31 (`only_the_listed_french_stats_have_other_english_templates`): `#% to all Maximum
     /// Resistances` of the waystones (`#% maximum Player Resistances` in English); `#% increased
     /// Rarity of Items found in Map` of the tablets, which the English data reads as the rarity
@@ -271,32 +291,33 @@ impl Stats {
     /// `#% increased Mana Recovery from Flasks` of the jewels; the bleeding, also `#% chance to
     /// cause Bleeding on Hit`.
     pub fn english_references(stat: &Stat) -> Vec<&str> {
-        let english = Self::of(Language::English);
-        if english
-            .list
-            .as_ptr_range()
-            .contains(&std::ptr::from_ref(stat))
-        {
+        Self::of(Language::English).references_of(stat)
+    }
+
+    /// The templates of `stat`, a stat of any language, as these stats, the English ones,
+    /// write them ([`Self::english_references`]).
+    fn references_of<'a>(&'a self, stat: &'a Stat) -> Vec<&'a str> {
+        if self.list.as_ptr_range().contains(&std::ptr::from_ref(stat)) {
             return vec![stat.reference.as_str()];
         }
-        let twin = english
+        let has_its_template = self
             .by_reference()
             .get(&stat.reference)
             .into_iter()
             .flatten()
-            .filter_map(|&index| english.list.get(index))
-            .any(|other| other.id == stat.id);
-        let own = if twin {
+            .filter_map(|&index| self.list.get(index))
+            // A stat without game id, as a pseudo stat, is the one of its template.
+            .any(|other| other.id == stat.id || other.shares_a_game_id_with(stat));
+        let own = if has_its_template {
             Some(stat.reference.as_str())
         } else {
-            english
-                .list
+            self.list
                 .iter()
-                .find(|other| stat.id.is_some() && other.id == stat.id)
+                .find(|other| other.shares_a_game_id_with(stat))
                 .map(|other| other.reference.as_str())
         };
         let ids = stat.trade_ids(TradeGroup::Explicit);
-        let shared = english
+        let shared = self
             .list
             .iter()
             .filter(|other| {
@@ -336,10 +357,12 @@ impl Stats {
         self.list.iter()
     }
 
-    /// The stat of the game id `id`, when there is one.
+    /// The stat that may be the game stat `id`, when there is one.
     #[cfg(test)]
     pub fn by_id(&self, id: &str) -> Option<&Stat> {
-        self.list.iter().find(|stat| stat.id.as_deref() == Some(id))
+        self.list
+            .iter()
+            .find(|stat| stat.game_ids().any(|own| own == id))
     }
 
     /// The strings with `#` of the stats that can be on equipment, and the index of each.

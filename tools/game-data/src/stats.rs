@@ -132,6 +132,9 @@ pub struct Stat {
     template: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     id: Option<String>,
+    /// The game ids of the stats merged into it ([`Stat::merge`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    merged_ids: Vec<String>,
     better: i8,
     matchers: Vec<Matcher>,
     /// Its ids on the trade site, by group.
@@ -168,10 +171,13 @@ impl Stat {
 
     /// The stat and `other`, a member of its group written the same, as one stat: the strings
     /// of both, with the template, the better side and the game id of the first of the two the
-    /// trade site lists in a group the application reads, and the trade ids of both. A stat of
-    /// the Sanctum alone gives its strings only (`Players have #% increased Movement Speed`).
-    /// An error when the application can't read both as one: another better side, option or
-    /// sign, or a string that gives another value or negates in one of them only.
+    /// trade site lists in a group the application reads, and the trade ids of both. It keeps
+    /// the game id of the other one too: no place in a group tells the one the application
+    /// names (`additional_all_attributes` is the last of its group, `local_attack_speed_+%`
+    /// the first of its own). A stat of the Sanctum alone gives its strings only (`Players
+    /// have #% increased Movement Speed`). An error when the application can't read both as
+    /// one: another better side, option or sign, or a string that gives another value or
+    /// negates in one of them only.
     fn merge(self, other: Self) -> Result<Self> {
         let (mut stat, other) = if other.can_be_searched() && !self.can_be_searched() {
             (other, self)
@@ -193,6 +199,11 @@ impl Stat {
                     if !merged.contains(&id) {
                         merged.push(id);
                     }
+                }
+            }
+            for id in other.id.into_iter().chain(other.merged_ids) {
+                if stat.id.as_ref() != Some(&id) && !stat.merged_ids.contains(&id) {
+                    stat.merged_ids.push(id);
                 }
             }
         }
@@ -351,6 +362,7 @@ fn reduce_one(stat: SourceStat) -> Result<Stat> {
     Ok(Stat {
         template: stat.template,
         id: stat.id,
+        merged_ids: Vec::new(),
         better: stat.better,
         matchers,
         ids,

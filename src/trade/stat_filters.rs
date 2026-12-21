@@ -196,8 +196,9 @@ struct Line {
     stat: LineStat,
     /// The indexes of its numbers its stat counts; none when its stat isn't known.
     numbers: Option<Vec<usize>>,
-    /// The id of its stat in the files of the game (`base_maximum_life`), when known.
-    game_id: Option<String>,
+    /// The ids in the files of the game of the stats its stat may be (`base_maximum_life`;
+    /// two for a stat local on some items and global on others), none when it isn't known.
+    game_ids: Vec<String>,
     source: Source,
     /// What the line gives on the trade site to any item of the base, which a filter must go
     /// beyond to compare the item: nothing for a line of a modifier; for an implicit, its best
@@ -215,9 +216,9 @@ impl Line {
         }
     }
 
-    /// Its stat of the game is one of `ids`.
+    /// Its stat may be one of the game stats `ids`.
     fn is_one_of(&self, ids: &[&str]) -> bool {
-        self.game_id.as_deref().is_some_and(|id| ids.contains(&id))
+        self.game_ids.iter().any(|id| ids.contains(&id.as_str()))
     }
 }
 
@@ -283,7 +284,11 @@ fn matched_lines(
             line_reach(source, value, searched, implicits)
         });
     let known = found.is_some();
-    let game_id = found.and_then(|found| found.stat.id.clone());
+    let game_ids: Vec<String> = found
+        .into_iter()
+        .flat_map(|found| found.stat.game_ids())
+        .map(str::to_owned)
+        .collect();
     matched
         .lines
         .clone()
@@ -300,7 +305,7 @@ fn matched_lines(
                 None => LineStat::Unsearchable,
             },
             numbers: known.then_some(numbers),
-            game_id: game_id.clone(),
+            game_ids: game_ids.clone(),
             source,
             reach,
         })
@@ -323,9 +328,9 @@ fn counted_lines(lines: &[Line], value: fn(&Line, TradeValue) -> f64) -> Vec<Cou
         .iter()
         .filter_map(|line| {
             let trade = line.trade_value()?;
-            Some(CountedLine {
+            (!line.game_ids.is_empty()).then(|| CountedLine {
                 key: line.key,
-                game_id: line.game_id.as_deref()?,
+                game_ids: &line.game_ids,
                 value: value(line, trade),
             })
         })

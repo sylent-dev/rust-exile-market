@@ -106,11 +106,12 @@ fn a_stat_keeps_the_fields_and_the_groups_the_application_reads() {
 }
 
 #[test]
-fn the_members_of_a_group_written_the_same_are_one_stat_with_the_trade_ids_of_them_all() {
+fn the_members_of_a_group_written_the_same_are_one_stat_with_the_ids_of_them_all() {
     assert_eq!(
         reduced(&[ARMOUR]),
         [
             json!({"ref": "# to Armour", "id": "local_base_physical_damage_reduction_rating",
+                "merged_ids": ["base_physical_damage_reduction_rating"],
                 "better": 1, "matchers": [{"string": "# to Armour"}],
                 "ids": {
                     "desecrated": ["desecrated.stat_3484657501", "desecrated.stat_809229260"],
@@ -224,7 +225,8 @@ fn two_strings_the_same_but_for_a_no_break_space_are_written_the_same() {
     assert_eq!(
         stats,
         [
-            json!({"ref": "# to all Attributes", "id": "base_all_attributes", "better": 1,
+            json!({"ref": "# to all Attributes", "id": "base_all_attributes",
+                "merged_ids": ["additional_all_attributes"], "better": 1,
                 "matchers": [
                     {"string": "#\u{a0}à tous les Attributs"},
                     {"string": "# à tous les Attributs"}],
@@ -241,7 +243,7 @@ fn two_strings_the_same_but_for_a_no_break_space_are_written_the_same() {
 
 #[test]
 fn a_member_of_the_sanctum_alone_gives_its_strings_only() {
-    // The Sanctum first: the stat is the one of the items.
+    // The Sanctum first: the stat is the one of the items, without the game id of the other.
     assert_eq!(
         reduced(&[LIFE]),
         [
@@ -289,6 +291,7 @@ fn a_member_written_as_two_stats_that_share_no_string_joins_them() {
             stat("first", &[("first string", "")], "explicit.stat_1"),
             stat("apart", &[("another string", "")], "explicit.stat_2"),
             stat("second", &[("second string", "")], "explicit.stat_3"),
+            stat("second too", &[("second string", "")], "explicit.stat_3"),
             stat(
                 "both",
                 &[("second string", ""), ("first string", "")],
@@ -297,10 +300,12 @@ fn a_member_written_as_two_stats_that_share_no_string_joins_them() {
         ],
     );
 
+    // Each game id and each trade id once, in the order of the members.
     assert_eq!(
         reduced(&[&joined]),
         [
-            json!({"ref": "first", "id": "first", "better": 1,
+            json!({"ref": "first", "id": "first",
+                "merged_ids": ["second", "second too", "both"], "better": 1,
                 "matchers": [{"string": "first string"}, {"string": "second string"}],
                 "ids": {"explicit": ["explicit.stat_1", "explicit.stat_3", "explicit.stat_4"]}}),
             json!({"ref": "apart", "id": "apart", "better": 1,
