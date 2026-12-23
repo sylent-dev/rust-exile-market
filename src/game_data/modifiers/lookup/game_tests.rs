@@ -121,7 +121,9 @@ fn the_tables_find_the_tier_written_by_the_advanced_copy() {
     // crossbow, the lightning damage of the mace, since a patch before it, the level of the
     // cold spells of the staff, a prefix since, the life of a body armour) or by their stat
     // (the critical hit chance of a weapon, `#% increased` since, and the spell damage of a
-    // staff, `#% more`).
+    // staff, `#% more`). Six of the seven are modifiers of `NO_TABLE` below; the seventh, the
+    // life, is of the body armour of two hybrids, which isn't one of the 25 copies of the
+    // fixtures.
     assert_eq!(
         missing,
         [

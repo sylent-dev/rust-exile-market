@@ -555,7 +555,8 @@ impl TierOfToday {
 }
 
 /// The explicit modifiers of an advanced copy as the in-game trade writes them, one per
-/// stat without header nor range, and what the copy wrote of each.
+/// stat without header nor range, and, for each revealed prefix or suffix, the affix the
+/// copy writes and its tier of today.
 pub(super) fn as_in_game_trade(item: &Item, base_type: &str) -> (Vec<Modifier>, Vec<Written>) {
     let mut modifiers = Vec::new();
     let mut written = Vec::new();

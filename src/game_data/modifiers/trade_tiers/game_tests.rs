@@ -368,7 +368,7 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
             let same = tiers
                 .iter()
                 .any(|&(read, number)| read == affix && number == tier);
-            assert!(same, "{text}: {tiers:?}, written {affix:?} {tier:?}");
+            assert!(same, "{text}: read {tiers:?}, expected {affix:?} {tier:?}");
             if tiers.len() > 1 {
                 unknown_affix.push(text);
             } else {
