@@ -117,8 +117,7 @@ impl<'a> ItemLines<'a> {
             };
             for line in &copied.lines {
                 let start = values.len();
-                values.extend(&line.values);
-                values.extend(line.written.filter(|_| line.values.is_empty()));
+                values.extend(line.all_values());
                 all.push(Line {
                     modifier: index,
                     origin: copied.origin,

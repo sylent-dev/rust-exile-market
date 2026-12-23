@@ -293,11 +293,13 @@ pub fn reduce(
     Ok((tables, base_spawns))
 }
 
-/// The lines the tables note once they are built: those without template, whose modifier is
-/// left out, and those known without the `+` of their number, with their template.
+/// The lines the tables note once they are built: those without template and those a string
+/// without number writes with a value shown divided ([`Line::is_shown_divided`]), whose
+/// modifier is left out, and those known without the `+` of their number, with their template.
 #[derive(Default)]
 struct LineNotes {
     without_template: BTreeSet<String>,
+    shown_divided: BTreeSet<String>,
     /// The string of the game, with its `+`, and the template it is known as.
     known_without_plus: BTreeSet<(String, String)>,
 }
@@ -311,6 +313,12 @@ impl LineNotes {
                 line,
             );
         }
+        for line in self.shown_divided {
+            report.note(
+                "Modifier lines without number whose value is shown divided, their modifier left out",
+                line,
+            );
+        }
         for (string, template) in self.known_without_plus {
             report.note(
                 "Modifier lines known without the + of their number",
@@ -321,8 +329,9 @@ impl LineNotes {
 }
 
 /// The table of the `tiers` grouped under `key`, or none when it is left out: it rolls on no base
-/// among `released` of its domains, has no line, or has a line without template, noted in
-/// `notes` with its lines known without the `+` of their number.
+/// among `released` of its domains, has no line, or has a line without template or one a string
+/// without number writes with a value shown divided, noted in `notes` with its lines known
+/// without the `+` of their number.
 fn table(
     key: TableKey,
     mut tiers: Vec<Tier>,
@@ -341,11 +350,14 @@ fn table(
         return None;
     }
     // A line without template can't be found, nor its modifier.
-    let unknown: Vec<&Line> = key.lines.iter().filter(|line| !line.is_known).collect();
-    if !unknown.is_empty() {
-        notes
-            .without_template
-            .extend(unknown.iter().map(|line| line.template.clone()));
+    let is_unknown = |line: &Line| !line.is_known;
+    if note_lines(&key.lines, is_unknown, &mut notes.without_template) {
+        return None;
+    }
+    // Nor one whose string without number gives a value the tiers show divided: the
+    // application compares the two as they are.
+    let is_shown_divided = |line: &Line| line.is_shown_divided;
+    if note_lines(&key.lines, is_shown_divided, &mut notes.shown_divided) {
         return None;
     }
     notes
@@ -368,6 +380,17 @@ fn table(
         lord,
         tiers,
     })
+}
+
+/// Notes in `noted` the templates of those of `lines` that `is_left_out`; whether one is.
+fn note_lines(
+    lines: &[Line],
+    is_left_out: impl Fn(&Line) -> bool,
+    noted: &mut BTreeSet<String>,
+) -> bool {
+    let left_out: Vec<&Line> = lines.iter().filter(|line| is_left_out(line)).collect();
+    noted.extend(left_out.iter().map(|line| line.template.clone()));
+    !left_out.is_empty()
 }
 
 /// The lord of the Abyss whose modifier rolls with `spawn`, by the first of his tags that rolls.

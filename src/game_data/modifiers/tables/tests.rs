@@ -147,7 +147,6 @@ fn the_source_of_a_table_tells_its_currency_and_whether_the_game_writes_its_tier
 fn tables_of_one_source_type_affix_and_lines_are_tiers_of_one_modifier() {
     let line = |template: &str| TableLine {
         template: template.to_owned(),
-        divisor: 1.0,
     };
     let hybrid = |templates: [&str; 2]| Table {
         lines: templates.into_iter().map(line).collect(),
@@ -189,18 +188,6 @@ fn tables_of_one_source_type_affix_and_lines_are_tiers_of_one_modifier() {
             "line",
             Table {
                 lines: vec![line(MANA)],
-                ..life()
-            },
-        ),
-        // Its line shown in another unit: the copied values are divided as the lines of the
-        // first table of a modifier tell.
-        (
-            "divisor",
-            Table {
-                lines: vec![TableLine {
-                    divisor: 1000.0,
-                    ..line(LIFE)
-                }],
                 ..life()
             },
         ),
@@ -266,16 +253,13 @@ fn a_table_written_with_its_type_affix_lines_tags_and_tiers_alone_is_an_ordinary
     assert_eq!(table.domain, Domain::Item);
     assert_eq!(table.source, None);
     assert_eq!(table.lord, None);
-    // Its values shown as the stat stores them.
-    let divisors: Vec<f64> = table.lines.iter().map(|line| line.divisor).collect();
-    assert_eq!(divisors, [1.0]);
 }
 
 #[test]
-fn a_table_written_with_its_domain_source_lord_and_divisor_is_read_with_them() {
+fn a_table_written_with_its_domain_source_and_lord_is_read_with_them() {
     let line_with = |domain: &str, source: &str, lord: &str| {
         format!(
-            r#"{{"type": "Lord", "affix": "suffix", "domain": "{domain}", "lines": [{{"template": "{LIFE}", "divisor": 1000}}], "spawn": [["helmet", 1]], "source": "{source}", "lord": "{lord}", "tiers": [{{"level": 65, "ranges": [[[1, 2]]]}}]}}"#
+            r#"{{"type": "Lord", "affix": "suffix", "domain": "{domain}", "lines": [{{"template": "{LIFE}"}}], "spawn": [["helmet", 1]], "source": "{source}", "lord": "{lord}", "tiers": [{{"level": 65, "ranges": [[[1, 2]]]}}]}}"#
         )
     };
     let text = [
@@ -287,33 +271,26 @@ fn a_table_written_with_its_domain_source_lord_and_divisor_is_read_with_them() {
 
     let read: Vec<_> = read(&text)
         .iter()
-        .map(|table| {
-            let divisors: Vec<f64> = table.lines.iter().map(|line| line.divisor).collect();
-            (table.domain, table.source, table.lord, divisors)
-        })
+        .map(|table| (table.domain, table.source, table.lord))
         .collect();
 
-    let thousand = vec![1000.0];
     assert_eq!(
         read,
         [
             (
                 Domain::Desecrated,
                 Some(TableSource::Genesis),
-                Some(TableLord::Amanamu),
-                thousand.clone()
+                Some(TableLord::Amanamu)
             ),
             (
                 Domain::Flask,
                 Some(TableSource::Essence),
-                Some(TableLord::Kurgal),
-                thousand.clone()
+                Some(TableLord::Kurgal)
             ),
             (
                 Domain::Misc,
                 Some(TableSource::Alloy),
-                Some(TableLord::Ulaman),
-                thousand
+                Some(TableLord::Ulaman)
             ),
         ]
     );

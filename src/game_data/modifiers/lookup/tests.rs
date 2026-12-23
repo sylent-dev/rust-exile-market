@@ -32,10 +32,10 @@ fn any_level<'a>(tables: &'a [Table], base: &'a BaseSpawn) -> ItemTables<'a> {
 }
 
 #[test]
-fn the_value_of_a_line_without_number_is_divided_as_its_table_shows_it() {
-    const RAGE: &str = "Inherent Rage loss starts 1 second later";
+fn the_value_of_a_line_without_number_is_the_one_its_string_gives() {
+    const BOLT: &str = "Loads an additional bolt";
     let tables = read(concat!(
-        r#"{"type": "Rage", "affix": "suffix", "lines": [{"template": "Inherent Rage loss starts 1 second later", "divisor": 1000}], "#,
+        r#"{"type": "Bolts", "affix": "suffix", "lines": [{"template": "Loads an additional bolt"}], "#,
         r#""spawn": [["weapon", 1]], "tiers": [{"level": 1, "ranges": [[[1, 1]]]}, {"level": 50, "ranges": [[[2, 3]]]}]}"#
     ));
     let number = |copied| {
@@ -48,10 +48,10 @@ fn the_value_of_a_line_without_number_is_divided_as_its_table_shows_it() {
         .and_then(|tiers| Some(tiers.tier()?.number))
     };
 
-    // `Inherent Rage loss starts 1 second later` gives the 1000 milliseconds of the stat.
-    let one_second = copied_lines(vec![copied_line_without_number(RAGE, 1000.0)]);
-    assert_eq!(number(one_second), Some(2));
-    assert_eq!(number(copied(&[(RAGE, 2.5)])), Some(1));
+    // `Loads an additional bolt` gives the 1 of the stat, which its tier shows as it is.
+    let one_bolt = copied_lines(vec![copied_line_without_number(BOLT, 1.0)]);
+    assert_eq!(number(one_bolt), Some(2));
+    assert_eq!(number(copied(&[(BOLT, 2.0)])), Some(1));
 }
 
 #[test]

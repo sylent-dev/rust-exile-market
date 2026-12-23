@@ -268,25 +268,40 @@ fn a_line_written_without_number_takes_its_values_from_the_string_that_writes_th
 }
 
 #[test]
-fn a_line_shown_scaled_keeps_its_divisor_for_the_value_of_its_string_without_number() {
-    let rage = one_table(
-        &[r#"[{"id": "rage_loss_delay_ms_+", "min": 1000, "max": 2000}]"#],
-        r#"{"ids": ["rage_loss_delay_ms_+"], "English": [
-            {"string": "Inherent [Rage|Rage] loss starts 1 second later", "index_handlers": [[]]},
-            {"string": "Inherent [Rage|Rage] loss starts {0} seconds later", "index_handlers": [["milliseconds_to_seconds"]]}
-        ], "hidden": null}"#,
-        &[(
-            "Inherent Rage loss starts 1 second later",
-            "Inherent Rage loss starts 1 second later",
-        )],
+fn a_modifier_whose_string_without_number_writes_a_value_shown_divided_is_left_out_and_noted() {
+    const RAGE: &str = "Inherent Rage loss starts 1 second later";
+    let modifiers = format!(
+        r#"{{"Rage": {}}}"#,
+        modifier(
+            "Rage",
+            1,
+            r#"[{"tag": "weapon", "weight": 1}]"#,
+            r#"[{"id": "rage_loss_delay_ms_+", "min": 1000, "max": 2000}]"#
+        )
     );
+    // The string without number writes the 1000 milliseconds of the stat, the other one its
+    // seconds: the ranges, of 1 to 2, don't hold the value of the first.
+    let translations = r#"[{"ids": ["rage_loss_delay_ms_+"], "English": [
+        {"string": "Inherent [Rage|Rage] loss starts 1 second later", "index_handlers": [[]]},
+        {"string": "Inherent [Rage|Rage] loss starts {0} seconds later", "index_handlers": [["milliseconds_to_seconds"]]}
+    ], "hidden": null}]"#;
+    let mut report = Report::default();
 
+    let (tables, _) = reduce(
+        &repoe(&modifiers, BASES, translations),
+        &[(RAGE.to_owned(), RAGE.to_owned())].into(),
+        &[],
+        &mut report,
+    )
+    .expect("reduced");
+
+    assert!(tables.is_empty());
+    let text = report.to_markdown("a commit");
+    let (_, sections) = text.split_once("\n## ").expect("a section");
     assert_eq!(
-        rage,
-        serde_json::json!([
-            [{"template": "Inherent Rage loss starts 1 second later", "divisor": 1000}],
-            [{"level": 0, "ranges": [[[1, 2]]]}]
-        ])
+        sections,
+        "Modifier lines without number whose value is shown divided, their modifier left out\n\n\
+         - `Inherent Rage loss starts 1 second later`\n"
     );
 }
 
@@ -681,9 +696,9 @@ fn a_line_of_a_time_lost_jewel_known_for_both_kinds_by_two_strings_stops_the_gen
 }
 
 #[test]
-fn a_string_without_number_of_another_template_gives_no_divisor() {
+fn a_line_shown_divided_whose_string_without_number_is_of_another_template_is_kept() {
     // `Rage loss starts 1 second later` is the string of another stat: the line of
-    // `Rage loss starts # seconds later` keeps its values as they are shown, undivided.
+    // `Rage loss starts # seconds later` is read by its number alone, as its ranges show it.
     let delay = one_table(
         &[r#"[{"id": "rage_delay_ms", "min": 1000, "max": 2000}]"#],
         r#"{"ids": ["rage_delay_ms"], "English": [

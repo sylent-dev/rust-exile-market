@@ -116,11 +116,12 @@ pub(super) fn find<'a>(
     copied: &Copied<'_>,
     tie: Tie,
 ) -> Option<FoundModifier<'a>> {
+    let values = copied.values();
     let mut best: Option<(TierRank, ModifierTiers)> = None;
     let mut modifier_type: Option<&str> = None;
     let mut is_of_one_type = true;
     for held in tables.holding_as(copied, affix) {
-        let Some((rank, found)) = taken_tier(tables, &held, copied, tie) else {
+        let Some((rank, found)) = taken_tier(tables, &held, (copied, &values), tie) else {
             continue;
         };
         let table = held.table;
@@ -140,10 +141,10 @@ pub(super) fn find<'a>(
     })
 }
 
-/// The tier taken among those of the modifier `held`, the one that holds `copied` best, as
-/// its rank and its index among the tiers of the modifier; none when no tier holds it. Of two
-/// tiers of one rank, the one `tie` takes; with [`Tie::Worst`], only a tier the level of the
-/// item allows is looked at.
+/// The tier taken among those of the modifier `held`, the one that holds `copied` and its
+/// `values` ([`Copied::values`]) best, as its rank and its index among the tiers of the
+/// modifier; none when no tier holds them. Of two tiers of one rank, the one `tie` takes; with
+/// [`Tie::Worst`], only a tier the item allows ([`ItemTables::allows`]) is looked at.
 ///
 /// Run for each modifier at each lookup, and left to the compiler to inline, as
 /// [`TierRank::of`] and [`forget_tied_names`]: the draw of `random_items.rs` takes 13.81 s,
@@ -153,7 +154,7 @@ pub(super) fn find<'a>(
 fn taken_tier(
     tables: &ItemTables<'_>,
     held: &Held<'_>,
-    copied: &Copied<'_>,
+    (copied, values): (&Copied<'_>, &[f64]),
     tie: Tie,
 ) -> Option<(TierRank, usize)> {
     let tiers = held.tiers.iter().enumerate();
@@ -162,7 +163,7 @@ fn taken_tier(
             Tie::Best => true,
             Tie::Worst => tables.allows(copied.origin, tier),
         })
-        .filter_map(|(index, tier)| Some((TierRank::of(copied, held, tier)?, index)))
+        .filter_map(|(index, tier)| Some((TierRank::of((copied, values), held, tier)?, index)))
         .min_by(|&(rank, index), &(other_rank, other_index)| {
             let by_tie = match tie {
                 Tie::Best => index.cmp(&other_index),
@@ -185,11 +186,11 @@ struct TierRank {
 }
 
 impl TierRank {
-    /// The rank of `tier`, a tier of the modifier `held`, for `copied`; none when it doesn't
-    /// hold it ([`Copied::fit`]).
-    fn of(copied: &Copied<'_>, held: &Held<'_>, tier: &Tier) -> Option<Self> {
+    /// The rank of `tier`, a tier of the modifier `held`, for `copied` and its `values`
+    /// ([`Copied::values`]); none when it doesn't hold them ([`Copied::fit`]).
+    fn of((copied, values): (&Copied<'_>, &[f64]), held: &Held<'_>, tier: &Tier) -> Option<Self> {
         Some(Self {
-            fit: copied.fit(&held.values, tier)?,
+            fit: copied.fit(values, tier)?,
             differs_from_copied_tier: match copied.tier {
                 CopiedTier::Written(number) => tier.number != number,
                 CopiedTier::Unwritten => !held.table.tier_unwritten(),

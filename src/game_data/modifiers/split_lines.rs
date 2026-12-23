@@ -61,7 +61,8 @@ pub(super) fn splits<'a>(
         tier: CopiedTier::Unknown,
         origin: copied.origin,
     };
-    // The values of the summed line among those of every line, in their order.
+    // The values of every line, in their order, and those of the summed line among them.
+    let values = copied.values();
     let offset = copied.values_before(summed);
     let summed_values = offset..offset + line.count();
     // The pure modifiers of the summed line.
@@ -83,7 +84,7 @@ pub(super) fn splits<'a>(
                     if !allows(whole_tier) || !allows(added_tier) {
                         continue;
                     }
-                    let fit = split_fit(&whole.values, whole_tier, added_tier, &summed_values);
+                    let fit = split_fit(&values, whole_tier, added_tier, &summed_values);
                     let Some(fit) = fit else {
                         continue;
                     };
@@ -218,14 +219,15 @@ fn hybrid_tiers(
     };
     // The values of that line among those of every line, in their order.
     let offset = copied.values_before(summed);
-    let values = &mut copied.lines.get_mut(summed)?.values;
-    if values.len() != whole.ranges.len() {
+    let summed_values = &mut copied.lines.get_mut(summed)?.values;
+    if summed_values.len() != whole.ranges.len() {
         return None;
     }
-    for (value, range) in values.iter_mut().zip(&whole.ranges) {
+    for (value, range) in summed_values.iter_mut().zip(&whole.ranges) {
         // The ranges as the game writes them, the values with the sign of the stat.
         *value = range.min.copysign(*value);
     }
+    let values = copied.values();
     let mut best: Option<(Fit, ModifierTiers)> = None;
     for held in tables.holding_as(&copied, affix) {
         let part = (whole, offset);
@@ -235,7 +237,7 @@ fn hybrid_tiers(
         let fit = [Some(worse), better]
             .into_iter()
             .flatten()
-            .filter_map(|tier| holds(&held.values, &held.tiers.get(tier)?.ranges))
+            .filter_map(|tier| holds(&values, &held.tiers.get(tier)?.ranges))
             .min();
         if let Some(fit) = fit
             && best.as_ref().is_none_or(|(best, _)| fit < *best)

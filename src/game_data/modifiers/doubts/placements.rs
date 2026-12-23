@@ -51,8 +51,7 @@ pub(super) fn placements<'a>(tables: &ItemTables<'a>, lines: &ItemLines<'a>) -> 
 
 /// The tiers of the modifier of `table`, among those the item allows, on the
 /// lines `mapped` of the item, one for each line of the table ([`mappings`]); none when the
-/// table may not hold lines of their origin, or shows the value of a line without number
-/// divided.
+/// table may not hold lines of their origin.
 fn placed<'a>(
     tables: &ItemTables<'a>,
     table: &'a Table,
@@ -74,19 +73,6 @@ fn placed<'a>(
     let Some(order) = copied.order(&table.lines) else {
         return Vec::new();
     };
-    // The value of a line without number is that of its stat: divided, it would differ from a
-    // modifier to another (no such line rolls on a base, 2026-10-28; the best reading isn't
-    // met then, and every line is in doubt).
-    let divided = copied.lines.iter().zip(&order).any(|(line, &index)| {
-        line.written.is_some()
-            && table
-                .lines
-                .get(index)
-                .is_some_and(|line| (line.divisor - 1.0).abs() > f64::EPSILON)
-    });
-    if divided {
-        return Vec::new();
-    }
     let Some(tiers) = tables.tiers_of(table, &order, &copied) else {
         return Vec::new();
     };

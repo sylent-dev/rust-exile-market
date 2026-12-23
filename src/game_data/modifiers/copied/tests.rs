@@ -334,13 +334,12 @@ fn a_copied_modifier_may_be_one_of_the_tables_its_origin_allows() {
     assert!(!marked(None).may_be(&lord));
 }
 
-/// The lines of a table of `templates`, each shown as its stat stores it.
+/// The lines of a table of `templates`.
 fn table_lines(templates: &[&str]) -> Vec<TableLine> {
     templates
         .iter()
         .map(|&template| TableLine {
             template: template.to_owned(),
-            divisor: 1.0,
         })
         .collect()
 }
@@ -395,42 +394,9 @@ fn a_line_of_two_english_templates_is_the_line_of_a_table_of_either() {
 }
 
 #[test]
-fn the_values_of_the_copied_lines_are_given_in_their_order() {
-    let copied = copied_lines(vec![
-        copied_line(LIFE, &[25.0]),
-        copied_line(LIGHTNING, &[10.0, 273.0]),
-    ]);
-    // The table writes the lightning damage first.
-    let lines = table_lines(&[LIGHTNING, LIFE]);
-
-    assert_eq!(copied.values(&lines, &[1, 0]), [25.0, 10.0, 273.0]);
-}
-
-#[test]
-fn the_value_of_a_line_without_number_is_divided_as_its_own_line_of_the_table_shows_it() {
-    // The table writes the rage first, shown in seconds; the life is shown as stored.
-    let lines = vec![
-        TableLine {
-            template: RAGE.to_owned(),
-            divisor: 1000.0,
-        },
-        TableLine {
-            template: LIFE.to_owned(),
-            divisor: 1.0,
-        },
-    ];
-    let values = |rage| {
-        let copied = copied_lines(vec![copied_line(LIFE, &[25.0]), rage]);
-        copied.values(&lines, &[1, 0])
-    };
-
-    // One second, which its string gives as 1000 milliseconds.
-    assert_eq!(
-        values(copied_line_without_number(RAGE, 1000.0)),
-        [25.0, 1.0]
-    );
-    // Written with its number, the line reads as the table shows it: not divided.
-    assert_eq!(values(copied_line(RAGE, &[2.5])), [25.0, 2.5]);
+fn the_values_of_the_copied_lines_are_given_in_their_order_with_the_one_a_string_writes() {
+    // Two values, the one its string writes, none, then one.
+    assert_eq!(lines_of_each_count().values(), [10.0, 273.0, 1.0, 25.0]);
 }
 
 #[test]

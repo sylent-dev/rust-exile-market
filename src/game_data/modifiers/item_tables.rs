@@ -53,8 +53,6 @@ pub(super) struct Held<'a> {
     pub(super) table: &'a Table,
     /// Its tiers on the base ([`ItemTables::tiers_of`]), one at least.
     pub(super) tiers: Vec<Tier>,
-    /// The copied values, in their order, as its table shows them ([`Copied::values`]).
-    pub(super) values: Vec<f64>,
 }
 
 impl Held<'_> {
@@ -128,7 +126,6 @@ impl<'a> ItemTables<'a> {
             index,
             table,
             tiers,
-            values: copied.values(&table.lines, &order),
         })
     }
 }

@@ -153,25 +153,6 @@ fn no_line_in_doubt_can_be_the_modifier_of_two_lords_of_one_affix() {
 }
 
 #[test]
-fn a_line_with_a_divisor_has_one_value() {
-    // The divisor is for the value of a line written without number, a single value.
-    for table in TABLES.iter() {
-        for (index, line) in table.lines.iter().enumerate() {
-            if (line.divisor - 1.0).abs() > f64::EPSILON {
-                for tier in &table.tiers {
-                    assert_eq!(
-                        tier.ranges.get(index).map(Vec::len),
-                        Some(1),
-                        "{}",
-                        line.template
-                    );
-                }
-            }
-        }
-    }
-}
-
-#[test]
 fn every_template_of_the_tables_is_reached_by_a_french_stat() {
     // A table no French line reaches would leave that line of a French copy without tier,
     // whatever the game marks it: its English templates don't depend on its mark.
