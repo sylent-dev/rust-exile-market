@@ -82,8 +82,8 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
                 TierOfToday::Found(number) => Some(number),
                 TierOfToday::NoneExpected => None,
                 // Copied before a patch changed it: listed by its cause, and refused on a
-                // copy of 1.0, with the tiers found from the values
-                // (`the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy`).
+                // copy of 1.0, by a test of the lookup
+                // (`only_the_listed_tiers_of_the_older_copies_are_no_longer_held`).
                 TierOfToday::UnknownLine | TierOfToday::NoTable => continue,
             };
             let again = read.iter().find(|again| texts(again) == texts(modifier));

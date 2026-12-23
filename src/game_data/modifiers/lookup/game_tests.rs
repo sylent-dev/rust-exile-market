@@ -4,7 +4,10 @@
 
 use super::*;
 use crate::game_data::lines::modifier_stats;
-use crate::game_data::modifiers::fixtures::{desecrated, modifier, parse, range, tiers};
+use crate::game_data::modifiers::fixtures::{
+    TierOfToday, Written, advanced_copies, as_in_game_trade, desecrated, modifier, parse, range,
+    tiers,
+};
 use crate::item::{Currency, ModifierOrigin, Range};
 
 /// A tier number and the ranges of its values, as the game writes them.
@@ -131,6 +134,70 @@ fn the_tables_find_the_tier_written_by_the_advanced_copy() {
             vec![range(70.0, 84.0)],
         ]
     );
+}
+
+/// The modifiers of the copies of before Path of Exile 2 1.0 with a line the game data no
+/// longer know ([`TierOfToday::UnknownLine`]): two of the French Time-Lost jewels, which the
+/// game words otherwise since (the tables still hold both tiers, `1–2`, and the English copy
+/// of the first finds it).
+const UNKNOWN_LINES: [&str; 2] = [
+    "Les Talents Mineurs dans le Rayon octroient également 1% d'Augmentation du Taux de \
+     Régénération de Mana",
+    "Les Talents Mineurs dans le Rayon octroient également Vous gagnez du Seuil \
+     d'Étourdissement équivalent à 2% de votre Bouclier d'énergie maximal",
+];
+
+/// Those whose tier no table holds under the ranges the copy writes
+/// ([`TierOfToday::NoTable`]), changed by Path of Exile 2 1.0 but the mace's.
+const NO_TABLE: [&str; 9] = [
+    // The ranges of the crossbow.
+    "Adds 10 to 273 Lightning Damage",
+    "Adds 24 to 51 Physical Damage",
+    // The critical hit chance of a weapon, `#% increased` since.
+    "+4.4% to Critical Hit Chance",
+    // The ranges of the mace, by a patch before 1.0.
+    "Adds 1 to 50 Lightning Damage",
+    // The spell damage of a staff and of a focus, `#% more` since, and the level of the cold
+    // spells, a prefix of other ranges.
+    "176% d'Augmentation des Dégâts des Sorts",
+    "+6 au Niveau de toutes les Aptitudes de Sort de Froid",
+    "52% increased Spell Damage",
+    "52% d'Augmentation des Dégâts des Sorts",
+    // The radius of a Time-Lost jewel upgraded to large, of two lines since.
+    "Améliore le Rayon en Grand",
+];
+
+/// Every modifier of every advanced copy goes through, those of a sanctified item too: a tier
+/// the copy writes and the tables of today don't hold is listed by its cause, and only on a
+/// copy of before Path of Exile 2 1.0, a patch having changed the modifier since. On a copy of
+/// 1.0, the data are behind the game, or the lookup is wrong. The tests that compare the
+/// modifiers of these copies leave the listed ones out.
+#[test]
+fn only_the_listed_tiers_of_the_older_copies_are_no_longer_held() {
+    let mut unknown_lines = Vec::new();
+    let mut no_table = Vec::new();
+    for ((text, base_type, _), is_before_1_0) in advanced_copies() {
+        let item = parse(text);
+        let base_type = base_type.unwrap_or(item.base_type());
+        let (modifiers, written) = as_in_game_trade(&item, base_type);
+        for Written {
+            modifiers: lines,
+            tier,
+            ..
+        } in written
+        {
+            let list = match tier {
+                TierOfToday::Found(_) | TierOfToday::NoneExpected => continue,
+                TierOfToday::UnknownLine => &mut unknown_lines,
+                TierOfToday::NoTable => &mut no_table,
+            };
+            let text = modifiers[lines.start].lines[0].text.clone();
+            assert!(is_before_1_0, "{text}: {tier:?} on a copy of 1.0");
+            list.push(text);
+        }
+    }
+    assert_eq!(unknown_lines, UNKNOWN_LINES);
+    assert_eq!(no_table, NO_TABLE);
 }
 
 /// The copies of the league of Path of Exile 2 1.0 (`fr-1-0-*` and `en-owner-1-0-*`, 1.0b1,

@@ -350,7 +350,8 @@ pub(super) fn advanced_copies() -> impl Iterator<Item = (AdvancedCopy, bool)> {
 
 /// The rare and magic items copied before Path of Exile 2 1.0. A patch changed some of their
 /// modifiers since: only these copies may write a tier the tables of today no longer hold
-/// ([`TierOfToday::UnknownLine`], [`TierOfToday::NoTable`]).
+/// ([`TierOfToday::UnknownLine`], [`TierOfToday::NoTable`]), which a test of the lookup lists
+/// (`only_the_listed_tiers_of_the_older_copies_are_no_longer_held`).
 const COPIES_BEFORE_1_0: [AdvancedCopy; 16] = [
     (
         include_str!("../../item/test-items/en-rare-crossbow-all-modifiers.txt"),
