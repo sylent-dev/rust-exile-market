@@ -54,12 +54,16 @@ impl From<Currency> for Source {
 /// prefix, `+2 to Level of all Spell Skills` on a wand and `+3` on a staff (`…1HPrefix1`,
 /// `…2HPrefix1`; 2,783 wands of the league of 1.0 on the trade site, 2026-12-23), and no longer
 /// its suffixes (`…1H1`, `+3`, and `…2H1`, `+5`), which the items of before 1.0 keep. The
-/// ordinary essences add ordinary modifiers, with their tiers.
+/// traps, new with 1.0, take the values of the two-handed weapons (poe2db; 18 traps of the
+/// league with `Gain 25–33% of Damage as Extra Fire Damage` on the trade site, 2026-12-23), but
+/// nothing of the Essence of the Abyss, whose page lists every class but theirs (no trap of the
+/// league bears its mark): the tag `trap` at 0 keeps them off it. The ordinary essences add
+/// ordinary modifiers, with their tiers.
 /// Left out: the notable of the Essence of Delirium on a body armour (`EssenceGrantedPassive`,
 /// `Allocates #`), whose value is the hash of the notable, not a roll.
 pub const ESSENCES: &[CurrencyModifier] = &[
-    ("EssenceAbyssPrefix", &[("default", 1)]),
-    ("EssenceAbyssSuffix", &[("default", 1)]),
+    ("EssenceAbyssPrefix", &[("trap", 0), ("default", 1)]),
+    ("EssenceAbyssSuffix", &[("trap", 0), ("default", 1)]),
     (
         "EssenceAttackSkillLevel1H1",
         &[("bow", 1), ("one_hand_weapon", 1)],
@@ -147,11 +151,17 @@ pub const ESSENCES: &[CurrencyModifier] = &[
 /// poe2db gives them the one-handed values (`26–31%`, `7–11%`), which the trade site shows on
 /// most of them, the oldest offers from 2026-06-18, while 2,729 wands and 420 foci of the league
 /// have the values of the staves (a patch of the game, the items keeping theirs). The `weapon`
-/// tag is that of the martial weapons, the bows to the warstaves. Left out: three other
+/// tag is that of the martial weapons, the bows to the warstaves, and of the traps since 1.0,
+/// which the alloys of today reach (poe2db; on the trade site, 2026-12-23, three traps of the
+/// league with the effect of the socketed augments and one with the hybrid of the Celestial
+/// Alloy): the tag `trap` at 0 keeps them off the hybrid of before them. Left out: three other
 /// modifiers of RePoE no alloy adds (`AlloyLocalWardIncreasePercent2`,
 /// `AlloySpiritPresenceAreaOfEffectHybrid1`, `AlloyManaNearbyAllyAttackSpeedHybrid1`).
 pub const ALLOYS: &[CurrencyModifier] = &[
-    ("AlloyAccuracyAttackSpeedHybrid1", &[("weapon", 1)]),
+    (
+        "AlloyAccuracyAttackSpeedHybrid1",
+        &[("trap", 0), ("weapon", 1)],
+    ),
     ("AlloyAccuracyCritChanceHybrid1", &[("weapon", 1)]),
     ("AlloyAilmentMagnitude1", &[("weapon", 1)]),
     ("AlloyArchonDuration1", &[("helmet", 1)]),

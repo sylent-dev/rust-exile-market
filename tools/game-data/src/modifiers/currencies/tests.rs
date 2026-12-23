@@ -193,73 +193,54 @@ const ONE_HAND: [&str; 7] = [
     "Spear",
 ];
 
-/// The two-handed martial weapons, without the bows.
-const TWO_HAND: [&str; 6] = [
+/// The two-handed martial weapons, without the bows, and the traps since Path of Exile 2 1.0.
+const TWO_HAND: [&str; 7] = [
     "Crossbow",
     "Talisman",
+    TRAPS,
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword",
     "Warstaff",
 ];
 
+/// The shields: the bucklers, the crest shields, the tower shields (`Shield`) and the targes.
+const SHIELDS: [&str; 4] = ["Buckler", "CrestShield", "Shield", "Targe"];
+
 /// The armours, the shields and the foci: the bases of the `armour` tag.
-const ARMOUR: [&str; 7] = [
+const ARMOUR: [&str; 9] = [
     "Body Armour",
     "Boots",
     "Buckler",
+    "CrestShield",
     "Focus",
     "Gloves",
     "Helmet",
     "Shield",
+    "Targe",
 ];
 
-/// The category of the traps, new with Path of Exile 2 1.0: its bases carry the tags of a
-/// two-handed weapon (`two_hand_weapon`, `weapon`), so that some modifiers of the essences
-/// and the alloys roll on them in the tables, which the lists of the sites, read before the
-/// traps, neither confirm nor deny. Listed below, until the lists are read again: to confirm
-/// on the traps or to keep off them (1.0e).
+/// The category of the traps, new with Path of Exile 2 1.0, which some modifiers of the lists
+/// stay off.
 const TRAPS: &str = "TrapTool";
 
-/// The modifiers of the essences that roll on every trap: each one of the two-handed weapons,
-/// and the one of every martial weapon.
-const ESSENCES_ON_TRAPS: [&str; 6] = [
-    "EssenceAttackSkillLevel2H1",
-    "EssenceDamageasExtraCold2H",
-    "EssenceDamageasExtraFire2H",
-    "EssenceDamageasExtraLightning2H",
-    "EssenceDamageasExtraPhysical2H",
-    "EssenceOnslaughtonKill1",
-];
+/// The martial weapons: the one-handed and the two-handed ones, the traps among them.
+fn martial() -> Vec<&'static str> {
+    ONE_HAND.iter().chain(&TWO_HAND).copied().collect()
+}
 
-/// Those of the alloys: each one of the martial weapons or of every weapon.
-const ALLOYS_ON_TRAPS: [&str; 6] = [
-    "AlloyAccuracyAttackSpeedHybrid1",
-    "AlloyAccuracyCritChanceHybrid1",
-    "AlloyAilmentMagnitude1",
-    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
-    "AlloyEffectOfSocketedAugments1",
-    "AlloyMaximumRunicWardWeapon1",
-];
-
-/// The item class the sites gave the bases of `category` when their lists were read: the
-/// targes and the crest shields were shields then, three categories since Path of Exile 2 1.0.
-fn class_of(category: &str) -> &str {
-    match category {
-        "Targe" | "CrestShield" => "Shield",
-        category => category,
-    }
+/// `categories` without the traps.
+fn without_traps<'a>(categories: &[&'a str]) -> Vec<&'a str> {
+    categories
+        .iter()
+        .copied()
+        .filter(|&category| category != TRAPS)
+        .collect()
 }
 
 /// Checks that each modifier of `list` rolls on every base of the categories `expected`
-/// gives it, in the same order, and on no other base of the equipment, the traps aside
-/// ([`TRAPS`]): gives the modifiers that roll on every trap beyond their categories, for the
-/// test to list.
-#[must_use]
-fn assert_rolls_on_classes(
-    list: &[CurrencyModifier],
-    expected: &[(&str, Vec<&str>)],
-) -> Vec<&'static str> {
+/// gives it, in the same order, and on no other base of the equipment.
+fn assert_rolls_on_classes(list: &[CurrencyModifier], expected: &[(&str, Vec<&str>)]) {
     // The categories of the equipment and the tags of each base, as the generator wrote
     // them; a name of several bases has none.
     let mut categories: BTreeMap<String, Vec<Vec<String>>> = BTreeMap::new();
@@ -283,21 +264,15 @@ fn assert_rolls_on_classes(
             .is_some_and(|&(_, weight)| weight > 0)
     };
     assert_eq!(list.len(), expected.len());
-    let mut on_traps = Vec::new();
     for (&(id, spawn), (expected_id, classes)) in list.iter().zip(expected) {
         assert_eq!(id, *expected_id);
         for (category, bases) in &categories {
             // Every base of a class, or none.
             let on: Vec<bool> = bases.iter().map(|tags| rolls(spawn, tags)).collect();
-            let all = classes.contains(&class_of(category));
-            if category == TRAPS && !all && on.iter().all(|&on| on) {
-                on_traps.push(id);
-                continue;
-            }
+            let all = classes.contains(&category.as_str());
             assert!(on.iter().all(|&on| on == all), "{id} on {category}: {on:?}");
         }
     }
-    on_traps
 }
 
 /// The categories of the bases of the equipment, as the generator wrote them.
@@ -314,18 +289,21 @@ fn equipment_categories() -> Vec<String> {
 }
 
 #[test]
-fn the_modifiers_of_the_essences_roll_on_the_item_classes_of_craft_of_exile() {
+fn the_modifiers_of_the_essences_roll_on_the_item_classes_of_poe2db() {
     let one_hand = ONE_HAND.to_vec();
     let two_hand = TWO_HAND.to_vec();
-    let martial: Vec<&str> = ONE_HAND.iter().chain(&TWO_HAND).copied().collect();
+    let martial = martial();
     let categories = equipment_categories();
     let every: Vec<&str> = categories.iter().map(String::as_str).collect();
+    let every_but_traps = without_traps(&every);
     let classes = |classes: &[&'static str]| classes.to_vec();
-    // The item classes of each modifier in Craft of Exile (2026-10-30), the bows with the
-    // one-handed weapons as the trade site has them.
+    // The item classes of each modifier on the page of its essence in poe2db (2026-12-23),
+    // the bows with the one-handed weapons and the traps with the two-handed ones, as the
+    // trade site has them; those of the two suffixes of the spell skills, which no essence
+    // adds since Path of Exile 2 1.0, in Craft of Exile (2026-10-30).
     let expected: [(&str, Vec<&str>); 35] = [
-        ("EssenceAbyssPrefix", every.clone()),
-        ("EssenceAbyssSuffix", every.clone()),
+        ("EssenceAbyssPrefix", every_but_traps.clone()),
+        ("EssenceAbyssSuffix", every_but_traps.clone()),
         ("EssenceAttackSkillLevel1H1", one_hand.clone()),
         ("EssenceAttackSkillLevel2H1", two_hand.clone()),
         ("EssenceAuraEffect1", classes(&["Sceptre"])),
@@ -370,13 +348,12 @@ fn the_modifiers_of_the_essences_roll_on_the_item_classes_of_craft_of_exile() {
         ("EssenceSpellSkillLevel2HPrefix1", classes(&["Staff"])),
     ];
 
-    let on_traps = assert_rolls_on_classes(ESSENCES, &expected);
-    assert_eq!(on_traps, ESSENCES_ON_TRAPS);
+    assert_rolls_on_classes(ESSENCES, &expected);
 }
 
 #[test]
 fn the_modifiers_of_the_alloys_roll_on_the_item_classes_of_poe2db() {
-    let martial: Vec<&str> = ONE_HAND.iter().chain(&TWO_HAND).copied().collect();
+    let martial = martial();
     let spell = ["Staff", "Wand"];
     let weapons: Vec<&str> = martial
         .iter()
@@ -385,12 +362,15 @@ fn the_modifiers_of_the_alloys_roll_on_the_item_classes_of_poe2db() {
         .copied()
         .collect();
     let armour = ARMOUR.to_vec();
+    let shields = SHIELDS.to_vec();
+    let shields_and_foci: Vec<&str> = SHIELDS.iter().chain(&["Focus"]).copied().collect();
     let classes = |classes: &[&'static str]| classes.to_vec();
-    // The item classes of each modifier on the page of its alloy in poe2db (2026-10-31),
+    // The item classes of each modifier on the page of its alloy in poe2db (2026-12-23),
     // the cast speed and cold damage of the staves on the wands and the foci too, as the
-    // trade site has them.
+    // trade site has them; those of the accuracy with the attack speed, which no alloy adds
+    // since Path of Exile 2 1.0, on the page of 2026-10-31.
     let expected: [(&str, Vec<&str>); 49] = [
-        ("AlloyAccuracyAttackSpeedHybrid1", martial.clone()),
+        ("AlloyAccuracyAttackSpeedHybrid1", without_traps(&martial)),
         ("AlloyAccuracyCritChanceHybrid1", martial.clone()),
         ("AlloyAilmentMagnitude1", martial.clone()),
         ("AlloyArchonDuration1", classes(&["Helmet"])),
@@ -461,19 +441,15 @@ fn the_modifiers_of_the_alloys_roll_on_the_item_classes_of_poe2db() {
             "AlloyRetainGlory1",
             classes(&["One Hand Mace", "Two Hand Mace"]),
         ),
-        ("AlloyRunicWardOnBlock1", classes(&["Buckler", "Shield"])),
+        ("AlloyRunicWardOnBlock1", shields.clone()),
         ("AlloyRunicWardRechargeRate1", classes(&["Belt"])),
         ("AlloySkillEffectDuration1", classes(&["Boots"])),
         ("AlloySpellAreaOfEffect1", classes(&["Helmet"])),
         ("AlloySpellLevelManaHybrid1", classes(&spell)),
         ("AlloySpiritOnBoots1", classes(&["Boots"])),
         ("AlloyTemporaryMinionSkillLimit1", classes(&["Boots"])),
-        (
-            "AlloyTotemPlacementSpeed1",
-            classes(&["Buckler", "Focus", "Shield"]),
-        ),
+        ("AlloyTotemPlacementSpeed1", shields_and_foci.clone()),
     ];
 
-    let on_traps = assert_rolls_on_classes(ALLOYS, &expected);
-    assert_eq!(on_traps, ALLOYS_ON_TRAPS);
+    assert_rolls_on_classes(ALLOYS, &expected);
 }
