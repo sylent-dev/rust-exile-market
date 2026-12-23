@@ -341,20 +341,23 @@ fn the_part_of_an_alloy_in_a_summed_line_names_its_currency() {
 
 #[test]
 fn a_line_of_the_in_game_trade_also_an_ordinary_tier_names_no_currency() {
-    // `+3 to Level of all Spell Skills` on a wand: the ordinary T1 of 3, a prefix since Path
-    // of Exile 2 1.0, or the suffix of the essence. The essence of 1.0 gives a prefix as well,
-    // which the tables don't list yet (1.0e): the ordinary tier and the essence of one affix
-    // then, as before 1.0.
-    let wand = texts(&read_again(parse(
-        "Item Class: Wands\nRarity: Rare\nStorm Song\nAcrid Wand\n--------\n\
-         Item Level: 82\n--------\n+3 to Level of all Spell Skills",
-    )));
-    let line = wand
-        .iter()
-        .find(|text| text.contains("+3 to Level of all Spell Skills"))
-        .expect("the line");
-    assert!(
-        line.contains("{T1 AffixPrefix}") && !line.contains("Essence"),
-        "{wand:?}"
+    let line_of = |level: u32| {
+        let line = format!("+{level} to Level of all Spell Skills");
+        let wand = texts(&read_again(parse(&format!(
+            "Item Class: Wands\nRarity: Rare\nStorm Song\nAcrid Wand\n--------\n\
+             Item Level: 82\n--------\n{line}"
+        ))));
+        wand.into_iter()
+            .find(|text| text.contains(&line))
+            .expect("the line")
+    };
+    // The prefix of the Perfect Essence of Sorcery or the ordinary T2 of 3, a prefix as well
+    // since Path of Exile 2 1.0: the ordinary tier alone.
+    assert_eq!(line_of(2), "□ +2 to Level of all Spell Skills ≥2 [0.50 T2]");
+    // The ordinary T1, or the suffix the essence added before 1.0, which the items of before
+    // keep: either affix, the essence unnamed.
+    assert_eq!(
+        line_of(3),
+        "□ +3 to Level of all Spell Skills ≥3 [{T1 AffixPrefix} / {AffixSuffix}]"
     );
 }

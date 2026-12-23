@@ -446,33 +446,41 @@ fn a_modifier_of_an_essence_written_without_tier_is_not_the_ordinary_tier_of_its
     let essence = Some(Currency::Essence);
 
     // Since Path of Exile 2 1.0 the ordinary modifier is a prefix, of three tiers on a wand
-    // and of four on a staff, and the suffix is `of the Essence` alone, its one value: no
-    // ordinary tier holds it on these bases anymore, the case this test read before 1.0 (the
-    // T2 of 4 of a wand, the T1 of a staff). The essence gives a prefix as well in 1.0
-    // (`EssenceSpellSkillLevel1HPrefix1` and `2HPrefix1`), which the generator doesn't list
-    // yet: to record again with them (1.0e).
-    let wand = "+3 to Level of all Spell Skills";
+    // and of four on a staff, and so is that of the Perfect Essence of Sorcery, whose one
+    // value is that of the T2 of each: the essence's written without tier, the ordinary one
+    // with it.
+    let wand = "+2 to Level of all Spell Skills";
     assert_eq!(
-        numbers("Acrid Wand", Affix::Suffix, wand, None),
+        numbers("Acrid Wand", Affix::Prefix, wand, None),
         Some((1, Some(1), true, essence))
     );
     assert_eq!(
-        numbers("Acrid Wand", Affix::Prefix, wand, Some(1)),
-        Some((3, Some(1), false, None))
+        numbers("Acrid Wand", Affix::Prefix, wand, Some(2)),
+        Some((3, Some(2), false, None))
     );
-    let staff = "+5 to Level of all Spell Skills";
+    let staff = "+3 to Level of all Spell Skills";
     assert_eq!(
-        numbers("Ashen Staff", Affix::Suffix, staff, None),
+        numbers("Ashen Staff", Affix::Prefix, staff, None),
+        Some((1, Some(1), true, essence))
+    );
+    assert_eq!(
+        numbers("Ashen Staff", Affix::Prefix, staff, Some(2)),
+        Some((4, Some(2), false, None))
+    );
+    // The suffixes the essence added before 1.0, which the items of before keep, where no
+    // ordinary modifier is a suffix anymore.
+    assert_eq!(
+        numbers("Acrid Wand", Affix::Suffix, staff, None),
         Some((1, Some(1), true, essence))
     );
     assert_eq!(
         numbers(
             "Ashen Staff",
-            Affix::Prefix,
-            "+4 to Level of all Spell Skills",
-            Some(1)
+            Affix::Suffix,
+            "+5 to Level of all Spell Skills",
+            None
         ),
-        Some((4, Some(1), false, None))
+        Some((1, Some(1), true, essence))
     );
 }
 
