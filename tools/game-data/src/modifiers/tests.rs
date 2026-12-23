@@ -98,8 +98,8 @@ fn a_table_rolling_on_no_released_base_is_left_out_with_the_tags_of_no_base() {
 
 #[test]
 fn the_prefixes_and_suffixes_that_roll_on_no_released_base_are_counted() {
-    // Two tiers of one table on the fishing rods, a base not released, and a modifier of
-    // another type there too; the life rolls on the rings.
+    // Two tiers of one table on the fishing rods, a base not released, a modifier of another
+    // type there too, and a desecrated one; the life rolls on the rings.
     let fishing = r#"[{"tag": "fishing_rod", "weight": 1}, {"tag": "default", "weight": 0}]"#;
     let fish = |level, quantity: u32| {
         let stats =
@@ -107,9 +107,10 @@ fn the_prefixes_and_suffixes_that_roll_on_no_released_base_are_counted() {
         modifier("Fishing", level, fishing, &stats)
     };
     let modifiers = format!(
-        r#"{{"Fishing1": {}, "Fishing2": {}, "Lure": {}, "Life": {}}}"#,
+        r#"{{"Fishing1": {}, "Fishing2": {}, "Abyss": {}, "Lure": {}, "Life": {}}}"#,
         fish(1, 5),
         fish(10, 10),
+        fish(65, 15).replace(r#""domain": "item""#, r#""domain": "desecrated""#),
         modifier(
             "Lure",
             1,
@@ -144,7 +145,8 @@ fn the_prefixes_and_suffixes_that_roll_on_no_released_base_are_counted() {
     let (_, sections) = text.split_once("\n## ").expect("a section");
     assert_eq!(
         sections,
-        "Prefixes and suffixes that roll on no released base, left out\n\n- `item: 3`\n"
+        "Prefixes and suffixes that roll on no released base, left out\n\n\
+         - `desecrated: 1`\n- `item: 3`\n"
     );
 }
 

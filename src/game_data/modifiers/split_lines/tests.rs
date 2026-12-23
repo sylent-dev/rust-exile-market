@@ -90,37 +90,43 @@ fn two_hybrids_of_the_same_lines_that_split_a_line_are_two_ways() {
 
 #[test]
 fn a_line_adds_up_the_tiers_the_item_allows() {
-    // A hybrid, `20–29` of life, and a pure life from the level 60, `30–39`: the `60` of the
-    // line adds them up.
-    let tables = [
-        table(
-            "LifeAndShield",
-            "prefix",
-            &[ENERGY_SHIELD, LIFE],
-            &[(1, &[(10, 19), (20, 29)])],
-        ),
-        table("Life", "suffix", &[LIFE], &[(60, &[(30, 39)])]),
-    ];
-    // The tables of each way the line splits, on lines the game marks of `origin`.
-    let ways = |origin, item_level| {
-        let tables = ItemTables {
-            all: &tables,
-            base: &equipment(&["helmet"]),
-            item_level,
+    // A hybrid, `20–29` of life, and a pure life, `30–39`: the `60` of the line adds them up.
+    // One of the two is of the level 60, the other of the level 1: the pure one, then the
+    // hybrid.
+    for (hybrid_level, pure_level) in [(1, 60), (60, 1)] {
+        let tables = [
+            table(
+                "LifeAndShield",
+                "prefix",
+                &[ENERGY_SHIELD, LIFE],
+                &[(hybrid_level, &[(10, 19), (20, 29)])],
+            ),
+            table("Life", "suffix", &[LIFE], &[(pure_level, &[(30, 39)])]),
+        ];
+        // The tables of each way the line splits, on lines the game marks of `origin`.
+        let ways = |origin, item_level| {
+            let tables = ItemTables {
+                all: &tables,
+                base: &equipment(&["helmet"]),
+                item_level,
+            };
+            let copied = Copied {
+                origin,
+                ..copied(&[(ENERGY_SHIELD, 15.0), (LIFE, 60.0)])
+            };
+            let ways = splits(&tables, &copied, (1, 1));
+            ways.iter().map(|way| way.tables).collect::<Vec<_>>()
         };
-        let copied = Copied {
-            origin,
-            ..copied(&[(ENERGY_SHIELD, 15.0), (LIFE, 60.0)])
-        };
-        let ways = splits(&tables, &copied, (1, 1));
-        ways.iter().map(|way| way.tables).collect::<Vec<_>>()
-    };
+        let levels = format!("the hybrid of level {hybrid_level}, the pure of level {pure_level}");
 
-    assert_eq!(ways(None, Some(60)), [(0, 1)]);
-    assert_eq!(ways(None, Some(59)), []);
-    // Crafted, a currency adds its tier whatever the level of the item.
-    assert_eq!(ways(Some(ModifierOrigin::Crafted), Some(59)), [(0, 1)]);
-    assert_eq!(ways(Some(ModifierOrigin::Fractured), Some(59)), []);
+        assert_eq!(ways(None, Some(60)), [(0, 1)], "{levels}");
+        assert_eq!(ways(None, Some(59)), [], "{levels}");
+        // Crafted, a currency adds its tier whatever the level of the item.
+        let crafted = Some(ModifierOrigin::Crafted);
+        assert_eq!(ways(crafted, Some(59)), [(0, 1)], "{levels}");
+        let fractured = Some(ModifierOrigin::Fractured);
+        assert_eq!(ways(fractured, Some(59)), [], "{levels}");
+    }
 }
 
 #[test]

@@ -154,7 +154,10 @@ pub(super) fn find<'a>(
 /// [`TierRank::of`] and [`forget_tied_names`]: the draw of `random_items.rs` takes 13.81 s,
 /// for 13.72 s while `find` held the code of the three; 13.90 s with `#[inline]` on the
 /// three, and 13.89 s with `#[inline(always)]` on this one alone (the medians of six runs,
-/// the binaries of each run in turn, 2026-12-05).
+/// the binaries of each run in turn, 2026-12-05). Since the copied values are read once for a
+/// lookup, in place of once for each modifier held, and a third tie looks at every tier, the
+/// draw of seventeen bases takes 15.89 s, for 16.27 s before both (the medians of five runs,
+/// 2026-12-24).
 fn taken_tier(
     tables: &ItemTables<'_>,
     held: &Held<'_>,

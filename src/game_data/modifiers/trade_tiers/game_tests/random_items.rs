@@ -45,9 +45,9 @@ use crate::item::{Range, StatLine};
 /// The bases the items are drawn on, each with the most prefixes, and suffixes, a rare item of
 /// it can have: weapons, armours of several attributes and jewellery; then a jewel and a
 /// cannon, where many desecrated lines can be an ordinary modifier or a lord's (26 templates
-/// on a Diamond); then a trap, a class new with Path of Exile 2 1.0, with 15 tables no other
-/// base of the draw reaches (every trap carries the same tags). A new base goes last: the draw
-/// of the others stays the same. The quarterstaff was the Wyrm Quarterstaff until Path of
+/// on a Diamond); then a trap, a class new with Path of Exile 2 1.0, with tables no other base
+/// of the draw reaches (every trap carries the same tags). A new base goes last: the draw of
+/// the others stays the same. The quarterstaff was the Wyrm Quarterstaff until Path of
 /// Exile 2 1.0, which has no base of that name: every quarterstaff carries the same tags, so
 /// the tables of any of them are those of the others.
 const BASES: [(&str, u32); 17] = [
@@ -550,11 +550,7 @@ fn reads_back(modifier: &Modifier, template: &str, values: &[f64]) -> bool {
     let [line] = copied.lines.as_slice() else {
         return false;
     };
-    let read: Vec<f64> = if line.values.is_empty() {
-        line.written.into_iter().collect()
-    } else {
-        line.values.clone()
-    };
+    let read: Vec<f64> = line.all_values().collect();
     line.is(template)
         && read.len() == values.len()
         && read
