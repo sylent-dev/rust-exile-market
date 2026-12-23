@@ -1,7 +1,7 @@
 //! The tiers under a line that adds up two modifiers, and under the other lines of its hybrid.
 
 use super::*;
-use crate::item::TierFromValues;
+use crate::item::{Item, TierFromValues};
 use crate::ui::item_stats::fixtures::{parse, part, read_again, texts, texts_from};
 
 #[test]
@@ -341,20 +341,56 @@ fn the_part_of_an_alloy_in_a_summed_line_names_its_currency() {
 
 #[test]
 fn a_line_of_the_in_game_trade_also_an_ordinary_tier_names_no_currency() {
-    // `+3 to Level of all Spell Skills` on a wand: the ordinary T1 of 3, a prefix since Path
-    // of Exile 2 1.0, or the suffix of the essence. The essence of 1.0 gives a prefix as well,
-    // which the tables don't list yet (1.0e): the ordinary tier and the essence of one affix
-    // then, as before 1.0.
-    let wand = texts(&read_again(parse(
-        "Item Class: Wands\nRarity: Rare\nStorm Song\nAcrid Wand\n--------\n\
-         Item Level: 82\n--------\n+3 to Level of all Spell Skills",
-    )));
-    let line = wand
-        .iter()
-        .find(|text| text.contains("+3 to Level of all Spell Skills"))
-        .expect("the line");
-    assert!(
-        line.contains("{T1 AffixPrefix}") && !line.contains("Essence"),
-        "{wand:?}"
+    let wand = |lines: &str| {
+        parse(&format!(
+            "Item Class: Wands\nRarity: Rare\nStorm Song\nAcrid Wand\n--------\n\
+             Item Level: 82\n--------\n{lines}"
+        ))
+    };
+    // The level of the spell skills among the stats of a wand.
+    let shown = |wand: &Item| {
+        texts(wand)
+            .into_iter()
+            .find(|text| text.contains("to Level of all Spell Skills"))
+            .expect("the line")
+    };
+    let under = |header: &str, line: &str| shown(&wand(&format!("{header}\n{line}")));
+    let from_the_trade = |lines: &str| shown(&read_again(wand(lines)));
+    let two = "+2 to Level of all Spell Skills";
+    let three = "+3 to Level of all Spell Skills";
+
+    // The prefix of the Perfect Essence of Sorcery or the ordinary T2 of 3, a prefix as well
+    // since Path of Exile 2 1.0. No copy of either prefix yet (step 1.0e2 waits for one): the
+    // two headers are written after the suffix of an essence copied before 1.0 (`{ Suffix
+    // Modifier "of the Essence" — Speed }`, `en-rare-bow-fractured.txt`), with the names and
+    // the tags RePoE gives the two modifiers. Whether the game of 1.0 still writes the
+    // essence's without tier isn't known.
+    let ordinary = "□ +2 to Level of all Spell Skills ≥2 [0.50 T2]";
+    assert_eq!(
+        under("{ Prefix Modifier \"Essences\" — Caster, Gem }", two),
+        "□ +2 to Level of all Spell Skills [Essence]"
+    );
+    assert_eq!(
+        under(
+            "{ Prefix Modifier \"Enchanter's\" (Tier: 2) — Caster, Gem }",
+            two
+        ),
+        ordinary
+    );
+    // From the in-game trade, which writes no header: the ordinary tier alone.
+    assert_eq!(from_the_trade(two), ordinary);
+    // The ordinary T1, or the suffix the essence added before 1.0, kept for the items of
+    // before: either affix, the essence unnamed, while the wand has a suffix open.
+    assert_eq!(
+        from_the_trade(three),
+        "□ +3 to Level of all Spell Skills ≥3 [{T1 AffixPrefix} / {AffixSuffix}]"
+    );
+    let full = format!(
+        "{three}\n+32 to Intelligence\n26% increased Cast Speed\n\
+         65% increased Mana Regeneration Rate"
+    );
+    assert_eq!(
+        from_the_trade(&full),
+        "□ +3 to Level of all Spell Skills ≥3 [1.00 T1]"
     );
 }

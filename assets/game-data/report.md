@@ -28,13 +28,10 @@ Written by `tools/game-data` with the data, from the commit a025aebee21c7cda8076
 
 ## Modifiers of a currency that ESSENCES and ALLOYS don't list, left out
 
-- `AlloyAccuracyCritChanceHybrid1`
 - `AlloyLocalWardIncreasePercent2`
 - `AlloyManaNearbyAllyAttackSpeedHybrid1`
 - `AlloySpiritPresenceAreaOfEffectHybrid1`
 - `EssenceGrantedPassive`
-- `EssenceSpellSkillLevel1HPrefix1`
-- `EssenceSpellSkillLevel2HPrefix1`
 
 ## Prefixes and suffixes of a domain the application doesn't read, left out
 
