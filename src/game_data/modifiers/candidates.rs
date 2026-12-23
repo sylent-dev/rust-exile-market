@@ -3,7 +3,7 @@
 
 use super::ModifierTiers;
 use super::copied::{Copied, CopiedTier};
-use super::item_tables::ItemTables;
+use super::item_tables::{ItemTables, may_exceed_level};
 use super::lookup::{FoundModifier, Tie, find};
 use super::split_lines::{AddedTiers, splits};
 use super::tables::{Table, TableAffix};
@@ -77,11 +77,12 @@ fn most_lines(tables: &[Table]) -> usize {
 }
 
 /// Every modifier or run of modifiers of an item whose values `tables` hold, the tier the
-/// worst among those the item allows, `copied` giving for each modifier of the
-/// item its lines to read (none for a modifier that isn't read, or whose lines have no stat of
-/// the game data): one modifier, or up to as many as the lines of a hybrid, of the same
-/// origin; then each way one of their lines adds up two modifiers ([`splits`]). The shorter
-/// first at each start.
+/// worst among those the level of the item lets it roll, or among every tier for a run that
+/// may exceed that level and that none of those holds ([`may_exceed_level`]), `copied` giving
+/// for each modifier of the item its lines to read (none for a modifier that isn't read, or
+/// whose lines have no stat of the game data): one modifier, or up to as many as the lines of
+/// a hybrid, of the same origin; then each way one of their lines adds up two modifiers
+/// ([`splits`]). The shorter first at each start.
 pub(super) fn candidates<'a>(
     tables: &ItemTables<'a>,
     copied: &[Option<Copied<'_>>],
@@ -129,15 +130,24 @@ fn run_candidates<'a>(
     modifiers: std::ops::Range<usize>,
 ) -> Vec<Candidate<'a>> {
     let fractured = joined.origin == Some(ModifierOrigin::Fractured);
-    let found: Vec<(Affix, FoundModifier<'a>)> = [
-        (Affix::Prefix, TableAffix::Prefix),
-        (Affix::Suffix, TableAffix::Suffix),
-    ]
-    .into_iter()
-    .filter_map(|(affix, table_affix)| {
-        Some((affix, find(tables, table_affix, joined, Tie::Worst)?))
-    })
-    .collect();
+    let found_with = |tie| -> Vec<(Affix, FoundModifier<'a>)> {
+        [
+            (Affix::Prefix, TableAffix::Prefix),
+            (Affix::Suffix, TableAffix::Suffix),
+        ]
+        .into_iter()
+        .filter_map(|(affix, table_affix)| Some((affix, find(tables, table_affix, joined, tie)?)))
+        .collect()
+    };
+    // A run that may exceed the level of the item is read as any other first, and above the
+    // level only when no tier of the level holds it, as either affix: below the level of an
+    // ordinary tier of the same value, the modifier of a currency, of level 1, stays the one
+    // found (the `+2 to Level of all Spell Skills` of an essence on a wand of level 32, not
+    // the ordinary T2 of level 35).
+    let mut found = found_with(Tie::Worst);
+    if found.is_empty() && may_exceed_level(joined.origin) {
+        found = found_with(Tie::WorstOfAnyLevel);
+    }
     let whole = (!found.is_empty()).then(|| Candidate {
         modifiers: modifiers.clone(),
         fractured,

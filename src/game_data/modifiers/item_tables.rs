@@ -130,18 +130,30 @@ impl<'a> ItemTables<'a> {
     }
 }
 
+/// Whether a modifier the game marks of `origin` can have a tier above the level of its item:
+/// a crafted one, a currency adding its modifier in its own tier (the cold resistance of level
+/// 60 an essence added to the owner's boots of item level 29,
+/// `fr-1-0-rare-boots-essence.txt`, 2026-12-23). A crafted modifier fractured since is marked
+/// fractured, and stays bound: no copy shows one.
+pub(super) fn may_exceed_level(origin: Option<ModifierOrigin>) -> bool {
+    match origin {
+        Some(ModifierOrigin::Crafted) => true,
+        Some(ModifierOrigin::Desecrated | ModifierOrigin::Fractured | ModifierOrigin::Vaal)
+        | None => false,
+    }
+}
+
 impl ItemTables<'_> {
+    /// Whether the level of the item lets it roll `tier`.
+    pub(super) fn level_allows(&self, tier: &Tier) -> bool {
+        self.item_level.is_none_or(|level| tier.level <= level)
+    }
+
     /// Whether the item can have `tier` on a modifier the game marks of `origin`: a tier its
-    /// level lets it roll, and any tier of a crafted modifier, a currency adding its modifier
-    /// in its own tier (the cold resistance of level 60 an essence added to the owner's boots
-    /// of item level 29, `fr-1-0-rare-boots-essence.txt`, 2026-12-23). A crafted modifier
-    /// fractured since is marked fractured, and stays bound: no copy shows one.
+    /// level lets it roll, and any tier of a modifier that may exceed it
+    /// ([`may_exceed_level`]).
     pub(super) fn allows(&self, origin: Option<ModifierOrigin>, tier: &Tier) -> bool {
-        match origin {
-            Some(ModifierOrigin::Crafted) => true,
-            Some(ModifierOrigin::Desecrated | ModifierOrigin::Fractured | ModifierOrigin::Vaal)
-            | None => self.item_level.is_none_or(|level| tier.level <= level),
-        }
+        may_exceed_level(origin) || self.level_allows(tier)
     }
 
     /// Every tier of the modifier of `table` that rolls on the base, whatever the level of the

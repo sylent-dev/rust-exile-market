@@ -10,9 +10,15 @@ use crate::item::{Currency, ModifierOrigin, NoTier};
 /// A modifier read: its lines, the tier number of each affix it can be, the currency named.
 type Read = (Vec<String>, AffixTiers, Option<Currency>);
 
-/// How `lines`, each marked crafted, are read on a rare `base_type` of item level 82: the
-/// modifiers read, and the lines left without tier.
+/// How `lines`, each marked crafted, are read on a rare `base_type` of item level 82, which
+/// rolls every tier: the modifiers read, and the lines left without tier.
 fn read(base_type: &str, lines: &[&str]) -> (Vec<Read>, Vec<(usize, NoTier)>) {
+    read_at(base_type, 82, lines)
+}
+
+/// How `lines`, each marked crafted, are read on a rare `base_type` of `item_level`: the
+/// modifiers read, and the lines left without tier.
+fn read_at(base_type: &str, item_level: u32, lines: &[&str]) -> (Vec<Read>, Vec<(usize, NoTier)>) {
     let modifiers: Vec<Modifier> = trade_lines(lines)
         .into_iter()
         .map(|modifier| Modifier {
@@ -20,7 +26,7 @@ fn read(base_type: &str, lines: &[&str]) -> (Vec<Read>, Vec<(usize, NoTier)>) {
             ..modifier
         })
         .collect();
-    let item = english_item(base_type, 82, AffixLimits::new(3, 3));
+    let item = english_item(base_type, item_level, AffixLimits::new(3, 3));
     let TradeTiers {
         found,
         without_tier,
@@ -101,9 +107,11 @@ fn crafted_lines_one_of_which_only_an_alloy_holds_are_its_hybrid() {
 
 #[test]
 fn crafted_lines_a_hybrid_of_an_alloy_or_two_ordinary_modifiers_hold_have_no_tier() {
-    // The hybrid of the Celestial Alloy, or the accuracy and the attack speed an essence
-    // adds each; the hybrid of the Transcendent Alloy, or the mana and the level of the spell
-    // skills: nothing tells which, and no currency is named.
+    // The hybrid of before 1.0 of the Celestial Alloy, kept listed (the accuracy with the
+    // attack speed), or the accuracy and the attack speed an essence adds each; the hybrid of
+    // the Transcendent Alloy, or the mana and the level of the spell skills: nothing tells
+    // which, and no currency is named. Under the level of the ordinary tiers too (20), since
+    // a currency adds its modifier above the level of the item.
     let cases = [
         (
             "Warmonger Bow",
@@ -116,8 +124,14 @@ fn crafted_lines_a_hybrid_of_an_alloy_or_two_ordinary_modifiers_hold_have_no_tie
     ];
 
     for (base_type, lines) in cases {
-        let in_doubt = vec![(0, NoTier::InDoubt), (1, NoTier::InDoubt)];
-        assert_eq!(read(base_type, &lines), (Vec::new(), in_doubt), "{lines:?}");
+        for item_level in [20, 82] {
+            let in_doubt = vec![(0, NoTier::InDoubt), (1, NoTier::InDoubt)];
+            assert_eq!(
+                read_at(base_type, item_level, &lines),
+                (Vec::new(), in_doubt),
+                "{lines:?} at {item_level}"
+            );
+        }
     }
 }
 
@@ -134,6 +148,63 @@ fn a_crafted_line_an_alloy_and_an_ordinary_modifier_hold_alone_is_read_as_the_or
     for (line, tier) in cases {
         let expected = (one(&[line], Affix::Suffix, tier, None), Vec::new());
         assert_eq!(read("Acrid Wand", &[line]), expected, "{line}");
+    }
+}
+
+#[test]
+fn a_crafted_line_a_currency_holds_is_its_own_under_the_level_of_the_ordinary_tier() {
+    use Affix::{Prefix, Suffix};
+    let (essence, alloy) = (Some(Currency::Essence), Some(Currency::Alloy));
+    // The modifier of a currency, of level 1, is the only one of the level of the item up
+    // to the level before the ordinary tier of the same value: it is the one read, by its
+    // name, and no tier above the level is looked at. From that level on the ordinary tier
+    // holds the line as well, the first of the file, without the name of a currency.
+    let cases = [
+        (
+            "Acrid Wand",
+            "+2 to Level of all Spell Skills",
+            35,
+            (Prefix, essence, 2),
+        ),
+        (
+            "Voltaic Staff",
+            "+3 to Level of all Spell Skills",
+            55,
+            (Prefix, essence, 2),
+        ),
+        (
+            "Acrid Wand",
+            "40% increased Exposure Effect",
+            40,
+            (Suffix, alloy, 2),
+        ),
+        (
+            "Acrid Wand",
+            "45% increased Exposure Effect",
+            70,
+            (Suffix, alloy, 1),
+        ),
+        (
+            "Acrid Wand",
+            "+1 to maximum number of Elemental Infusions",
+            65,
+            (Suffix, alloy, 2),
+        ),
+    ];
+
+    for (base_type, line, ordinary_level, (affix, currency, ordinary_tier)) in cases {
+        let of_the_currency = (one(&[line], affix, 1, currency), Vec::new());
+        assert_eq!(
+            read_at(base_type, ordinary_level - 1, &[line]),
+            of_the_currency,
+            "{line} under {ordinary_level}"
+        );
+        let ordinary = (one(&[line], affix, ordinary_tier, None), Vec::new());
+        assert_eq!(
+            read_at(base_type, ordinary_level, &[line]),
+            ordinary,
+            "{line} at {ordinary_level}"
+        );
     }
 }
 

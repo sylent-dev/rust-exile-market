@@ -88,8 +88,12 @@ pub(super) enum Tie {
     /// tier, which tell it.
     Best,
     /// Without the ranges of the copy, the worst tier that could have rolled the values,
-    /// among those the item allows ([`ItemTables::allows`]).
+    /// among those the level of the item lets it roll ([`ItemTables::level_allows`]).
     Worst,
+    /// The worst as well, whatever the level of the item: for a modifier that may exceed it
+    /// and that no tier of its level holds
+    /// ([`may_exceed_level`](super::item_tables::may_exceed_level)).
+    WorstOfAnyLevel,
 }
 
 /// What [`find`] found for a copied modifier.
@@ -144,7 +148,7 @@ pub(super) fn find<'a>(
 /// The tier taken among those of the modifier `held`, the one that holds `copied` and its
 /// `values` ([`Copied::values`]) best, as its rank and its index among the tiers of the
 /// modifier; none when no tier holds them. Of two tiers of one rank, the one `tie` takes; with
-/// [`Tie::Worst`], only a tier the item allows ([`ItemTables::allows`]) is looked at.
+/// [`Tie::Worst`], only a tier the level of the item lets it roll is looked at.
 ///
 /// Run for each modifier at each lookup, and left to the compiler to inline, as
 /// [`TierRank::of`] and [`forget_tied_names`]: the draw of `random_items.rs` takes 13.81 s,
@@ -160,14 +164,14 @@ fn taken_tier(
     let tiers = held.tiers.iter().enumerate();
     tiers
         .filter(|(_, tier)| match tie {
-            Tie::Best => true,
-            Tie::Worst => tables.allows(copied.origin, tier),
+            Tie::Best | Tie::WorstOfAnyLevel => true,
+            Tie::Worst => tables.level_allows(tier),
         })
         .filter_map(|(index, tier)| Some((TierRank::of((copied, values), held, tier)?, index)))
         .min_by(|&(rank, index), &(other_rank, other_index)| {
             let by_tie = match tie {
                 Tie::Best => index.cmp(&other_index),
-                Tie::Worst => other_index.cmp(&index),
+                Tie::Worst | Tie::WorstOfAnyLevel => other_index.cmp(&index),
             };
             rank.cmp(&other_rank).then(by_tie)
         })
