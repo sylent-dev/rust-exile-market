@@ -338,8 +338,10 @@ const JEWEL_LIMITS: AffixLimits = AffixLimits::new(2, 2);
 const MAGIC_LIMITS: AffixLimits = AffixLimits::new(1, 1);
 
 /// The rare and magic items of the advanced copy, each with the base type of a magic one and
-/// the prefixes and suffixes it can have.
-pub(super) const ADVANCED_COPIES: [(&str, Option<&str>, AffixLimits); 16] = [
+/// the prefixes and suffixes it can have: sixteen copied before Path of Exile 2 1.0, some of
+/// whose modifiers a patch changed since ([`Written::is_out_of_date`]), then nine of its league
+/// (1.0b1), on the tables of their game.
+pub(super) const ADVANCED_COPIES: [(&str, Option<&str>, AffixLimits); 25] = [
     (
         include_str!("../../item/test-items/en-rare-crossbow-all-modifiers.txt"),
         None,
@@ -419,6 +421,51 @@ pub(super) const ADVANCED_COPIES: [(&str, Option<&str>, AffixLimits); 16] = [
         include_str!("../../item/test-items/fr-rare-jewel-time-lost-large.txt"),
         None,
         JEWEL_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-magic-trap.txt"),
+        Some("Piège en plomb"),
+        MAGIC_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-magic-two-hand-sword.txt"),
+        Some("Claymore"),
+        MAGIC_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-rare-boots.txt"),
+        None,
+        RARE_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-rare-crossbow.txt"),
+        None,
+        RARE_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-rare-one-hand-mace.txt"),
+        None,
+        RARE_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-rare-quarterstaff.txt"),
+        None,
+        RARE_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-rare-staff.txt"),
+        None,
+        RARE_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/en-owner-1-0-rare-bow-fractured.txt"),
+        None,
+        RARE_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/en-owner-1-0-magic-charm.txt"),
+        Some("Stone Charm"),
+        MAGIC_LIMITS,
     ),
 ];
 

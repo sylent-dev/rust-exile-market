@@ -375,14 +375,24 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
     }
     // With the 4 modifiers of Amanamu, a lord of the Abyss, among the desecrated tables,
     // `Reinforcing` of the Genesis tree on the Breach Rings, the lines of the Time-Lost jewels,
-    // each within the words of the passive skills it grants but the radius, and the Onslaught
-    // of an essence on a bow.
-    assert_eq!(found, 54);
+    // each within the words of the passive skills it grants but the radius, the Onslaught of
+    // an essence on a bow, and 28 of the 30 modifiers of the copies of 1.0.
+    assert_eq!(found, 82);
     // The 5 modifiers of the owner's sanctified sceptre, in both languages: read from its
     // values, its `+74 to maximum Mana`, a T5 `80–89`, would be the T6.
     assert_eq!(sanctified, 10);
-    // An essence of an older patch: the bows take `+2` today (trade site, 2026-10-30).
-    assert_eq!(without_tier, ["+3 to Level of all Attack Skills"]);
+    // An essence of an older patch: the bows take `+2` today (trade site, 2026-10-30). And
+    // the physical damage and the accuracy of the crossbow of 1.0, two pure prefixes whose
+    // values their hybrid and another pure tier hold as well (`25–34%` and `47–72` of its T6,
+    // the rest of the damage a pure one): in doubt, without tier rather than with a wrong one.
+    assert_eq!(
+        without_tier,
+        [
+            "+3 to Level of all Attack Skills",
+            "75% d'Augmentation des Dégâts Physiques",
+            "+50 au Score de Précision",
+        ]
+    );
     // The modifiers a patch changed since their copy, Path of Exile 2 1.0 for all but the
     // mace's, left out of the comparison: read from its values, the lightning damage of the
     // crossbow is the T2 of today, `1–15 to 219–275`, the copy writing the T2 of then.

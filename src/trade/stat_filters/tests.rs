@@ -529,6 +529,56 @@ fn the_pseudo_totals_add_up_the_lines_of_every_group_in_every_language() {
     }
 }
 
+/// `# to all Attributes` is one stat of two stats of the game since Path of Exile 2 1.0
+/// (`base_all_attributes`, then `additional_all_attributes`, the one the rules name): the line
+/// counts in the totals by every game stat of its stat, not by the first alone. On an amulet
+/// written by hand: no copied item has the line yet.
+#[test]
+fn a_line_of_a_stat_merged_from_two_game_stats_counts_in_the_totals() {
+    for (language, text) in [
+        (
+            Language::English,
+            "Item Class: Amulets\nRarity: Rare\nDoom Idol\nGold Amulet\n--------\n\
+             Item Level: 80\n--------\n{ Prefix Modifier }\n+65 to maximum Life\n\
+             { Suffix Modifier }\n+10 to all Attributes\n\
+             { Suffix Modifier }\n+20 to Dexterity",
+        ),
+        (
+            Language::French,
+            "Classe d'objet: Amulettes\nRareté: Rare\nIdole funeste\nAmulette en or\n\
+             --------\nNiveau de l'objet: 80\n--------\n{ Préfixe }\n+65 de Vie maximale\n\
+             { Suffixe }\n+10 à tous les Attributs\n\
+             { Suffixe }\n+20 de Dextérité",
+        ),
+    ] {
+        let item = parse(text);
+        assert_eq!(item.language(), language);
+        let stats = line_stats(&item);
+        let totals: Vec<(Pseudo, f64)> = stats
+            .pseudo_totals()
+            .iter()
+            .map(|total| (total.pseudo, total.value))
+            .collect();
+
+        assert_eq!(
+            totals,
+            [
+                // The life, and twice the strength of all the attributes.
+                (Pseudo::Life, 85.0),
+                (Pseudo::Dexterity, 30.0),
+            ],
+            "{language:?}"
+        );
+        // The line of all the attributes counts in both.
+        for pseudo in [Pseudo::Life, Pseudo::Dexterity] {
+            assert!(
+                stats.counts_in(key(1, 0), FilterKey::Pseudo(pseudo)),
+                "{language:?} {pseudo:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn a_negative_line_counts_against_its_total() {
     let item = parse(

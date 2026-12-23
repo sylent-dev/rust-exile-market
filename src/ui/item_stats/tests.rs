@@ -865,6 +865,32 @@ fn the_filters_reset_start_at_the_share_of_the_setting_of_the_moment() {
     assert_eq!(minimum.as_deref(), Some("288"));
 }
 
+/// The owner's bow of the league of Path of Exile 2 1.0 on the tables of 1.0: each modifier
+/// with its bar over every tier of the bow, of two numbers the average of where each falls,
+/// its tier and its ranges; the same rows from the in-game trade, every tier found from its
+/// values.
+#[test]
+fn the_owners_bow_of_1_0_shows_its_rows() {
+    let (advanced, in_game_trade) = both(include_str!(
+        "../../item/test-items/en-owner-1-0-rare-bow-fractured.txt"
+    ));
+    let bow = [
+        "Prefixes 3/3",
+        "□ 75% increased Physical Damage ≥68 [0.25 T6 65–84 Fractured]",
+        "□ Adds 4 to 8 Fire Damage ≥5 [0.03 T9 4–6 · 7–10]",
+        "□ Adds 1 to 4 Cold Damage ≥2 [0.00 T10 1–2 · 3–4]",
+        "Suffixes 2/3",
+        "□ 12% increased Attack Speed ≥11 [0.50 T3 11–13]",
+        "□ Gain 22 Life per enemy killed ≥20 [0.22 T5 19–28]",
+    ];
+
+    assert_eq!(explicit_rows(advanced), bow);
+    assert_eq!(
+        explicit_rows(in_game_trade),
+        [bow.as_slice(), &["Trade copy note"]].concat()
+    );
+}
+
 /// The rows of `text`, an advanced copy, and of the same copied from the in-game trade, its
 /// tiers found from its values.
 fn both(text: &str) -> (Vec<String>, Vec<String>) {

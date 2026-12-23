@@ -48,9 +48,24 @@ fn shown_ranges(modifier: &Modifier) -> Vec<Option<Range>> {
     rolls.into_iter().map(|(_, range)| range).collect()
 }
 
+/// The range of each value of the lines of `modifier` that rolls: none for a fixed value, its
+/// range of one value being the value, whether the copy writes that range or not.
+fn rolled_ranges(modifier: &Modifier) -> Vec<Option<Range>> {
+    modifier
+        .lines
+        .iter()
+        .flat_map(|line| &line.rolls)
+        .map(|roll| {
+            let range = roll.range.and_then(Range::magnitude)?;
+            (!Range::unless_fixed([(roll.value, range)]).is_empty()).then_some(range)
+        })
+        .collect()
+}
+
 #[test]
 fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy() {
     let mut read_again = 0;
+    let mut fixed_beside_rolled = Vec::new();
     for (text, base_type, limits) in ADVANCED_COPIES {
         let item = parse(text);
         let base_type = base_type.unwrap_or(item.base_type());
@@ -81,10 +96,14 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
             assert_eq!(again.origin, modifier.origin, "{text}");
             // Without tier when the copy writes none (`Reinforcing` of the Genesis tree).
             assert_eq!(again.tier, modifier.tier.and(written.tier), "{text}");
-            // As both copies show them: no range under a fixed value, which the advanced
-            // copy writes without range (`1% of Damage taken Recouped as Life` of a
-            // Time-Lost jewel), the tables with its range of one value.
-            assert_eq!(shown_ranges(again), shown_ranges(modifier), "{text}");
+            // The ranges of the values that roll. A fixed value has none: the advanced copy
+            // writes it without range (`1% of Damage taken Recouped as Life` of a Time-Lost
+            // jewel), the tables with its range of one value, which both copies show the
+            // same, but beside a value that rolls (below).
+            assert_eq!(rolled_ranges(again), rolled_ranges(modifier), "{text}");
+            if shown_ranges(again) != shown_ranges(modifier) {
+                fixed_beside_rolled.push(text.clone());
+            }
             read_again += 1;
         }
         // The other lines stay as they were.
@@ -93,9 +112,22 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
         assert_eq!(lines(&read), lines(&modifiers));
     }
     // With `Reinforcing` of the Breach Rings and the Onslaught of an essence on a bow, read
-    // again without tier, as the copy writes them, and the lines of the Time-Lost jewels;
-    // without the sanctified sceptre, whose lines stay as they were.
-    assert_eq!(read_again, 54);
+    // again without tier, as the copy writes them, the lines of the Time-Lost jewels, and 28
+    // of the 30 modifiers of the copies of 1.0; without the sanctified sceptre, whose lines
+    // stay as they were.
+    assert_eq!(read_again, 82);
+    // A fixed value beside one that rolls, on two copies of 1.0 (`Ajoute 1 à 8(6-10) Dégâts
+    // de Foudre` of the two-hand sword; the light radius of a hybrid of the staff, `5%`
+    // under `10(8-12)%`): the advanced copy writes no range for it, the tables its range of
+    // one value, which the application then shows beside the other (`T3 8–12` under the
+    // hybrid from one copy, `T3 8–12 · 5` from the other; `backlog.md`, Edge cases).
+    assert_eq!(
+        fixed_beside_rolled,
+        [
+            "Ajoute 1 à 8 Dégâts de Foudre",
+            "10% d'Augmentation de Taux de Régénération de Mana",
+        ]
+    );
 }
 
 #[test]
