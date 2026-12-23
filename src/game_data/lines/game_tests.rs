@@ -17,7 +17,7 @@ fn the_rarity_of_the_items_found_has_the_id_of_a_map_too_in_english() {
 
     assert_eq!(
         ids(Language::English, "16% increased Rarity of Items found"),
-        ["explicit.stat_3917489142", "explicit.stat_2306002879"]
+        ["explicit.stat_2306002879", "explicit.stat_3917489142"]
     );
     assert_eq!(
         ids(
@@ -77,28 +77,27 @@ fn the_parser_and_the_strings_read_the_same_numbers() {
     assert!(strings >= 9_000, "{strings} strings");
 }
 
-/// The lines the game data don't know yet. The first since step 22: the French data of Exiled
-/// Exchange 2 write the notable with its English name, `Attribue Paragon`. The eleven others
-/// came with Path of Exile 2 1.0, after the data were generated (`fr-1-0-*` and
-/// `en-owner-1-0-*`, 1.0b1; to generate again, 1.0d): four implicits of its bases, two of which
-/// the French client writes in English; the two lines of the implicit of a trap; two stats
-/// written again, the regeneration of the mana, on two modifiers (`du Taux` before), and the
-/// charge of a charm (`a Charge` before); and a stat of a unique, written on two lines. In the
-/// application, the templates of the trade site find these eleven but the delay of the trap
-/// (`docs/game-data.md`, The copies of Path of Exile 2 1.0).
-const UNKNOWN_LINES: [&str; 12] = [
-    "Attribue Parangon",
-    "Coup de grâce contre les Ennemis Uniques",
-    "+1 à la Limite de Totems Baliste",
-    "50% increased Broken Stance Magnitude",
-    "Gain 1 Reckoning when Hit by an Enemy",
-    "Le délai de Réarmement des Pièges est de 4 secondes",
-    "Les Pièges ont 100% de Chances cumulatives de se Réarmer",
-    "20% d'Augmentation de Taux de Régénération de Mana",
-    "10% d'Augmentation de Taux de Régénération de Mana",
-    "29% Chance to gain a charge when you kill an enemy",
-    "Ignites you inflict deal Damage 10% faster per Ignite you",
-    "have inflicted Recently, up to a maximum of 200%",
+/// The lines the game data don't know: those of the items copied before Path of Exile 2 1.0
+/// that it wrote again or took away (the data generated again for it, 1.0d3; each checked
+/// against the templates of the trade site of 2026-12-22). The regeneration of the mana (`de
+/// Taux` since), on four modifiers; the charges of a flask (`de Charges gagnées`); the charge
+/// of a charm, in both languages (`a charge`, `une charge lorsque vous tuez un ennemi`); the
+/// bleeding of a weapon (`to inflict Bleeding on Hit`); the stun threshold of a Time-Lost jewel
+/// (`Vous ajoutez #% de votre Bouclier d'énergie maximal à votre Seuil d'Étourdissement`); and
+/// the surpassing chance of an additional arrow, in both languages, a stat the game no longer
+/// has. Every line of the copies of 1.0 (`fr-1-0-*` and `en-owner-1-0-*`, 1.0b1) is known.
+const UNKNOWN_LINES: [&str; 11] = [
+    "50% d'Augmentation du Taux de Régénération de Mana",
+    "67% d'Augmentation du Taux de Régénération de Mana",
+    "49% d'Augmentation du Taux de Régénération de Mana",
+    "Les Talents Mineurs dans le Rayon octroient également 1% d'Augmentation du Taux de Régénération de Mana",
+    "55% d'Augmentation de Charges",
+    "22% Chance to gain a Charge when you kill an enemy",
+    "22% de chances de gagner une Charge lorsque vous Tuez un Ennemi",
+    "12% chance to cause Bleeding on Hit",
+    "Les Talents Mineurs dans le Rayon octroient également Vous gagnez du Seuil d'Étourdissement équivalent à 2% de votre Bouclier d'énergie maximal",
+    "+181% Surpassing chance to fire an additional Arrow",
+    "+200% de chances Cumulatives de tirer une Flèche supplémentaire",
 ];
 
 /// Every modifier line of the copied items (`src/item/test-items/`) finds its stat, and an

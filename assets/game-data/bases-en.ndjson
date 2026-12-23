@@ -1,6 +1,7 @@
 {"name":"Aberrant Sledge","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Absent Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Abyss Tablet","category":"TowerAugment","domain":"tablet","tags":["tower_augment_abyss","default"]}
+{"name":"Abyssal Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Abyssal Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
 {"name":"Abyssal Signet","category":"Ring","tags":["ring","default"]}
 {"name":"Acrid Wand","category":"Wand","tags":["wand","default"]}
@@ -8,8 +9,12 @@
 {"name":"Adherent Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Adherent Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Adherent's Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Adorned Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Adorned Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Adorned Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Aegis Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Aegis Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Aeonic Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Aged Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Aged Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Akoyan Club","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
@@ -20,41 +25,48 @@
 {"name":"Amber Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Amethyst Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
 {"name":"Amethyst Ring","category":"Ring","tags":["ring","default"]}
+{"name":"Amphora Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Ancestor Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Ancestral Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Ancestral Sword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Ancestral Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Anchorite Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Ancient Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Ancient Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
-{"name":"Ancient Greatblade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Ancient Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Ancient Mail","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Ancient Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Ancient Visor","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Anemic Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
+{"name":"Anima Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Antidote Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
 {"name":"Antler Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Anvil Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Apostle Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
-{"name":"Arcane Dirk","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
-{"name":"Arced Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Arcane Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Arced Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Arched Greataxe","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
+{"name":"Archon Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Arcing Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
-{"name":"Armoured Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Armoured Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Arming Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Array Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Arrayed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Arsonist's Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Artillery Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Ascetic Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Ashbark Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Ashen Staff","category":"Staff","tags":["no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","staff","default"]}
 {"name":"Assassin Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Attuned Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Attuned Wand","category":"Wand","tags":["wand","default"]}
+{"name":"Aureate Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Austere Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Avian Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Avian Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
-{"name":"Avian Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Avian Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Avian Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Azure Amulet","category":"Amulet","tags":["amulet","default"]}
+{"name":"Balanced Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Bandage Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Bandit Hatchet","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
 {"name":"Bandit Mace","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
@@ -65,36 +77,42 @@
 {"name":"Barbed Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Barbed Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Baroque Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
-{"name":"Baroque Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Baroque Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Barricade Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Barrier Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Basket Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Bastard Sword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Bastion Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Battle Axe","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
 {"name":"Battle Pick","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Beaded Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Bearded Axe","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
 {"name":"Bearskin Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Belted Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Biostatic Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Blackfire Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Blacksmith Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
-{"name":"Blacksteel Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Blacksteel Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Blacksteel Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Blacksteel Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Blacksteel Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Bladed Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Bladed Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
+{"name":"Bladed Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Bladed Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Bladeguard Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
-{"name":"Blazon Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Blazon Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Bleak Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
-{"name":"Blessed Claymore","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Bloodletting Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Bloodstone Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Blunt Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Boarding Hatchet","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
+{"name":"Bold Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Bolstered Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Bolting Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bombard Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Bone Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
-{"name":"Bone Wand","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","wand","default"]}
+{"name":"Bone Wand","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","physical_implicit_skill","wand","default"]}
 {"name":"Bound Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bound Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Bound Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
@@ -104,12 +122,12 @@
 {"name":"Braced Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Braided Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Branched Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Brazier Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Breach Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Breach Tablet","category":"TowerAugment","domain":"tablet","tags":["tower_augment_breach","default"]}
 {"name":"Brigand Mace","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Brigand Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Brimmed Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
-{"name":"Broad Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Broad Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Broadhead Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Broadsword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
@@ -124,7 +142,7 @@
 {"name":"Cannonade Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Captain Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Carved Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
-{"name":"Carved Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Carved Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Carving Hatchet","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
 {"name":"Cassis Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Cavalry Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
@@ -138,26 +156,40 @@
 {"name":"Champion Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Champion Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Changeling Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Charged Dirk","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Charmed Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Charred Shortsword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Chieftain Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Chieftain Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Chieftain Sword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Chiming Staff","category":"Staff","tags":["staff","default"]}
-{"name":"Chiseled Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Chiseled Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Chronal Sceptre","category":"Sceptre","tags":["sceptre","default"]}
 {"name":"Cinched Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Cinderbark Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Cinquedea","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Clamping Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Clandestine Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Clasped Sceptre","category":"Sceptre","tags":["sceptre","default"]}
+{"name":"Clay Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Claymore","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Cleric Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Cloaked Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Clockwork Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Closed Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Coiled Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Colossal Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Colossal Mana Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
+{"name":"Colosseum Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Commander Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Commander Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Commander Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Composite Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Condemned Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Conduit Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Conjurer Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Conqueror Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Conscripted Instrument","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Construct Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Construct Hammer","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Corona Amulet","category":"Amulet","tags":["amulet","default"]}
@@ -170,11 +202,13 @@
 {"name":"Coursing Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Covered Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Covert Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Covetous Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Cowled Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Crackling Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Crescent Axe","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
+{"name":"Crescent Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Crescent Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
-{"name":"Crescent Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Crescent Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Crimson Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Crone Knife","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Crossblade Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
@@ -193,6 +227,8 @@
 {"name":"Cultist Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Cultist Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Cultist Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Cumbrous Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Cursed Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Cursespeaker's Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Cutlass","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Daggerfoot Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
@@ -202,14 +238,18 @@
 {"name":"Death Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Death Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Decorated Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Dedalian Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Deerstalker Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Dekharan Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Defiant Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Deified Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Dekharan Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Delirium Tablet","category":"TowerAugment","domain":"tablet","tags":["tower_augment_delirium","default"]}
-{"name":"Descry Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Descry Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Desert Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Desert Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Desert Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Desolate Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Destroyer Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Detailed Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Diamond","category":"Jewel","domain":"misc","tags":["strjewel","dexjewel","intjewel","default"]}
 {"name":"Disintegrating Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
@@ -217,15 +257,18 @@
 {"name":"Divine Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Domed Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Double Belt","category":"Belt","tags":["belt","default"]}
+{"name":"Double Limb Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Doubled Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Dousing Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
 {"name":"Dragonscale Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Drakeskin Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Dread Hatchet","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
+{"name":"Dread Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Dreaming Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Druidic Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Druidic Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Druidic Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Druidic Staff","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","physical_implicit_skill","staff","default"]}
 {"name":"Dualstring Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Dueling Wand","category":"Wand","tags":["wand","default"]}
 {"name":"Dull Hatchet","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
@@ -235,6 +278,7 @@
 {"name":"Dyad Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Edged Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Effigial Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Elaborate Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Elegant Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Elegant Glaive","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Elegant Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -247,18 +291,21 @@
 {"name":"Elite Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Embellished Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Ember Greataxe","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
-{"name":"Emblem Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Emblem Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Embossed Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Embroidered Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Embroidered Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Emerald","category":"Jewel","domain":"misc","tags":["dexjewel","default"]}
 {"name":"Emerald Ring","category":"Ring","tags":["ring","default"]}
+{"name":"Empyreal Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Engraved Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
-{"name":"Engraved Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Engraved Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Engraved Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Engraved Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Engraved Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Engraved Knife","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Enlightened Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Esoteric Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Evangelist Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Execratus Hammer","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Executioner Greataxe","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
@@ -266,6 +313,7 @@
 {"name":"Explorer Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Exquisite Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Extended Cleaver","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
+{"name":"Extravagant Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Face Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Faithful Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Falchion","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
@@ -279,8 +327,9 @@
 {"name":"Feathered Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Feathered Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Feathered Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
-{"name":"Feathered Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Feathered Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Feathered Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Featherweight Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Felled Greatclub","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Felt Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Fierce Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -288,12 +337,14 @@
 {"name":"Fine Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Fire Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Firm Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
-{"name":"Flanged Greatblade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Flamberge","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Flanged Mace","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Flared Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Flared Mace","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Flax Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Flexed Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Flexile Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
+{"name":"Flourished Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Flowing Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Flying Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Forest Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -306,13 +357,15 @@
 {"name":"Frayed Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Freebooter Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Frenzied Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Frigid Wand","category":"Wand","tags":["no_fire_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Full Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Fungal Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Fur Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
-{"name":"Fur-lined Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Fur-lined Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Furtive Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Fury Cleaver","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
 {"name":"Fury Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Gallant Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Galvanic Wand","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Gargantuan Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Gargantuan Mana Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
@@ -325,13 +378,16 @@
 {"name":"Giant Mana Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
 {"name":"Giant Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Gilded Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Gilt Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Glacial Fortress","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Gladiator Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Gladiatorial Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Glass Shank","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Gleaming Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Gloam Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Gloam Ring","category":"Ring","tags":["ring","default"]}
-{"name":"Glowering Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Glorious Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Glowering Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Gold Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Gold Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Gold Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
@@ -339,11 +395,14 @@
 {"name":"Goldcast Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Golden Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
 {"name":"Golden Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
-{"name":"Golden Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Golden Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Golden Visage","category":"Helmet","tags":["helmet","armour","default"]}
 {"name":"Goldwork Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Goldworked Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Goliath Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Gothic Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Gothic Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Graceful Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Grand Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Grand Cuisses","category":"Boots","tags":["str_dex_int_armour","boots","armour","default"]}
 {"name":"Grand Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
@@ -351,25 +410,32 @@
 {"name":"Grand Manchettes","category":"Gloves","tags":["str_dex_int_armour","gloves","armour","default"]}
 {"name":"Grand Regalia","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Grand Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Grand Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Grand Visage","category":"Helmet","tags":["str_dex_int_armour","helmet","armour","default"]}
 {"name":"Grasping Mail","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Grasping Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Great Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
+{"name":"Greatbow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Greater Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Greater Mana Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
+{"name":"Greatmace","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
+{"name":"Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Grim Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Grinning Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Grounding Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
 {"name":"Guarded Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
 {"name":"Guarded Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Guardian Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Guardian Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Guardian Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Guardian Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Gutspike Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Hallowed Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Hallowed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Hardened Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Hardleather Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Hardwood Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
-{"name":"Hardwood Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Hardwood Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Hatungo Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Havoc Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Hawker's Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
@@ -380,6 +446,7 @@
 {"name":"Heavy Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Heavy Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Heavy Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Heavy Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Hefty Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Heirloom Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Helix Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
@@ -387,13 +454,18 @@
 {"name":"Hermit Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Heroic Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Hewn Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
+{"name":"Hexed Blade","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Hexer's Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Holy Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
+{"name":"Holy Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Homeguard Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Honed Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Hooded Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Hook Axe","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
+{"name":"Hook Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Horned Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Howling Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Hungering Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Hunter Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Hunting Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Hunting Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
@@ -401,15 +473,18 @@
 {"name":"Hunting Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Icicle Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
 {"name":"Imperial Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Imperial Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Imperial Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Infernal Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Inquisitor Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
-{"name":"Intricate Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Intricate Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Intricate Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Intricate Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Invoking Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Iron Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Iron Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Iron Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Iron Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
-{"name":"Iron Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Iron Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Iron Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Ironclad Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
@@ -417,7 +492,7 @@
 {"name":"Ironmail Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Ironwood Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Ironwood Shortbow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
-{"name":"Ironwood Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Ironwood Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Irradiated Tablet","category":"TowerAugment","domain":"tablet","tags":["default"]}
 {"name":"Itinerant Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Jade Amulet","category":"Amulet","tags":["amulet","default"]}
@@ -426,21 +501,23 @@
 {"name":"Jade Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Jagged Greataxe","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Jagged Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Jaw Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Jewelled Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Jingling Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
-{"name":"Jingling Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Jingling Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Jingling Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Juggernaut Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Jungle Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Kalguuran Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Kalguuran Forgehammer","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
+{"name":"Kalguuran Shortsword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Kamasan Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
-{"name":"Keen Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Keth Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Khanda","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Kinetic Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Knight Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Knightly Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
-{"name":"Kris Knife","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Kopis","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Lace Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Laced Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Laced Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
@@ -449,38 +526,47 @@
 {"name":"Laminate Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Lapis Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Lattice Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Lavish Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Layered Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Layered Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Lazuli Ring","category":"Ring","tags":["ring","default"]}
+{"name":"Lead Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Leaden Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Leather Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Leather Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Leatherbound Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Leatherplate Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Lesser Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Lesser Mana Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
+{"name":"Lethal Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Leyline Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Light Halberd","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Linen Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Linen Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Lionheart Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Lithe Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Lizardscale Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Lizardscale Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Loaded Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Long Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Long Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Lumbering Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Lumen Mace","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Lunar Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Lunar Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Luxurious Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Luxurious Slippers","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Machete","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Magus Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Mail Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Mail Breaker","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Mail Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Mail Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Mailed Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
+{"name":"Maji Platemail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Maji Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Makeshift Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
-{"name":"Mammoth Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Mammoth Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Mantled Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Marabout Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Maraketh Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
@@ -491,22 +577,33 @@
 {"name":"Massive Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Massive Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Massive Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Masterwork Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Mechanised Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Medallion Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Medium Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Medium Mana Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
 {"name":"Mercenary Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
-{"name":"Mercenary Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Mercenary Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Messer","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Metalworked Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Midnight Dirk","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Militant Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Mnemonic Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Molten Hammer","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
+{"name":"Molten Shortsword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Monastic Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Montante","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Monument Greataxe","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
+{"name":"Monument Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Moon Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Morning Star","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
+{"name":"Mortuary Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Mosaic Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Moulded Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Mystic Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Narrow Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Nettle Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Noble Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Noble Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Noble Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Noble Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
@@ -515,27 +612,30 @@
 {"name":"Oak Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Obliterator Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Obsidian Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
-{"name":"Obsidian Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Occultist Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Oiled Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
-{"name":"Omen Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Omen Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Omen Sceptre","category":"Sceptre","tags":["sceptre","default"]}
 {"name":"Ominous Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Oneiric Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Opulent Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
+{"name":"Oracular Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Orichalcum Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Ornate Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Ornate Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Ornate Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Ornate Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Ornate Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Ornate Knife","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Ornate Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Ornate Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Ornate Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Ornate Ringmail","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Overclad Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Overseer Tablet","category":"TowerAugment","domain":"tablet","tags":["tower_augment_map_boss","default"]}
 {"name":"Padded Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Painted Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
-{"name":"Painted Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Painted Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Painted Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Painted Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Paragon Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -548,7 +648,7 @@
 {"name":"Pearl Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Pearl Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Pearlescent Amulet","category":"Amulet","tags":["amulet","default"]}
-{"name":"Pelage Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Pelage Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Pelt Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Pelt Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Penetrating Quiver","category":"Quiver","tags":["quiver","default"]}
@@ -556,21 +656,27 @@
 {"name":"Penumbra Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Perching Staff","category":"Staff","tags":["staff","default"]}
 {"name":"Permafrost Staff","category":"Staff","tags":["staff","default"]}
+{"name":"Phalanx Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Phantom Kris","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Piercing Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Pilgrim Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Pious Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Pious Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Plate Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Plate Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
+{"name":"Plate Piercer","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Plated Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Plated Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Plated Mace","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Plated Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
-{"name":"Plated Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Plated Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Plumed Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Plumed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Pointed Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Polished Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
-{"name":"Polished Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Polished Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Portent Amulet","category":"Amulet","tags":["amulet","default"]}
+{"name":"Precise Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Primal Markings","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Primal Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Primed Quiver","category":"Quiver","tags":["quiver","default"]}
@@ -579,47 +685,56 @@
 {"name":"Pronged Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Protector Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Pyrophyte Staff","category":"Staff","tags":["no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","staff","default"]}
-{"name":"Quartered Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Quartered Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Quickslip Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Quilted Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Rabid Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Radiant Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Raider Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Rambler Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Rampart Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
-{"name":"Rattling Sceptre","category":"Sceptre","tags":["sceptre","default"]}
+{"name":"Rattling Sceptre","category":"Sceptre","tags":["physical_implicit_skill","sceptre","default"]}
 {"name":"Ravenous Staff","category":"Staff","tags":["staff","default"]}
 {"name":"Rawhide Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Rawhide Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Razor Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Reaching Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
-{"name":"Reaping Staff","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","staff","default"]}
+{"name":"Reaping Staff","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","physical_implicit_skill","staff","default"]}
 {"name":"Reaver Glaive","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
+{"name":"Reckoner Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Recurve Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Reefsteel Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Refined Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Refined Breach Ring","category":"Ring","tags":["ring","default"]}
+{"name":"Refined Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Reflecting Staff","category":"Staff","tags":["staff","default"]}
 {"name":"Regalia Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Rending Halberd","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
+{"name":"Rending Staff","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_physical_spell_mods","chaos_implicit_skill","staff","default"]}
 {"name":"Revered Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Rhoahide Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Rider Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Ridged Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Riding Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Righteous Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Ring Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
 {"name":"Ring Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Ringed Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Ringmail Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
-{"name":"Rippled Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Rippled Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Ritual Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Ritual Sword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Ritual Tablet","category":"TowerAugment","domain":"tablet","tags":["tower_augment_ritual","default"]}
 {"name":"River Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Riveted Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Roaring Staff","category":"Staff","tags":["staff","default"]}
+{"name":"Roaring Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Robust Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Rogue Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Rope Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Rotted Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Rotwood Oar","category":"Staff","tags":["staff","default"]}
 {"name":"Rough Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Royal Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Ruby","category":"Jewel","domain":"misc","tags":["strjewel","default"]}
@@ -629,9 +744,13 @@
 {"name":"Ruination Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Runed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runefather's Grasping Mail","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Abyssal Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Adherent Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Adherent's Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Adorned Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Runeforged Adorned Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Adorned Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Runeforged Aegis Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Aged Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Altar Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Ancestor Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
@@ -643,23 +762,34 @@
 {"name":"Runeforged Ancient Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Antler Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runeforged Apostle Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Runeforged Arcane Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Arced Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Runeforged Archon Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Arrayed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runeforged Ascetic Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Assassin Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Attuned Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Runeforged Aureate Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Austere Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Avian Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
-{"name":"Runeforged Avian Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Avian Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Barbed Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Barbed Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Runeforged Baroque Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
-{"name":"Runeforged Baroque Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Baroque Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Barricade Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Runeforged Bastard Sword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Bastion Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runeforged Beaded Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
-{"name":"Runeforged Blacksteel Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Belted Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Runeforged Blacksteel Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Blacksteel Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Blacksteel Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
+{"name":"Runeforged Blacksteel Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Runeforged Bladed Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Runeforged Bladeguard Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
-{"name":"Runeforged Blazon Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Blazon Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Bold Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runeforged Bolstered Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Bone Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Bound Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
@@ -673,9 +803,10 @@
 {"name":"Runeforged Buckled Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Bulwark Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Runeforged Bulwark Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Runeforged Burnished Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Cabalist Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Carved Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
-{"name":"Runeforged Carved Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Carved Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Cavalry Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runeforged Ceremonial Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Chain Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
@@ -685,11 +816,13 @@
 {"name":"Runeforged Changeling Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Charmed Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Runeforged Chieftain Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
-{"name":"Runeforged Chiseled Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Chiseled Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Cinched Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Runeforged Clandestine Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Cleric Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Cloaked Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Closed Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Runeforged Colosseum Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Commander Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Commander Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Composite Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
@@ -698,10 +831,12 @@
 {"name":"Runeforged Corsair Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Corsair Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Corsair Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Runeforged Corvus Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Covered Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
+{"name":"Runeforged Covert Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Cowled Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Crescent Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
-{"name":"Runeforged Crescent Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Crescent Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Crucible Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runeforged Crude Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Crumbling Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
@@ -717,10 +852,15 @@
 {"name":"Runeforged Dastard Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Death Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Death Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Death Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
+{"name":"Runeforged Decorated Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Deerstalker Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Runeforged Dekharan Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Defiant Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Runeforged Deified Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Dekharan Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Desert Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Desert Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Runeforged Destroyer Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Detailed Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Divine Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Doubled Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
@@ -733,6 +873,8 @@
 {"name":"Runeforged Dyad Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Edged Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Effigial Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Runeforged Elaborate Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Runeforged Elegant Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runeforged Elegant Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Elegant Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Runeforged Elegant Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
@@ -740,10 +882,16 @@
 {"name":"Runeforged Elegant Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Elementalist Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Elite Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
-{"name":"Runeforged Emblem Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Emblem Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Embossed Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Runeforged Embroidered Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Runeforged Embroidered Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
+{"name":"Runeforged Empyreal Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Engraved Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Engraved Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Runeforged Enlightened Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Explorer Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Runeforged Exquisite Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Face Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Faithful Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Runeforged Falconer's Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
@@ -753,7 +901,7 @@
 {"name":"Runeforged Feathered Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Feathered Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Feathered Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
-{"name":"Runeforged Feathered Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Feathered Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Feathered Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Felled Greatclub","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Felt Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
@@ -762,6 +910,7 @@
 {"name":"Runeforged Firm Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Flared Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runeforged Flax Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Runeforged Flexile Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runeforged Flowing Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Forge Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Forked Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
@@ -771,35 +920,48 @@
 {"name":"Runeforged Freebooter Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Full Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Fur Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Runeforged Furtive Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Runeforged Gallant Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Garment","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Gauze Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Runeforged Gilded Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Gilt Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Runeforged Gladiator Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Gladiatorial Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Gleaming Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
-{"name":"Runeforged Glowering Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Glorious Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Runeforged Glowering Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Gold Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Gold Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Goldcast Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Golden Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
-{"name":"Runeforged Golden Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Golden Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Goldworked Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Runeforged Goliath Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Gothic Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Grand Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Runeforged Grand Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Grasping Mail","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Grim Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Grinning Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Guarded Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Runeforged Guardian Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Gutspike Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Hallowed Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Hallowed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Runeforged Hardened Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Runeforged Hardleather Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Hardwood Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
-{"name":"Runeforged Hardwood Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Hardwood Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Hatungo Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Havoc Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Hawker's Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Heartcarver Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Heavy Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Heavy Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Heraldric Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runeforged Hermit Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Heroic Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Hewn Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Hexer's Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Hooded Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
@@ -808,8 +970,9 @@
 {"name":"Runeforged Hunting Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Runeforged Hunting Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Runeforged Imperial Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Runeforged Imperial Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Inquisitor Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
-{"name":"Runeforged Intricate Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Intricate Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Intricate Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Iron Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Iron Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -821,7 +984,7 @@
 {"name":"Runeforged Jade Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Jewelled Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Jingling Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
-{"name":"Runeforged Jingling Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Jingling Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Juggernaut Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Jungle Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Kalguuran Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
@@ -832,24 +995,29 @@
 {"name":"Runeforged Knightly Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Lace Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Laced Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Runeforged Lamellar Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Laminate Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Lattice Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Runeforged Lavish Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Layered Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Layered Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Leaden Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Leather Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Leather Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Leatherbound Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Runeforged Leatherplate Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runeforged Leyline Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runeforged Linen Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Lizardscale Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runeforged Lizardscale Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Long Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Luxurious Slippers","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Runeforged Magus Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Runeforged Magus Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Mail Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runeforged Mail Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Makeshift Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
-{"name":"Runeforged Mammoth Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Mammoth Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Mantled Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Marabout Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Maraketh Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
@@ -857,22 +1025,28 @@
 {"name":"Runeforged Martyr Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Masked Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Massive Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
+{"name":"Runeforged Monastic Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Monument Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Runeforged Morning Star","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
+{"name":"Runeforged Mosaic Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Moulded Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Mystic Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Nettle Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Runeforged Noble Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Noble Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Noble Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runeforged Noble Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runeforged Oak Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Occultist Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
-{"name":"Runeforged Omen Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Omen Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Opulent Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Ornate Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Ornate Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
+{"name":"Runeforged Ornate Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Ornate Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Runeforged Ornate Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Ornate Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Runeforged Overclad Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Padded Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Runeforged Painted Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runeforged Paragon Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -880,29 +1054,35 @@
 {"name":"Runeforged Pathfinder Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Pauascale Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Pearl Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
-{"name":"Runeforged Pelage Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Pelage Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Pelt Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Runeforged Pelt Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Phalanx Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runeforged Pilgrim Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Pious Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Runeforged Plate Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Plated Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Plated Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Plumed Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Plumed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runeforged Pointed Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Polished Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
-{"name":"Runeforged Polished Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Runeforged Quartered Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Polished Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Quartered Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Quickslip Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Runeforged Quilted Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Raider Plate","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Rambler Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Rampart Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runeforged Rawhide Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Runeforged Reckoner Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Recurve Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Reefsteel Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Runeforged Refined Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Runeforged Revered Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Rhoahide Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Ridged Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
+{"name":"Runeforged Righteous Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Ringed Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runeforged Ringmail Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged River Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
@@ -924,26 +1104,30 @@
 {"name":"Runeforged Sandsworn Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Scale Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Scalper's Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Scholar's Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Scoundrel Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Scout's Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Seastorm Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
-{"name":"Runeforged Sectarian Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Sectarian Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Sectioned Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Secured Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Runeforged Secured Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
-{"name":"Runeforged Seer Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Seer Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Sekhema Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
-{"name":"Runeforged Sekheman Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Sekheman Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Sentinel Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Serpentscale Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runeforged Serpentscale Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Shabby Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Runeforged Shaded Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Runeforged Shaman Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Shamanistic Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Runeforged Shielded Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Shortbow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Shrouded Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Shrouded Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
-{"name":"Runeforged Sigil Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Sigil Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Signet Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Silk Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Silk Slippers","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Runeforged Sirenscale Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
@@ -953,7 +1137,7 @@
 {"name":"Runeforged Slipstrike Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Smuggler Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Soaring Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
-{"name":"Runeforged Soaring Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Soaring Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Soldier Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Soldier Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Solid Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
@@ -974,18 +1158,20 @@
 {"name":"Runeforged Steelmail Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Steelpoint Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Steelpoint Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
-{"name":"Runeforged Steeltoe Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runeforged Stitched Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Stocky Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
+{"name":"Runeforged Stoic Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Stone Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Stone Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
-{"name":"Runeforged Stone Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Stone Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Stone Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
-{"name":"Runeforged Stratified Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Stratified Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Straw Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Runeforged Strider Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Studded Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runeforged Studded Greatclub","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
-{"name":"Runeforged Studded Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runeforged Studded Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Runeforged Studded Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runeforged Studded Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Suede Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Runeforged Swathed Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
@@ -1000,8 +1186,11 @@
 {"name":"Runeforged Thane Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Threaded Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Runeforged Tideseer Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Titan Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runeforged Tonal Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runeforged Torn Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
+{"name":"Runeforged Totemic Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Runeforged Tournament Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Trailblazer Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Trapper Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runeforged Treerunner Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
@@ -1009,8 +1198,11 @@
 {"name":"Runeforged Trimmed Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Runeforged Twig Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Twig Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Runeforged Twilight Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Runeforged Umbral Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runeforged Utility Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Utzaal Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
-{"name":"Runeforged Vaal Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Vaal Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Vaal Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runeforged Vaal Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runeforged Vaal Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
@@ -1019,6 +1211,9 @@
 {"name":"Runeforged Vaal Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Runeforged Vagabond Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Veiled Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
+{"name":"Runeforged Velour Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
+{"name":"Runeforged Velvet Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Runeforged Venerated Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Vermeil Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runeforged Veteran Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runeforged Vicious Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
@@ -1039,7 +1234,7 @@
 {"name":"Runeforged Warrior Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Runeforged Waxed Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runeforged Wayfarer Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
-{"name":"Runeforged Wayward Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runeforged Wayward Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runeforged Weaver Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Runeforged Whorl Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runeforged Wicker Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
@@ -1056,7 +1251,9 @@
 {"name":"Runeforged Wyrmscale Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runeforged Zealot Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Runeforged Zealot Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
+{"name":"Runeforged Zenith Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Aberrant Sledge","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
+{"name":"Runemastered Adorned Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runemastered Aged Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Runemastered Altar Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Ancestral Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
@@ -1065,20 +1262,20 @@
 {"name":"Runemastered Ancient Mail","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Ancient Visor","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runemastered Antler Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
-{"name":"Runemastered Armoured Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Runemastered Armoured Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Runemastered Arcane Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Array Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runemastered Assassin Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Barricade Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runemastered Beaded Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runemastered Blacksteel Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
-{"name":"Runemastered Blazon Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runemastered Blazon Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runemastered Bolstered Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runemastered Bone Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Braced Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runemastered Braced Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runemastered Brimmed Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runemastered Bronze Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Runemastered Buckled Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Runemastered Burnished Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runemastered Chain Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runemastered Chain Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
@@ -1090,7 +1287,7 @@
 {"name":"Runemastered Covered Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Runemastered Covert Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runemastered Cowled Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
-{"name":"Runemastered Crescent Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runemastered Crescent Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runemastered Crucible Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runemastered Crystal Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runemastered Cultist Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -1100,11 +1297,10 @@
 {"name":"Runemastered Dyad Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Runemastered Elementalist Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Elite Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
-{"name":"Runemastered Emblem Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runemastered Emblem Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runemastered Embossed Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runemastered Embroidered Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runemastered Engraved Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
-{"name":"Runemastered Enlightened Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Explorer Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runemastered Exquisite Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runemastered Face Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
@@ -1131,7 +1327,7 @@
 {"name":"Runemastered Grand Visage","category":"Helmet","tags":["str_dex_int_armour","helmet","armour","default"]}
 {"name":"Runemastered Grasping Mail","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Guarded Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
-{"name":"Runemastered Hardwood Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runemastered Hardwood Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runemastered Havoc Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Heavy Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Runemastered Heavy Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -1144,7 +1340,7 @@
 {"name":"Runemastered Horned Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Runemastered Hunter Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runemastered Hunting Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
-{"name":"Runemastered Intricate Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runemastered Intricate Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runemastered Intricate Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runemastered Iron Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runemastered Iron Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -1154,9 +1350,10 @@
 {"name":"Runemastered Ironhead Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Runemastered Jade Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Runemastered Jewelled Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
-{"name":"Runemastered Jingling Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runemastered Jingling Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runemastered Keth Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Knight Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Runemastered Lace Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runemastered Laced Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runemastered Lattice Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Runemastered Layered Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
@@ -1175,7 +1372,7 @@
 {"name":"Runemastered Moulded Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runemastered Nettle Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Runemastered Oak Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
-{"name":"Runemastered Omen Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runemastered Omen Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runemastered Ornate Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Runemastered Ornate Ringmail","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Painted Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
@@ -1184,7 +1381,7 @@
 {"name":"Runemastered Pilgrim Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Plate Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Runemastered Plated Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
-{"name":"Runemastered Plated Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Runemastered Plumed Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Runemastered Plumed Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runemastered Primal Markings","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Quilted Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
@@ -1204,6 +1401,7 @@
 {"name":"Runemastered Sacrificial Regalia","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Scale Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Runemastered Scalper's Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runemastered Scholar's Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Scout's Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runemastered Sectioned Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Runemastered Secured Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
@@ -1212,7 +1410,7 @@
 {"name":"Runemastered Shaman Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Shielded Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Runemastered Shrouded Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
-{"name":"Runemastered Sigil Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Runemastered Sigil Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Runemastered Silk Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Silk Slippers","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Runemastered Smuggler Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
@@ -1232,6 +1430,7 @@
 {"name":"Runemastered Stone Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Runemastered Straw Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Runemastered Strider Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Runemastered Studded Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Runemastered Studded Greatclub","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Runemastered Studded Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Runemastered Suede Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
@@ -1244,6 +1443,7 @@
 {"name":"Runemastered Titan Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Runemastered Tonal Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Runemastered Torment Club","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
+{"name":"Runemastered Torment Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Runemastered Torn Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Runemastered Tribal Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Runemastered Trimmed Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
@@ -1253,10 +1453,11 @@
 {"name":"Runemastered Vaal Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Runemastered Vaal Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Runemastered Vagabond Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Runemastered Vampiric Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Runemastered Veiled Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Runemastered Velour Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Runemastered Velvet Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Runemastered Venerable Defender","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Runemastered Venerable Defender","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Runemastered Veridical Chain","category":"Amulet","tags":["amulet","default"]}
 {"name":"Runemastered Verisium Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Runemastered Vermeil Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
@@ -1279,6 +1480,7 @@
 {"name":"Runner Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Rusted Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Rusted Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Sabre","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Sacral Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Sacramental Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Sacred Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
@@ -1288,6 +1490,7 @@
 {"name":"Sacrificial Regalia","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Saintly Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Sanctified Staff","category":"Staff","tags":["staff","default"]}
+{"name":"Sanctuary Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Sandsworn Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Sandsworn Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandsworn Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
@@ -1295,25 +1498,31 @@
 {"name":"Sapphire Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
 {"name":"Sapphire Ring","category":"Ring","tags":["ring","default"]}
 {"name":"Savage Greataxe","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
+{"name":"Saw Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Scale Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Scalper's Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Scarlet Pendant","category":"Amulet","tags":["amulet","default"]}
+{"name":"Scholar's Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Scimitar","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Scoundrel Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Scoundrel Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Scout's Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Seaglass Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Searing Wand","category":"Wand","tags":["no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Seastorm Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
-{"name":"Sectarian Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Sectarian Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Sectioned Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Secured Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Secured Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
-{"name":"Seer Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Seer Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Sekhema Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
-{"name":"Sekheman Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Sekheman Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Sentinel Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Serpentscale Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Serpentscale Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Serrated Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Shabby Hood","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Shaded Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Shaman Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Shamanistic Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Shielded Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
@@ -1324,7 +1533,8 @@
 {"name":"Shrouded Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Sickle Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Siege Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
-{"name":"Sigil Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Sigil Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Signet Cuffs","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Silk Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Silk Slippers","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Silver Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
@@ -1338,6 +1548,7 @@
 {"name":"Skulking Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Skullcrusher Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Skycrown Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Slaughter Blade","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Sleek Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Sleek Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Slender Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
@@ -1349,9 +1560,10 @@
 {"name":"Smuggler Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Snakewood Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Snakewood Shortbow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Snare Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Soaring Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Soaring Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
-{"name":"Soaring Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Soaring Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Solar Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Soldier Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Soldier Greathelm","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -1361,6 +1573,8 @@
 {"name":"Solid Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Sombre Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Sorcerous Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Spectral Kris","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Spike Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Spiked Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Spiked Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Spiked Club","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
@@ -1385,20 +1599,20 @@
 {"name":"Steelmail Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Steelpoint Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Steelpoint Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
-{"name":"Steeltoe Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Stellar Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Stitched Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Stocky Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
+{"name":"Stoic Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Stoic Sceptre","category":"Sceptre","tags":["sceptre","default"]}
 {"name":"Stone Charm","category":"Charm","domain":"flask","tags":["utility_flask","default"]}
 {"name":"Stone Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Stone Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
-{"name":"Stone Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Stone Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
-{"name":"Stone Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Stone Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Stone Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Storm Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Stout Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
-{"name":"Stratified Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Stratified Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Straw Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Strider Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Strife Pick","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
@@ -1407,7 +1621,8 @@
 {"name":"Structured Hammer","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Studded Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Studded Greatclub","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
-{"name":"Studded Targe","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Studded Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Studded Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
 {"name":"Studded Vest","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Sturdy Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Suede Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
@@ -1415,7 +1630,6 @@
 {"name":"Swift Bracers","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Swift Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Swiftstalker Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
-{"name":"Sword Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Tasalian Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Tasalian Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Tattered Robe","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
@@ -1426,6 +1640,7 @@
 {"name":"Tempered Mitts","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Templar Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Temple Maul","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
+{"name":"Temple Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Temple Tablet","category":"TowerAugment","domain":"tablet","tags":["tower_augment_incursion","default"]}
 {"name":"Tenebrous Amulet","category":"Amulet","tags":["amulet","default"]}
 {"name":"Tenebrous Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -1449,6 +1664,8 @@
 {"name":"Torment Club","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Torn Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Totemic Greatclub","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
+{"name":"Totemic Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Tournament Mail","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Toxic Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Trailblazer Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Transcendent Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
@@ -1462,6 +1679,8 @@
 {"name":"Trimmed Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Twig Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Twig Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Twilight Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Twilight Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Twin Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Twin Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Twin Flail","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
@@ -1469,14 +1688,16 @@
 {"name":"Twisted Wand","category":"Wand","tags":["wand","default"]}
 {"name":"Two-Point Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Two-Stone Ring","category":"Ring","tags":["ring","default"]}
+{"name":"Tyrant Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Ultimate Life Flask","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Ultimate Mana Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
-{"name":"Ultra Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Umbral Garb","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Unset Ring","category":"Ring","tags":["ring","default"]}
+{"name":"Urn Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Utility Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Utility Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Utzaal Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
-{"name":"Vaal Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Vaal Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Vaal Cuirass","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Vaal Gloves","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Vaal Greaves","category":"Boots","tags":["str_armour","boots","armour","default"]}
@@ -1484,12 +1705,14 @@
 {"name":"Vaal Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Vaal Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Vagabond Armour","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
-{"name":"Vampiric Blade","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Vampiric Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Vampiric Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Varnished Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Veiled Mask","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Velour Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Velvet Cap","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Venerable Defender","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Venerable Defender","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Venerated Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Veridical Chain","category":"Amulet","tags":["amulet","default"]}
 {"name":"Vermeil Circlet","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Veteran Sabatons","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
@@ -1503,6 +1726,7 @@
 {"name":"Volant Quiver","category":"Quiver","tags":["quiver","default"]}
 {"name":"Volatile Wand","category":"Wand","tags":["no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Voltaic Staff","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","staff","default"]}
+{"name":"Voltaic Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Voltfang Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Voodoo Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Votive Raiment","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
@@ -1510,6 +1734,7 @@
 {"name":"Wanderer Shoes","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"War Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"War Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Warbow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Warded Helm","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Warden Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Warding Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
@@ -1539,14 +1764,16 @@
 {"name":"Waystone (Tier 7)","category":"Map","domain":"area","tags":["map_key_medium","default"]}
 {"name":"Waystone (Tier 8)","category":"Map","domain":"area","tags":["map_key_medium","default"]}
 {"name":"Waystone (Tier 9)","category":"Map","domain":"area","tags":["map_key_medium","default"]}
-{"name":"Wayward Crest Shield","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Wayward Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Weaver Leggings","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Whorl Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Wicker Tiara","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Wide Belt","category":"Belt","tags":["belt","default"]}
 {"name":"Wildwood Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Wingbeat Talisman","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Winged Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Winged Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
-{"name":"Withered Wand","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_physical_spell_mods","wand","default"]}
+{"name":"Withered Wand","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_physical_spell_mods","chaos_implicit_skill","wand","default"]}
 {"name":"Wolfskin Mantle","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Wooden Buckler","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Wooden Club","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
@@ -1559,9 +1786,9 @@
 {"name":"Wrapped Sandals","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Wrath Sceptre","category":"Sceptre","tags":["sceptre","default"]}
 {"name":"Wreath Focus","category":"Focus","tags":["int_armour","focus","armour","default"]}
-{"name":"Wyrm Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Wyrmscale Coat","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Zealot Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Zealot Crown","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Zealot Gauntlets","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Zealot Greathammer","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
+{"name":"Zenith Vestments","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}

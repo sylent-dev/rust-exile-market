@@ -309,8 +309,9 @@ fn a_stat_of_two_ids_keeps_the_one_the_trade_site_lists() {
     assert_eq!(unlisted_ids(&found), ["explicit.stat_691932474"]);
 }
 
-/// The unique gloves whose rarity is written on two lines, their first line being the ordinary
-/// rarity too, which the trade site lists here.
+/// The uniques whose rarity is written on two lines (gloves, and a body armour since Path of
+/// Exile 2 1.0), their first line being the ordinary rarity too, which the trade site lists
+/// here.
 #[test]
 fn a_stat_on_several_lines_whose_id_isnt_listed_keeps_its_lines() {
     let trade = english_trade_stats(&[(
@@ -330,18 +331,18 @@ fn a_stat_on_several_lines_whose_id_isnt_listed_keeps_its_lines() {
     assert_eq!(found.lines, 0..2);
     let stat = found.stat.as_ref().unwrap();
     assert_eq!(
-        stat.stat.id.as_deref(),
-        Some("unique_gloves_item_rarity_only_+%")
+        stat.stat.reference,
+        "#% increased Rarity of Items found\nYour other Modifiers to Rarity of Items found do not apply"
     );
     assert_eq!(searched_ids(stat), [""; 0]);
     assert_eq!(
         unlisted_ids(stat),
-        ["explicit.stat_1602191394", "explicit.stat_2261942307"]
+        ["explicit.stat_2261942307", "explicit.stat_1602191394"]
     );
 }
 
-/// The two lines of the rarity of the unique gloves, an explicit stat, read as a rune: their
-/// stat isn't of that group, and the first line alone is the ordinary rarity, which is.
+/// The two lines of the rarity of a unique, an explicit stat, read as a rune: their stat isn't
+/// of that group, and the first line alone is the ordinary rarity, which is.
 #[test]
 fn a_run_of_lines_outside_the_group_gives_way_to_a_shorter_one_of_the_group() {
     let rune = modifier(
@@ -360,7 +361,13 @@ fn a_run_of_lines_outside_the_group_gives_way_to_a_shorter_one_of_the_group() {
     };
     assert_eq!(first.lines, 0..1);
     let stat = first.stat.as_ref().unwrap();
-    assert_eq!(stat.stat.id.as_deref(), Some("base_item_found_rarity_+%"));
+    assert!(
+        stat.stat
+            .game_ids()
+            .any(|id| id == "base_item_found_rarity_+%"),
+        "{:?}",
+        stat.stat
+    );
     assert_eq!(searched_ids(stat), ["rune.stat_3917489142"]);
     assert_eq!((second.lines.clone(), &second.stat), (1..2, &None));
 }
@@ -509,11 +516,9 @@ fn a_line_the_game_data_doesnt_know_is_found_on_the_trade_site() {
 #[test]
 fn a_line_without_id_in_its_group_takes_the_one_of_the_trade_site() {
     let trade = trade_stats();
-    let rune = modifier(
-        ModifierKind::Rune,
-        None,
-        &["+2 to Level of all Mark Skills"],
-    );
+    // An explicit, implicit, fractured or crafted stat of the game data, a rune of the trade
+    // site.
+    let rune = modifier(ModifierKind::Rune, None, &["+1 Prefix Modifier allowed"]);
 
     let known = stat(Language::English, &rune);
     assert_eq!(known.source, StatSource::GameData);
@@ -521,8 +526,8 @@ fn a_line_without_id_in_its_group_takes_the_one_of_the_trade_site() {
 
     let found = stat_with(Language::English, &rune, Some(&trade));
     assert_eq!(found.source, StatSource::TradeSite);
-    assert_eq!(searched_ids(&found), ["rune.stat_1992191903"]);
-    assert_eq!(found.values, [2.0]);
+    assert_eq!(searched_ids(&found), ["rune.stat_3182714256"]);
+    assert_eq!(found.values, [1.0]);
 }
 
 #[test]

@@ -31,14 +31,14 @@ fn a_line_rolls_from_the_lowest_roll_of_its_worst_tier_to_the_highest_of_tier_1(
     let rolls = rolls_of(
         "Item Class: Body Armours\nRarity: Rare\nDoom Shell\nAncestral Mail\n--------\n\
          Item Level: 82\n--------\n\
-         { Prefix Modifier \"Vigorous\" (Tier: 7) — Life }\n+86(85-99) to maximum Life\n\
+         { Prefix Modifier \"Vigorous\" (Tier: 8) — Life }\n+86(80-99) to maximum Life\n\
          { Prefix Modifier \"Lacquered\" (Tier: 4) — Defences }\n\
          +98(86-102) to Armour\n+88(79-94) to Evasion Rating\n\
          { Suffix Modifier \"of the Penguin\" (Tier: 1) — Elemental, Cold, Resistance }\n\
          +41(41-45)% to Cold Resistance",
     );
 
-    assert_eq!(rolls.get(key(0, 0)), Some(&one(10.0, 214.0, 13, 1)));
+    assert_eq!(rolls.get(key(0, 0)), Some(&one(10.0, 250.0, 13, 1)));
     // Each line of a hybrid over the tiers of its own numbers.
     assert_eq!(rolls.get(key(1, 0)), Some(&one(9.0, 170.0, 8, 1)));
     assert_eq!(rolls.get(key(1, 1)), Some(&one(6.0, 161.0, 8, 1)));
@@ -51,7 +51,7 @@ fn a_modifier_of_one_tier_only_on_its_base_has_no_tier_to_tell() {
         "Item Class: Jewels\nRarity: Rare\nViper Glimmer\nRuby\n--------\n\
          Item Level: 43\n--------\n\
          { Prefix Modifier \"Brutish\" (Tier: 1) — Minion, Life }\n\
-         Minions have 12(5-15)% increased maximum Life",
+         Minions have 12(8-12)% increased maximum Life",
     );
 
     assert!(rolls.hides_number(0));
@@ -59,7 +59,7 @@ fn a_modifier_of_one_tier_only_on_its_base_has_no_tier_to_tell() {
     assert_eq!(
         rolls.get(key(0, 0)),
         Some(&LineRolls {
-            ranges: vec![Some(range(5.0, 15.0))],
+            ranges: vec![Some(range(8.0, 12.0))],
             tiers: None,
         })
     );
@@ -72,7 +72,7 @@ fn a_modifier_copied_with_another_tier_than_the_only_one_of_the_data_keeps_it() 
         "Item Class: Jewels\nRarity: Rare\nViper Glimmer\nRuby\n--------\n\
          Item Level: 43\n--------\n\
          { Prefix Modifier \"Brutish\" (Tier: 2) — Minion, Life }\n\
-         Minions have 12(5-15)% increased maximum Life",
+         Minions have 12(8-12)% increased maximum Life",
     );
 
     assert!(!rolls.hides_number(0));
@@ -294,13 +294,13 @@ fn a_line_has_no_rolls_without_its_tier_nor_base() {
     // tables.
     let unknown = "Item Class: Body Armours\nRarity: Rare\nDoom Shell\nAncestral Mail\n\
                    --------\nItem Level: 82\n--------\n{ Strange Modifier }\n\
-                   +86(85-99) to maximum Life";
+                   +86(80-99) to maximum Life";
     assert_eq!(rolls_of(unknown).get(key(0, 0)), None);
 
     let advanced = "Item Class: Body Armours\nRarity: Rare\nDoom Shell\nAncestral Mail\n\
                     --------\nItem Level: 82\n--------\n\
-                    { Prefix Modifier \"Vigorous\" (Tier: 7) — Life }\n\
-                    +86(85-99) to maximum Life";
+                    { Prefix Modifier \"Vigorous\" (Tier: 8) — Life }\n\
+                    +86(80-99) to maximum Life";
     let item = Item::parse(&CopiedItem::from_text(advanced).expect("an item")).expect("read");
     let rolls = TierRolls::new(item.language(), item.modifiers(), None, None);
     assert_eq!(rolls.get(key(0, 0)), None);
@@ -485,14 +485,14 @@ fn a_tier_the_copy_writes_and_no_table_holds_is_told_apart() {
     // The tier of the data.
     assert!(!lacks(
         "{ Prefix Modifier \"Crackling\" (Tier: 7) — Damage, Elemental, Lightning, Attack }\n\
-         Adds 2(1-4) to 60(53-76) Lightning Damage"
+         Adds 2(1-4) to 60(48-70) Lightning Damage"
     ));
     // Whatever the level of the item: the copy wrote the tier, and the table that holds it
     // isn't missing because the item is below the level its tier needs.
     assert!(!lacks_at(
         1,
         "{ Prefix Modifier \"Crackling\" (Tier: 7) — Damage, Elemental, Lightning, Attack }\n\
-         Adds 2(1-4) to 60(53-76) Lightning Damage"
+         Adds 2(1-4) to 60(48-70) Lightning Damage"
     ));
     // Ranges no tier has: the game changed them.
     assert!(lacks(

@@ -1,11 +1,6 @@
 # Game data report
 
-Written by `tools/game-data` with the data, from the commit cca30662bf31eaf38bd711e2ec1a6b899a06c40e of Exiled Exchange 2 and the commit 75885a099f2e9be1619aa3c793fe6ab0754a511f of the data of RePoE. Not read by the application: what the generator left out or found odd, to compare with the report of the previous patch (`git diff`).
-
-## Bases in several categories
-
-- `en: Runemastered Venerable Defender {"Buckler": 1, "Shield": 3}`
-- `fr: Défenseur vénérable runomaîtrisé {"Buckler": 1, "Shield": 3}`
+Written by `tools/game-data` with the data, from the commit a025aebee21c7cda8076186806df482bba791204 of Exiled Exchange 2 and the commit 5927aca2050f77da4652dd7378d7c96bc7a39726 of the data of RePoE. Not read by the application: what the generator left out or found odd, to compare with the report of the previous patch (`git diff`).
 
 ## Bases without tags
 
@@ -15,65 +10,66 @@ Written by `tools/game-data` with the data, from the commit cca30662bf31eaf38bd7
 ## Modifier lines known without the + of their number
 
 - `+#% Monster Elemental Resistances as #% Monster Elemental Resistances`
+- `Expeditions have +#% Surpassing chance to Duplicate Runic Monsters in Map as Expeditions have #% Surpassing chance to Duplicate Runic Monsters in Map`
+- `Expeditions have +#% Surpassing chance to contain an additional Verisium Remnant as Expeditions have #% Surpassing chance to contain an additional Verisium Remnant`
+- `Verisium Remnants have +#% chance to add an additional Runic Modifier in Map as Verisium Remnants have #% chance to add an additional Runic Modifier in Map`
 
 ## Modifier lines without template, their modifier left out
 
-- `# to Level of all Trap Skill Gems`
-- `#% chance for Attack Hits to apply Incision (Time-Lost jewels: not known within the words of the passive skills, with its number)`
-- `#% chance to Daze on Hit (Time-Lost jewels: not known within the words of the passive skills, with its number)`
-- `#% increased Critical Hit Chance with Traps`
 - `#% increased Fishing Line Strength`
 - `#% increased Fishing Pool Consumption`
 - `#% increased Fishing Range`
 - `#% increased Quantity of Fish Caught`
 - `#% increased Rarity of Fish Caught`
-- `#% increased Trap Damage`
-- `#% to Critical Damage Bonus with Traps`
-- `Delirium Fog in Map spawns #% increased Mirror Shards`
-- `Expeditions have +#% Surpassing chance to contain an additional Verisium Remnant`
 - `Karui Stone Hook`
 - `Rhoa Feather Lure`
+- `block_%_damage_taken_while_active_blocking`
 - `minion_area_of_effect_+%`
 
 ## Modifiers of a currency that ESSENCES and ALLOYS don't list, left out
 
+- `AlloyAccuracyCritChanceHybrid1`
 - `AlloyLocalWardIncreasePercent2`
 - `AlloyManaNearbyAllyAttackSpeedHybrid1`
 - `AlloySpiritPresenceAreaOfEffectHybrid1`
 - `EssenceGrantedPassive`
+- `EssenceSpellSkillLevel1HPrefix1`
+- `EssenceSpellSkillLevel2HPrefix1`
 
 ## Prefixes and suffixes of a domain the application doesn't read, left out
 
+- `assassin_coin: 353`
 - `atlas: 143`
+- `conquerors: 70`
 - `crafted: 9`
 - `expedition_relic: 62`
-- `heist_area: 298`
+- `heist_area: 294`
 - `heist_npc: 404`
 - `heist_trinket: 123`
 - `leaguestone: 2`
 - `memory_line: 19`
-- `monster: 190`
+- `monster: 227`
+- `reforged: 14`
 - `sanctum_relic: 138`
 - `sentinel: 33`
-- `strongbox: 175`
+- `strongbox: 179`
 - `ultimatum_key: 31`
 - `veiled: 2`
 
 ## Stats in English only
 
-- `#% chance to cause Bleeding on Hit`
-- `#% increased Mana Recovery from Flasks`
-- `#% maximum Player Resistances`
+- `#% chance to inflict Bleeding on Hit`
 - `Grants # Rage on Hit`
+- `Immune to Chill`
 
 ## Stats in French only
 
-- `#% increased Rarity of Items found in Map`
-- `#% to all Maximum Resistances`
+- `#% increased Rarity of Items found`
 
 ## Stats with other trade ids in French
 
-- `#% chance to inflict Bleeding on Hit`
-- `#% increased Flask Mana Recovery rate`
-- `#% increased Rarity of Items found`
+- `#% chance to inflict Bleeding`
+- `#% increased Rarity of Items found in Map`
+- `Cannot be Chilled`
 - `Gain # Rage on Hit`
+- `Has # Charm Slot`

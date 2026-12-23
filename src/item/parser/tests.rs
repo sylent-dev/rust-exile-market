@@ -1285,41 +1285,44 @@ fn stat_id(modifier: &Modifier) -> Option<&'static str> {
 fn joins_the_lines_of_one_stat_written_without_header() {
     let rare = item(
         "Item Class: Gloves\nRarity: Rare\nTest Grip\nVaal Gloves\n--------\nItem Level: 80\n\
-         --------\n+40 to maximum Life\nInflict Anaemia on Hit (desecrated)\n\
-         Anaemia allows 2 Corrupted Blood debuffs to be inflicted on enemies (desecrated)\n\
+         --------\n+40 to maximum Life\n\
+         20% chance when collecting an Elemental Infusion to gain an (desecrated)\n\
+         additional Elemental Infusion of the same type (desecrated)\n\
          +30% to Fire Resistance (desecrated)",
     );
     let lines: Vec<usize> = explicit(&rare).iter().map(|m| m.lines.len()).collect();
     assert_eq!(lines, [1, 2, 1]);
-    let anaemia = explicit(&rare)[1];
-    assert_eq!(anaemia.origin, Some(ModifierOrigin::Desecrated));
-    assert_eq!(stat_id(anaemia), Some("apply_anaemia_magnitude_on_hit"));
+    let infusion = explicit(&rare)[1];
+    assert_eq!(infusion.origin, Some(ModifierOrigin::Desecrated));
+    assert_eq!(stat_id(infusion), Some("additional_infusion_gain_chance_%"));
 
     // The marker after the last line only, as after a stat written on two lines, also in
     // French.
     for (text, lines) in [
         (
             "Item Class: Gloves\nRarity: Rare\nTest Grip\nVaal Gloves\n--------\n\
-             Item Level: 80\n--------\n+40 to maximum Life\nInflict Anaemia on Hit\n\
-             Anaemia allows 2 Corrupted Blood debuffs to be inflicted on enemies (desecrated)",
+             Item Level: 80\n--------\n+40 to maximum Life\n\
+             20% chance when collecting an Elemental Infusion to gain an\n\
+             additional Elemental Infusion of the same type (desecrated)",
             [1, 2],
         ),
         (
             "Classe d'objet: Gants\nRareté: Rare\nTest Prise\nGants vaal\n--------\n\
-             Niveau de l'objet: 80\n--------\nVous infligez Anémie au Toucher (fractured)\n\
-             Anémie permet d'infliger 2 cumuls de l'Effet néfaste Sang corrompu aux ennemis \
-             (fractured)\n+40 de Vie maximale",
+             Niveau de l'objet: 80\n--------\nLorsque vous collectez une Infusion \
+             élémentaire, vous avez 20% de chances de gagner une (fractured)\n\
+             Infusion élémentaire supplémentaire du même type (fractured)\n\
+             +40 de Vie maximale",
             [2, 1],
         ),
     ] {
         let rare = item(text);
         let found: Vec<usize> = explicit(&rare).iter().map(|m| m.lines.len()).collect();
         assert_eq!(found, lines, "{text}");
-        let anaemia = explicit(&rare)
+        let infusion = explicit(&rare)
             .into_iter()
             .find(|m| m.lines.len() == 2)
             .unwrap();
-        assert!(anaemia.origin.is_some(), "{text}");
+        assert!(infusion.origin.is_some(), "{text}");
     }
 
     // The second line alone would take the stat of every rarity.
@@ -1331,9 +1334,10 @@ fn joins_the_lines_of_one_stat_written_without_header() {
     );
     let lines: Vec<usize> = explicit(&unique).iter().map(|m| m.lines.len()).collect();
     assert_eq!(lines, [2, 1]);
+    // The id of the first of the uniques that write it, a body armour since Path of Exile 2 1.0.
     assert_eq!(
         stat_id(explicit(&unique)[0]),
-        Some("unique_gloves_item_rarity_only_+%")
+        Some("unique_body_armour_item_rarity_only_+%")
     );
 }
 
@@ -1465,8 +1469,8 @@ fn keeps_apart_the_lines_of_other_modifiers() {
     // Another origin: two modifiers.
     let rare = item(
         "Item Class: Gloves\nRarity: Rare\nTest Grip\nVaal Gloves\n--------\nItem Level: 80\n\
-         --------\nInflict Anaemia on Hit (desecrated)\n\
-         Anaemia allows 2 Corrupted Blood debuffs to be inflicted on enemies",
+         --------\n20% chance when collecting an Elemental Infusion to gain an (desecrated)\n\
+         additional Elemental Infusion of the same type",
     );
     assert_eq!(explicit(&rare).len(), 2);
     // Two headers: the advanced copy tells its modifiers apart.
@@ -1527,10 +1531,10 @@ fn reads_the_explicit_lines_without_number_of_a_magic_item_without_headers() {
         (
             "Classe d'objet: Pierres de téléportation\nRareté: Magique\n\
              Pierre de téléportation ardente (Palier 15)\n--------\n\
-             Niveau de l'objet: 80\n--------\nLa Zone a des surfaces de Sol embrasant\n\
+             Niveau de l'objet: 80\n--------\nLa Zone a des surfaces de Sol embrasé\n\
              --------\nPeut être utilisée dans un Dispositif cartographique, vous permettant \
              d'entrer dans une Carte.",
-            "La Zone a des surfaces de Sol embrasant",
+            "La Zone a des surfaces de Sol embrasé",
         ),
     ] {
         assert_eq!(explicit_texts(&item(text)), [line], "{text}");

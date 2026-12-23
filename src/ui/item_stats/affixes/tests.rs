@@ -62,11 +62,11 @@ fn a_modifier_of_one_tier_only_shows_its_ranges_without_tier() {
         "Item Class: Jewels\nRarity: Rare\nViper Glimmer\nRuby\n--------\n\
          Item Level: 43\n--------\n\
          { Prefix Modifier \"Brutish\" (Tier: 1) — Minion, Life }\n\
-         Minions have 12(5-15)% increased maximum Life",
+         Minions have 11(8-12)% increased maximum Life",
     );
     assert_eq!(
         jewel,
-        ["□ Minions have 12% increased maximum Life ≥11 [0.70 5–15]"]
+        ["□ Minions have 11% increased maximum Life ≥10 [0.75 8–12]"]
     );
 
     // The Genesis tree, written without tier, next to a modifier of several tiers.
@@ -139,10 +139,10 @@ fn a_modifier_of_one_tier_only_shows_its_ranges_without_tier() {
     // Copied from the in-game trade: its tier found from its value.
     let jewel = texts(&read_again(parse(
         "Item Class: Jewels\nRarity: Rare\nViper Glimmer\nRuby\n--------\n\
-         Item Level: 43\n--------\nMinions have 12% increased maximum Life",
+         Item Level: 43\n--------\nMinions have 11% increased maximum Life",
     )));
     assert!(
-        jewel.contains(&"□ Minions have 12% increased maximum Life ≥11 [0.70 5–15]".to_owned()),
+        jewel.contains(&"□ Minions have 11% increased maximum Life ≥10 [0.75 8–12]".to_owned()),
         "{jewel:?}"
     );
 
@@ -224,7 +224,7 @@ fn a_line_of_the_in_game_trade_that_can_be_a_prefix_or_a_suffix_shows_the_tier_o
 
 #[test]
 fn a_line_that_can_be_a_modifier_of_one_tier_only_writes_no_tier_number_on_its_row() {
-    // `+1` desecrated is the prefix of Amanamu, the only one, named, or the T2 of the suffix of
+    // `+1` desecrated is the prefix of Amanamu, the only one, named, or the T3 of the suffix of
     // a cannon: a fixed value, without range under it.
     let cannon = parse(
         "Item Class: Crossbows\nRarity: Rare\nDoom Bolt\nTrarthan Cannon\n--------\n\
@@ -234,7 +234,7 @@ fn a_line_that_can_be_a_modifier_of_one_tier_only_writes_no_tier_number_on_its_r
     let texts = texts(&read_again(cannon));
     assert!(
         texts.contains(
-            &"□ Grenade Skills have +1 Cooldown Use ≥1 [{Amanamu AffixPrefix} / {T2 AffixSuffix} / Desecrated]"
+            &"□ Grenade Skills have +1 Cooldown Use ≥1 [{Amanamu AffixPrefix} / {T3 AffixSuffix} / Desecrated]"
                 .to_owned()
         ),
         "{texts:?}"
@@ -471,7 +471,7 @@ fn a_fixed_implicit_of_a_rare_is_a_filter_without_bar_after_those_that_vary() {
         "Item Class: Boots\nRarity: Rare\nGale Tread\nLattice Sandals\n--------\n\
          { Implicit Modifier }\n5(5-5)% increased Movement Speed\n\
          { Implicit Modifier }\n+12(10-15) to Dexterity\n--------\n\
-         { Prefix Modifier \"Hale\" (Tier: 3) — Life }\n+86(85-99) to maximum Life\n\
+         { Prefix Modifier \"Hale\" (Tier: 4) — Life }\n+86(80-99) to maximum Life\n\
          { Prefix Modifier \"Sturdy\" (Tier: 5) — Defences }\n\
          +20(15-25) to Evasion Rating\n+10(8-12)% increased Evasion Rating",
     );
@@ -492,8 +492,8 @@ fn a_fixed_implicit_of_a_rare_is_a_filter_without_bar_after_those_that_vary() {
             // A fixed line keeps its checkbox, without a minimum.
             "□ 5% increased Movement Speed",
             "Prefixes 2/3",
-            // Its bar over every tier of the life of boots, from 10 (T9) to 149 (T1).
-            "□ +86 to maximum Life ≥77 [0.55 T3 85–99]",
+            // Its bar over every tier of the life of boots, from 10 (T9) to 159 (T1).
+            "□ +86 to maximum Life ≥77 [0.51 T4 80–99]",
             // A hybrid modifier: its tier and the ranges of its lines under the last one,
             // each line with its checkbox and its minimum; without bar, since no modifier
             // of the tables rolls these ranges.
@@ -508,7 +508,7 @@ fn a_prefix_or_suffix_rolls_over_every_tier_of_its_modifier_on_the_base() {
     let mail = parse(
         "Item Class: Body Armours\nRarity: Rare\nDoom Shell\nAncestral Mail\n--------\n\
          Item Level: 82\n--------\n\
-         { Prefix Modifier \"Vigorous\" (Tier: 7) — Life }\n+86(85-99) to maximum Life\n\
+         { Prefix Modifier \"Vigorous\" (Tier: 8) — Life }\n+86(80-99) to maximum Life\n\
          { Prefix Modifier \"Lacquered\" (Tier: 4) — Defences }\n\
          +98(86-102) to Armour\n+88(79-94) to Evasion Rating\n\
          { Suffix Modifier \"of the Penguin\" (Tier: 1) — Elemental, Cold, Resistance }\n\
@@ -525,8 +525,8 @@ fn a_prefix_or_suffix_rolls_over_every_tier_of_its_modifier_on_the_base() {
         texts[prefixes..],
         [
             "Prefixes 2/3",
-            // 76 of the 204 between 10 (T13) and 214 (T1); a pseudo total adds it up.
-            "□ +86 to maximum Life ≥77 [0.37 T7 85–99]",
+            // 76 of the 240 between 10 (T13) and 250 (T1); a pseudo total adds it up.
+            "□ +86 to maximum Life ≥77 [0.32 T8 80–99]",
             // Each line of a hybrid with its bar over its own tiers.
             "□ +98 to Armour ≥88 [0.55]",
             "□ +88 to Evasion Rating ≥79 [0.53 T4 86–102 · 79–94]",
@@ -544,7 +544,7 @@ fn a_prefix_or_suffix_rolls_over_every_tier_of_its_modifier_on_the_base() {
     // The field stays within the rolls of every tier, which its tooltip tells.
     let life = Range {
         min: 10.0,
-        max: 214.0,
+        max: 250.0,
     };
     assert_eq!(
         limit_of("+86 to maximum Life"),
@@ -594,12 +594,12 @@ fn a_jewel_has_two_prefixes_and_two_suffixes_at_most() {
     let english = parse(
         "Item Class: Jewels\nRarity: Rare\nGlow Spark\nRuby\n--------\n\
          { Prefix Modifier \"Brutish\" (Tier: 1) — Minion, Life }\n\
-         Minions have 12(5-15)% increased maximum Life",
+         Minions have 11(8-12)% increased maximum Life",
     );
     let french = parse(
         "Classe d'objet: Joyaux\nRareté: Rare\nÉclat\nRubis\n--------\n\
          { Préfixe : « Brutal » (Palier : 1) — Créature, Vie }\n\
-         Les Créatures ont 12(5-15)% d'Augmentation de Vie maximale",
+         Les Créatures ont 11(8-12)% d'Augmentation de Vie maximale",
     );
 
     assert!(english.is_jewel());
@@ -610,7 +610,7 @@ fn a_jewel_has_two_prefixes_and_two_suffixes_at_most() {
             "■ Base: Ruby",
             "■ Rarity: Rare",
             "Prefixes 1/2",
-            "□ Minions have 12% increased maximum Life ≥11 [0.70 5–15]"
+            "□ Minions have 11% increased maximum Life ≥10 [0.75 8–12]"
         ]
     );
     assert_eq!(
@@ -620,7 +620,7 @@ fn a_jewel_has_two_prefixes_and_two_suffixes_at_most() {
             "■ Base: Rubis",
             "■ Rarity: Rare",
             "Prefixes 1/2",
-            "□ Les Créatures ont 12% d'Augmentation de Vie maximale ≥11 [0.70 5–15]"
+            "□ Les Créatures ont 11% d'Augmentation de Vie maximale ≥10 [0.75 8–12]"
         ]
     );
 }
@@ -945,18 +945,19 @@ fn a_french_line_finds_the_table_of_its_english_stat() {
             "Trade copy note",
         ]
     );
-    // One French line of two English stats: the mana recovery of the flasks of a belt, a
-    // prefix of six tiers, and of the jewels, a suffix of one tier.
+    // Two French lines of two English stats, one line before Path of Exile 2 1.0: the recovery
+    // rate of the mana flasks of a belt, a prefix of six tiers, and the mana recovery from
+    // flasks of the jewels, a suffix of one tier.
     let belt = texts(&read_again(parse(
         "Classe d'objet: Ceintures\nRareté: Rare\nLien sinistre\nCeinture ample\n--------\n\
          Niveau de l'objet: 80\n--------\n\
-         25% d'Augmentation de la Récupération de Mana des Flacons",
+         25% d'Augmentation de Taux de Récupération de Mana des Flacons",
     )));
     assert_eq!(
         explicit_rows(belt),
         [
             "Prefixes 1/3",
-            "□ 25% d'Augmentation de la Récupération de Mana des Flacons ≥23 [0.57 T3 23–28]",
+            "□ 25% d'Augmentation de Taux de Récupération de Mana des Flacons ≥23 [0.57 T3 23–28]",
             "Trade copy note",
         ]
     );
@@ -969,7 +970,7 @@ fn a_french_line_finds_the_table_of_its_english_stat() {
         explicit_rows(jewel),
         [
             "Suffixes 1/2",
-            "□ 10% d'Augmentation de la Récupération de Mana des Flacons ≥9 [0.50 5–15]",
+            "□ 10% d'Augmentation de la Récupération de Mana des Flacons ≥9 [0.50 8–12]",
             "Trade copy note",
         ]
     );

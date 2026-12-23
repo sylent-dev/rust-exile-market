@@ -14,26 +14,35 @@ fn a_tier_is_numbered_among_the_tiers_of_the_base() {
     assert_eq!(tiers.tiers.len(), 10);
     assert_eq!(
         tiers.tiers.first().map(|tier| tier.ranges.clone()),
-        Some(vec![range(1.0, 19.0), range(310.0, 358.0)])
+        Some(vec![range(1.0, 18.0), range(283.0, 328.0)])
     );
     assert_eq!(tiers.tiers.last().map(|tier| tier.level), Some(1));
     assert_eq!(tiers.tier().map(|tier| tier.number), Some(2));
 }
 
 #[test]
-fn the_radius_of_a_time_lost_jewel_upgraded_to_large_is_the_better_of_two_tiers() {
-    // `Upgrades Radius to Medium` or `to Large`, of one type, both of level 1: the owner's
-    // Sapphire upgraded to Large writes it `(Palier : 1)`.
-    let tier = |line: &str| {
-        let upgrade = modifier(Some(Affix::Prefix), &[line]);
+fn the_radius_of_a_time_lost_jewel_is_upgraded_by_two_modifiers_of_one_tier() {
+    // Since Path of Exile 2 1.0, `Upgrades Radius to Medium` alone, and `to Large` with a
+    // smaller effect of the small passive skills: two types of one tier each. Before it, one
+    // type of two tiers of level 1, the owner's Sapphire upgraded to Large writing it alone,
+    // `(Palier : 1)`: a line no modifier of the game writes alone anymore.
+    let tier = |lines: &[&str]| {
+        let upgrade = modifier(Some(Affix::Prefix), lines);
         tiers("Time-Lost Ruby", &upgrade).map(|tiers| {
             let number = tiers.tier().map(|tier| tier.number);
             (tiers.tiers.len(), number)
         })
     };
 
-    assert_eq!(tier("Upgrades Radius to Large"), Some((2, Some(1))));
-    assert_eq!(tier("Upgrades Radius to Medium"), Some((2, Some(2))));
+    assert_eq!(tier(&["Upgrades Radius to Medium"]), Some((1, Some(1))));
+    assert_eq!(
+        tier(&[
+            "Upgrades Radius to Large",
+            "25% reduced Effect of Small Passive Skills in Radius"
+        ]),
+        Some((1, Some(1)))
+    );
+    assert_eq!(tier(&["Upgrades Radius to Large"]), None);
 }
 
 #[test]

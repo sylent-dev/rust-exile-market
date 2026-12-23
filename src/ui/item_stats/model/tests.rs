@@ -62,7 +62,11 @@ fn a_time_lost_jewel_shows_its_lines_over_their_ranges_in_both_copies() {
 #[test]
 fn a_french_time_lost_jewel_shows_its_lines_without_the_words_of_its_radius() {
     // Both radiuses, the notable written `éminents` by the game; a line without these words
-    // (`Améliore le Rayon en Grand`) stays whole, without tag.
+    // (`Améliore le Rayon en Grand`) stays whole, without tag. Both jewels were copied before
+    // Path of Exile 2 1.0, which writes two of their lines otherwise in French (`de Taux de
+    // Régénération de Mana`, `Vous ajoutez #% de votre Bouclier d'énergie maximal à votre Seuil
+    // d'Étourdissement`): no stat is found for them, and they are shown short all the same,
+    // with their tag, their tier and their range as the game wrote them.
     let jewel = parse(include_str!(
         "../../../item/test-items/fr-rare-jewel-time-lost.txt"
     ));
@@ -77,7 +81,7 @@ fn a_french_time_lost_jewel_shows_its_lines_without_the_words_of_its_radius() {
             "□ 2% d'Augmentation des Dégâts élémentaires ≥2 [1.00 1–2] <Small>",
             "□ Le Démarrage de la Recharge du Bouclier d'énergie est 7% plus rapide ≥6 [1.00 5–7] <Notable>",
             "Suffixes 2/2",
-            "□ 1% d'Augmentation du Taux de Régénération de Mana ≥1 [0.00 1–2] <Small>",
+            "⊘ 1% d'Augmentation du Taux de Régénération de Mana [T1 1–2] <Small>",
             "□ 1% des Dégâts subis sont Recouvrés sous forme de Vie <Notable>",
         ]
     );
@@ -88,7 +92,7 @@ fn a_french_time_lost_jewel_shows_its_lines_without_the_words_of_its_radius() {
             "□ 2% d'Augmentation des Dégâts des Sorts ≥2 [1.00 1–2] <Small>",
             "□ Améliore le Rayon en Grand [T1]",
             "Suffixes 2/2",
-            "□ Vous gagnez du Seuil d'Étourdissement équivalent à 2% de votre Bouclier d'énergie maximal ≥2 [1.00 1–2] <Small>",
+            "⊘ Vous gagnez du Seuil d'Étourdissement équivalent à 2% de votre Bouclier d'énergie maximal [T1 1–2] <Small>",
             "□ 2% d'Augmentation de l'Amplitude de l'Inflammabilité ≥2 [0.00 2–3] <Small>",
         ]
     );

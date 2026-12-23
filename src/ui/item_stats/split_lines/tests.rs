@@ -14,7 +14,10 @@ fn a_line_that_adds_up_two_modifiers_shows_the_tier_of_each_and_counts_both() {
         texts_from(&bow, "Prefixes")[..4],
         [
             // The split line and the accuracy, two modifiers: 3 prefixes with the added damage.
-            "Prefixes 3/3",
+            // No prefix open at most: the bow was copied before Path of Exile 2 1.0, which
+            // has no modifier for its critical hit chance and its additional arrow, two lines
+            // without affix.
+            "Prefixes 3/3 ≤0",
             // Without bar, the pure part first, then the part of the hybrid, its tooltip
             // naming its other line; the damage unchecked since the DPS counts it.
             "□ 258% increased Physical Damage ≥232 [T1 170–179 / T1 75–79 Hybrid (with +195 to Accuracy Rating)]",
@@ -94,7 +97,7 @@ fn a_part_of_a_summed_line_in_two_neighbouring_tiers_shows_both() {
     assert_eq!(
         texts_from(&bow, "Prefixes")[..2],
         [
-            "Prefixes 3/3",
+            "Prefixes 3/3 ≤0",
             "□ 248% increased Physical Damage ≥223 [T1/T2 155–179 / T1 75–79 Hybrid (with +195 to Accuracy Rating)]",
         ]
     );
@@ -173,7 +176,7 @@ fn a_hybrid_of_three_lines_has_its_tier_under_the_last_other_line() {
         texts_from(&armour, "Prefixes")[..5],
         [
             "Prefixes 3/3",
-            "□ +180 to maximum Life ≥162 [0.83 T3 175–189]",
+            "□ +180 to maximum Life ≥162 [0.71 T3 180–199]",
             // Each other line with its bar, their tier and ranges under the last.
             "□ +50 to Armour ≥45 [0.96]",
             "□ +41 to Evasion Rating ≥37 [0.81 T1 42–52 · 40–50 Hybrid (with 39–42 of 115% increased Armour and Evasion)]",
@@ -200,13 +203,20 @@ fn a_pure_prefix_added_up_with_a_hybrid_suffix_says_hybrid_suffix_on_both_its_li
     let accuracy = "□ +600 to Accuracy Rating ≥540 [T1/T2 451–650 AffixPrefix / T1 41–60 HybridSuffix (with 15% increased Light Radius)]";
     // A fixed value, without range under it.
     let radius = "□ 15% increased Light Radius ≥14 [1.00 T1 HybridSuffix (with 41–60 of +600 to Accuracy Rating)]";
+    // The two lines of the bow that are no modifier since Path of Exile 2 1.0, before which it
+    // was copied: without tier, around the others.
+    let critical = "□ +5% to Critical Hit Chance ≥5 [TierNotFound TierNotFoundWhy Fractured]";
+    let arrow =
+        "⊘ +181% Surpassing chance to fire an additional Arrow [TierNotFound TierNotFoundWhy]";
     assert_eq!(
         texts_from(&bow, "Explicit"),
         [
             "Explicit",
+            critical,
             // The prefix first, without tooltip; "Hybrid suffix" naming the other line.
             accuracy,
             radius,
+            arrow,
             "Trade copy note",
         ]
     );
@@ -224,7 +234,14 @@ fn a_pure_prefix_added_up_with_a_hybrid_suffix_says_hybrid_suffix_on_both_its_li
     ));
     assert_eq!(
         texts_from(&reversed, "Explicit"),
-        ["Explicit", radius, accuracy, "Trade copy note"]
+        [
+            "Explicit",
+            critical,
+            radius,
+            accuracy,
+            arrow,
+            "Trade copy note"
+        ]
     );
 }
 
@@ -324,7 +341,10 @@ fn the_part_of_an_alloy_in_a_summed_line_names_its_currency() {
 
 #[test]
 fn a_line_of_the_in_game_trade_also_an_ordinary_tier_names_no_currency() {
-    // `+3 to Level of all Spell Skills` on a wand: the ordinary T2 of 4, or the essence.
+    // `+3 to Level of all Spell Skills` on a wand: the ordinary T1 of 3, a prefix since Path
+    // of Exile 2 1.0, or the suffix of the essence. The essence of 1.0 gives a prefix as well,
+    // which the tables don't list yet (1.0e): the ordinary tier and the essence of one affix
+    // then, as before 1.0.
     let wand = texts(&read_again(parse(
         "Item Class: Wands\nRarity: Rare\nStorm Song\nAcrid Wand\n--------\n\
          Item Level: 82\n--------\n+3 to Level of all Spell Skills",
@@ -334,7 +354,7 @@ fn a_line_of_the_in_game_trade_also_an_ordinary_tier_names_no_currency() {
         .find(|text| text.contains("+3 to Level of all Spell Skills"))
         .expect("the line");
     assert!(
-        line.contains(" T2") && !line.contains("Essence"),
+        line.contains("{T1 AffixPrefix}") && !line.contains("Essence"),
         "{wand:?}"
     );
 }

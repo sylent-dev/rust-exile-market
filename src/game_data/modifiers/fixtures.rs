@@ -235,8 +235,9 @@ pub(super) const LIFE: &str = "# to maximum Life";
 pub(super) const MANA: &str = "# to maximum Mana";
 /// The template of the energy shield.
 pub(super) const ENERGY_SHIELD: &str = "#% increased Energy Shield";
-/// The template of the rarity of the items found.
-pub(super) const RARITY: &str = "#% increased Rarity of Items found";
+/// The template of the rarity of the items found: since Path of Exile 2 1.0, that of the
+/// rarity of a tablet, the first of the two stats the game writes with this text.
+pub(super) const RARITY: &str = "#% increased Rarity of Items found in Map";
 
 // The readers of what the search found.
 
@@ -446,6 +447,9 @@ pub(super) struct Written {
     pub(super) affix: Affix,
     /// Its tier, found by the ranges of the copy.
     pub(super) tier: Option<u32>,
+    /// Whether the copy writes a tier the tables don't hold under its ranges: copied before a
+    /// patch changed the modifier, its values tell nothing of the tables of today.
+    pub(super) is_out_of_date: bool,
 }
 
 /// The explicit modifiers of an advanced copy as the in-game trade writes them, one per
@@ -491,6 +495,7 @@ pub(super) fn as_in_game_trade(item: &Item, base_type: &str) -> (Vec<Modifier>, 
             modifiers: start..modifiers.len(),
             affix,
             tier,
+            is_out_of_date: modifier.tier.is_some() && tier.is_none(),
         });
     }
     (modifiers, written)

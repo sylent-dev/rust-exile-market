@@ -44,31 +44,25 @@ fn only_the_listed_french_stats_have_other_english_templates() {
         }
     }
 
-    // Checked on 2026-10-31: a new one is to look at before adding it here.
+    // Checked on 2026-12-23, on the data of Path of Exile 2 1.0: a new one is to look at before
+    // adding it here.
     assert_eq!(
         others,
         [
             (
-                "#% chance to inflict Bleeding on Hit",
+                "#% increased Rarity of Items found",
+                vec!["#% increased Rarity of Items found in Map"]
+            ),
+            (
+                "#% chance to inflict Bleeding",
                 vec![
-                    "#% chance to inflict Bleeding on Hit",
-                    "#% chance to cause Bleeding on Hit"
+                    "#% chance to inflict Bleeding",
+                    "#% chance to inflict Bleeding on Hit"
                 ]
             ),
             (
-                "#% increased Flask Mana Recovery rate",
-                vec![
-                    "#% increased Flask Mana Recovery rate",
-                    "#% increased Mana Recovery from Flasks"
-                ]
-            ),
-            (
-                "#% increased Rarity of Items found in Map",
-                vec!["#% increased Rarity of Items found"]
-            ),
-            (
-                "#% to all Maximum Resistances",
-                vec!["#% maximum Player Resistances"]
+                "Cannot be Chilled",
+                vec!["Cannot be Chilled", "Immune to Chill"]
             ),
         ]
     );
@@ -110,10 +104,14 @@ fn only_the_listed_strings_are_written_by_two_stats_of_one_group() {
         shared
     };
 
-    // Checked on 2026-11-10: a new one is to look at before adding it here.
+    // Checked on 2026-12-23, on the data of Path of Exile 2 1.0, which bring three of them (the
+    // Ancestral Bond, the Avatar of Fire, the Whispers of Doom): a new one is to look at before
+    // adding it here.
     assert_eq!(
         shared(Language::English),
         [
+            "Ancestral Bond",
+            "Avatar of Fire",
             "Blood Magic",
             "Eldritch Battery",
             "Giant's Blood",
@@ -122,6 +120,7 @@ fn only_the_listed_strings_are_written_by_two_stats_of_one_group() {
             "Pain Attunement",
             "Unwavering Stance",
             "Vaal Pact",
+            "Whispers of Doom",
             "Zealot's Oath",
         ]
     );

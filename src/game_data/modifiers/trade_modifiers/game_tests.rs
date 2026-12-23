@@ -62,6 +62,11 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
             matches!(modifier.kind, ModifierKind::Explicit(Some(_))) && !modifier.is_unrevealed
         });
         for (modifier, written) in advanced.zip(written) {
+            // Copied before a patch changed it: listed with the tiers found from the values
+            // (`the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy`).
+            if written.is_out_of_date {
+                continue;
+            }
             let again = read.iter().find(|again| texts(again) == texts(modifier));
             // Read with its affix, not in doubt.
             let read = |again: &&Modifier| {
@@ -90,7 +95,7 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
     // With `Reinforcing` of the Breach Rings and the Onslaught of an essence on a bow, read
     // again without tier, as the copy writes them, and the lines of the Time-Lost jewels;
     // without the sanctified sceptre, whose lines stay as they were.
-    assert_eq!(read_again, 64);
+    assert_eq!(read_again, 54);
 }
 
 #[test]
@@ -394,7 +399,7 @@ fn a_line_that_adds_up_a_prefix_and_a_suffix_is_explicit_without_affix() {
 
 #[test]
 fn a_desecrated_line_of_a_lord_and_of_an_ordinary_suffix_keeps_the_tier_of_each() {
-    // `+1` desecrated is the prefix of Amanamu, the only one, or the T2 of the suffix of a
+    // `+1` desecrated is the prefix of Amanamu, the only one, or the T3 of the suffix of a
     // cannon, which a desecration reveals too.
     let mut grenades = trade_lines(&["Grenade Skills have +1 Cooldown Use"]);
     let ordinary = read_again("Trarthan Cannon", 82, &grenades, (3, 3));
@@ -413,10 +418,10 @@ fn a_desecrated_line_of_a_lord_and_of_an_ordinary_suffix_keeps_the_tier_of_each(
         first_tier_from_values(&read),
         Some(TierFromValues::EitherAffix {
             prefix: of_amanamu,
-            suffix: affix_tier(Affix::Suffix, 2, &[]),
+            suffix: affix_tier(Affix::Suffix, 3, &[]),
         })
     );
-    // Not marked, the line is no lord's: the T2 of the suffix.
+    // Not marked, the line is no lord's: the T3 of the suffix.
     let kind_and_tier = ordinary.first().map(|modifier| {
         (
             modifier.kind,
@@ -426,14 +431,15 @@ fn a_desecrated_line_of_a_lord_and_of_an_ordinary_suffix_keeps_the_tier_of_each(
     });
     assert_eq!(
         kind_and_tier,
-        Some((ModifierKind::Explicit(Some(Affix::Suffix)), Some(2), false))
+        Some((ModifierKind::Explicit(Some(Affix::Suffix)), Some(3), false))
     );
 }
 
 #[test]
 fn the_lines_of_ordinary_modifiers_arent_read_as_a_lords() {
     // A hybrid of the Abyss (`5–10` and `4–8`) or of Kurgal (`110–154` and `15% reduced
-    // Attack Speed`) would add up with them, leaving them in doubt.
+    // Attack Speed`) would add up with them, leaving them in doubt: the attack damage of a
+    // jewel, `8–12` alone, the armour `12–18`.
     let read = |base_type: &str, lines: &[&str], room| {
         read_again(base_type, 82, &trade_lines(lines), room)
             .iter()
@@ -446,7 +452,7 @@ fn the_lines_of_ordinary_modifiers_arent_read_as_a_lords() {
     assert_eq!(
         read(
             "Ruby",
-            &["6% increased Attack Damage", "17% increased Armour"],
+            &["8% increased Attack Damage", "17% increased Armour"],
             (2, 2)
         ),
         [(prefix, Some(1)), (prefix, Some(1))]
@@ -658,14 +664,25 @@ fn a_desecrated_line_is_never_one_of_a_currency() {
     let mut defences = trade_lines(&["22% increased Global Armour, Evasion and Energy Shield"]);
     defences[0].origin = Some(ModifierOrigin::Desecrated);
 
-    // On a staff, the prefix of Kurgal (1–2), not the suffix of an alloy (1) as well.
+    // On a sceptre, where the suffix of an alloy (1) alone gives the line, it is no modifier.
     assert_eq!(
-        explicit_tiers(&read_again("Ashen Staff", 82, &infusions, (3, 3))),
-        [(
-            ModifierKind::Explicit(Some(Affix::Prefix)),
-            Some(1),
-            vec![Some(range(1.0, 2.0))]
-        )]
+        first_tier_from_values(&read_again("Rattling Sceptre", 82, &infusions, (3, 3))),
+        Some(TierFromValues::NoTier(NoTier::NoModifier))
+    );
+    // On a staff, the prefix of Kurgal (1–2) or, since Path of Exile 2 1.0, the T2 of an
+    // ordinary suffix, which a desecration reveals too: not the suffix of the alloy as well,
+    // whose number is hidden.
+    let of_kurgal = AffixTier {
+        hides_number: true,
+        lord: Some(Lord::Kurgal),
+        ..affix_tier(Affix::Prefix, 1, &[(1.0, 2.0)])
+    };
+    assert_eq!(
+        first_tier_from_values(&read_again("Ashen Staff", 82, &infusions, (3, 3))),
+        Some(TierFromValues::EitherAffix {
+            prefix: of_kurgal,
+            suffix: affix_tier(Affix::Suffix, 2, &[]),
+        })
     );
     // On an amulet, the 15–25 of Amanamu, not the 20–30 of an essence, before it in the file.
     assert_eq!(
@@ -703,12 +720,12 @@ fn only_lines_marked_crafted_may_be_a_hybrid_of_an_alloy() {
             (ModifierKind::Explicit(None), false),
         ]
     );
-    // Unmarked, two ordinary modifiers, the T4 of the spell levels and the T1 of the mana:
+    // Unmarked, two ordinary prefixes, the T3 of the spell levels and the T1 of the mana:
     // the mana as the sum of a pure one and of the part of the alloy would put them in doubt.
     assert_eq!(
         unmarked,
         [
-            (ModifierKind::Explicit(Some(Affix::Suffix)), true),
+            (ModifierKind::Explicit(Some(Affix::Prefix)), true),
             (ModifierKind::Explicit(Some(Affix::Prefix)), true),
         ]
     );

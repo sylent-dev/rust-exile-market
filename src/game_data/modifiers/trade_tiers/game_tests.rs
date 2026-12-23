@@ -226,7 +226,12 @@ fn the_tiers_of_a_bow_copied_from_the_in_game_trade_are_found_from_its_values() 
     let item = parse(BOW_EN);
 
     // Its rune allows a fourth suffix.
-    let found = found_tiers(&item, item.modifiers(), (3, 4));
+    let limits = AffixLimits::new(3, 4);
+    let tiers = trade_tiers(
+        &trade_item(&item, item.base_type(), limits),
+        item.modifiers(),
+    );
+    let found = tiers.found;
 
     let read = lines_read(item.modifiers(), &found);
     let line = |text: &str| vec![text.to_owned()];
@@ -237,7 +242,6 @@ fn the_tiers_of_a_bow_copied_from_the_in_game_trade_are_found_from_its_values() 
     assert_eq!(
         read,
         [
-            (line("+5% to Critical Hit Chance"), vec![(Suffix, 1)]),
             // `258% increased Physical Damage` adds up two modifiers, which no tier holds
             // alone: the hybrid T1 with the accuracy, 75–79 · 175–200…
             (hybrid, vec![(Prefix, 1)]),
@@ -246,11 +250,26 @@ fn the_tiers_of_a_bow_copied_from_the_in_game_trade_are_found_from_its_values() 
                 line("+4 to Level of all Projectile Skills"),
                 vec![(Suffix, 1)]
             ),
-            (
-                line("+181% Surpassing chance to fire an additional Arrow"),
-                vec![(Suffix, 1)]
-            ),
             (line("Adds 36 to 56 Physical Damage"), vec![(Prefix, 1)]),
+        ]
+    );
+    // The bow was copied before Path of Exile 2 1.0, which gives a weapon its critical hit
+    // chance as `#% increased Critical Hit Chance` and no surpassing chance of an additional
+    // arrow: its `+5% to Critical Hit Chance` and its `+181% Surpassing chance to fire an
+    // additional Arrow`, both a suffix T1 before it, are no modifier of the tables.
+    let without_tier: Vec<_> = tiers
+        .without_tier
+        .iter()
+        .map(|&(index, why)| (item.modifiers()[index].lines[0].text.as_str(), why))
+        .collect();
+    assert_eq!(
+        without_tier,
+        [
+            ("+5% to Critical Hit Chance", NoTier::NoModifier),
+            (
+                "+181% Surpassing chance to fire an additional Arrow",
+                NoTier::NoModifier
+            ),
         ]
     );
     // … and the pure T1, 170–179: 179 and 79, the only way that fits 3 prefixes.
@@ -278,15 +297,14 @@ fn the_tiers_of_a_bow_copied_from_the_in_game_trade_are_found_from_its_values() 
     let summed = |line: &String| line == "258% increased Physical Damage";
     assert!(!read.iter().any(|(lines, _)| lines.iter().any(summed)));
 
+    // The French one, without its critical hit chance and its additional arrow either.
     let item = parse(BOW_FR);
     let found = found_tiers(&item, item.modifiers(), (3, 4));
     assert_eq!(
         summary(item.modifiers(), &found),
         [
-            (1, vec![(Suffix, 1)]),
             (1, vec![(Prefix, 1)]),
             (1, vec![(Prefix, 1)]),
-            (1, vec![(Suffix, 1)]),
             (1, vec![(Suffix, 1)]),
             (1, vec![(Suffix, 1)]),
             // The desecrated `79% d'Augmentation des Dégâts Physiques` and `+193 au Score
@@ -302,6 +320,7 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
     let mut sanctified = 0;
     let mut without_tier = Vec::new();
     let mut unknown_affix = Vec::new();
+    let mut out_of_date = Vec::new();
     for (text, base_type, limits) in ADVANCED_COPIES {
         let item = parse(text);
         let base_type = base_type.unwrap_or(item.base_type());
@@ -319,9 +338,14 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
             modifiers: lines,
             affix,
             tier,
+            is_out_of_date,
         } in written
         {
             let text = modifiers[lines.start].lines[0].text.clone();
+            if is_out_of_date {
+                out_of_date.push(text);
+                continue;
+            }
             let Some(read) = read
                 .iter()
                 .find(|read| read.modifiers.contains(&lines.start))
@@ -353,17 +377,38 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
     // `Reinforcing` of the Genesis tree on the Breach Rings, the lines of the Time-Lost jewels,
     // each within the words of the passive skills it grants but the radius, and the Onslaught
     // of an essence on a bow.
-    assert_eq!(found, 64);
+    assert_eq!(found, 54);
     // The 5 modifiers of the owner's sanctified sceptre, in both languages: read from its
     // values, its `+74 to maximum Mana`, a T5 `80–89`, would be the T6.
     assert_eq!(sanctified, 10);
+    // An essence of an older patch: the bows take `+2` today (trade site, 2026-10-30).
+    assert_eq!(without_tier, ["+3 to Level of all Attack Skills"]);
+    // The modifiers a patch changed since their copy, Path of Exile 2 1.0 for all but the
+    // mace's, left out of the comparison: read from its values, the lightning damage of the
+    // crossbow is the T2 of today, `1–15 to 219–275`, the copy writing the T2 of then.
     assert_eq!(
-        without_tier,
+        out_of_date,
         [
-            // An essence of an older patch: the bows take `+2` today (trade site, 2026-10-30).
-            "+3 to Level of all Attack Skills",
-            // Copied before a patch changed its ranges.
+            // The ranges of the crossbow.
+            "Adds 10 to 273 Lightning Damage",
+            "Adds 24 to 51 Physical Damage",
+            // The critical hit chance of a weapon, `#% increased` since.
+            "+4.4% to Critical Hit Chance",
+            // The ranges of the mace, by a patch before 1.0.
             "Adds 1 to 50 Lightning Damage",
+            // The spell damage, `#% more` since on a staff and gone from a focus, and the
+            // level of the cold spells, a prefix of other ranges.
+            "176% d'Augmentation des Dégâts des Sorts",
+            "+6 au Niveau de toutes les Aptitudes de Sort de Froid",
+            "52% increased Spell Damage",
+            "52% d'Augmentation des Dégâts des Sorts",
+            // The Time-Lost jewels: two lines the French game writes otherwise, and the radius
+            // upgraded to large, of two lines since.
+            "Les Talents Mineurs dans le Rayon octroient également 1% d'Augmentation du Taux de \
+             Régénération de Mana",
+            "Améliore le Rayon en Grand",
+            "Les Talents Mineurs dans le Rayon octroient également Vous gagnez du Seuil \
+             d'Étourdissement équivalent à 2% de votre Bouclier d'énergie maximal",
         ]
     );
     // The rarity of the runeforged crown rolls as both: with two prefixes and two other
@@ -705,12 +750,12 @@ fn a_line_held_alone_is_split_when_the_other_line_of_the_hybrid_has_no_tier_alon
 
     let found = trade_tiers(&english_item("Soldier Cuirass", 82, limits), &modifiers).found;
 
-    // 9% is under every pure tier: the hybrid T6 (6–13 · 7–10), and the life the pure T7
-    // (85–99), not the pure T6 (100–119) the life alone would be.
+    // 9% is under every pure tier: the hybrid T6 (6–13 · 7–10), and the life the pure T8
+    // (80–99), not the pure T7 (100–119) the life alone would be.
     assert_eq!(summary(&modifiers, &found), [(2, vec![(Affix::Prefix, 6)])]);
     assert_eq!(
         added(&modifiers, &found),
-        [("+100 to maximum Life".to_owned(), Affix::Prefix, 7)]
+        [("+100 to maximum Life".to_owned(), Affix::Prefix, 8)]
     );
 }
 
@@ -729,7 +774,7 @@ fn the_lines_in_doubt_keep_their_room() {
     };
 
     // The energy shield, under every pure tier, is the hybrid T6 (6–13 · 7–10) with the
-    // life, whose line adds up a pure T3 or T2: two prefixes. With the mana, the prefixes are
+    // life, whose line adds up a pure T4 or T3: two prefixes. With the mana, the prefixes are
     // full, the rarity a suffix; but the energy shield may be the hybrid with the mana, whose
     // line adds up a pure mana, the life a pure modifier, three prefixes too: the three lines
     // without tier.
@@ -747,9 +792,9 @@ fn the_lines_in_doubt_keep_their_room() {
     );
     assert_eq!(
         added(&modifiers, &found),
-        [("+127 to maximum Life".to_owned(), Prefix, 3)]
+        [("+127 to maximum Life".to_owned(), Prefix, 4)]
     );
-    assert_eq!(neighbours(&found), [(3, 2)]);
+    assert_eq!(neighbours(&found), [(4, 3)]);
 }
 
 #[test]

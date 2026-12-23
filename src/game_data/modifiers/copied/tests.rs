@@ -133,21 +133,21 @@ fn a_number_the_string_of_a_stat_writes_is_no_value_and_takes_no_range() {
 
 #[test]
 fn a_stat_written_on_several_lines_is_one_line_with_the_values_of_them_all() {
-    const ANAEMIA: &str = "Inflict Anaemia on Hit\nAnaemia allows # Corrupted Blood debuffs to be inflicted on enemies";
+    const SACRIFICE: &str = "When a Party Member in your Presence Casts a Spell, you\nSacrifice #% of Mana and they Leech that Mana";
     // The value of the stat on its second line, then a line of another stat.
-    let anaemia = advanced_prefix(
+    let sacrifice = advanced_prefix(
         1,
         &[
-            "Inflict Anaemia on Hit",
-            "Anaemia allows 3(2-4) Corrupted Blood debuffs to be inflicted on enemies",
+            "When a Party Member in your Presence Casts a Spell, you",
+            "Sacrifice 3(2-4)% of Mana and they Leech that Mana",
             "+25(20-29) to maximum Life",
         ],
     );
 
     assert_eq!(
-        copied_of(&anaemia),
+        copied_of(&sacrifice),
         Some(Copied {
-            lines: vec![copied_line(ANAEMIA, &[3.0]), copied_line(LIFE, &[25.0])],
+            lines: vec![copied_line(SACRIFICE, &[3.0]), copied_line(LIFE, &[25.0])],
             ranges: Some(vec![range(2.0, 4.0), range(20.0, 29.0)]),
             tier: CopiedTier::Written(1),
             origin: None,

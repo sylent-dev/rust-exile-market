@@ -111,21 +111,35 @@ fn the_tables_find_the_tier_written_by_the_advanced_copy() {
         }
     }
     // With the two modifiers of Amanamu, a lord of the Abyss, among the desecrated tables.
-    assert_eq!(found, 39);
+    assert_eq!(found, 33);
     // A line whose stat the tables have under another tier is a mistake; a line the tables
-    // don't have isn't: the lightning damage of the mace, copied before a patch changed
-    // its ranges.
-    assert_eq!(missing, [vec![range(1.0, 4.0), range(46.0, 66.0)]]);
+    // don't have isn't: these items were copied before Path of Exile 2 1.0, which changed
+    // seven of their modifiers, by their ranges (the lightning and the physical damage of the
+    // crossbow, the lightning damage of the mace, since a patch before it, the level of the
+    // cold spells of the staff, a prefix since, the life of a body armour) or by their stat
+    // (the critical hit chance of a weapon, `#% increased` since, and the spell damage of a
+    // staff, `#% more`).
+    assert_eq!(
+        missing,
+        [
+            vec![range(1.0, 16.0), range(239.0, 300.0)],
+            vec![range(23.0, 35.0), range(39.0, 59.0)],
+            vec![range(3.81, 4.4)],
+            vec![range(1.0, 4.0), range(46.0, 66.0)],
+            vec![range(149.0, 188.0)],
+            vec![range(5.0, 6.0)],
+            vec![range(70.0, 84.0)],
+        ]
+    );
 }
 
-/// The copies of the league of Path of Exile 2 1.0 (`fr-1-0-*` and `en-owner-1-0-*`, 1.0b,
-/// 2026-12-13) on the tables generated before it, the export 0.5.5.4.2: how far behind the
-/// game they are, to record again with the data of 1.0 (1.0d), every tier then found.
+/// The copies of the league of Path of Exile 2 1.0 (`fr-1-0-*` and `en-owner-1-0-*`, 1.0b1,
+/// 2026-12-13) on the tables of 1.0 (1.0d3, the export 1.0.0.5.3): each of their bases is known,
+/// and each tier the game writes is found with its ranges. The tables of before it knew four
+/// of the nine bases, and missed two of their thirteen tiers.
 #[test]
-fn the_tables_of_before_1_0_are_behind_the_copies_of_1_0() {
-    let mut on_known_bases = Vec::new();
+fn the_tables_find_every_tier_of_the_copies_of_1_0() {
     let mut found = 0;
-    let mut missing = Vec::new();
     for (file, base_type) in [
         ("fr-1-0-magic-trap.txt", Some("Piège en plomb")),
         ("fr-1-0-magic-two-hand-sword.txt", Some("Claymore")),
@@ -138,46 +152,12 @@ fn the_tables_of_before_1_0_are_behind_the_copies_of_1_0() {
         ("en-owner-1-0-magic-charm.txt", Some("Stone Charm")),
     ] {
         let text = crate::item::test_items::text(file);
-        let item = parse(text);
-        let base = ItemBase {
-            language: item.language(),
-            base_type: base_type.unwrap_or(item.base_type()),
-            item_level: None,
-        };
-        if ItemTables::of_game(base).is_none() {
-            continue;
-        }
-        on_known_bases.push(file);
         for (tier, written) in tiers_of(text, base_type) {
-            if let Some(tier) = tier {
-                assert_eq!(tier, written);
-                found += 1;
-            } else {
-                missing.push(written);
-            }
+            assert_eq!(tier, Some(written), "{file}");
+            found += 1;
         }
     }
-    // The data know four bases of the nine: no tier is searched on the five others, 15
-    // prefixes and suffixes.
-    assert_eq!(
-        on_known_bases,
-        [
-            "fr-1-0-rare-one-hand-mace.txt",
-            "fr-1-0-rare-quarterstaff.txt",
-            "en-owner-1-0-rare-bow-fractured.txt",
-            "en-owner-1-0-magic-charm.txt"
-        ]
-    );
-    assert_eq!(found, 13);
-    // The cold damage of the quarterstaff, whose ranges changed with 1.0, and the charge of
-    // the charm, whose line the data write otherwise.
-    assert_eq!(
-        missing,
-        [
-            (9, vec![range(5.0, 8.0), range(8.0, 13.0)]),
-            (2, vec![range(26.0, 30.0)])
-        ]
-    );
+    assert_eq!(found, 30);
 }
 
 #[test]
@@ -283,7 +263,7 @@ fn a_modifier_of_a_time_lost_jewel_is_found_within_the_words_of_the_passive_skil
     );
     let alone = modifier(
         Some(Affix::Suffix),
-        &["5% increased chance to inflict Ailments"],
+        &["10% increased chance to inflict Ailments"],
     );
     let found = |base_type: &str, modifier: &Modifier| {
         tiers(base_type, modifier).map(|tiers| {
@@ -294,13 +274,13 @@ fn a_modifier_of_a_time_lost_jewel_is_found_within_the_words_of_the_passive_skil
 
     assert_eq!(
         found("Time-Lost Emerald", &granted),
-        Some((true, Some(vec![range(3.0, 7.0)])))
+        Some((true, Some(vec![range(4.0, 6.0)])))
     );
     assert_eq!(found("Time-Lost Emerald", &alone), None);
     assert_eq!(found("Emerald", &granted), None);
     assert_eq!(
         found("Emerald", &alone),
-        Some((true, Some(vec![range(5.0, 15.0)])))
+        Some((true, Some(vec![range(8.0, 12.0)])))
     );
 }
 
@@ -379,12 +359,12 @@ fn a_desecrated_table_is_a_modifier_of_one_tier_of_its_own() {
 
 #[test]
 fn a_modifier_of_an_essence_written_without_tier_is_not_the_ordinary_tier_of_its_value() {
-    let numbers = |base_type: &str, line: &str, tier: Option<u32>| {
-        let suffix = Modifier {
+    let numbers = |base_type: &str, affix: Affix, line: &str, tier: Option<u32>| {
+        let written = Modifier {
             tier,
-            ..modifier(Some(Affix::Suffix), &[line])
+            ..modifier(Some(affix), &[line])
         };
-        tiers(base_type, &suffix).map(|tiers| {
+        tiers(base_type, &written).map(|tiers| {
             let number = tiers.tier().map(|tier| tier.number);
             (
                 tiers.tiers.len(),
@@ -396,25 +376,33 @@ fn a_modifier_of_an_essence_written_without_tier_is_not_the_ordinary_tier_of_its
     };
     let essence = Some(Currency::Essence);
 
-    // `of the Essence` on a wand, its one value, the T2 of 4 of the ordinary modifier as well.
+    // Since Path of Exile 2 1.0 the ordinary modifier is a prefix, of three tiers on a wand
+    // and of four on a staff, and the suffix is `of the Essence` alone, its one value: no
+    // ordinary tier holds it on these bases anymore, the case this test read before 1.0 (the
+    // T2 of 4 of a wand, the T1 of a staff). The essence gives a prefix as well in 1.0
+    // (`EssenceSpellSkillLevel1HPrefix1` and `2HPrefix1`), which the generator doesn't list
+    // yet: to record again with them (1.0e).
     let wand = "+3 to Level of all Spell Skills";
     assert_eq!(
-        numbers("Acrid Wand", wand, None),
+        numbers("Acrid Wand", Affix::Suffix, wand, None),
         Some((1, Some(1), true, essence))
     );
     assert_eq!(
-        numbers("Acrid Wand", wand, Some(2)),
-        Some((4, Some(2), false, None))
+        numbers("Acrid Wand", Affix::Prefix, wand, Some(1)),
+        Some((3, Some(1), false, None))
     );
-    // On a staff, in the T1 of the ordinary one, `5–6`: the tier written, the ordinary one,
-    // also when the essence's ties with it.
     let staff = "+5 to Level of all Spell Skills";
     assert_eq!(
-        numbers("Ashen Staff", staff, None),
+        numbers("Ashen Staff", Affix::Suffix, staff, None),
         Some((1, Some(1), true, essence))
     );
     assert_eq!(
-        numbers("Ashen Staff", staff, Some(1)),
+        numbers(
+            "Ashen Staff",
+            Affix::Prefix,
+            "+4 to Level of all Spell Skills",
+            Some(1)
+        ),
         Some((4, Some(1), false, None))
     );
 }
