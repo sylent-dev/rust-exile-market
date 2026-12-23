@@ -5,8 +5,9 @@
 
 use super::*;
 use crate::game_data::modifiers::fixtures::{
-    ADVANCED_COPIES, Added, BOW_EN, BOW_FR, LinesRead, TIARA_EN, TIARA_FR, Written, added,
-    as_in_game_trade, english_item, lines_read, modifier, parse, range, summary, trade_item,
+    Added, BOW_EN, BOW_FR, LinesRead, TIARA_EN, TIARA_FR, Written, WrittenTier, added,
+    advanced_copies, as_in_game_trade, english_item, lines_read, modifier, parse, range, summary,
+    trade_item,
 };
 use crate::item::{Item, ItemState};
 
@@ -314,14 +315,46 @@ fn the_tiers_of_a_bow_copied_from_the_in_game_trade_are_found_from_its_values() 
     );
 }
 
+/// The modifiers of the copies of before Path of Exile 2 1.0 with a line the game data no
+/// longer know ([`WrittenTier::UnknownLine`]): two of the French Time-Lost jewels, which the
+/// game words otherwise since (the tables still hold both tiers, `1–2`, and the English copy
+/// of the first finds it).
+const UNKNOWN_LINES: [&str; 2] = [
+    "Les Talents Mineurs dans le Rayon octroient également 1% d'Augmentation du Taux de \
+     Régénération de Mana",
+    "Les Talents Mineurs dans le Rayon octroient également Vous gagnez du Seuil \
+     d'Étourdissement équivalent à 2% de votre Bouclier d'énergie maximal",
+];
+
+/// Those whose tier no table holds under the ranges the copy writes
+/// ([`WrittenTier::NoTable`]), changed by Path of Exile 2 1.0 but the mace's.
+const NO_TABLE: [&str; 9] = [
+    // The ranges of the crossbow.
+    "Adds 10 to 273 Lightning Damage",
+    "Adds 24 to 51 Physical Damage",
+    // The critical hit chance of a weapon, `#% increased` since.
+    "+4.4% to Critical Hit Chance",
+    // The ranges of the mace, by a patch before 1.0.
+    "Adds 1 to 50 Lightning Damage",
+    // The spell damage of a staff and of a focus, `#% more` since, and the level of the cold
+    // spells, a prefix of other ranges.
+    "176% d'Augmentation des Dégâts des Sorts",
+    "+6 au Niveau de toutes les Aptitudes de Sort de Froid",
+    "52% increased Spell Damage",
+    "52% d'Augmentation des Dégâts des Sorts",
+    // The radius of a Time-Lost jewel upgraded to large, of two lines since.
+    "Améliore le Rayon en Grand",
+];
+
 #[test]
 fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
     let mut found = 0;
     let mut sanctified = 0;
     let mut without_tier = Vec::new();
     let mut unknown_affix = Vec::new();
-    let mut out_of_date = Vec::new();
-    for (text, base_type, limits) in ADVANCED_COPIES {
+    let mut unknown_lines = Vec::new();
+    let mut no_table = Vec::new();
+    for ((text, base_type, limits), is_before_1_0) in advanced_copies() {
         let item = parse(text);
         let base_type = base_type.unwrap_or(item.base_type());
         let (modifiers, written) = as_in_game_trade(&item, base_type);
@@ -338,14 +371,26 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
             modifiers: lines,
             affix,
             tier,
-            is_out_of_date,
         } in written
         {
             let text = modifiers[lines.start].lines[0].text.clone();
-            if is_out_of_date {
-                out_of_date.push(text);
-                continue;
-            }
+            let tier = match tier {
+                WrittenTier::Found(number) => Some(number),
+                WrittenTier::Unwritten => None,
+                // A tier the copy writes and the tables don't hold: only on a copy of before
+                // 1.0, a patch having changed the modifier since; on one of 1.0, the data are
+                // behind the game, or the lookup is wrong.
+                WrittenTier::UnknownLine => {
+                    assert!(is_before_1_0, "{text}");
+                    unknown_lines.push(text);
+                    continue;
+                }
+                WrittenTier::NoTable => {
+                    assert!(is_before_1_0, "{text}");
+                    no_table.push(text);
+                    continue;
+                }
+            };
             let Some(read) = read
                 .iter()
                 .find(|read| read.modifiers.contains(&lines.start))
@@ -393,34 +438,10 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
             "+50 au Score de Précision",
         ]
     );
-    // The modifiers a patch changed since their copy, Path of Exile 2 1.0 for all but the
-    // mace's, left out of the comparison: read from its values, the lightning damage of the
-    // crossbow is the T2 of today, `1–15 to 219–275`, the copy writing the T2 of then.
-    assert_eq!(
-        out_of_date,
-        [
-            // The ranges of the crossbow.
-            "Adds 10 to 273 Lightning Damage",
-            "Adds 24 to 51 Physical Damage",
-            // The critical hit chance of a weapon, `#% increased` since.
-            "+4.4% to Critical Hit Chance",
-            // The ranges of the mace, by a patch before 1.0.
-            "Adds 1 to 50 Lightning Damage",
-            // The spell damage, `#% more` since on a staff and gone from a focus, and the
-            // level of the cold spells, a prefix of other ranges.
-            "176% d'Augmentation des Dégâts des Sorts",
-            "+6 au Niveau de toutes les Aptitudes de Sort de Froid",
-            "52% increased Spell Damage",
-            "52% d'Augmentation des Dégâts des Sorts",
-            // The Time-Lost jewels: two lines the French game writes otherwise, and the radius
-            // upgraded to large, of two lines since.
-            "Les Talents Mineurs dans le Rayon octroient également 1% d'Augmentation du Taux de \
-             Régénération de Mana",
-            "Améliore le Rayon en Grand",
-            "Les Talents Mineurs dans le Rayon octroient également Vous gagnez du Seuil \
-             d'Étourdissement équivalent à 2% de votre Bouclier d'énergie maximal",
-        ]
-    );
+    // The modifiers a patch changed since their copy, left out of the comparison: their values
+    // tell nothing of the tables of today.
+    assert_eq!(unknown_lines, UNKNOWN_LINES);
+    assert_eq!(no_table, NO_TABLE);
     // The rarity of the runeforged crown rolls as both: with two prefixes and two other
     // suffixes, the suffix of Amanamu among them, it has room for either.
     assert_eq!(

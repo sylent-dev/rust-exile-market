@@ -4,10 +4,10 @@
 //! none of it, so that it passes whatever the patch of the game.
 
 use crate::game_data::bases::{BaseSpawn, Domain};
-use crate::game_data::lines::modifier_stats;
+use crate::game_data::lines::{LineMatch, modifier_stats};
 use crate::game_data::modifiers::copied::{Copied, CopiedLine, CopiedTier};
 use crate::game_data::modifiers::item_tables::ItemBase;
-use crate::game_data::modifiers::lookup::modifier_tiers;
+use crate::game_data::modifiers::lookup::{lacks_table, modifier_tiers};
 use crate::game_data::modifiers::tables::{Table, read};
 use crate::game_data::modifiers::trade_tiers::{AffixLimits, FoundTiers, TradeItem};
 use crate::game_data::modifiers::{ModifierTiers, Tier};
@@ -337,11 +337,21 @@ const JEWEL_LIMITS: AffixLimits = AffixLimits::new(2, 2);
 /// The prefixes and suffixes a magic item can have.
 const MAGIC_LIMITS: AffixLimits = AffixLimits::new(1, 1);
 
-/// The rare and magic items of the advanced copy, each with the base type of a magic one and
-/// the prefixes and suffixes it can have: sixteen copied before Path of Exile 2 1.0, some of
-/// whose modifiers a patch changed since ([`Written::is_out_of_date`]), then nine of its league
-/// (1.0b1), on the tables of their game.
-pub(super) const ADVANCED_COPIES: [(&str, Option<&str>, AffixLimits); 25] = [
+/// A rare or magic item of the advanced copy: its text, the base type of a magic one and the
+/// prefixes and suffixes it can have.
+pub(super) type AdvancedCopy = (&'static str, Option<&'static str>, AffixLimits);
+
+/// The advanced copies, each with whether it was copied before Path of Exile 2 1.0: the copies
+/// of before first, then those of 1.0.
+pub(super) fn advanced_copies() -> impl Iterator<Item = (AdvancedCopy, bool)> {
+    let before = COPIES_BEFORE_1_0.into_iter().map(|copy| (copy, true));
+    before.chain(COPIES_OF_1_0.into_iter().map(|copy| (copy, false)))
+}
+
+/// The rare and magic items copied before Path of Exile 2 1.0. A patch changed some of their
+/// modifiers since: only these copies may write a tier the tables of today no longer hold
+/// ([`WrittenTier::UnknownLine`], [`WrittenTier::NoTable`]).
+const COPIES_BEFORE_1_0: [AdvancedCopy; 16] = [
     (
         include_str!("../../item/test-items/en-rare-crossbow-all-modifiers.txt"),
         None,
@@ -422,6 +432,11 @@ pub(super) const ADVANCED_COPIES: [(&str, Option<&str>, AffixLimits); 25] = [
         None,
         JEWEL_LIMITS,
     ),
+];
+
+/// Those copied in the league of Path of Exile 2 1.0 (1.0b1), on the tables of their game,
+/// which hold every tier they write.
+const COPIES_OF_1_0: [AdvancedCopy; 9] = [
     (
         include_str!("../../item/test-items/fr-1-0-magic-trap.txt"),
         Some("Piège en plomb"),
@@ -492,11 +507,50 @@ pub(super) struct Written {
     /// The indexes of the modifiers its lines make, one per stat.
     pub(super) modifiers: std::ops::Range<usize>,
     pub(super) affix: Affix,
-    /// Its tier, found by the ranges of the copy.
-    pub(super) tier: Option<u32>,
-    /// Whether the copy writes a tier the tables don't hold under its ranges: copied before a
-    /// patch changed the modifier, its values tell nothing of the tables of today.
-    pub(super) is_out_of_date: bool,
+    pub(super) tier: WrittenTier,
+}
+
+/// What the tables of today hold of a modifier of an advanced copy, looked up by the ranges
+/// the copy writes: its tier, or why none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WrittenTier {
+    /// Held, in the tier of this number.
+    Found(u32),
+    /// Held by none, and the copy writes no tier for it (an essence): nothing tells that the
+    /// tables should hold it.
+    Unwritten,
+    /// The copy writes its tier, and one of its lines has no stat in the game data: the game
+    /// words the line otherwise since.
+    UnknownLine,
+    /// The copy writes its tier, each of its lines has its stat, and no table holds these
+    /// ranges ([`lacks_table`]): the game changed them since.
+    NoTable,
+}
+
+impl WrittenTier {
+    /// The tier of `modifier` on `base`, its lines matched with their stats in `matches`.
+    /// Fails when the copy writes a tier that isn't found for another cause than these two,
+    /// a base the data don't know.
+    fn of(base: ItemBase<'_>, modifier: &Modifier, matches: &[LineMatch<'_>]) -> Self {
+        let text = &modifier.lines[0].text;
+        if let Some(tiers) = modifier_tiers(base, modifier, matches) {
+            let tier = tiers
+                .tier()
+                .unwrap_or_else(|| panic!("{text}: no tier taken"));
+            Self::Found(tier.number)
+        } else if modifier.tier.is_none() {
+            Self::Unwritten
+        } else if lacks_table(base, modifier, matches) {
+            Self::NoTable
+        } else {
+            let has_unknown_line = matches.iter().any(|line| line.stat.is_none());
+            assert!(
+                has_unknown_line,
+                "{text}: its tier is written, and not looked up"
+            );
+            Self::UnknownLine
+        }
+    }
 }
 
 /// The explicit modifiers of an advanced copy as the in-game trade writes them, one per
@@ -519,8 +573,7 @@ pub(super) fn as_in_game_trade(item: &Item, base_type: &str) -> (Vec<Modifier>, 
             base_type,
             item_level: None,
         };
-        let tier =
-            modifier_tiers(base, modifier, &matches).and_then(|tiers| Some(tiers.tier()?.number));
+        let tier = WrittenTier::of(base, modifier, &matches);
         let start = modifiers.len();
         for line_match in &matches {
             let mut lines = modifier.lines[line_match.lines.clone()].to_vec();
@@ -542,7 +595,6 @@ pub(super) fn as_in_game_trade(item: &Item, base_type: &str) -> (Vec<Modifier>, 
             modifiers: start..modifiers.len(),
             affix,
             tier,
-            is_out_of_date: modifier.tier.is_some() && tier.is_none(),
         });
     }
     (modifiers, written)
