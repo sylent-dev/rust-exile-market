@@ -48,20 +48,18 @@ impl From<Currency> for Source {
 /// modifiers with `default` at 0 alone, and doesn't export the essences of Path of Exile 2.
 /// From the item classes of the page of each essence in poe2db (2026-12-23, Path of Exile 2
 /// 1.0), those of Craft of Exile too (`essences` of its `poec_data.json`, 2026-10-30 and
-/// 2026-12-14) but for what 1.0 changed, checked on the trade site (2026-10-30: the bows take
-/// the values of the one-handed weapons, `+2 to Level of all Attack Skills`; the `+3` of the
-/// bows of Standard is that of an older patch). Since 1.0 the Perfect Essence of Sorcery adds a
-/// prefix, `+2 to Level of all Spell Skills` on a wand and `+3` on a staff (`…1HPrefix1`,
-/// `…2HPrefix1`; 2,783 wands of the league of 1.0 on the trade site, 2026-12-23), and no longer
-/// its suffixes (`…1H1`, `+3`, and `…2H1`, `+5`), which the items of before 1.0 keep. The
-/// traps, new with 1.0, take the values of the two-handed weapons (poe2db; 18 traps of the
-/// league with `Gain 25–33% of Damage as Extra Fire Damage` on the trade site, 2026-12-23), but
-/// nothing of the Essence of the Abyss, whose page lists every class but theirs (no trap of the
-/// league bears its mark): the tag `trap` at 0 keeps them off it. The ordinary essences add
-/// ordinary modifiers, with their tiers.
+/// 2026-12-14) but for what 1.0 changed, checked on the trade site: the bows take the values of
+/// the one-handed weapons (2026-10-30, `+2 to Level of all Attack Skills`; the `+3` of the bows
+/// of Standard is that of an older patch), and the traps, new with 1.0, those of the two-handed
+/// weapons, whose tags they carry (2026-12-23, 18 traps of the league of 1.0 with `Gain 25–33%
+/// of Damage as Extra Fire Damage`). A modifier no essence adds anymore stays listed while the
+/// files of the game hold it, for the items of before that may bear it. The ordinary essences
+/// add ordinary modifiers, with their tiers.
 /// Left out: the notable of the Essence of Delirium on a body armour (`EssenceGrantedPassive`,
 /// `Allocates #`), whose value is the hash of the notable, not a roll.
 pub const ESSENCES: &[CurrencyModifier] = &[
+    // Off the traps: the page of the Essence of the Abyss lists every class but theirs, and
+    // no trap of the league of 1.0 bears its mark (trade site, 2026-12-23).
     ("EssenceAbyssPrefix", &[("trap", 0), ("default", 1)]),
     ("EssenceAbyssSuffix", &[("trap", 0), ("default", 1)]),
     (
@@ -129,6 +127,9 @@ pub const ESSENCES: &[CurrencyModifier] = &[
         "EssenceReducedCriticalDamageAgainstYou1",
         &[("body_armour", 1)],
     ),
+    // The Perfect Essence of Sorcery adds a prefix since 1.0, `+2 to Level of all Spell
+    // Skills` on a wand and `+3` on a staff (2,783 wands of the league of 1.0 on the trade
+    // site, 2026-12-23), and no longer its suffixes, `+3` and `+5` (on no wand of the league).
     ("EssenceSpellSkillLevel1H1", &[("wand", 1)]),
     ("EssenceSpellSkillLevel1HPrefix1", &[("wand", 1)]),
     ("EssenceSpellSkillLevel2H1", &[("staff", 1)]),
@@ -140,24 +141,21 @@ pub const ESSENCES: &[CurrencyModifier] = &[
 /// weight)`, `default` at 0 after them: RePoE writes them with `default` at 0 alone. From Craft
 /// of Exile (`essences` of its `poec_data.json`, where the alloys are listed too) and poe2db (the
 /// page of each alloy), 2026-10-31, checked on the trade site the same day (league Runes of
-/// Aldur), and read again on 2026-12-23 (Path of Exile 2 1.0): the trade site files them
-/// `crafted` (named `Verisium` and `of the Stars`), and they roll whatever the level of the
-/// item (a helmet of level 7 with the `ManaCostEfficiency` of level 25). Since 1.0 the
-/// Celestial Alloy adds the accuracy with the critical hit chance to the martial weapons
-/// (`AlloyAccuracyCritChanceHybrid1`, poe2db and the trade site), and no longer the accuracy
-/// with the attack speed (`AlloyAccuracyAttackSpeedHybrid1`; no offer of the league of 1.0),
-/// which the items of before 1.0 keep. The Transcendent Alloy adds the cast speed and cold damage
-/// of the staves (`39–47%`, `11–16%`) to the wands and the foci too, as Craft of Exile has it:
-/// poe2db gives them the one-handed values (`26–31%`, `7–11%`), which the trade site shows on
-/// most of them, the oldest offers from 2026-06-18, while 2,729 wands and 420 foci of the league
-/// have the values of the staves (a patch of the game, the items keeping theirs). The `weapon`
-/// tag is that of the martial weapons, the bows to the warstaves, and of the traps since 1.0,
-/// which the alloys of today reach (poe2db; on the trade site, 2026-12-23, three traps of the
-/// league with the effect of the socketed augments and one with the hybrid of the Celestial
-/// Alloy): the tag `trap` at 0 keeps them off the hybrid of before them. Left out: three other
-/// modifiers of RePoE no alloy adds (`AlloyLocalWardIncreasePercent2`,
-/// `AlloySpiritPresenceAreaOfEffectHybrid1`, `AlloyManaNearbyAllyAttackSpeedHybrid1`).
+/// Aldur), and read again on 2026-12-23 for Path of Exile 2 1.0 (poe2db and the trade site,
+/// Craft of Exile having the alloys of before it still): the trade site files them `crafted`
+/// (named `Verisium` and `of the Stars`), and they roll whatever the level of the item (a
+/// helmet of level 7 with the `ManaCostEfficiency` of level 25). The `weapon` tag is that of
+/// the martial weapons, the bows to the warstaves, and of the traps since 1.0, which the alloys
+/// reach (poe2db; on the trade site, 2026-12-23, three traps of the league with the effect of
+/// the socketed augments and one with the hybrid of the Celestial Alloy). A modifier no alloy
+/// adds anymore stays listed while the files of the game hold it, for the items of before that
+/// may bear it. Left out: three other modifiers of RePoE that no source gives to an alloy
+/// (`AlloyLocalWardIncreasePercent2`, `AlloySpiritPresenceAreaOfEffectHybrid1`,
+/// `AlloyManaNearbyAllyAttackSpeedHybrid1`).
 pub const ALLOYS: &[CurrencyModifier] = &[
+    // The Celestial Alloy adds the accuracy with the critical hit chance since 1.0 (poe2db and
+    // the trade site, 2026-12-23), and no longer with the attack speed (no offer of the
+    // league of 1.0), which stays off the traps, new with 1.0.
     (
         "AlloyAccuracyAttackSpeedHybrid1",
         &[("trap", 0), ("weapon", 1)],
@@ -174,6 +172,11 @@ pub const ALLOYS: &[CurrencyModifier] = &[
     ),
     ("AlloyBallistaLimit1", &[("crossbow", 1)]),
     ("AlloyBellLimit1", &[("warstaff", 1)]),
+    // The Transcendent Alloy adds the values of the staves (`39–47%`, `11–16%`) to the wands
+    // and the foci too, as Craft of Exile has it: poe2db gives them the one-handed values
+    // (`26–31%`, `7–11%`), which the trade site shows on most of them, the oldest offers from
+    // 2026-06-18, while 2,729 wands and 420 foci of the league Runes of Aldur have the values
+    // of the staves (2026-10-31; a patch of the game, the items keeping theirs).
     (
         "AlloyCastSpeedDamageAsExtraColdHybrid1",
         &[("staff", 1), ("wand", 1), ("focus", 1)],
@@ -207,6 +210,8 @@ pub const ALLOYS: &[CurrencyModifier] = &[
         "AlloyExposureEffect1",
         &[("staff", 1), ("wand", 1), ("focus", 1)],
     ),
+    // The Swift Alloy's in Craft of Exile, which has the alloys of before 1.0; since 1.0 on no
+    // page of poe2db and on no belt of the league (trade site, 2026-12-23).
     ("AlloyFlaskChargesPerSecond1", &[("belt", 1)]),
     ("AlloyLightningDamageIgnites1", &[("talisman", 1)]),
     ("AlloyLocalWardIncreasePercent1", &[("armour", 1)]),

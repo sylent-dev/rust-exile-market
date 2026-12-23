@@ -46,6 +46,39 @@ fn a_table_rolls_on_the_bases_of_its_domain_only() {
 }
 
 #[test]
+fn a_tag_at_zero_before_the_others_keeps_the_traps_off_a_table() {
+    let of_a_currency = |modifier_type: &str| -> Vec<&Table> {
+        TABLES
+            .iter()
+            .filter(|table| table.modifier_type == modifier_type && table.currency().is_some())
+            .collect()
+    };
+    let maul = bases::spawn(Language::English, "Giant Maul").expect("a base");
+    let trap = bases::spawn(Language::English, "Hook Trap").expect("a base");
+
+    // The mark of the Essence of the Abyss, a prefix and a suffix of `default`, a tag of the
+    // traps as of every base.
+    let marks = of_a_currency("AbyssTargetMod");
+    assert_eq!(marks.len(), 2);
+    for mark in marks {
+        assert!(mark.rolls_on(maul));
+        assert!(!mark.rolls_on(trap));
+    }
+    // The accuracy with the attack speed of an alloy of before Path of Exile 2 1.0, on the
+    // bases of `weapon`, a tag of the traps too, which the hybrid of today reaches.
+    let [before] = of_a_currency("AccuracyAttackSpeedHybrid")[..] else {
+        panic!("one table of the hybrid of before");
+    };
+    assert!(before.rolls_on(maul));
+    assert!(!before.rolls_on(trap));
+    let [today] = of_a_currency("AccuracyCritChanceHybrid")[..] else {
+        panic!("one table of the hybrid of today");
+    };
+    assert!(today.rolls_on(maul));
+    assert!(today.rolls_on(trap));
+}
+
+#[test]
 fn the_tables_are_ordinary_then_of_the_genesis_tree_the_essences_and_the_alloys_then_desecrated() {
     // Of two tables that hold a copied modifier as well, the first is taken: the ordinary one,
     // then the minion one of the Genesis tree; but for a header written without tier, which

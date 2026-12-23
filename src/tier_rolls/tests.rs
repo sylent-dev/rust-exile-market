@@ -136,26 +136,24 @@ fn a_fixed_value_without_tier_rolls_over_its_tier_only_of_the_genesis_tree_or_an
     assert!(bow.hides_number(0));
     assert_eq!(bow.currency(0), Some(Currency::Essence));
     assert_eq!(bow.get(key(0, 0)), Some(&fixed));
-    // On a wand, where its value is the ordinary T2 of 4 as well: the essence's, fixed.
+    // On a wand, where its value is the ordinary T2 of 3 as well, a prefix too since Path of
+    // Exile 2 1.0: the essence's, fixed, the ordinary one rolling over its three tiers.
     let wand = |header: &str| {
         rolls_of(&format!(
             "Item Class: Wands\nRarity: Rare\nWoe Song\nAcrid Wand\n--------\n\
              Item Level: 81\n--------\n\
-             {{ Suffix Modifier {header} — Caster, Gem }}\n\
-             +3 to Level of all Spell Skills"
+             {{ Prefix Modifier {header} — Caster, Gem }}\n\
+             +2 to Level of all Spell Skills"
         ))
     };
-    let essence = wand("\"of the Essence\"");
+    let essence = wand("\"Essences\"");
     assert!(essence.hides_number(0));
     assert_eq!(essence.currency(0), Some(Currency::Essence));
-    assert_eq!(
-        essence.get(key(0, 0)),
-        Some(&LineRolls {
-            ranges: vec![Some(range(3.0, 3.0))],
-            tiers: None,
-        })
-    );
-    assert!(!wand("\"of the Magus\" (Tier: 2)").hides_number(0));
+    assert_eq!(essence.get(key(0, 0)), Some(&fixed));
+    let ordinary = wand("\"Enchanter's\" (Tier: 2)");
+    assert!(!ordinary.hides_number(0));
+    assert_eq!(ordinary.currency(0), None);
+    assert_eq!(ordinary.get(key(0, 0)), Some(&one(1.0, 3.0, 3, 1)));
 
     // The same without tier on a quiver, a modifier of the tables, of one tier there, but
     // neither of the tree nor of an essence (none adds it): no rolls.

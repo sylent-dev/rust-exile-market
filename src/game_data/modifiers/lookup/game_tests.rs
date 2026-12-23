@@ -467,10 +467,15 @@ fn a_modifier_of_an_essence_written_without_tier_is_not_the_ordinary_tier_of_its
         numbers("Ashen Staff", Affix::Prefix, staff, Some(2)),
         Some((4, Some(2), false, None))
     );
-    // The suffixes the essence added before 1.0, which the items of before keep, where no
+    // The suffixes the essence added before 1.0, kept for the items of before, where no
     // ordinary modifier is a suffix anymore.
     assert_eq!(
-        numbers("Acrid Wand", Affix::Suffix, staff, None),
+        numbers(
+            "Acrid Wand",
+            Affix::Suffix,
+            "+3 to Level of all Spell Skills",
+            None
+        ),
         Some((1, Some(1), true, essence))
     );
     assert_eq!(

@@ -28,7 +28,7 @@ use crate::item::{Affix, Lord, Modifier, ModifierKind, TierFromValues};
 /// ranges first, then give or take the rounding of the game. When several tiers fit as well,
 /// the one of the number the advanced copy wrote is taken, or, for a header written without
 /// tier, one of a modifier whose tier the game doesn't write (the Genesis tree, an essence, an
-/// alloy: the `+3 to Level of all Spell Skills` of an essence on a wand, not the ordinary T2);
+/// alloy: the `+2 to Level of all Spell Skills` of an essence on a wand, not the ordinary T2);
 /// then the best one; when several modifiers do, the first of the file, an ordinary one before
 /// one of the Genesis tree, of an essence or of an alloy, before a desecrated one.
 #[must_use]
@@ -107,7 +107,7 @@ pub(super) struct FoundModifier<'a> {
 /// hold it ([`FoundModifier::modifier_type`]). Of two tiers that hold it as well,
 /// the one of the number the advanced copy wrote, maybe of another modifier: a modifier of one
 /// tier only, a lord's, can't hide a T3 of an ordinary one with the same lines and ranges;
-/// when the copy wrote the header without tier, one whose tier the game doesn't write: the `+3
+/// when the copy wrote the header without tier, one whose tier the game doesn't write: the `+2
 /// to Level of all Spell Skills` of an essence on a wand isn't the ordinary T2 of the same
 /// value.
 pub(super) fn find<'a>(

@@ -341,23 +341,47 @@ fn the_part_of_an_alloy_in_a_summed_line_names_its_currency() {
 
 #[test]
 fn a_line_of_the_in_game_trade_also_an_ordinary_tier_names_no_currency() {
-    let line_of = |level: u32| {
+    // The line of an Acrid Wand, under its `header` in the advanced copy or, without one,
+    // copied from the in-game trade.
+    let line_of = |header: Option<&str>, level: u32| {
         let line = format!("+{level} to Level of all Spell Skills");
-        let wand = texts(&read_again(parse(&format!(
-            "Item Class: Wands\nRarity: Rare\nStorm Song\nAcrid Wand\n--------\n\
-             Item Level: 82\n--------\n{line}"
-        ))));
-        wand.into_iter()
+        let wand = |lines: &str| {
+            parse(&format!(
+                "Item Class: Wands\nRarity: Rare\nStorm Song\nAcrid Wand\n--------\n\
+                 Item Level: 82\n--------\n{lines}"
+            ))
+        };
+        let wand = match header {
+            Some(header) => wand(&format!("{header}\n{line}")),
+            None => read_again(wand(&line)),
+        };
+        texts(&wand)
+            .into_iter()
             .find(|text| text.contains(&line))
             .expect("the line")
     };
     // The prefix of the Perfect Essence of Sorcery or the ordinary T2 of 3, a prefix as well
-    // since Path of Exile 2 1.0: the ordinary tier alone.
-    assert_eq!(line_of(2), "□ +2 to Level of all Spell Skills ≥2 [0.50 T2]");
-    // The ordinary T1, or the suffix the essence added before 1.0, which the items of before
-    // keep: either affix, the essence unnamed.
+    // since Path of Exile 2 1.0, which the advanced copy tells apart by the tier it writes or
+    // not (headers after those of the suffix of the essence, with the names of the game
+    // files).
+    let ordinary = "□ +2 to Level of all Spell Skills ≥2 [0.50 T2]";
     assert_eq!(
-        line_of(3),
+        line_of(Some("{ Prefix Modifier \"Essences\" — Caster, Gem }"), 2),
+        "□ +2 to Level of all Spell Skills [Essence]"
+    );
+    assert_eq!(
+        line_of(
+            Some("{ Prefix Modifier \"Enchanter's\" (Tier: 2) — Caster, Gem }"),
+            2
+        ),
+        ordinary
+    );
+    // From the in-game trade, which writes neither: the ordinary tier alone.
+    assert_eq!(line_of(None, 2), ordinary);
+    // The ordinary T1, or the suffix the essence added before 1.0, kept for the items of
+    // before: either affix, the essence unnamed.
+    assert_eq!(
+        line_of(None, 3),
         "□ +3 to Level of all Spell Skills ≥3 [{T1 AffixPrefix} / {AffixSuffix}]"
     );
 }
