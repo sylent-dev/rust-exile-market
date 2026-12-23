@@ -8,6 +8,9 @@
 //! cargo test --release random_items -- --ignored --nocapture
 //! ```
 //!
+//! It prints the counts of each way, then the lines read wrong by their template, to tell the
+//! cause of a count that moved.
+//!
 //! The draw is the same at every run (a xorshift generator from a fixed seed), and the same for
 //! the ways that differ only by the order of the lines. An item has from one prefix to the most
 //! its base can have (three, two on a jewel) and as many suffixes, of other types, every tier
@@ -26,6 +29,8 @@
 //! and a line no table explains (copied before a patch, or of a stat the tables don't know):
 //! every line of the draw has a reading, so that its counts say nothing of two readings as good
 //! that don't read the same lines. No item is sanctified, such an item finding no tier.
+
+use std::collections::BTreeMap;
 
 use super::*;
 use crate::game_data::bases::{self, BaseSpawn, Domain};
@@ -787,6 +792,21 @@ struct Counts {
     most_steps: usize,
 }
 
+/// How a line was read wrong, as [`WrongLines`] counts it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Wrong {
+    /// As its modifier in another tier.
+    OtherTier,
+    /// As another modifier, the line of one modifier.
+    OtherModifier,
+    /// As another modifier, the line adding up two modifiers or more.
+    SummedOtherModifier,
+}
+
+/// The lines of one way of the draw read wrong, counted by how and by template: what tells the
+/// cause of a count of [`Counts`] that moved. Printed, never compared.
+type WrongLines = BTreeMap<(Wrong, String), usize>;
+
 /// How a line was read against the modifiers it rolled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Read {
@@ -919,12 +939,14 @@ fn hybrid_read_alone(item: &DrawnItem<'_>, line: usize, found: &[FoundTiers]) ->
             .any(|found| found.modifiers == (line..line + 1) && found.added.is_none())
 }
 
-/// The items of one way of the draw, read and counted; with the types left out of the draw.
-fn measure(way: Way) -> (Counts, Vec<&'static str>) {
+/// The items of one way of the draw, read and counted; with the lines read wrong, and the
+/// types left out of the draw.
+fn measure(way: Way) -> (Counts, WrongLines, Vec<&'static str>) {
     // The lines shuffled by a draw of their own: the same items whatever their order.
     let mut draw = Draw(SEED);
     let mut shuffle = Draw(SHUFFLE_SEED);
     let mut counts = Counts::default();
+    let mut wrong_lines = WrongLines::new();
     let mut left_out = Vec::new();
     for (base_type, most) in BASES {
         let base = bases::spawn(Language::English, base_type).expect(base_type);
@@ -984,6 +1006,9 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
                     }
                     Read::OtherTier => {
                         counts.other_tier += 1;
+                        *wrong_lines
+                            .entry((Wrong::OtherTier, line.template.to_owned()))
+                            .or_default() += 1;
                         wrong = true;
                     }
                     Read::OtherModifier => {
@@ -991,6 +1016,14 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
                         counts.summed_other_modifier += usize::from(summed);
                         counts.hybrid_other_modifier +=
                             usize::from(hybrid_read_alone(&item, index, &found));
+                        let how = if summed {
+                            Wrong::SummedOtherModifier
+                        } else {
+                            Wrong::OtherModifier
+                        };
+                        *wrong_lines
+                            .entry((how, line.template.to_owned()))
+                            .or_default() += 1;
                         wrong = true;
                     }
                 }
@@ -1000,21 +1033,30 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
     }
     left_out.sort_unstable();
     left_out.dedup();
-    (counts, left_out)
+    (counts, wrong_lines, left_out)
 }
 
 #[test]
 #[ignore = "long, run by hand after the game data are generated again: see the module"]
 fn random_items_are_read_within_the_bounds_of_the_search() {
     let mut measured = Vec::new();
-    for way in WAYS {
-        let (counts, left_out) = measure(way);
+    let mut wrong_lines: BTreeMap<_, [usize; WAYS.len()]> = BTreeMap::new();
+    for (index, way) in WAYS.into_iter().enumerate() {
+        let (counts, wrong, left_out) = measure(way);
         println!("{way:?}: {counts:#?}");
         println!("Not drawn, a line no string writes back: {left_out:?}");
+        for (line, count) in wrong {
+            wrong_lines.entry(line).or_default()[index] = count;
+        }
         // Far from the bounds, past which every line of the item is left without tier.
         assert!(counts.most_readings < MAX_READINGS / 4, "{counts:?}");
         assert!(counts.most_steps < doubts::MAX_STEPS / 4, "{counts:?}");
         measured.push(counts);
+    }
+    println!("The lines read wrong, over the ways and in each:");
+    for ((how, template), by_way) in &wrong_lines {
+        let all: usize = by_way.iter().sum();
+        println!("{all:>6} {how:?}: {template} {by_way:?}");
     }
 
     assert_eq!(measured, RECORDED);
