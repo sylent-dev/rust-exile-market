@@ -211,8 +211,8 @@ pub const ALLOYS: &[CurrencyModifier] = &[
         &[("staff", 1), ("wand", 1), ("focus", 1)],
     ),
     // The Swift Alloy's in Craft of Exile, which has the alloys of before 1.0; since 1.0 on no
-    // page of poe2db, and a search of the belts of the league found none (trade site,
-    // 2026-12-23, without a control search).
+    // page of poe2db and on no belt of the league, of which 10,000 and more have the ordinary
+    // line (trade site, 2026-12-23).
     ("AlloyFlaskChargesPerSecond1", &[("belt", 1)]),
     ("AlloyLightningDamageIgnites1", &[("talisman", 1)]),
     ("AlloyLocalWardIncreasePercent1", &[("armour", 1)]),
