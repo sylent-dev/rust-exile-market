@@ -291,6 +291,9 @@ fn the_modifiers_of_the_essences_roll_on_the_item_classes_of_poe2db() {
         .map(String::as_str)
         .filter(|&category| category != TRAPS)
         .collect();
+    // The 29 classes of the page of the Essence of the Abyss (poe2db, 2026-12-23): a category
+    // new with a patch sends back to the page.
+    assert_eq!(every_but_traps.len(), 29);
     let classes = |classes: &[&'static str]| classes.to_vec();
     // The item classes of each modifier on the page of its essence in poe2db (2026-12-23),
     // the bows with the one-handed weapons and the traps with the two-handed ones, as the

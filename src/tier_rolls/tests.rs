@@ -138,6 +138,7 @@ fn a_fixed_value_without_tier_rolls_over_its_tier_only_of_the_genesis_tree_or_an
     assert_eq!(bow.get(key(0, 0)), Some(&fixed));
     // On a wand, where its value is the ordinary T2 of 3 as well, a prefix too since Path of
     // Exile 2 1.0: the essence's, fixed, the ordinary one rolling over its three tiers.
+    // Headers written after the suffix above, no copy of either prefix yet (step 1.0e2).
     let wand = |header: &str| {
         rolls_of(&format!(
             "Item Class: Wands\nRarity: Rare\nWoe Song\nAcrid Wand\n--------\n\
