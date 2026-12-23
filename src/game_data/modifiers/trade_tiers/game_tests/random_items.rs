@@ -992,10 +992,11 @@ fn measure(way: Way) -> (Counts, WrongLines, Vec<&'static str>) {
                 let summed = line.modifiers.len() > 1;
                 counts.lines += 1;
                 counts.summed_lines += usize::from(summed);
-                match read_as(&item, index, &found) {
+                let how = match read_as(&item, index, &found) {
                     Read::Right => {
                         counts.right += 1;
                         counts.either_affix += usize::from(either_affix(index, &found));
+                        None
                     }
                     Read::WithoutTier => {
                         counts.without_tier += 1;
@@ -1003,29 +1004,29 @@ fn measure(way: Way) -> (Counts, WrongLines, Vec<&'static str>) {
                         counts.in_doubt += usize::from(in_doubt);
                         counts.hybrid_without_tier += usize::from(of_one_hybrid(&item, index));
                         counts.summed_without_tier += usize::from(summed);
+                        None
                     }
                     Read::OtherTier => {
                         counts.other_tier += 1;
-                        *wrong_lines
-                            .entry((Wrong::OtherTier, line.template.to_owned()))
-                            .or_default() += 1;
-                        wrong = true;
+                        Some(Wrong::OtherTier)
                     }
                     Read::OtherModifier => {
                         counts.other_modifier += 1;
                         counts.summed_other_modifier += usize::from(summed);
                         counts.hybrid_other_modifier +=
                             usize::from(hybrid_read_alone(&item, index, &found));
-                        let how = if summed {
+                        Some(if summed {
                             Wrong::SummedOtherModifier
                         } else {
                             Wrong::OtherModifier
-                        };
-                        *wrong_lines
-                            .entry((how, line.template.to_owned()))
-                            .or_default() += 1;
-                        wrong = true;
+                        })
                     }
+                };
+                if let Some(how) = how {
+                    *wrong_lines
+                        .entry((how, line.template.to_owned()))
+                        .or_default() += 1;
+                    wrong = true;
                 }
             }
             counts.wrong_items += usize::from(wrong);
