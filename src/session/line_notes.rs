@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn the_lines_of_an_item_are_logged_by_their_notes_with_the_group_of_their_modifier() {
         // The trade site lists the maximum Life and the ordinary rarity, not the rarity of the
-        // unique gloves, a stat on two lines.
+        // unique gloves and body armour, a stat on two lines of two ids.
         let trade = game_data::english_trade_stats(&[
             ("explicit.stat_3299347043", "# to maximum Life"),
             (
@@ -256,8 +256,8 @@ mod tests {
                 ),
                 (
                     Level::Warn,
-                    "Trade id the trade site doesn't list, explicit.stat_1602191394, \
-                     explicit.stat_2261942307: 25% increased Rarity of Items found / \
+                    "Trade id the trade site doesn't list, explicit.stat_2261942307, \
+                     explicit.stat_1602191394: 25% increased Rarity of Items found / \
                      Your other Modifiers to Rarity of Items found do not apply"
                         .to_owned()
                 ),

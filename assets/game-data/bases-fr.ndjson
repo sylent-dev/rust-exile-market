@@ -1,3 +1,4 @@
+{"name":"Amphora Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Amulette azure","category":"Amulet","tags":["amulet","default"]}
 {"name":"Amulette coronale","category":"Amulet","tags":["amulet","default"]}
 {"name":"Amulette d'ambre","category":"Amulet","tags":["amulet","default"]}
@@ -19,6 +20,8 @@
 {"name":"Amulette stellaire","category":"Amulet","tags":["amulet","default"]}
 {"name":"Amulette tordue","category":"Amulet","tags":["amulet","default"]}
 {"name":"Amulette ténébreuse","category":"Amulet","tags":["amulet","default"]}
+{"name":"Ancestral Sword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Anemic Flask","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
 {"name":"Apparat sacrificiel","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Apparat sacrificiel runeforgé","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Apparat sacrificiel runomaîtrisé","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
@@ -31,7 +34,9 @@
 {"name":"Arbalète dyade","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète dyade runeforgée","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète dyade runomaîtrisée","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Arbalète dédaléenne","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète en alliage","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Arbalète encombrante","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète gravée","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète géminée","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète jumelée","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
@@ -39,6 +44,7 @@
 {"name":"Arbalète morne","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète peinte","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète robuste","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Arbalète résistante","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète solide","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète sombrefeu","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète tendue","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
@@ -48,6 +54,7 @@
 {"name":"Arbalète vernie","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète élaborée","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arbalète élégante","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Arbalète ésotérique","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc composite","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc composite runeforgé","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc court","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
@@ -68,6 +75,7 @@
 {"name":"Arc de protecteur runeforgé ","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc de zélote","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc de zélote runeforgé","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Arc double-branche","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc double-corde","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc double-corde runeforgé","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Arc géminé","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
@@ -85,6 +93,8 @@
 {"name":"Armure de chevalier","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Armure de chevalier runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Armure de chevalier runomaîtrisée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Armure de gladiateur","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Armure de gladiateur runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Armure de lâche","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Armure de lâche runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Armure de malfaiteur","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
@@ -104,7 +114,11 @@
 {"name":"Armure en maille ornée","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Armure en maille ornée runomaîtrisée","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Armure héroïque","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Armure héroïque runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Armure héroïque runomaîtrisée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Armure surblindée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Armure surblindée runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Arsonist's Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Bague","category":"Ring","tags":["ring","default"]}
 {"name":"Bague agrippante","category":"Ring","tags":["ring","default"]}
 {"name":"Bague biostatique","category":"Ring","tags":["ring","default"]}
@@ -131,14 +145,16 @@
 {"name":"Bague vitale","category":"Ring","tags":["ring","default"]}
 {"name":"Bague à deux pierres","category":"Ring","tags":["ring","default"]}
 {"name":"Baguette de duel","category":"Wand","tags":["wand","default"]}
-{"name":"Baguette en os","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","wand","default"]}
+{"name":"Baguette en os","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","physical_implicit_skill","wand","default"]}
 {"name":"Baguette entortillée","category":"Wand","tags":["wand","default"]}
-{"name":"Baguette flétrie","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_physical_spell_mods","wand","default"]}
+{"name":"Baguette flétrie","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_physical_spell_mods","chaos_implicit_skill","wand","default"]}
+{"name":"Baguette frigide","category":"Wand","tags":["no_fire_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Baguette galvanique","category":"Wand","tags":["no_fire_spell_mods","no_cold_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Baguette harmonique","category":"Wand","tags":["wand","default"]}
 {"name":"Baguette instable","category":"Wand","tags":["no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Baguette siphonnante","category":"Wand","tags":["wand","default"]}
 {"name":"Baguette âcre","category":"Wand","tags":["wand","default"]}
+{"name":"Balanced Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Bardiche de ravageur","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Bardiche élégante","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Bocle annelé","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
@@ -187,8 +203,13 @@
 {"name":"Bocle à stries","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Bocle à tranchant","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
 {"name":"Bocle à tranchant runeforgé","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
+{"name":"Bocle égide","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
+{"name":"Bocle égide runeforgé","category":"Buckler","tags":["dex_armour","dex_shield","shield","armour","default"]}
+{"name":"Bottes brodées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Bottes brodées runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes cloutées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes cloutées runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Bottes cloutées runomaîtrisées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes de cavalerie","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes de cavalerie runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes embossées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
@@ -198,6 +219,8 @@
 {"name":"Bottes en cuir brut runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes en cuir de dragon","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes en cuir de dragon runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Bottes en plaques de cuir","category":"Boots","tags":["dex_armour","boots","armour","default"]}
+{"name":"Bottes en plaques de cuir runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes en écailles de dragon","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes en écailles de dragon runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes en écailles de lézard","category":"Boots","tags":["dex_armour","boots","armour","default"]}
@@ -210,8 +233,6 @@
 {"name":"Bottes sanglées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes sanglées runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes sanglées runomaîtrisées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
-{"name":"Bottes à embout d'acier","category":"Boots","tags":["dex_armour","boots","armour","default"]}
-{"name":"Bottes à embout d'acier runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes à lacets","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes à lacets runeforgées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Bottes à lacets runomaîtrisées","category":"Boots","tags":["dex_armour","boots","armour","default"]}
@@ -224,6 +245,8 @@
 {"name":"Brassards de traque","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards de traque runeforgés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards de vélocité","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Brassards durcis","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Brassards durcis runeforgés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards en daim","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards en daim runeforgés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards en daim runomaîtrisés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
@@ -231,6 +254,7 @@
 {"name":"Brassards fermes runeforgés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards fermes runomaîtrisés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards gravés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Brassards gravés runeforgés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards polis","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards polis runeforgés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Brassards raffinés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
@@ -251,6 +275,7 @@
 {"name":"Bâton cendreux","category":"Staff","tags":["no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","staff","default"]}
 {"name":"Bâton de combat acéré","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat allongé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Bâton de combat animique","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat barbare","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat barrière","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat courbé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
@@ -261,7 +286,6 @@
 {"name":"Bâton de combat de gardien","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat de sauvegarde","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat de sauvegarde runomaîtrisé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
-{"name":"Bâton de combat du wyrm","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat enveloppé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat enveloppé runeforgé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat falciforme","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
@@ -270,6 +294,7 @@
 {"name":"Bâton de combat gothique","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat gothique runeforgé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat gothique runomaîtrisé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Bâton de combat gracieux","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat long","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat long runeforgé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat long runomaîtrisé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
@@ -283,8 +308,11 @@
 {"name":"Bâton de combat à pointe d'acier","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat à pointe d'acier runeforgé","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
 {"name":"Bâton de combat égide","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
-{"name":"Bâton de fauche","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","staff","default"]}
+{"name":"Bâton de combat éonique","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Bâton de fauche","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","physical_implicit_skill","staff","default"]}
 {"name":"Bâton de permagivre","category":"Staff","tags":["staff","default"]}
+{"name":"Bâton druidique","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","physical_implicit_skill","staff","default"]}
+{"name":"Bâton déchirant","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_lightning_spell_mods","no_physical_spell_mods","chaos_implicit_skill","staff","default"]}
 {"name":"Bâton glacial","category":"Staff","tags":["no_fire_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","staff","default"]}
 {"name":"Bâton paralysant","category":"Staff","tags":["no_fire_spell_mods","no_cold_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","staff","default"]}
 {"name":"Bâton perchoir","category":"Staff","tags":["staff","default"]}
@@ -304,18 +332,18 @@
 {"name":"Capuche de traqueur de cerfs runeforgée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche en dentelle","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche en dentelle runeforgée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Capuche en dentelle runomaîtrisée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche fuselée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche pourrie","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche reliée en cuir","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche reliée en cuir runeforgée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche reliée en cuir runomaîtrisée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche secrète","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Capuche secrète runeforgée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche secrète runomaîtrisée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche élimée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche élimée runeforgée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuche élimée runomaîtrisée","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Capuchon blindé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
-{"name":"Capuchon blindé runomaîtrisé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon de corsaire","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon de corsaire runeforgé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon de corsaire runomaîtrisé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
@@ -333,11 +361,15 @@
 {"name":"Capuchon en feutre runomaîtrisé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon en laine","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon en velours","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Capuchon en velours runeforgé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon en velours runomaîtrisé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon enveloppé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon enveloppé runeforgé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon tressé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Capuchon tressé runeforgé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Capuchon à plumes","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Capuchon à plumes runeforgé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
+{"name":"Capuchon à plumes runomaîtrisé","category":"Helmet","tags":["dex_armour","helmet","armour","default"]}
 {"name":"Carquois contondant","category":"Quiver","tags":["quiver","default"]}
 {"name":"Carquois de feu","category":"Quiver","tags":["quiver","default"]}
 {"name":"Carquois dentelé","category":"Quiver","tags":["quiver","default"]}
@@ -367,12 +399,15 @@
 {"name":"Casque dissimulé runeforgé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque dissimulé runomaîtrisé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque décoré","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Casque décoré runeforgé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque décoré runomaîtrisé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque fermé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque fermé runeforgé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque fortifié","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque fortifié runeforgé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque fortifié runomaîtrisé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Casque galant","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Casque galant runeforgé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque gravé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque protecteur","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Casque protecteur runeforgé","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
@@ -425,6 +460,7 @@
 {"name":"Chaussures de vadrouilleur runeforgées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures de voyageur","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures en velours","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
+{"name":"Chaussures en velours runeforgées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures en velours runomaîtrisées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures enchantées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures enchantées runeforgées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
@@ -433,13 +469,17 @@
 {"name":"Chaussures à boucles d'argent","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures à dague","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures à dague runeforgées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
+{"name":"Chaussures à lames","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
+{"name":"Chaussures à lames runeforgées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures à pointe d'acier","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaussures à pointe d'acier runeforgées","category":"Boots","tags":["dex_int_armour","boots","armour","default"]}
 {"name":"Chaîne de vérité","category":"Amulet","tags":["amulet","default"]}
 {"name":"Chaîne de vérité runomaîtrisée","category":"Amulet","tags":["amulet","default"]}
+{"name":"Chieftain Bow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Cimeterre","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Cinquedea","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
-{"name":"Claymore bénite","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Claymore","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Conscripted Instrument","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Cotte d'écailles","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte d'écailles runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte d'écailles runomaîtrisée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
@@ -451,6 +491,8 @@
 {"name":"Cotte de mailles antique runomaîtrisée","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles de Thane","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles de Thane runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Cotte de mailles de tournoi","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Cotte de mailles de tournoi runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles dissimulée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles dissimulée runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles dissimulée runomaîtrisée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
@@ -461,6 +503,7 @@
 {"name":"Cotte de mailles funeste","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles funeste runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles lamellaire","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
+{"name":"Cotte de mailles lamellaire runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles mantelée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles mantelée runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Cotte de mailles runeforgée","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
@@ -471,6 +514,8 @@
 {"name":"Couronne cornue runomaîtrisée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne cryptique","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne cryptique runeforgée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
+{"name":"Couronne d'archonte","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
+{"name":"Couronne d'archonte runeforgée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne d'inquisiteur","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne d'inquisiteur runeforgée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne de cultiste","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -495,6 +540,8 @@
 {"name":"Couronne sacrée runeforgée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne sainte","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne sainte runeforgée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
+{"name":"Couronne somptueuse","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
+{"name":"Couronne somptueuse runeforgée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne spirituelle","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne spirituelle runeforgée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
 {"name":"Couronne spirituelle runomaîtrisée","category":"Helmet","tags":["str_int_armour","helmet","armour","default"]}
@@ -504,6 +551,10 @@
 {"name":"Couteau de mégère","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Couteau gravé","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Couteau à dépecer","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Covetous Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Crescent Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Cuirasse abyssale","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Cuirasse abyssale runeforgée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse d'Utzaal","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse d'Utzaal runeforgée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse de Seigneur de guerre","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
@@ -519,6 +570,8 @@
 {"name":"Cuirasse en fer runomaîtrisée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse en pierre","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse en pierre runeforgée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Cuirasse glorieuse","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Cuirasse glorieuse runeforgée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse maraketh","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse maraketh runeforgée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse maraketh runomaîtrisée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
@@ -530,11 +583,13 @@
 {"name":"Cuirasse vaal runeforgée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse vaal runomaîtrisée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Cuirasse érodée par le sable","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Cursed Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Dague de parade","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Dague de saignée","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Dague en obsidienne","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Dague lunaire","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Dague simple","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Dark Blade","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Diadème druidique","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diadème du désert","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diadème en brindilles","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
@@ -546,20 +601,19 @@
 {"name":"Diadème en vermeil","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diadème en vermeil runeforgé","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diadème en vermeil runomaîtrisé","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Diadème noble","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Diadème noble runeforgé","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diadème perlé","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diadème perlé runeforgé","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diadème perlé runomaîtrisé","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Diamant","category":"Jewel","domain":"misc","tags":["strjewel","dexjewel","intjewel","default"]}
 {"name":"Diamant perdu dans le temps","category":"Jewel","domain":"misc","tags":["str_radius_jewel","dex_radius_jewel","int_radius_jewel","radius_jewel","default"]}
-{"name":"Défenseur vénérable","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Défenseur vénérable runomaîtrisé","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Espadon affûté","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
-{"name":"Espadon en fer","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
-{"name":"Espadon en obsidienne","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
-{"name":"Espadon en pierre","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
-{"name":"Espadon large","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
-{"name":"Espadon ondulé","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Dread Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Défenseur vénérable","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Défenseur vénérable runomaîtrisé","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Extravagant Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Fauchon","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Featherweight Boots","category":"Boots","tags":["dex_armour","boots","armour","default"]}
 {"name":"Fendoir allongé","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
 {"name":"Flacon de mana colossal","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
 {"name":"Flacon de mana considérable","category":"Flask","domain":"flask","tags":["mana_flask","default"]}
@@ -579,6 +633,7 @@
 {"name":"Flacon de vie moyen","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Flacon de vie transcendant","category":"Flask","domain":"flask","tags":["life_flask","default"]}
 {"name":"Flacon de vie ultime","category":"Flask","domain":"flask","tags":["life_flask","default"]}
+{"name":"Flamberge","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Fléau d'armes abyssal","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
 {"name":"Fléau d'armes annulaire","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
 {"name":"Fléau d'armes déchirant","category":"Flail","tags":["flail","one_hand_weapon","weapon","default"]}
@@ -597,6 +652,7 @@
 {"name":"Focus de cristal runomaîtrisé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus de cultiste","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus de cultiste runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Focus de mage runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus des lignes telluriques","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus des lignes telluriques runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus druidique","category":"Focus","tags":["int_armour","focus","armour","default"]}
@@ -609,8 +665,12 @@
 {"name":"Focus gravé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus gravé runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus gravé runomaîtrisé","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Focus harmonique","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Focus harmonique runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Focus oraculaire","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus paré","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus paré runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Focus radieux","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus runique","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus runique runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus sacré","category":"Focus","tags":["int_armour","focus","armour","default"]}
@@ -637,9 +697,11 @@
 {"name":"Focus à plumes","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus à plumes runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Focus à plumes runomaîtrisé","category":"Focus","tags":["int_armour","focus","armour","default"]}
+{"name":"Focus élégant runeforgé","category":"Focus","tags":["int_armour","focus","armour","default"]}
 {"name":"Forteresse glaciale","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Forteresse glaciale runomaîtrisée","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Gantelets brunis","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
+{"name":"Gantelets brunis runeforgés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets brunis runomaîtrisés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets de capitaine","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets de commandant","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
@@ -663,12 +725,16 @@
 {"name":"Gantelets imbriqués runeforgés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets imbriqués runomaîtrisés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets ornés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
+{"name":"Gantelets ornés runeforgés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets plaqués","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets plaqués runeforgés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
 {"name":"Gantelets plaqués runomaîtrisés","category":"Gloves","tags":["str_dex_armour","gloves","armour","default"]}
+{"name":"Gants adornés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
+{"name":"Gants adornés runeforgés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants baroques","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants baroques runeforgés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants brodés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
+{"name":"Gants brodés runeforgés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants brodés runomaîtrisés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants décorés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants en or","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
@@ -700,6 +766,7 @@
 {"name":"Gants sophistiqués runomaîtrisés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants vaal","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
 {"name":"Gants vaal runeforgés","category":"Gloves","tags":["int_armour","gloves","armour","default"]}
+{"name":"Gothic Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Gourdin akoyien","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Gourdin du tourment","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Gourdin du tourment runomaîtrisé","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
@@ -711,6 +778,7 @@
 {"name":"Gourdin à pointes runeforgé","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Grand apparat","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
 {"name":"Grand apparat runomaîtrisé","category":"Body Armour","tags":["str_dex_int_armour","body_armour","armour","default"]}
+{"name":"Grand arc","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Grand gourdin clouté","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Grand gourdin clouté runeforgé","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Grand gourdin clouté runomaîtrisé","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
@@ -732,6 +800,7 @@
 {"name":"Grand marteau en plomb runeforgé","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Grand marteau lourd","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Grand marteau massif","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
+{"name":"Grand marteau précis","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Grand visage","category":"Helmet","tags":["str_dex_int_armour","helmet","armour","default"]}
 {"name":"Grand visage runomaîtrisé","category":"Helmet","tags":["str_dex_int_armour","helmet","armour","default"]}
 {"name":"Grande hache arquée","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
@@ -742,14 +811,14 @@
 {"name":"Grande hache ignoble","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Grande hache monumentale","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Grande hache à fendre","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
-{"name":"Grande lame antique","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
-{"name":"Grande lame évasée","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Grande masse","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Grandes cuissardes","category":"Boots","tags":["str_dex_int_armour","boots","armour","default"]}
 {"name":"Grandes cuissardes runomaîtrisées","category":"Boots","tags":["str_dex_int_armour","boots","armour","default"]}
 {"name":"Grandes manchettes","category":"Gloves","tags":["str_dex_int_armour","gloves","armour","default"]}
 {"name":"Grandes manchettes runomaîtrisées","category":"Gloves","tags":["str_dex_int_armour","gloves","armour","default"]}
 {"name":"Grands brassards","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
 {"name":"Grands brassards runeforgés","category":"Gloves","tags":["dex_armour","gloves","armour","default"]}
+{"name":"Greatsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Grèves de Cœur de lion","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves défensives","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves défensives runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
@@ -764,6 +833,8 @@
 {"name":"Grèves en pierre","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves en pierre runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves en pierre runomaîtrisées","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Grèves monumentales","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Grèves monumentales runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves ornementées","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves ornementées runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves ornementées runomaîtrisées","category":"Boots","tags":["str_armour","boots","armour","default"]}
@@ -777,6 +848,8 @@
 {"name":"Grèves sculptées runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves tasaliennes","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves tasaliennes runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Grèves totémiques","category":"Boots","tags":["str_armour","boots","armour","default"]}
+{"name":"Grèves totémiques runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves vaal","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves vaal runeforgées","category":"Boots","tags":["str_armour","boots","armour","default"]}
 {"name":"Grèves élégantes","category":"Boots","tags":["str_armour","boots","armour","default"]}
@@ -794,13 +867,17 @@
 {"name":"Habits de pèlerin runomaîtrisés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits de templier","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits dorés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Habits dorés runeforgés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits dorés runomaîtrisés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Habits du zénith","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Habits du zénith runeforgés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits en mailles","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits en mailles runeforgés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits en mailles runomaîtrisés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits plaqués","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits plaqués runeforgés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits révérés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Habits révérés runeforgés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Habits révérés runomaîtrisés","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Hache barbue","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
 {"name":"Hache de combat","category":"One Hand Axe","tags":["axe","one_hand_weapon","weapon","default"]}
@@ -816,6 +893,7 @@
 {"name":"Hallebarde cérémonielle","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Hallebarde déchirante","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
 {"name":"Hallebarde légère","category":"Two Hand Axe","tags":["axe","two_hand_weapon","weapon","default"]}
+{"name":"Harnois maji","category":"Body Armour","tags":["str_dex_armour","body_armour","armour","default"]}
 {"name":"Heaume corrodé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume d'élite","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume d'élite runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -824,6 +902,10 @@
 {"name":"Heaume de belliciste runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de commandant","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de commandant runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Heaume de gardien","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Heaume de gardien runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Heaume de goliath","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Heaume de goliath runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de guerrier","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de guerrier runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de guerrier runomaîtrisé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -831,6 +913,8 @@
 {"name":"Heaume de mercenaire","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de parangon","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de parangon runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Heaume de sentinelle","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Heaume de sentinelle runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de soldat","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de soldat runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume de soldat runomaîtrisé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
@@ -854,6 +938,15 @@
 {"name":"Heaume à flèche runomaîtrisé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume élégant","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
 {"name":"Heaume élégant runeforgé","category":"Helmet","tags":["str_armour","helmet","armour","default"]}
+{"name":"Heavy Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Hexed Blade","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Holy Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Honed Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Hook Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Hungering Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Imperial Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Infernal Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Intricate Crossbow","category":"Crossbow","tags":["crossbow","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Jambières antiques","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières antiques runomaîtrisées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières chamanistiques","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
@@ -869,19 +962,28 @@
 {"name":"Jambières de partisan","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières de tisserand","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières de tisserand runeforgées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Jambières dorées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Jambières dorées runeforgées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières en peau","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières en peau runeforgées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières fiables","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières fiables runeforgées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières fiables runomaîtrisées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Jambières pieuses","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Jambières pieuses runeforgées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières reliées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières rembourrées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
 {"name":"Jambières rembourrées runeforgées","category":"Boots","tags":["str_int_armour","boots","armour","default"]}
+{"name":"Jaw Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Joyau intemporel","category":"Jewel"}
-{"name":"Kriss","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Kalguuran Shortsword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Khanda","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Kopis","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Kriss fantôme","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Lame de scie","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Lame du sanctuaire","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Lame meurtrière","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Lame précieuse","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
-{"name":"Lame sombre","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
-{"name":"Lame vampirique","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Lance ailée","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance ailée runeforgée","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance akoyienne","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
@@ -911,13 +1013,17 @@
 {"name":"Lance volante","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance véloce","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance à dents","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Lance à lame","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance à lames croisées","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance à pointe d'acier","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance à pointe de fer","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance à pointe de fer runeforgée","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance à pointe de fer runomaîtrisée","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Lance à pointes","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
-{"name":"Lance-épée","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
+{"name":"Lethal Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Lithe Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Loaded Belt","category":"Belt","tags":["belt","default"]}
+{"name":"Machete","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Manchettes antiques","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manchettes antiques runeforgées","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manchettes de famille","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
@@ -939,9 +1045,13 @@
 {"name":"Manchettes rutilantes","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manchettes rutilantes runeforgées","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manchettes tressées","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
+{"name":"Manchettes vertueuses","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
+{"name":"Manchettes vertueuses runeforgées","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manchettes vieillies","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manchettes vieillies runeforgées","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manchettes vieillies runomaîtrisées","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
+{"name":"Manchettes à signet","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
+{"name":"Manchettes à signet runeforgées","category":"Gloves","tags":["str_int_armour","gloves","armour","default"]}
 {"name":"Manteau d'occultiste","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau d'occultiste runeforgé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau de chaman","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
@@ -953,6 +1063,7 @@
 {"name":"Manteau de conjurateur","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau de conjurateur runeforgé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau de corbeau","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Manteau de corbeau runeforgé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau de corbeau runomaîtrisé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau de perce-cœur","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau de perce-cœur runeforgé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
@@ -968,6 +1079,8 @@
 {"name":"Manteau sacrificiel","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau sacrificiel runeforgé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Manteau sacrificiel runomaîtrisé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Manteau vénéré","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
+{"name":"Manteau vénéré runeforgé","category":"Body Armour","tags":["str_int_armour","body_armour","armour","default"]}
 {"name":"Marteau de forge kalguurien","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Marteau de forge kalguurien runeforgé","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Marteau de forgeron","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
@@ -994,7 +1107,10 @@
 {"name":"Masque faridun","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Masque faridun runeforgé","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Masque mortuaire","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
+{"name":"Masque mortuaire runeforgé","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Masque mortuaire runomaîtrisé","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
+{"name":"Masque nuancé","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
+{"name":"Masque nuancé runeforgé","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Masque solide","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Masque solide runeforgé","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
 {"name":"Masque solide runomaîtrisé","category":"Helmet","tags":["dex_int_armour","helmet","armour","default"]}
@@ -1023,6 +1139,7 @@
 {"name":"Masse fine","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Masse fine runeforgée","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Masse plaquée","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
+{"name":"Masse radieuse","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Masse évasée","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Massue croulante","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Massue croulante runeforgée","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
@@ -1039,7 +1156,10 @@
 {"name":"Massue solennelle","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Massue à pointes","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
 {"name":"Massue à pointes runeforgée","category":"Two Hand Mace","tags":["mace","two_hand_weapon","weapon","default"]}
+{"name":"Masterwork Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Mechanised Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Messer","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Midnight Dirk","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Mitaines adornées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines adornées runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines bandées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
@@ -1056,10 +1176,12 @@
 {"name":"Mitaines en spirale runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines en spirale runomaîtrisées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines furtives","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Mitaines furtives runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines furtives runomaîtrisées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines serrées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines serrées runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines utilitaires","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Mitaines utilitaires runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines utilitaires runomaîtrisées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines vaal","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines vaal runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
@@ -1067,8 +1189,18 @@
 {"name":"Mitaines à boucles runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines élégantes","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
 {"name":"Mitaines élégantes runeforgées","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Molten Shortsword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Montante","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Mortuary Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Motifs primitifs","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Motifs primitifs runomaîtrisés","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Ornate Knife","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Ornate Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Pardessus adorné","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Pardessus adorné runeforgé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Pardessus adorné runomaîtrisé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Pardessus ceinturé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Pardessus ceinturé runeforgé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus d'éclaireur","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus d'éclaireur runeforgé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus d'éclaireur runomaîtrisé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
@@ -1081,6 +1213,8 @@
 {"name":"Pardessus de corsaire runeforgé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus de traqueur véloce","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus de traqueur véloce runeforgé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Pardessus en cuir durci","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Pardessus en cuir durci runeforgé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus en peau de rhoa","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus en peau de rhoa runeforgé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Pardessus en peau de rhoa runomaîtrisé","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
@@ -1095,7 +1229,10 @@
 {"name":"Paumelles antiques runeforgées","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Paumelles chevaleresques","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Paumelles chevaleresques runeforgées","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
+{"name":"Paumelles de destructeur","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
+{"name":"Paumelles de destructeur runeforgées","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Paumelles de titan","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
+{"name":"Paumelles de titan runeforgées","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Paumelles de titan runomaîtrisées","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Paumelles détaillées","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
 {"name":"Paumelles détaillées runeforgées","category":"Gloves","tags":["str_armour","gloves","armour","default"]}
@@ -1130,6 +1267,10 @@
 {"name":"Pavois de Tawhoan","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois de Tawhoan runeforgé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois de cultiste","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Pavois de défiance","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Pavois de défiance runeforgé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Pavois de phalange","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Pavois de phalange runeforgé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois des ancêtres","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois des ancêtres runeforgé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois du creuset","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
@@ -1140,6 +1281,7 @@
 {"name":"Pavois effigique","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois effigique runeforgé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois en acier noir","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
+{"name":"Pavois en acier noir runeforgé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois en acier noir runeforgé runomaîtrisé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois en fer forgé","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
 {"name":"Pavois en pierre","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}
@@ -1191,6 +1333,20 @@
 {"name":"Pierre de téléportation (Palier 7)","category":"Map","domain":"area","tags":["map_key_medium","default"]}
 {"name":"Pierre de téléportation (Palier 8)","category":"Map","domain":"area","tags":["map_key_medium","default"]}
 {"name":"Pierre de téléportation (Palier 9)","category":"Map","domain":"area","tags":["map_key_medium","default"]}
+{"name":"Pious Quarterstaff","category":"Warstaff","tags":["warstaff","two_hand_weapon","weapon","default"]}
+{"name":"Piège brasero","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège conducteur","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège d'argile","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège en plomb","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège entravant","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège mécanique","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège médaillon","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège raffiné","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège urne","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège à lames","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège à mâchoires","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège à pointes","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Piège-panier","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
 {"name":"Plastron complet","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron complet runeforgé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron complet runomaîtrisé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
@@ -1201,6 +1357,8 @@
 {"name":"Plastron de conquérant runeforgé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron de pillard","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron de pillard runeforgé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Plastron du colisée","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
+{"name":"Plastron du colisée runeforgé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron en acier","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron en acier runeforgé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron en acier runomaîtrisé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
@@ -1213,9 +1371,13 @@
 {"name":"Plastron orné runeforgé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron élégant","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
 {"name":"Plastron élégant runeforgé","category":"Body Armour","tags":["str_armour","body_armour","armour","default"]}
-{"name":"Poignard arcanique","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Plate Piercer","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Poignard chargé","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Rame de bois-pourri","category":"Staff","tags":["staff","default"]}
 {"name":"Rameau runique","category":"Wand","tags":["wand","default"]}
 {"name":"Rameau runique runomaîtrisé","category":"Wand","tags":["wand","default"]}
+{"name":"Regalia Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Ritual Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Robe aviaire","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe cérémonielle","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe cérémonielle runeforgée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
@@ -1237,6 +1399,8 @@
 {"name":"Robe en soie runomaîtrisée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe ignoble","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe ignoble runeforgée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Robe impériale","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Robe impériale runeforgée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe luxueuse","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe sacramentelle","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe sacramentelle runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
@@ -1244,10 +1408,18 @@
 {"name":"Robe à plumes runeforgée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe à plumes runomaîtrisée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Robe éclairée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
-{"name":"Robe éclairée runomaîtrisée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Robe éclairée runeforgée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Rubis","category":"Jewel","domain":"misc","tags":["strjewel","default"]}
 {"name":"Rubis perdu dans le temps","category":"Jewel","domain":"misc","tags":["str_radius_jewel","radius_jewel","default"]}
+{"name":"Runeforged Arced Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Runeforged Bastard Sword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Runemastered Buckled Wraps","category":"Gloves","tags":["dex_int_armour","gloves","armour","default"]}
+{"name":"Runemastered Torment Jacket","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Runemastered Vampiric Longsword","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Sabre","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Sabre d'abordage","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Sandales cloutées","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Sandales cloutées runeforgées","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandales de Sekhema","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandales de Sekhema runeforgées","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandales de coureur de dunes","category":"Boots","tags":["int_armour","boots","armour","default"]}
@@ -1270,16 +1442,22 @@
 {"name":"Sandales à plumes","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandales à plumes runeforgées","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandales à plumes runomaîtrisées","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Sandales élaborées","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Sandales élaborées runeforgées","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandales érodées par le sable","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Sandales érodées par le sable runeforgées","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Saphir","category":"Jewel","domain":"misc","tags":["intjewel","default"]}
 {"name":"Saphir perdu dans le temps","category":"Jewel","domain":"misc","tags":["int_radius_jewel","radius_jewel","default"]}
+{"name":"Scarlet Pendant","category":"Amulet","tags":["amulet","default"]}
 {"name":"Sceau abyssal","category":"Ring","tags":["ring","default"]}
-{"name":"Sceptre cliquetant","category":"Sceptre","tags":["sceptre","default"]}
+{"name":"Sceptre chronal","category":"Sceptre","tags":["sceptre","default"]}
+{"name":"Sceptre cliquetant","category":"Sceptre","tags":["physical_implicit_skill","sceptre","default"]}
 {"name":"Sceptre courroucé","category":"Sceptre","tags":["sceptre","default"]}
 {"name":"Sceptre de présage","category":"Sceptre","tags":["sceptre","default"]}
 {"name":"Sceptre sanctuaire","category":"Sceptre","tags":["sceptre","default"]}
+{"name":"Sceptre serré","category":"Sceptre","tags":["sceptre","default"]}
 {"name":"Sceptre stoïque","category":"Sceptre","tags":["sceptre","default"]}
+{"name":"Searing Wand","category":"Wand","tags":["no_cold_spell_mods","no_lightning_spell_mods","no_chaos_spell_mods","no_physical_spell_mods","wand","default"]}
 {"name":"Solerets bastion","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets bastion runeforgés runeforgés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets d'orfèvrerie","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
@@ -1291,11 +1469,15 @@
 {"name":"Solerets en mailles","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets en mailles runeforgés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets en mailles runomaîtrisés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
+{"name":"Solerets flexibles","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
+{"name":"Solerets flexibles runeforgés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets forteresse","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets forteresse runeforgés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets imposants","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets imposants runeforgés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets imposants runomaîtrisés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
+{"name":"Solerets massifs","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
+{"name":"Solerets massifs runeforgés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets nobles","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets nobles runeforgés","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
 {"name":"Solerets recouverts","category":"Boots","tags":["str_dex_armour","boots","armour","default"]}
@@ -1311,6 +1493,8 @@
 {"name":"Souliers luxueux runeforgés","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Souliers élégants","category":"Boots","tags":["int_armour","boots","armour","default"]}
 {"name":"Souliers élégants runeforgés","category":"Boots","tags":["int_armour","boots","armour","default"]}
+{"name":"Spectral Kris","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Storm Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Surin en verre","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
 {"name":"Tablette d'Abysse","category":"TowerAugment","domain":"tablet","tags":["tower_augment_abyss","default"]}
 {"name":"Tablette d'Expédition","category":"TowerAugment","domain":"tablet","tags":["tower_augment_expedition","default"]}
@@ -1320,11 +1504,13 @@
 {"name":"Tablette du Superviseur","category":"TowerAugment","domain":"tablet","tags":["tower_augment_map_boss","default"]}
 {"name":"Tablette du Temple","category":"TowerAugment","domain":"tablet","tags":["tower_augment_incursion","default"]}
 {"name":"Tablette irradiée","category":"TowerAugment","domain":"tablet","tags":["default"]}
+{"name":"Talisman ailebattue","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman alpha","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman braisécorce","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman cendrécorce","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman changelin","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman changelin runeforgé","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Talisman condamné","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman croc","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman cruel","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman de jade","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
@@ -1338,6 +1524,7 @@
 {"name":"Talisman maji","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman primitif","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman rabique","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
+{"name":"Talisman rugissant","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman sylvestre","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman tonitruant","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman urticant","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
@@ -1348,41 +1535,48 @@
 {"name":"Talisman violent","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman voltecroc","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
 {"name":"Talisman épineux","category":"Talisman","tags":["talisman","two_hand_weapon","weapon","default"]}
-{"name":"Targe ascendante","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe ascendante runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe aviaire","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe aviaire runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe baroque","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe baroque runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe ciselée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe ciselée runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe cloutée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe cloutée runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe de mammouth","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe de mammouth runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe de mercenaire","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe dorée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe dorée runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe doublée de fourrure","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe en bois de fer","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe en bois dur","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe en bois dur runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe en bois dur runomaîtrisée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe en pierre","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe en pierre runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe falciforme","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe falciforme runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe falciforme runomaîtrisée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe polie","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe polie runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe sculptée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe sculptée runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe stratifiée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe stratifiée runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe à pelage","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe à pelage runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe à plumes","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
-{"name":"Targe à plumes runeforgée","category":"Shield","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe ascendante","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe ascendante runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe aurifère","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe aurifère runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe aviaire","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe aviaire runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe baroque","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe baroque runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe ciselée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe ciselée runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe cloutée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe cloutée runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe de mammouth","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe de mammouth runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe de mercenaire","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe dorée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe dorée runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe doublée de fourrure","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe en bois de fer","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe en bois dur","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe en bois dur runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe en bois dur runomaîtrisée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe en pierre","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe en pierre runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe falciforme","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe falciforme runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe falciforme runomaîtrisée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe majestueuse","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe majestueuse runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe mosaïque","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe mosaïque runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe polie","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe polie runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe sculptée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe sculptée runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe stratifiée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe stratifiée runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe à pelage","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe à pelage runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe à plumes","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Targe à plumes runeforgée","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}
+{"name":"Temple Spear","category":"Spear","tags":["spear","one_hand_weapon","weapon","default"]}
 {"name":"Tenue ascétique","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue ascétique runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue austère","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
@@ -1394,14 +1588,19 @@
 {"name":"Tenue d'anachorète runomaîtrisée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue d'ascète","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue d'assassin","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Tenue d'assassin runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue d'assassin runomaîtrisée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue d'ermite","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue d'ermite runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue d'ermite runomaîtrisée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue d'évangéliste","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Tenue de l'Umbra","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Tenue de l'Umbra runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue de marabout","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue de marabout runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tenue de marabout runomaîtrisée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Tenue monastique","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Tenue monastique runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Tiare ancestrale","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare ancestrale runeforgée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare aviaire","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
@@ -1410,7 +1609,10 @@
 {"name":"Tiare de la jungle","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare de la jungle runeforgée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare de mage","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Tiare de mage runeforgée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare de mage runomaîtrisée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Tiare du crépuscule","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
+{"name":"Tiare du crépuscule runeforgée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare en jade","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare en jade runeforgée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare en jade runomaîtrisée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
@@ -1429,12 +1631,11 @@
 {"name":"Tiare à plumes runomaîtrisée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare érodée par le sable","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
 {"name":"Tiare érodée par le sable runeforgée","category":"Helmet","tags":["int_armour","helmet","armour","default"]}
-{"name":"Tunique blindée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
-{"name":"Tunique blindée runomaîtrisée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique cloutée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique cloutée runeforgée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique cloutée runomaîtrisée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique d'arpenteur","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Tunique d'arpenteur runeforgée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique d'arpenteur runomaîtrisée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique d'éclaireur","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique d'éclaireur runeforgée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
@@ -1453,20 +1654,26 @@
 {"name":"Tunique enveloppée runeforgée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique enveloppée runomaîtrisée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique exquise","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
+{"name":"Tunique exquise runeforgée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique exquise runomaîtrisée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique imbriquée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique imbriquée runeforgée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique matelassée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique matelassée runeforgée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
 {"name":"Tunique matelassée runomaîtrisée","category":"Body Armour","tags":["dex_armour","body_armour","armour","default"]}
-{"name":"Ultra espadon","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Tyrant Blade","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Vampiric Sword","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Veste cirée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste cirée runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste cirée runomaîtrisée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Veste de clandestinité","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Veste de clandestinité runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste de colporteur","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste de colporteur runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste de fauconnier","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste de fauconnier runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Veste de justicier","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
+{"name":"Veste de justicier runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste de nomade","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste de nomade runeforgée","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
 {"name":"Veste de promeneur","category":"Body Armour","tags":["dex_int_armour","body_armour","armour","default"]}
@@ -1485,9 +1692,16 @@
 {"name":"Visage en or","category":"Helmet","tags":["helmet","armour","default"]}
 {"name":"Visière antique","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
 {"name":"Visière antique runomaîtrisée","category":"Helmet","tags":["str_dex_armour","helmet","armour","default"]}
+{"name":"Voltaic Trap","category":"TrapTool","tags":["trap","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Vêtement arcanique","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Vêtement arcanique runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Vêtement arcanique runomaîtrisée","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement d'os","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement d'os runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement d'os runomaîtrisé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Vêtement d'érudit","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Vêtement d'érudit runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Vêtement d'érudit runomaîtrisé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement de Keth","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement de Keth runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement de Keth runomaîtrisé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
@@ -1496,67 +1710,81 @@
 {"name":"Vêtement de rivière","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement de rivière runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement dévastateur","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
+{"name":"Vêtement dévastateur runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement dévastateur runomaîtrisé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement gracieux","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement gracieux runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement mystique","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement mystique runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
-{"name":"Vêtement plaqué","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
-{"name":"Vêtement plaqué runomaîtrisé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement votif","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement votif runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement votif runomaîtrisé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement à plumes","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
 {"name":"Vêtement à plumes runeforgé","category":"Body Armour","tags":["int_armour","body_armour","armour","default"]}
-{"name":"Écu augural","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu augural runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu augural runomaîtrisé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu blasonné","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu blasonné runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu blasonné runomaîtrisé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu de prophète","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu de prophète runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu de rebelle","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu de rebelle runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu dekharien","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu dekharien runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu emblématique","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu emblématique runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu emblématique runomaîtrisé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu en acier noir","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu en acier noir runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu gravé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu menaçant","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu menaçant runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu peint","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu quadrillé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu quadrillé runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu révélateur","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sectaire","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sectaire runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sekhemien","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sekhemien runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sigillaire","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sigillaire runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sigillaire runomaîtrisé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sophistiqué","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sophistiqué runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu sophistiqué runomaîtrisé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu tintant","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu tintant runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu tintant runomaîtrisé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu vaal","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
-{"name":"Écu vaal runeforgé","category":"Shield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Warbow","category":"Bow","tags":["bow","ranged","two_hand_weapon","weapon","default"]}
+{"name":"Winged Dagger","category":"Dagger","tags":["dagger","one_hand_weapon","weapon","default"]}
+{"name":"Écu augural","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu augural runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu augural runomaîtrisé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu blasonné","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu blasonné runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu blasonné runomaîtrisé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu de prophète","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu de prophète runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu de rebelle","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu de rebelle runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu dekharien","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu dekharien runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu déifié","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu déifié runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu emblématique","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu emblématique runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu emblématique runomaîtrisé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu empyréen","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu empyréen runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu en acier noir","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu en acier noir runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu gravé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu menaçant","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu menaçant runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu peint","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu quadrillé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu quadrillé runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu révélateur","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sectaire","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sectaire runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sekhemien","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sekhemien runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sigillaire","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sigillaire runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sigillaire runomaîtrisé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sophistiqué","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sophistiqué runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu sophistiqué runomaîtrisé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu stoïque","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu stoïque runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu tintant","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu tintant runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu tintant runomaîtrisé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu vaal","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
+{"name":"Écu vaal runeforgé","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}
 {"name":"Émeraude","category":"Jewel","domain":"misc","tags":["dexjewel","default"]}
 {"name":"Émeraude perdue dans le temps","category":"Jewel","domain":"misc","tags":["dex_radius_jewel","radius_jewel","default"]}
+{"name":"Épée bâtarde","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Épée courte","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Épée courte roussie","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Épée courte runique","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
+{"name":"Épée de chef tribal","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Épée de commandant","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Épée falciforme","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Épée large","category":"One Hand Sword","tags":["sword","one_hand_weapon","weapon","default"]}
 {"name":"Épée longue arquée","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Épée longue corrodée","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
-{"name":"Épée longue d'apparat","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Épée longue d'armement","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Épée longue du crépuscule","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Épée longue ondulée","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Épée longue ornée","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Épée longue vampirique","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
+{"name":"Épée rituelle","category":"Two Hand Sword","tags":["sword","two_hand_weapon","weapon","default"]}
 {"name":"Étoile du matin","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}
 {"name":"Étoile du matin runeforgée","category":"One Hand Mace","tags":["mace","one_hand_weapon","weapon","default"]}

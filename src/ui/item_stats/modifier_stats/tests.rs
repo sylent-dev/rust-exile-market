@@ -38,7 +38,7 @@ fn the_pseudo_totals_are_checked_and_the_lines_they_add_up_unchecked() {
         "Item Class: Rings\nRarity: Rare\nStorm Spiral\nSapphire Ring\n--------\n\
          Item Level: 77\n--------\n{ Implicit Modifier }\n\
          +22(20-30)% to Cold Resistance\n--------\n\
-         { Prefix Modifier \"Rotund\" (Tier: 4) — Life }\n+65(60-69) to maximum Life\n\
+         { Prefix Modifier \"Rotund\" (Tier: 4) — Life }\n+65(60-79) to maximum Life\n\
          { Prefix Modifier \"Agile\" (Tier: 6) — Defences }\n+60(52-79) to Evasion Rating\n\
          { Suffix Modifier \"of the Furnace\" (Tier: 2) — Elemental, Fire, Resistance }\n\
          +38(36-40)% to Fire Resistance\n\
@@ -61,7 +61,7 @@ fn the_pseudo_totals_are_checked_and_the_lines_they_add_up_unchecked() {
             "Implicit",
             "□ +22% to Cold Resistance ≥20 [20–30 0.20]",
             "Prefixes 2/3",
-            "□ +65 to maximum Life ≥59 [0.50 T4 60–69]",
+            "□ +65 to maximum Life ≥59 [0.43 T4 60–79]",
             // Not added up by a total, unchecked as every modifier of a rare.
             "□ +60 to Evasion Rating ≥54 [0.23 T6 52–79]",
             "Suffixes 3/3",
@@ -80,7 +80,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
         parse(&format!(
             "Item Class: Rings\nRarity: {rarity}\n{name}Sapphire Ring\n--------\n\
              Item Level: 77\n--------\n\
-             {{ Prefix Modifier \"Rotund\" (Tier: 4) — Life }}\n+65(60-69) to maximum Life\n\
+             {{ Prefix Modifier \"Rotund\" (Tier: 4) — Life }}\n+65(60-79) to maximum Life\n\
              {{ Suffix Modifier \"of the Furnace\" (Tier: 2) }}\n+38(36-40)% to Fire Resistance"
         ))
     };
@@ -100,7 +100,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
             "■ ElementalResistance: 38 ≥34",
             "■ Life: 65 ≥59",
             "Prefixes 1/1",
-            "□ +65 to maximum Life ≥59 [0.50 T4 60–69]",
+            "□ +65 to maximum Life ≥59 [0.43 T4 60–79]",
             "Suffixes 1/1",
             "□ +38% to Fire Resistance ≥34 [0.82 T2 36–40]",
         ]
@@ -113,7 +113,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
             "■ Rarity: Magic",
             "□ ItemLevel: 77 ≥77",
             "Prefixes 1/1",
-            "■ +65 to maximum Life ≥59 [0.50 T4 60–69]",
+            "■ +65 to maximum Life ≥59 [0.43 T4 60–79]",
             "Suffixes 1/1",
             "■ +38% to Fire Resistance ≥34 [0.82 T2 36–40]",
         ]
@@ -134,7 +134,7 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
             "■ Rarity: Rare",
             "□ ItemLevel: 77 ≥77",
             "Prefixes 1/3",
-            "□ +65 to maximum Life ≥59 [0.50 T4 60–69]",
+            "□ +65 to maximum Life ≥59 [0.43 T4 60–79]",
             "Suffixes 1/3",
             "□ +38% to Fire Resistance ≥34 [0.82 T2 36–40]",
         ]

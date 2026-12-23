@@ -298,11 +298,12 @@ fn a_rare_shows_its_enchantment_runes_implicit_prefixes_and_suffixes() {
             "□ Loads an additional bolt",
             "Prefixes 3/3",
             // 90 % of the copied value, of the average of two numbers; the damage and
-            // the attack speed of the weapon unchecked, since its DPS counts them. The bar
-            // over every tier of the crossbow: of two numbers, the average of where each
-            // falls (10 in 1–19, 273 in 7–358). Its origin after the range of its tier.
-            "□ Adds 10 to 273 Lightning Damage ≥127 [0.63 T2 1–16 · 239–300 Fractured]",
-            "□ Adds 24 to 51 Physical Damage ≥34 [0.47 T3 23–35 · 39–59]",
+            // the attack speed of the weapon unchecked, since its DPS counts them. Its origin
+            // after the range of its tier. Without bar: the crossbow was copied before Path of
+            // Exile 2 1.0, which changed the ranges of both damages, and no table holds those
+            // it writes (the bar of two numbers: `the_owners_bow_of_1_0_shows_its_rows`).
+            "□ Adds 10 to 273 Lightning Damage ≥127 [T2 1–16 · 239–300 Fractured]",
+            "□ Adds 24 to 51 Physical Damage ≥34 [T3 23–35 · 39–59]",
             // Not a damage of the weapon: its attacks get it from any item.
             "□ 109% increased Elemental Damage with Attacks ≥98 [0.71 T2 100–119]",
             "Suffixes 3/3",
@@ -354,7 +355,9 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
             "□ ElementalResistance: 42 ≥38",
             // Counted in the fill, last of its group, without filter.
             "Prefixes 3/3",
-            "□ 52% increased Spell Damage ≥47 [0.42 T4 45–54]",
+            // Without bar: a focus has no such modifier since Path of Exile 2 1.0, before
+            // which it was copied.
+            "□ 52% increased Spell Damage ≥47 [T4 45–54]",
             "□ +36 to maximum Energy Shield ≥32 [0.32 T6 36–41]",
             "Unrevealed Prefix",
             "Suffixes 2/3",
@@ -862,6 +865,32 @@ fn the_filters_reset_start_at_the_share_of_the_setting_of_the_moment() {
     assert_eq!(minimum.as_deref(), Some("288"));
 }
 
+/// The owner's bow of the league of Path of Exile 2 1.0 on the tables of 1.0: each modifier
+/// with its bar over every tier of the bow, of two numbers the average of where each falls,
+/// its tier and its ranges; the same rows from the in-game trade, every tier found from its
+/// values.
+#[test]
+fn the_owners_bow_of_1_0_shows_its_rows() {
+    let (advanced, in_game_trade) = both(include_str!(
+        "../../item/test-items/en-owner-1-0-rare-bow-fractured.txt"
+    ));
+    let bow = [
+        "Prefixes 3/3",
+        "□ 75% increased Physical Damage ≥68 [0.25 T6 65–84 Fractured]",
+        "□ Adds 4 to 8 Fire Damage ≥5 [0.03 T9 4–6 · 7–10]",
+        "□ Adds 1 to 4 Cold Damage ≥2 [0.00 T10 1–2 · 3–4]",
+        "Suffixes 2/3",
+        "□ 12% increased Attack Speed ≥11 [0.50 T3 11–13]",
+        "□ Gain 22 Life per enemy killed ≥20 [0.22 T5 19–28]",
+    ];
+
+    assert_eq!(explicit_rows(advanced), bow);
+    assert_eq!(
+        explicit_rows(in_game_trade),
+        [bow.as_slice(), &["Trade copy note"]].concat()
+    );
+}
+
 /// The rows of `text`, an advanced copy, and of the same copied from the in-game trade, its
 /// tiers found from its values.
 fn both(text: &str) -> (Vec<String>, Vec<String>) {
@@ -877,23 +906,32 @@ fn both(text: &str) -> (Vec<String>, Vec<String>) {
 fn the_owners_rare_items_show_the_same_rows_from_the_in_game_trade() {
     // A fractured suffix among modifiers of several tiers: the same rows from the in-game
     // trade, every tier found from its value.
-    let mace = [
-        "Prefixes 3/3",
-        "□ Adds 12 to 26 Physical Damage ≥17 [0.21 T6 11–17 · 20–30]",
-        "□ Adds 2 to 6 Cold Damage ≥4 [0.01 T10 2–3 · 4–6]",
-        "□ 68% increased Physical Damage ≥61 [0.20 T6 65–84]",
-        "Suffixes 3/3",
-        "□ Gain 3 Mana per enemy killed ≥3 [0.02 T8 2–3 Fractured]",
-        "□ +12% to Critical Damage Bonus ≥11 [0.13 T5 12–13]",
-        "□ +3 to Level of all Melee Skills ≥3 [0.33 T3]",
-    ];
+    let mace = |physical_damage: &'static str| {
+        [
+            "Prefixes 3/3",
+            physical_damage,
+            "□ Adds 2 to 6 Cold Damage ≥4 [0.01 T10 2–3 · 4–6]",
+            "□ 68% increased Physical Damage ≥61 [0.20 T6 65–84]",
+            "Suffixes 3/3",
+            "□ Gain 3 Mana per enemy killed ≥3 [0.02 T8 2–3 Fractured]",
+            "□ +12% to Critical Damage Bonus ≥11 [0.13 T5 12–13]",
+            "□ +3 to Level of all Melee Skills ≥3 [0.33 T3]",
+        ]
+    };
     let (advanced, in_game_trade) = both(include_str!(
         "../../item/test-items/en-owner-rare-two-hand-mace-fractured.txt"
     ));
-    assert_eq!(explicit_rows(advanced), mace);
+    // But one row: the mace was copied before Path of Exile 2 1.0, which changed the ranges of
+    // its physical damage. The advanced copy writes those of then, without bar since no table
+    // holds them; its values find the T6 of today.
+    assert_eq!(
+        explicit_rows(advanced),
+        mace("□ Adds 12 to 26 Physical Damage ≥17 [T6 11–17 · 20–30]")
+    );
+    let read_again = mace("□ Adds 12 to 26 Physical Damage ≥17 [0.23 T6 10–16 · 18–28]");
     assert_eq!(
         explicit_rows(in_game_trade),
-        [mace.as_slice(), &["Trade copy note"]].concat()
+        [read_again.as_slice(), &["Trade copy note"]].concat()
     );
 
     // The desecrated modifier of each lord, over its range without tier, in both copies and
@@ -938,7 +976,9 @@ fn the_owners_rare_items_show_the_same_rows_from_the_in_game_trade() {
 
 #[test]
 fn the_owners_unset_ring_and_helmet_of_amanamu_show_their_rows_from_the_in_game_trade() {
-    // The French Unset Ring, rare: its implicit without number, then its modifiers.
+    // The French Unset Ring, rare: its implicit without number, then its modifiers. It was
+    // copied before Path of Exile 2 1.0, which writes its mana regeneration `de Taux de
+    // Régénération de Mana` in French: no stat is found for the line it wrote then.
     let (advanced, in_game_trade) = both(include_str!(
         "../../item/test-items/fr-rare-ring-implicit.txt"
     ));
@@ -950,7 +990,7 @@ fn the_owners_unset_ring_and_helmet_of_amanamu_show_their_rows_from_the_in_game_
         "□ +79 de Mana maximal ≥71 [0.41 T7 65–79]",
         "Suffixes 3/3",
         "□ +13% à toutes les Résistances Élémentaires ≥12 [0.77 T2 12–14]",
-        "□ 49% d'Augmentation du Taux de Régénération de Mana ≥44 [0.66 T3 40–49]",
+        "⊘ 49% d'Augmentation du Taux de Régénération de Mana [T3 40–49]",
         "□ +32% à la Résistance au froid ≥29 [0.67 T3 31–35]",
     ];
     let from_implicit = |texts: Vec<String>| -> Vec<String> {
@@ -960,9 +1000,23 @@ fn the_owners_unset_ring_and_helmet_of_amanamu_show_their_rows_from_the_in_game_
             .collect()
     };
     assert_eq!(from_implicit(advanced), ring);
+    // From the in-game trade, the mana regeneration has no tier: explicit, without affix, a
+    // prefix or a suffix open at most.
     assert_eq!(
         from_implicit(in_game_trade),
-        [ring.as_slice(), &["Trade copy note"]].concat()
+        [
+            "Implicit",
+            "□ Octroie 1 Emplacement d'Aptitude supplémentaire",
+            "Prefixes 2/3 ≤1",
+            "□ +210 au Score de Précision ≥189 [0.45 T3 168–236]",
+            "□ +79 de Mana maximal ≥71 [0.41 T7 65–79]",
+            "Suffixes 2/3 ≤1",
+            "□ +13% à toutes les Résistances Élémentaires ≥12 [0.77 T2 12–14]",
+            "□ +32% à la Résistance au froid ≥29 [0.67 T3 31–35]",
+            "Explicit",
+            "⊘ 49% d'Augmentation du Taux de Régénération de Mana [TierNotFound TierNotFoundWhy]",
+            "Trade copy note",
+        ]
     );
 
     // From the in-game trade, the rarity of the helmet of Amanamu, at the top of a prefix and
@@ -1031,9 +1085,10 @@ fn the_owners_normal_items_unique_charm_and_gems_show_their_rows() {
         ["Implicit", "■ Grants 1 additional Skill Slot"]
     );
 
-    // A unique charm: its lines of fixed value without filter, its other line over its range;
-    // from the in-game trade, unchecked without range until the prices give it, as the other
-    // uniques.
+    // A unique charm: its lines of fixed value without filter, its other line over its range.
+    // It was copied before Path of Exile 2 1.0, which writes that line `22% Chance to gain a
+    // charge when you kill an enemy`: no stat is found for the one of then, which the trade
+    // site can't search, from the in-game trade either.
     let charm = include_str!("../../item/test-items/en-owner-unique-charm.txt");
     assert_eq!(
         texts(&parse(charm)),
@@ -1041,7 +1096,7 @@ fn the_owners_normal_items_unique_charm_and_gems_show_their_rows() {
             "Implicit",
             "Used when you become Frozen",
             "Unique",
-            "■ 22% Chance to gain a Charge when you kill an enemy ≥22 [20–25 0.40]",
+            "⊘ 22% Chance to gain a Charge when you kill an enemy [20–25 0.40]",
             "Energy Shield Recharge starts on use",
         ]
     );
@@ -1051,7 +1106,7 @@ fn the_owners_normal_items_unique_charm_and_gems_show_their_rows() {
             "Implicit",
             "Used when you become Frozen",
             "Unique",
-            "□ 22% Chance to gain a Charge when you kill an enemy ≥22",
+            "⊘ 22% Chance to gain a Charge when you kill an enemy",
             "Energy Shield Recharge starts on use",
         ]
     );

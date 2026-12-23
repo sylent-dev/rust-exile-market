@@ -385,11 +385,12 @@ fn the_rolls_of_poe2scout_are_those_of_the_advanced_copies() {
         .into_iter()
         .map(|(text, poe2scout)| rolls_as_the_game(text, poe2scout))
         .sum();
-    // Every line of one number of these uniques: 2 of The Empty Roar in each language (the
-    // French bleeding by its trade id, the French data having the global stat only), 4 of
+    // Every line of one number of these uniques: 1 of The Empty Roar in each language, 4 of
     // Mist Whisper, 5 of The Eternal Spark, 5 of Coward's Legacy but its Vaal modifier. None
-    // of `Adds # to #`, which poe2scout writes wrong.
-    assert_eq!(given, 18);
+    // of `Adds # to #`, which poe2scout writes wrong, nor of the bleeding of The Empty Roar,
+    // which poe2scout still writes as before Path of Exile 2 1.0 (`to cause Bleeding on Hit`,
+    // its answer of 2026-12-23), a text the stats of the game no longer hold.
+    assert_eq!(given, 16);
 }
 
 /// The number of values of the advanced copy `text` that get a range of `poe2scout` once its
@@ -484,13 +485,12 @@ fn the_stats_matched_by_a_trade_id_are_known() {
     assert_eq!(
         pairs,
         [
-            "French Explicit: #% chance to cause Bleeding on Hit / #% chance to inflict Bleeding on Hit",
-            "French Explicit: #% increased Mana Recovery from Flasks / #% increased Flask Mana Recovery rate",
-            "French Explicit: #% increased Rarity of Items found / #% increased Rarity of Items found in Map",
-            "French Explicit: #% maximum Player Resistances / #% to all Maximum Resistances",
-            "French Implicit: #% chance to cause Bleeding on Hit / #% chance to inflict Bleeding on Hit",
-            "French Implicit: #% increased Mana Recovery from Flasks / #% increased Flask Mana Recovery rate",
+            "French Explicit: #% chance to inflict Bleeding on Hit / #% chance to inflict Bleeding",
+            "French Explicit: Immune to Chill / Cannot be Chilled",
+            "French Explicit: #% increased Rarity of Items found in Map / #% increased Rarity of Items found",
+            "French Implicit: #% chance to inflict Bleeding on Hit / #% chance to inflict Bleeding",
             "French Implicit: Grants # Rage on Hit / Gain # Rage on Hit",
+            "French Implicit: #% increased Rarity of Items found in Map / #% increased Rarity of Items found",
         ]
     );
 }

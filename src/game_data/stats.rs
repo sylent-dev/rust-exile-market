@@ -286,13 +286,13 @@ impl Stats {
     /// same. The explicit ids whatever the game marks the line: the tables know no group of
     /// the trade site, and a stat has ids only in the groups the trade site lists it in (none
     /// of these French stats has a crafted one on 2026-11-12: read in the group of its mark,
-    /// a crafted line would lose the template of its table). Four French stats on
-    /// 2026-10-31 (`only_the_listed_french_stats_have_other_english_templates`): `#% to all Maximum
-    /// Resistances` of the waystones (`#% maximum Player Resistances` in English); `#% increased
-    /// Rarity of Items found in Map` of the tablets, which the English data reads as the rarity
-    /// of an item (`#% increased Rarity of Items found`); the mana recovery of the flasks, also
-    /// `#% increased Mana Recovery from Flasks` of the jewels; the bleeding, also `#% chance to
-    /// cause Bleeding on Hit`.
+    /// a crafted line would lose the template of its table). Three French stats on
+    /// 2026-12-23, on the data of Path of Exile 2 1.0
+    /// (`only_the_listed_french_stats_have_other_english_templates`): `#% increased Rarity of
+    /// Items found` of the items, which the English data write as one stat with the rarity of
+    /// a tablet, under its template (`#% increased Rarity of Items found in Map`); the
+    /// bleeding, also `#% chance to inflict Bleeding on Hit` of a weapon; `Cannot be Chilled`,
+    /// also `Immune to Chill`.
     pub fn english_references(stat: &Stat) -> Vec<&str> {
         Self::of(Language::English).references_of(stat)
     }

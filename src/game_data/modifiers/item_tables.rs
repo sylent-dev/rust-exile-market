@@ -155,10 +155,10 @@ impl ItemTables<'_> {
             .flat_map(|other| &other.tiers)
             .collect();
         // By level, then by ranges, as the generator sorts the tiers of a table: of two tiers
-        // of one level, the higher ranges last, the better (`Upgrades Radius to Large` of a
-        // Time-Lost jewel, T1, after `to Medium`), also from two tables (the cast speed of the
-        // Transcendent Alloy on a wand, `39–47%` of the staves, T1, after the `26–31%` of the
-        // one-handed weapons). The values of the game are never NaN: two ranges always compare.
+        // of one level, the higher ranges last, the better, also from two tables (the cast
+        // speed of the Transcendent Alloy on a wand, `39–47%` of the staves, T1, after the
+        // `26–31%` of the one-handed weapons). The values of the game are never NaN: two ranges
+        // always compare.
         tiers.sort_by(|tier, other| {
             tier.level.cmp(&other.level).then_with(|| {
                 range_values(tier)

@@ -8,6 +8,9 @@
 //! cargo test --release random_items -- --ignored --nocapture
 //! ```
 //!
+//! It prints the counts of each way, then the lines read wrong by their template, to tell the
+//! cause of a count that moved.
+//!
 //! The draw is the same at every run (a xorshift generator from a fixed seed), and the same for
 //! the ways that differ only by the order of the lines. An item has from one prefix to the most
 //! its base can have (three, two on a jewel) and as many suffixes, of other types, every tier
@@ -27,6 +30,8 @@
 //! every line of the draw has a reading, so that its counts say nothing of two readings as good
 //! that don't read the same lines. No item is sanctified, such an item finding no tier.
 
+use std::collections::BTreeMap;
+
 use super::*;
 use crate::game_data::bases::{self, BaseSpawn, Domain};
 use crate::game_data::modifiers::best_reading::MAX_READINGS;
@@ -40,14 +45,16 @@ use crate::item::{Range, StatLine};
 /// The bases the items are drawn on, each with the most prefixes, and suffixes, a rare item of
 /// it can have: weapons, armours of several attributes and jewellery; then a jewel and a
 /// cannon, where many desecrated lines can be an ordinary modifier or a lord's (26 templates
-/// on a Diamond). A new base goes last: the draw of the others stays the same.
+/// on a Diamond). A new base goes last: the draw of the others stays the same. The quarterstaff
+/// was the Wyrm Quarterstaff until Path of Exile 2 1.0, which has no base of that name: every
+/// quarterstaff carries the same tags, so the tables of any of them are those of the others.
 const BASES: [(&str, u32); 16] = [
     ("Warmonger Bow", 3),
     ("Gemini Crossbow", 3),
     ("Temple Maul", 3),
     ("Acrid Wand", 3),
     ("Voltaic Staff", 3),
-    ("Wyrm Quarterstaff", 3),
+    ("Aegis Quarterstaff", 3),
     ("Divine Crown", 3),
     ("Ancestral Mail", 3),
     ("Soldier Cuirass", 3),
@@ -138,92 +145,93 @@ impl Way {
 const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 const SHUFFLE_SEED: u64 = 0xD1B5_4A32_D192_ED03;
 
-/// What the draw gave for each of the [`WAYS`], with the game data of RePoE `75885a0`
-/// (2026-11-11): to record again when the data or the search change, after a look at what
-/// moved. A wrong tier is shown to the player as sure: `other_modifier` is the count to keep
-/// low, and `wrong_items` the items it shows on. Before step 17e3e, which leaves without tier
-/// the lines pure modifiers and their hybrid both hold, the first way read 858 lines as
-/// another modifier, 656 of them lines of a hybrid read alone, on 559 items.
+/// What the draw gave for each of the [`WAYS`], with the game data of Path of Exile 2 1.0
+/// (RePoE `5927aca`, 2026-12-23): to record again when the data or the search change, after a
+/// look at what moved. A wrong tier is shown to the player as sure: `other_modifier` is the
+/// count to keep low, and `wrong_items` the items it shows on. Before step 17e3e, which leaves
+/// without tier the lines pure modifiers and their hybrid both hold, the first way read 858
+/// lines as another modifier, 656 of them lines of a hybrid read alone, on 559 items (the
+/// data of before 1.0, RePoE `75885a0`).
 const RECORDED: [Counts; 9] = [
     Counts {
         items: 6400,
-        wrong_items: 109,
+        wrong_items: 132,
         discarded: 0,
         stat_on_two_lines: 0,
         best_not_met: 0,
-        lines: 26789,
-        summed_lines: 871,
-        right: 24137,
-        either_affix: 198,
-        without_tier: 2520,
-        in_doubt: 2520,
-        hybrid_without_tier: 1604,
-        summed_without_tier: 648,
-        other_tier: 85,
-        other_modifier: 47,
-        summed_other_modifier: 47,
-        hybrid_other_modifier: 0,
-        most_readings: 24,
-        most_steps: 995,
-    },
-    Counts {
-        items: 6400,
-        wrong_items: 105,
-        discarded: 0,
-        stat_on_two_lines: 0,
-        best_not_met: 0,
-        lines: 26789,
-        summed_lines: 871,
-        right: 22669,
-        either_affix: 216,
-        without_tier: 3994,
-        in_doubt: 3994,
-        hybrid_without_tier: 2969,
-        summed_without_tier: 712,
-        other_tier: 82,
+        lines: 26733,
+        summed_lines: 860,
+        right: 24173,
+        either_affix: 223,
+        without_tier: 2407,
+        in_doubt: 2407,
+        hybrid_without_tier: 1520,
+        summed_without_tier: 639,
+        other_tier: 109,
         other_modifier: 44,
         summed_other_modifier: 44,
         hybrid_other_modifier: 0,
-        most_readings: 12,
-        most_steps: 1810,
-    },
-    Counts {
-        items: 6400,
-        wrong_items: 60,
-        discarded: 0,
-        stat_on_two_lines: 21,
-        best_not_met: 0,
-        lines: 25688,
-        summed_lines: 369,
-        right: 24020,
-        either_affix: 175,
-        without_tier: 1603,
-        in_doubt: 1603,
-        hybrid_without_tier: 1164,
-        summed_without_tier: 274,
-        other_tier: 44,
-        other_modifier: 21,
-        summed_other_modifier: 11,
-        hybrid_other_modifier: 0,
         most_readings: 24,
-        most_steps: 456,
+        most_steps: 989,
     },
     Counts {
         items: 6400,
-        wrong_items: 54,
+        wrong_items: 127,
         discarded: 0,
         stat_on_two_lines: 0,
         best_not_met: 0,
-        lines: 23059,
-        summed_lines: 42,
-        right: 22705,
-        either_affix: 75,
-        without_tier: 300,
-        in_doubt: 300,
-        hybrid_without_tier: 258,
-        summed_without_tier: 42,
+        lines: 26733,
+        summed_lines: 860,
+        right: 22763,
+        either_affix: 243,
+        without_tier: 3822,
+        in_doubt: 3822,
+        hybrid_without_tier: 2822,
+        summed_without_tier: 720,
+        other_tier: 105,
+        other_modifier: 43,
+        summed_other_modifier: 43,
+        hybrid_other_modifier: 0,
+        most_readings: 16,
+        most_steps: 999,
+    },
+    Counts {
+        items: 6400,
+        wrong_items: 91,
+        discarded: 0,
+        stat_on_two_lines: 18,
+        best_not_met: 0,
+        lines: 25706,
+        summed_lines: 363,
+        right: 24088,
+        either_affix: 233,
+        without_tier: 1519,
+        in_doubt: 1519,
+        hybrid_without_tier: 1118,
+        summed_without_tier: 262,
+        other_tier: 60,
+        other_modifier: 39,
+        summed_other_modifier: 19,
+        hybrid_other_modifier: 0,
+        most_readings: 16,
+        most_steps: 615,
+    },
+    Counts {
+        items: 6400,
+        wrong_items: 55,
+        discarded: 0,
+        stat_on_two_lines: 0,
+        best_not_met: 0,
+        lines: 23108,
+        summed_lines: 43,
+        right: 22748,
+        either_affix: 218,
+        without_tier: 305,
+        in_doubt: 305,
+        hybrid_without_tier: 262,
+        summed_without_tier: 43,
         other_tier: 0,
-        other_modifier: 54,
+        other_modifier: 55,
         summed_other_modifier: 0,
         hybrid_other_modifier: 0,
         most_readings: 8,
@@ -231,108 +239,108 @@ const RECORDED: [Counts; 9] = [
     },
     Counts {
         items: 6400,
-        wrong_items: 68,
+        wrong_items: 77,
         discarded: 0,
         stat_on_two_lines: 0,
         best_not_met: 0,
-        lines: 25022,
-        summed_lines: 258,
-        right: 23743,
-        either_affix: 153,
-        without_tier: 1207,
-        in_doubt: 1207,
-        hybrid_without_tier: 928,
-        summed_without_tier: 190,
-        other_tier: 42,
-        other_modifier: 30,
-        summed_other_modifier: 9,
+        lines: 25062,
+        summed_lines: 242,
+        right: 23853,
+        either_affix: 258,
+        without_tier: 1129,
+        in_doubt: 1129,
+        hybrid_without_tier: 854,
+        summed_without_tier: 187,
+        other_tier: 53,
+        other_modifier: 27,
+        summed_other_modifier: 7,
         hybrid_other_modifier: 0,
         most_readings: 16,
-        most_steps: 536,
+        most_steps: 482,
     },
     Counts {
         items: 6400,
-        wrong_items: 42,
+        wrong_items: 85,
         discarded: 0,
         stat_on_two_lines: 0,
         best_not_met: 0,
-        lines: 26716,
-        summed_lines: 904,
-        right: 24590,
-        either_affix: 175,
-        without_tier: 2068,
-        in_doubt: 2068,
-        hybrid_without_tier: 1229,
-        summed_without_tier: 636,
-        other_tier: 24,
-        other_modifier: 34,
-        summed_other_modifier: 34,
+        lines: 26713,
+        summed_lines: 872,
+        right: 24698,
+        either_affix: 182,
+        without_tier: 1913,
+        in_doubt: 1913,
+        hybrid_without_tier: 1125,
+        summed_without_tier: 585,
+        other_tier: 64,
+        other_modifier: 38,
+        summed_other_modifier: 38,
         hybrid_other_modifier: 0,
-        most_readings: 16,
+        most_readings: 18,
         most_steps: 580,
     },
     Counts {
         items: 6400,
-        wrong_items: 85,
+        wrong_items: 107,
         discarded: 0,
-        stat_on_two_lines: 190,
+        stat_on_two_lines: 204,
         best_not_met: 0,
-        lines: 26407,
-        summed_lines: 418,
-        right: 24540,
-        either_affix: 202,
-        without_tier: 1777,
-        in_doubt: 1777,
-        hybrid_without_tier: 1287,
-        summed_without_tier: 317,
-        other_tier: 73,
-        other_modifier: 17,
-        summed_other_modifier: 11,
+        lines: 26404,
+        summed_lines: 406,
+        right: 24614,
+        either_affix: 240,
+        without_tier: 1682,
+        in_doubt: 1682,
+        hybrid_without_tier: 1219,
+        summed_without_tier: 312,
+        other_tier: 95,
+        other_modifier: 13,
+        summed_other_modifier: 4,
         hybrid_other_modifier: 0,
-        most_readings: 25,
-        most_steps: 606,
+        most_readings: 48,
+        most_steps: 739,
     },
     Counts {
         items: 6400,
-        wrong_items: 93,
+        wrong_items: 108,
         discarded: 0,
-        stat_on_two_lines: 358,
+        stat_on_two_lines: 362,
         best_not_met: 0,
-        lines: 27078,
-        summed_lines: 454,
-        right: 25588,
-        either_affix: 227,
+        lines: 26976,
+        summed_lines: 466,
+        right: 25471,
+        either_affix: 242,
         without_tier: 1390,
         in_doubt: 1390,
-        hybrid_without_tier: 926,
-        summed_without_tier: 321,
-        other_tier: 86,
+        hybrid_without_tier: 913,
+        summed_without_tier: 340,
+        other_tier: 100,
+        other_modifier: 15,
+        summed_other_modifier: 15,
+        hybrid_other_modifier: 0,
+        most_readings: 60,
+        most_steps: 435,
+    },
+    Counts {
+        items: 6400,
+        wrong_items: 104,
+        discarded: 0,
+        stat_on_two_lines: 362,
+        best_not_met: 0,
+        lines: 26976,
+        summed_lines: 466,
+        right: 23295,
+        either_affix: 261,
+        without_tier: 3570,
+        in_doubt: 3570,
+        hybrid_without_tier: 2867,
+        summed_without_tier: 382,
+        other_tier: 97,
         other_modifier: 14,
         summed_other_modifier: 14,
         hybrid_other_modifier: 0,
-        most_readings: 60,
-        most_steps: 778,
-    },
-    Counts {
-        items: 6400,
-        wrong_items: 85,
-        discarded: 0,
-        stat_on_two_lines: 358,
-        best_not_met: 0,
-        lines: 27078,
-        summed_lines: 454,
-        right: 23329,
-        either_affix: 248,
-        without_tier: 3659,
-        in_doubt: 3659,
-        hybrid_without_tier: 2960,
-        summed_without_tier: 377,
-        other_tier: 79,
-        other_modifier: 11,
-        summed_other_modifier: 11,
-        hybrid_other_modifier: 0,
-        most_readings: 45,
-        most_steps: 798,
+        most_readings: 27,
+        most_steps: 685,
     },
 ];
 
@@ -784,6 +792,21 @@ struct Counts {
     most_steps: usize,
 }
 
+/// How a line was read wrong, as [`WrongLines`] counts it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Wrong {
+    /// As its modifier in another tier.
+    OtherTier,
+    /// As another modifier, the line of one modifier.
+    OtherModifier,
+    /// As another modifier, the line adding up two modifiers or more.
+    SummedOtherModifier,
+}
+
+/// The lines of one way of the draw read wrong, counted by how and by template: what tells the
+/// cause of a count of [`Counts`] that moved. Printed, never compared.
+type WrongLines = BTreeMap<(Wrong, String), usize>;
+
 /// How a line was read against the modifiers it rolled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Read {
@@ -916,12 +939,14 @@ fn hybrid_read_alone(item: &DrawnItem<'_>, line: usize, found: &[FoundTiers]) ->
             .any(|found| found.modifiers == (line..line + 1) && found.added.is_none())
 }
 
-/// The items of one way of the draw, read and counted; with the types left out of the draw.
-fn measure(way: Way) -> (Counts, Vec<&'static str>) {
+/// The items of one way of the draw, read and counted; with the lines read wrong, and the
+/// types left out of the draw.
+fn measure(way: Way) -> (Counts, WrongLines, Vec<&'static str>) {
     // The lines shuffled by a draw of their own: the same items whatever their order.
     let mut draw = Draw(SEED);
     let mut shuffle = Draw(SHUFFLE_SEED);
     let mut counts = Counts::default();
+    let mut wrong_lines = WrongLines::new();
     let mut left_out = Vec::new();
     for (base_type, most) in BASES {
         let base = bases::spawn(Language::English, base_type).expect(base_type);
@@ -967,10 +992,11 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
                 let summed = line.modifiers.len() > 1;
                 counts.lines += 1;
                 counts.summed_lines += usize::from(summed);
-                match read_as(&item, index, &found) {
+                let how = match read_as(&item, index, &found) {
                     Read::Right => {
                         counts.right += 1;
                         counts.either_affix += usize::from(either_affix(index, &found));
+                        None
                     }
                     Read::WithoutTier => {
                         counts.without_tier += 1;
@@ -978,18 +1004,29 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
                         counts.in_doubt += usize::from(in_doubt);
                         counts.hybrid_without_tier += usize::from(of_one_hybrid(&item, index));
                         counts.summed_without_tier += usize::from(summed);
+                        None
                     }
                     Read::OtherTier => {
                         counts.other_tier += 1;
-                        wrong = true;
+                        Some(Wrong::OtherTier)
                     }
                     Read::OtherModifier => {
                         counts.other_modifier += 1;
                         counts.summed_other_modifier += usize::from(summed);
                         counts.hybrid_other_modifier +=
                             usize::from(hybrid_read_alone(&item, index, &found));
-                        wrong = true;
+                        Some(if summed {
+                            Wrong::SummedOtherModifier
+                        } else {
+                            Wrong::OtherModifier
+                        })
                     }
+                };
+                if let Some(how) = how {
+                    *wrong_lines
+                        .entry((how, line.template.to_owned()))
+                        .or_default() += 1;
+                    wrong = true;
                 }
             }
             counts.wrong_items += usize::from(wrong);
@@ -997,21 +1034,30 @@ fn measure(way: Way) -> (Counts, Vec<&'static str>) {
     }
     left_out.sort_unstable();
     left_out.dedup();
-    (counts, left_out)
+    (counts, wrong_lines, left_out)
 }
 
 #[test]
 #[ignore = "long, run by hand after the game data are generated again: see the module"]
 fn random_items_are_read_within_the_bounds_of_the_search() {
     let mut measured = Vec::new();
-    for way in WAYS {
-        let (counts, left_out) = measure(way);
+    let mut wrong_lines: BTreeMap<_, [usize; WAYS.len()]> = BTreeMap::new();
+    for (index, way) in WAYS.into_iter().enumerate() {
+        let (counts, wrong, left_out) = measure(way);
         println!("{way:?}: {counts:#?}");
         println!("Not drawn, a line no string writes back: {left_out:?}");
+        for (line, count) in wrong {
+            wrong_lines.entry(line).or_default()[index] = count;
+        }
         // Far from the bounds, past which every line of the item is left without tier.
         assert!(counts.most_readings < MAX_READINGS / 4, "{counts:?}");
         assert!(counts.most_steps < doubts::MAX_STEPS / 4, "{counts:?}");
         measured.push(counts);
+    }
+    println!("The lines read wrong, over the ways and in each:");
+    for ((how, template), by_way) in &wrong_lines {
+        let all: usize = by_way.iter().sum();
+        println!("{all:>6} {how:?}: {template} {by_way:?}");
     }
 
     assert_eq!(measured, RECORDED);

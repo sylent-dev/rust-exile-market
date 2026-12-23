@@ -405,12 +405,12 @@ fn fill(item: &mut Item, section: Section<'_>, labels: &Labels) {
 }
 
 /// Phase 4: the modifiers of one line written without header that make one stat written on
-/// several lines (`Inflict Anaemia on Hit` then `Anaemia allows 2 Corrupted Blood debuffs to
-/// be inflicted on enemies`, desecrated) joined into one, as under a header of the advanced
-/// copy, when the game data finds that stat on their lines together: consecutive, of the same
-/// kind, with the origin of the last line, whose marker may be the only one of the stat. The
-/// runes and the enchantments never have a header; the implicit and explicit modifiers only in
-/// a copy without any (`headers` absent).
+/// several lines (`20% chance when collecting an Elemental Infusion to gain an` then
+/// `additional Elemental Infusion of the same type`, desecrated) joined into one, as under a
+/// header of the advanced copy, when the game data finds that stat on their lines together:
+/// consecutive, of the same kind, with the origin of the last line, whose marker may be the
+/// only one of the stat. The runes and the enchantments never have a header; the implicit and
+/// explicit modifiers only in a copy without any (`headers` absent).
 fn join_written_stats(modifiers: &mut Vec<Modifier>, language: Language, headers: Headers) {
     let without_header = |modifier: &Modifier| {
         modifier.lines.len() == 1

@@ -40,7 +40,6 @@ pub enum Category {
     Quiver,
     Ring,
     Sceptre,
-    Shield,
     Spear,
     Staff,
     Talisman,
@@ -49,6 +48,10 @@ pub enum Category {
     /// The tablets of the Atlas.
     #[serde(rename = "TowerAugment")]
     Tablet,
+    /// The tower shields, of strength: the `Shield` of Exiled Exchange 2, which holds them
+    /// alone since Path of Exile 2 1.0 tells the targes and the crest shields from them.
+    #[serde(rename = "Shield")]
+    TowerShield,
     /// The traps.
     #[serde(rename = "TrapTool")]
     Trap,
@@ -82,7 +85,7 @@ impl Category {
             | Self::Talisman
             | Self::Trap => 2,
             Self::Helmet
-            | Self::Shield
+            | Self::TowerShield
             | Self::Targe
             | Self::CrestShield
             | Self::Gloves
@@ -131,7 +134,7 @@ impl Category {
             | Self::OneHandSword
             | Self::Quiver
             | Self::Sceptre
-            | Self::Shield
+            | Self::TowerShield
             | Self::Spear
             | Self::Staff
             | Self::Talisman
@@ -181,7 +184,7 @@ impl Category {
             | Self::OneHandSword
             | Self::Quiver
             | Self::Sceptre
-            | Self::Shield
+            | Self::TowerShield
             | Self::Spear
             | Self::Staff
             | Self::Talisman
@@ -200,9 +203,8 @@ impl Category {
     /// The id of the category on the trade site (`weapon.bow`), as Exiled Exchange 2 maps it
     /// (`CATEGORY_TO_TRADE_ID`); a flask by the `tags` of its base, since the trade site tells
     /// the life flasks from the mana flasks. Checked on the trade site on 2026-10-28, the
-    /// waystones and the tablets on 2026-10-31, the traps, the targes and the crest shields on
-    /// 2026-12-21, when `armour.shield` is any shield: a shield of the data of before Path of
-    /// Exile 2 1.0, which don't tell the targes and the crest shields from the tower shields.
+    /// waystones and the tablets on 2026-10-31, the traps and the three kinds of shields on
+    /// 2026-12-21, when `armour.shield` is any shield, which no base is searched as.
     fn trade_id(self, tags: &[String]) -> &'static str {
         let tagged = |tag: &str| tags.iter().any(|candidate| candidate == tag);
         match self {
@@ -217,8 +219,8 @@ impl Category {
             Self::Gloves => "armour.gloves",
             Self::Helmet => "armour.helmet",
             Self::Quiver => "armour.quiver",
-            Self::Shield => "armour.shield",
             Self::Targe => "armour.targe",
+            Self::TowerShield => "armour.towershield",
             Self::Charm => "flask.charm",
             Self::Flask if tagged("life_flask") => "flask.life",
             Self::Flask if tagged("mana_flask") => "flask.mana",
@@ -382,7 +384,11 @@ mod tests {
         );
         assert_eq!(
             trade_category(Language::French, "Targe de mammouth"),
-            Some("armour.shield")
+            Some("armour.targe")
+        );
+        assert_eq!(
+            trade_category(Language::French, "Pavois des ancêtres"),
+            Some("armour.towershield")
         );
         assert_eq!(
             trade_category(Language::English, "Aegis Quarterstaff"),
@@ -449,7 +455,7 @@ mod tests {
             category_of(include_str!(
                 "../item/test-items/fr-normal-exceptional-shield.txt"
             )),
-            Some(Category::Shield)
+            Some(Category::Targe)
         );
         assert_eq!(
             category_of(include_str!("../item/test-items/en-normal-helmet.txt")),
@@ -471,10 +477,10 @@ mod tests {
         );
     }
 
-    /// Bases the generator writes from the sources of Path of Exile 2 1.0 (Exiled Exchange 2
-    /// at `a025aeb`, RePoE at `6e752dd`, 2026-12-21), which the embedded files don't hold yet;
-    /// their ids as the trade site lists them on that day (`/api/trade2/data/filters`), their
-    /// sockets as Exiled Exchange 2 counts them (`getMaxSockets`).
+    /// Bases as the generator writes them since Path of Exile 2 1.0 (Exiled Exchange 2 at
+    /// `a025aeb`, RePoE at `6e752dd`, 2026-12-21); their ids as the trade site lists them on
+    /// that day (`/api/trade2/data/filters`), their sockets as Exiled Exchange 2 counts them
+    /// (`getMaxSockets`).
     #[test]
     fn the_shields_and_the_traps_of_path_of_exile_2_1_0_are_read_as_the_other_equipment() {
         let bases = read(concat!(
@@ -483,6 +489,8 @@ mod tests {
             r#"{"name":"Aureate Targe","category":"Targe","tags":["str_dex_armour","str_dex_shield","shield","armour","default"]}"#,
             "\n",
             r#"{"name":"Blacksteel Crest Shield","category":"CrestShield","tags":["str_int_armour","str_int_shield","shield","armour","default"]}"#,
+            "\n",
+            r#"{"name":"Aged Tower Shield","category":"Shield","tags":["str_armour","str_shield","shield","armour","default"]}"#,
         ));
         let read = |name: &str| {
             let base = &bases[name];
@@ -500,7 +508,16 @@ mod tests {
             read("Blacksteel Crest Shield"),
             (Category::CrestShield, "armour.crestshield", 1)
         );
-        for category in [Category::Trap, Category::Targe, Category::CrestShield] {
+        assert_eq!(
+            read("Aged Tower Shield"),
+            (Category::TowerShield, "armour.towershield", 1)
+        );
+        for category in [
+            Category::Trap,
+            Category::Targe,
+            Category::CrestShield,
+            Category::TowerShield,
+        ] {
             assert!(category.is_weapon_or_armour(), "{category:?}");
             assert_eq!(category.max_quality(), 30, "{category:?}");
         }
@@ -512,7 +529,7 @@ mod tests {
             category(Language::English, "Waxed Jacket").map(Category::usual_sockets),
             Some(2)
         );
-        assert_eq!(Category::Shield.usual_sockets(), 1);
+        assert_eq!(Category::TowerShield.usual_sockets(), 1);
         assert_eq!(Category::Ring.usual_sockets(), 0);
     }
 }

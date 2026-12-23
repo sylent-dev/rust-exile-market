@@ -520,13 +520,13 @@ fn a_line_about_the_monsters_has_no_better_side_in_either_language() {
             Direction::Higher,
         ),
         (
-            "Expeditions have +#% Surpassing chance to Duplicate Runic Monsters in Map",
+            "Expeditions have #% Surpassing chance to Duplicate Runic Monsters in Map",
             Direction::Higher,
         ),
         // French lines without English twin.
         (
             "#% d'Augmentation de la Quantité de Journaux de bord d'Expédition cédés par les \
-             Monstres Runiques dans la Carte",
+             Monstres runiques dans la Carte",
             Direction::Higher,
         ),
         (
@@ -536,8 +536,8 @@ fn a_line_about_the_monsters_has_no_better_side_in_either_language() {
         ),
         // "Réduction" also writes a bonus: no side.
         (
-            "#% de Réduction de la Quantité de Journaux de bord d'Expédition cédés par les \
-             Monstres Runiques",
+            "#% de Réduction de la quantité de Journaux de bord d'Expédition cédés par les \
+             Monstres runiques",
             Direction::Unknown,
         ),
         // Not rewards: the rare or magic monsters stronger.
@@ -577,7 +577,9 @@ fn the_lines_about_monsters_given_a_side_are_known() {
     }
 
     // Checked one by one on 2026-10-31 (13k3e): the rewards of the maps, the gold and the
-    // rarity dropped by the enemies, and the enemy monsters the player hits.
+    // rarity dropped by the enemies, and the enemy monsters the player hits. On the data of
+    // Path of Exile 2 1.0 (2026-12-23), one more line of these in each language, `Hits have #%
+    // chance to ignore Enemy Monster Physical Damage Reduction`.
     assert_eq!(
         turned,
         std::collections::BTreeMap::from([
@@ -595,7 +597,7 @@ fn the_lines_about_monsters_given_a_side_are_known() {
             ("drop", 2),
             ("dropped by", 41),
             ("duplicate runic monsters", 2),
-            ("enemy monster", 2),
+            ("enemy monster", 4),
             ("experience", 8),
             ("increased magic monsters", 10),
             ("increased monsters", 4),
@@ -721,8 +723,15 @@ fn every_string_of_the_stats_reads_as_classified() {
     // 2026-10-31 (13k3e): the lines about a monster in the singular, of the waystones and
     // the tablets, read unknown, as those about the monsters, but for their rewards (owner),
     // read as the other lines, and those about an enemy monster.
-    assert_eq!(counts(Language::English), (2054, 631, 197));
-    assert_eq!(counts(Language::French), (2082, 620, 199));
+    // 2026-12-23 (1.0d3), on the data of Path of Exile 2 1.0, the sides compared string by
+    // string with those of the data of before: no English string kept reads otherwise, and
+    // one French string, which has an English one now (`Hits against you have #% increased
+    // Critical Damage Bonus`, read lower); 616 English strings are new (463 higher, 117
+    // lower, 36 unknown), some twenty of them read on the wrong side by the words of today
+    // (`Take # Chaos Damage per second…`, `Gain 1 Leviathan Scale every # seconds`), left to
+    // a measure of their own (`backlog.md`).
+    assert_eq!(counts(Language::English), (2443, 732, 226));
+    assert_eq!(counts(Language::French), (2464, 724, 228));
 
     // Two changes that make up for each other would keep the counts: the French strings
     // with an English string are counted too.
@@ -731,5 +740,5 @@ fn every_string_of_the_stats_reads_as_classified() {
         .iter()
         .filter(|(_, english)| english.is_some())
         .count();
-    assert_eq!((twins, french.len()), (2616, 2901));
+    assert_eq!((twins, french.len()), (3072, 3416));
 }

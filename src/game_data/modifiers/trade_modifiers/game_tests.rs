@@ -4,8 +4,9 @@
 
 use super::*;
 use crate::game_data::modifiers::fixtures::{
-    ADVANCED_COPIES, BOW_EN, TIARA_EN, affix_tier, as_in_game_trade, desecrated, english_item,
-    first_tier_from_values, modifier, parse, part, range, tiers, trade_item, trade_lines,
+    BOW_EN, TIARA_EN, TierOfToday, advanced_copies, affix_tier, as_in_game_trade, desecrated,
+    english_item, first_tier_from_values, modifier, parse, part, range, tiers, trade_item,
+    trade_lines,
 };
 use crate::game_data::modifiers::trade_tiers::AffixLimits;
 use crate::item::{Lord, ModifierOrigin, StatLine};
@@ -48,10 +49,25 @@ fn shown_ranges(modifier: &Modifier) -> Vec<Option<Range>> {
     rolls.into_iter().map(|(_, range)| range).collect()
 }
 
+/// The range of each value of the lines of `modifier` that rolls: none for a fixed value, its
+/// range of one value being the value, whether the copy writes that range or not.
+fn rolled_ranges(modifier: &Modifier) -> Vec<Option<Range>> {
+    modifier
+        .lines
+        .iter()
+        .flat_map(|line| &line.rolls)
+        .map(|roll| {
+            let range = roll.range.and_then(Range::magnitude)?;
+            (!Range::unless_fixed([(roll.value, range)]).is_empty()).then_some(range)
+        })
+        .collect()
+}
+
 #[test]
 fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy() {
     let mut read_again = 0;
-    for (text, base_type, limits) in ADVANCED_COPIES {
+    let mut fixed_beside_rolled = Vec::new();
+    for ((text, base_type, limits), _) in advanced_copies() {
         let item = parse(text);
         let base_type = base_type.unwrap_or(item.base_type());
         let (modifiers, written) = as_in_game_trade(&item, base_type);
@@ -62,6 +78,14 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
             matches!(modifier.kind, ModifierKind::Explicit(Some(_))) && !modifier.is_unrevealed
         });
         for (modifier, written) in advanced.zip(written) {
+            let tier = match written.tier {
+                TierOfToday::Found(number) => Some(number),
+                TierOfToday::NoneExpected => None,
+                // Copied before a patch changed it: listed by its cause, and refused on a
+                // copy of 1.0, by a test of the lookup
+                // (`only_the_listed_tiers_of_the_older_copies_are_no_longer_held`).
+                TierOfToday::UnknownLine | TierOfToday::NoTable => continue,
+            };
             let again = read.iter().find(|again| texts(again) == texts(modifier));
             // Read with its affix, not in doubt.
             let read = |again: &&Modifier| {
@@ -75,11 +99,15 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
             assert_eq!(again.kind, modifier.kind, "{text}");
             assert_eq!(again.origin, modifier.origin, "{text}");
             // Without tier when the copy writes none (`Reinforcing` of the Genesis tree).
-            assert_eq!(again.tier, modifier.tier.and(written.tier), "{text}");
-            // As both copies show them: no range under a fixed value, which the advanced
-            // copy writes without range (`1% of Damage taken Recouped as Life` of a
-            // Time-Lost jewel), the tables with its range of one value.
-            assert_eq!(shown_ranges(again), shown_ranges(modifier), "{text}");
+            assert_eq!(again.tier, modifier.tier.and(tier), "{text}");
+            // The ranges of the values that roll. A fixed value has none: the advanced copy
+            // writes it without range (`1% of Damage taken Recouped as Life` of a Time-Lost
+            // jewel), the tables with its range of one value, which both copies show the
+            // same, but beside a value that rolls (below).
+            assert_eq!(rolled_ranges(again), rolled_ranges(modifier), "{text}");
+            if shown_ranges(again) != shown_ranges(modifier) {
+                fixed_beside_rolled.push(text.clone());
+            }
             read_again += 1;
         }
         // The other lines stay as they were.
@@ -88,9 +116,22 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
         assert_eq!(lines(&read), lines(&modifiers));
     }
     // With `Reinforcing` of the Breach Rings and the Onslaught of an essence on a bow, read
-    // again without tier, as the copy writes them, and the lines of the Time-Lost jewels;
-    // without the sanctified sceptre, whose lines stay as they were.
-    assert_eq!(read_again, 64);
+    // again without tier, as the copy writes them, the lines of the Time-Lost jewels, and 28
+    // of the 30 modifiers of the copies of 1.0; without the sanctified sceptre, whose lines
+    // stay as they were.
+    assert_eq!(read_again, 82);
+    // A fixed value beside one that rolls, on two copies of 1.0 (`Ajoute 1 à 8(6-10) Dégâts
+    // de Foudre` of the two-hand sword; the light radius of a hybrid of the staff, `5%`
+    // under `10(8-12)%`): the advanced copy writes no range for it, the tables its range of
+    // one value, which the application then shows beside the other (`T3 8–12` under the
+    // hybrid from one copy, `T3 8–12 · 5` from the other; `backlog.md`, Edge cases).
+    assert_eq!(
+        fixed_beside_rolled,
+        [
+            "Ajoute 1 à 8 Dégâts de Foudre",
+            "10% d'Augmentation de Taux de Régénération de Mana",
+        ]
+    );
 }
 
 #[test]
@@ -394,7 +435,7 @@ fn a_line_that_adds_up_a_prefix_and_a_suffix_is_explicit_without_affix() {
 
 #[test]
 fn a_desecrated_line_of_a_lord_and_of_an_ordinary_suffix_keeps_the_tier_of_each() {
-    // `+1` desecrated is the prefix of Amanamu, the only one, or the T2 of the suffix of a
+    // `+1` desecrated is the prefix of Amanamu, the only one, or the T3 of the suffix of a
     // cannon, which a desecration reveals too.
     let mut grenades = trade_lines(&["Grenade Skills have +1 Cooldown Use"]);
     let ordinary = read_again("Trarthan Cannon", 82, &grenades, (3, 3));
@@ -413,10 +454,10 @@ fn a_desecrated_line_of_a_lord_and_of_an_ordinary_suffix_keeps_the_tier_of_each(
         first_tier_from_values(&read),
         Some(TierFromValues::EitherAffix {
             prefix: of_amanamu,
-            suffix: affix_tier(Affix::Suffix, 2, &[]),
+            suffix: affix_tier(Affix::Suffix, 3, &[]),
         })
     );
-    // Not marked, the line is no lord's: the T2 of the suffix.
+    // Not marked, the line is no lord's: the T3 of the suffix.
     let kind_and_tier = ordinary.first().map(|modifier| {
         (
             modifier.kind,
@@ -426,14 +467,15 @@ fn a_desecrated_line_of_a_lord_and_of_an_ordinary_suffix_keeps_the_tier_of_each(
     });
     assert_eq!(
         kind_and_tier,
-        Some((ModifierKind::Explicit(Some(Affix::Suffix)), Some(2), false))
+        Some((ModifierKind::Explicit(Some(Affix::Suffix)), Some(3), false))
     );
 }
 
 #[test]
 fn the_lines_of_ordinary_modifiers_arent_read_as_a_lords() {
     // A hybrid of the Abyss (`5–10` and `4–8`) or of Kurgal (`110–154` and `15% reduced
-    // Attack Speed`) would add up with them, leaving them in doubt.
+    // Attack Speed`) would add up with them, leaving them in doubt: the attack damage of a
+    // jewel, `8–12` alone, the armour `12–18`.
     let read = |base_type: &str, lines: &[&str], room| {
         read_again(base_type, 82, &trade_lines(lines), room)
             .iter()
@@ -446,7 +488,7 @@ fn the_lines_of_ordinary_modifiers_arent_read_as_a_lords() {
     assert_eq!(
         read(
             "Ruby",
-            &["6% increased Attack Damage", "17% increased Armour"],
+            &["8% increased Attack Damage", "17% increased Armour"],
             (2, 2)
         ),
         [(prefix, Some(1)), (prefix, Some(1))]
@@ -658,14 +700,25 @@ fn a_desecrated_line_is_never_one_of_a_currency() {
     let mut defences = trade_lines(&["22% increased Global Armour, Evasion and Energy Shield"]);
     defences[0].origin = Some(ModifierOrigin::Desecrated);
 
-    // On a staff, the prefix of Kurgal (1–2), not the suffix of an alloy (1) as well.
+    // On a sceptre, where the suffix of an alloy (1) alone gives the line, it is no modifier.
     assert_eq!(
-        explicit_tiers(&read_again("Ashen Staff", 82, &infusions, (3, 3))),
-        [(
-            ModifierKind::Explicit(Some(Affix::Prefix)),
-            Some(1),
-            vec![Some(range(1.0, 2.0))]
-        )]
+        first_tier_from_values(&read_again("Rattling Sceptre", 82, &infusions, (3, 3))),
+        Some(TierFromValues::NoTier(NoTier::NoModifier))
+    );
+    // On a staff, the prefix of Kurgal (1–2) or, since Path of Exile 2 1.0, the T2 of an
+    // ordinary suffix, which a desecration reveals too: not the suffix of the alloy as well,
+    // whose number is hidden.
+    let of_kurgal = AffixTier {
+        hides_number: true,
+        lord: Some(Lord::Kurgal),
+        ..affix_tier(Affix::Prefix, 1, &[(1.0, 2.0)])
+    };
+    assert_eq!(
+        first_tier_from_values(&read_again("Ashen Staff", 82, &infusions, (3, 3))),
+        Some(TierFromValues::EitherAffix {
+            prefix: of_kurgal,
+            suffix: affix_tier(Affix::Suffix, 2, &[]),
+        })
     );
     // On an amulet, the 15–25 of Amanamu, not the 20–30 of an essence, before it in the file.
     assert_eq!(
@@ -703,12 +756,12 @@ fn only_lines_marked_crafted_may_be_a_hybrid_of_an_alloy() {
             (ModifierKind::Explicit(None), false),
         ]
     );
-    // Unmarked, two ordinary modifiers, the T4 of the spell levels and the T1 of the mana:
+    // Unmarked, two ordinary prefixes, the T3 of the spell levels and the T1 of the mana:
     // the mana as the sum of a pure one and of the part of the alloy would put them in doubt.
     assert_eq!(
         unmarked,
         [
-            (ModifierKind::Explicit(Some(Affix::Suffix)), true),
+            (ModifierKind::Explicit(Some(Affix::Prefix)), true),
             (ModifierKind::Explicit(Some(Affix::Prefix)), true),
         ]
     );
