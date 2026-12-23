@@ -188,3 +188,120 @@ fn every_template_of_the_tables_is_reached_by_a_french_stat() {
 
     assert!(missed.is_empty(), "{missed:?}");
 }
+
+/// Whether `tier` rolls on its line `index` a value of `ranges`, the ranges of the values of a
+/// line of another modifier.
+fn shares_a_value(tier: &TableTier, index: usize, ranges: &[[f64; 2]]) -> bool {
+    let ordered = |&[min, max]: &[f64; 2]| (min.min(max), min.max(max));
+    tier.ranges.get(index).is_some_and(|own| {
+        own.len() == ranges.len()
+            && own
+                .iter()
+                .map(ordered)
+                .zip(ranges.iter().map(ordered))
+                .all(|((own_min, own_max), (min, max))| own_min <= max && min <= own_max)
+    })
+}
+
+/// The templates of the lines of `alloy` a value of which `other` rolls too, in a tier of each.
+fn shared_lines<'t>(alloy: &'t Table, other: &'t Table) -> impl Iterator<Item = &'t str> {
+    let lines = alloy.lines.iter().enumerate();
+    lines
+        .filter(move |&(index, line)| {
+            let Some(other_index) = other.lines.iter().position(|own| own == line) else {
+                return false;
+            };
+            let mut ranges = alloy.tiers.iter().filter_map(|tier| tier.ranges.get(index));
+            ranges.any(|ranges| {
+                let mut tiers = other.tiers.iter();
+                tiers.any(|tier| shares_a_value(tier, other_index, ranges))
+            })
+        })
+        .map(|(_, line)| line.template.as_str())
+}
+
+/// The tags of the bases of the equipment, each set of tags once: the bases with the same tags
+/// roll the same modifiers.
+fn equipment_tags() -> Vec<BaseSpawn> {
+    let tags: std::collections::BTreeSet<Vec<String>> =
+        include_str!("../../../../assets/game-data/bases-en.ndjson")
+            .lines()
+            .map(|line| serde_json::from_str::<BaseSpawn>(line).expect("a base"))
+            .filter(|base| base.domain == Domain::Item && !base.tags.is_empty())
+            .map(|base| base.tags)
+            .collect();
+    let domain = Domain::Item;
+    tags.into_iter()
+        .map(|tags| BaseSpawn { domain, tags })
+        .collect()
+}
+
+#[test]
+fn the_lines_an_alloy_and_an_ordinary_modifier_both_hold_are_known() {
+    let bases = equipment_tags();
+    let alloys = TABLES
+        .iter()
+        .filter(|table| table.source == Some(TableSource::Alloy));
+    let ordinary = |table: &&Table| table.domain == Domain::Item && table.source.is_none();
+
+    // An alloy, a line of its modifier and an ordinary modifier that rolls a value of that
+    // line on a base of the alloy.
+    let mut found = std::collections::BTreeSet::new();
+    for alloy in alloys {
+        for base in bases.iter().filter(|base| alloy.rolls_on(base)) {
+            let others = TABLES.iter().filter(ordinary);
+            for other in others.filter(|other| other.rolls_on(base)) {
+                let types = (alloy.modifier_type.as_str(), other.modifier_type.as_str());
+                found.extend(shared_lines(alloy, other).map(|line| (types.0, line, types.1)));
+            }
+        }
+    }
+
+    // A crafted line of the in-game trade is an alloy's, or an ordinary modifier an essence
+    // added: how each of these is read, in the tests of `trade_tiers` on the crafted lines. A
+    // line more, after the game data are generated again, is read there first.
+    let expected = [
+        (
+            "AccuracyAttackSpeedHybrid",
+            "# to Accuracy Rating",
+            "LocalAccuracyRating",
+        ),
+        (
+            "AccuracyAttackSpeedHybrid",
+            "#% increased Attack Speed",
+            "LocalIncreasedAttackSpeed",
+        ),
+        (
+            "AccuracyCritChanceHybrid",
+            "# to Accuracy Rating",
+            "LocalAccuracyRating",
+        ),
+        (
+            "AttributeIncreasedLocalPhysicalDamageHybrid",
+            "#% increased Physical Damage",
+            "LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        ),
+        (
+            "CastSpeedDamageAsExtraColdHybrid",
+            "#% increased Cast Speed",
+            "IncreasedCastSpeed",
+        ),
+        (
+            "ElementalExposureEffect",
+            "#% increased Exposure Effect",
+            "ElementalExposureEffect",
+        ),
+        (
+            "ManaSpellLevelHybrid",
+            "# to Level of all Spell Skills",
+            "GlobalIncreaseSpellSkillGemLevelWeapon",
+        ),
+        ("ManaSpellLevelHybrid", "# to maximum Mana", "IncreasedMana"),
+        (
+            "MaximumElementalInfusion",
+            "# to maximum number of Elemental Infusions",
+            "MaximumElementalInfusion",
+        ),
+    ];
+    assert_eq!(found.into_iter().collect::<Vec<_>>(), expected);
+}

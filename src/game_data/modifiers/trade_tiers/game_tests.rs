@@ -11,6 +11,7 @@ use crate::game_data::modifiers::fixtures::{
 };
 use crate::item::{Item, ItemState};
 
+mod crafted_lines;
 mod random_items;
 
 /// The tiers of `modifiers` found from their values on the base of `item`, with at most

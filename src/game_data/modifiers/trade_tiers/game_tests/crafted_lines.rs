@@ -1,0 +1,138 @@
+//! The lines the in-game trade marks crafted, on the tables of the game: where a modifier of an
+//! alloy of Verisium and an ordinary one, which an essence adds crafted too, hold the same
+//! line with the same values (`the_lines_an_alloy_and_an_ordinary_modifier_both_hold_are_known`
+//! lists them, in the tests of the tables).
+
+use super::*;
+use crate::game_data::modifiers::fixtures::{AffixTiers, trade_lines};
+use crate::item::{Currency, ModifierOrigin, NoTier};
+
+/// A modifier read: its lines, the tier number of each affix it can be, the currency named.
+type Read = (Vec<String>, AffixTiers, Option<Currency>);
+
+/// How `lines`, each marked crafted, are read on a rare `base_type` of item level 82: the
+/// modifiers read, and the lines left without tier.
+fn read(base_type: &str, lines: &[&str]) -> (Vec<Read>, Vec<(usize, NoTier)>) {
+    let modifiers: Vec<Modifier> = trade_lines(lines)
+        .into_iter()
+        .map(|modifier| Modifier {
+            origin: Some(ModifierOrigin::Crafted),
+            ..modifier
+        })
+        .collect();
+    let item = english_item(base_type, 82, AffixLimits::new(3, 3));
+    let TradeTiers {
+        found,
+        without_tier,
+    } = trade_tiers(&item, &modifiers);
+    let currencies: Vec<Option<Currency>> = found
+        .iter()
+        .map(|found| found.affixes.first().and_then(|(_, tiers)| tiers.currency))
+        .collect();
+    let read = lines_read(&modifiers, &found)
+        .into_iter()
+        .zip(currencies)
+        .map(|((lines, affixes), currency)| (lines, affixes, currency))
+        .collect();
+    (read, without_tier)
+}
+
+/// The lines of `lines` read as one modifier of `affix` and tier `tier`, of `currency`.
+fn one(lines: &[&str], affix: Affix, tier: u32, currency: Option<Currency>) -> Vec<Read> {
+    let lines = lines.iter().map(|&line| line.to_owned()).collect();
+    vec![(lines, vec![(affix, tier)], currency)]
+}
+
+#[test]
+fn a_crafted_line_of_an_ordinary_modifier_alone_isnt_the_line_of_an_alloy() {
+    // Each is also a line of a hybrid of an alloy, which needs its other line: the accuracy
+    // of the Celestial Alloy (`327–427`), the cast speed (`26–31` on a wand) and the mana
+    // (`142–188`) of the Transcendent Alloy.
+    let cases = [
+        ("Warmonger Bow", "+350 to Accuracy Rating", Affix::Prefix, 3),
+        ("Acrid Wand", "28% increased Cast Speed", Affix::Suffix, 1),
+        ("Acrid Wand", "+150 to maximum Mana", Affix::Prefix, 1),
+    ];
+
+    for (base_type, line, affix, tier) in cases {
+        let expected = (one(&[line], affix, tier, None), Vec::new());
+        assert_eq!(read(base_type, &[line]), expected, "{line}");
+    }
+}
+
+#[test]
+fn crafted_lines_one_of_which_only_an_alloy_holds_are_its_hybrid() {
+    let alloy = Some(Currency::Alloy);
+    // The other line of each is an ordinary modifier's as well: the accuracy, the cast speed
+    // (the staves have their own values, the T1 of the two a wand shows) and the physical
+    // damage, of the ordinary hybrid with the accuracy.
+    let cases: [(&str, [&str; 2], Affix, u32); 3] = [
+        (
+            "Warmonger Bow",
+            [
+                "+350 to Accuracy Rating",
+                "6% increased Critical Hit Chance",
+            ],
+            Affix::Prefix,
+            1,
+        ),
+        (
+            "Acrid Wand",
+            [
+                "28% increased Cast Speed",
+                "Gain 9% of Elemental Damage as Extra Cold Damage",
+            ],
+            Affix::Suffix,
+            2,
+        ),
+        (
+            "Warmonger Bow",
+            ["+8 to all Attributes", "17% increased Physical Damage"],
+            Affix::Suffix,
+            1,
+        ),
+    ];
+
+    for (base_type, lines, affix, tier) in cases {
+        let expected = (one(&lines, affix, tier, alloy), Vec::new());
+        assert_eq!(read(base_type, &lines), expected, "{lines:?}");
+    }
+}
+
+#[test]
+fn crafted_lines_a_hybrid_of_an_alloy_or_two_ordinary_modifiers_hold_have_no_tier() {
+    // The hybrid of the Celestial Alloy, or the accuracy and the attack speed an essence
+    // adds each; the hybrid of the Transcendent Alloy, or the mana and the level of the spell
+    // skills: nothing tells which, and no currency is named.
+    let cases = [
+        (
+            "Warmonger Bow",
+            ["+350 to Accuracy Rating", "6% increased Attack Speed"],
+        ),
+        (
+            "Acrid Wand",
+            ["+150 to maximum Mana", "+1 to Level of all Spell Skills"],
+        ),
+    ];
+
+    for (base_type, lines) in cases {
+        let in_doubt = vec![(0, NoTier::InDoubt), (1, NoTier::InDoubt)];
+        assert_eq!(read(base_type, &lines), (Vec::new(), in_doubt), "{lines:?}");
+    }
+}
+
+#[test]
+fn a_crafted_line_an_alloy_and_an_ordinary_modifier_hold_alone_is_read_as_the_ordinary_one() {
+    // The first of the file, without the name of a currency: the ordinary T1 `41–55` where the
+    // alloy rolls `40–50`, and the ordinary T2 `+1` (`backlog.md`: two modifiers of one affix
+    // that hold a line with other ranges).
+    let cases = [
+        ("45% increased Exposure Effect", 1),
+        ("+1 to maximum number of Elemental Infusions", 2),
+    ];
+
+    for (line, tier) in cases {
+        let expected = (one(&[line], Affix::Suffix, tier, None), Vec::new());
+        assert_eq!(read("Acrid Wand", &[line]), expected, "{line}");
+    }
+}
