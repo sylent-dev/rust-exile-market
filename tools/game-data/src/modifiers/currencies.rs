@@ -330,23 +330,24 @@ pub(super) fn currency_spawns(
     Ok(spawns)
 }
 
-/// An error when a line of the modifier `id` of `currency` has no template, or when it has no
-/// line: left out, it would be read as no modifier, without a word.
+/// An error when the lines of the modifier `id` of `currency` would leave it out of the tables:
+/// one without template, one a string without number writes with a value shown divided
+/// ([`Line::is_shown_divided`]), or no line at all. Left out, it would be read as no modifier,
+/// without a word but a note of the report.
 pub(super) fn check_lines(id: &str, currency: Currency, lines: &[Line]) -> Result<()> {
+    let modifier = format!("{id}: a modifier of {}", currency.name_with_article());
     if let Some(line) = lines.iter().find(|line| !line.is_known) {
+        return Err(format!("{modifier} with a line without template, {}", line.template).into());
+    }
+    if let Some(line) = lines.iter().find(|line| line.is_shown_divided) {
         return Err(format!(
-            "{id}: a modifier of {} with a line without template, {}",
-            currency.name_with_article(),
+            "{modifier} with a line without number whose value is shown divided, {}",
             line.template
         )
         .into());
     }
     if lines.is_empty() {
-        return Err(format!(
-            "{id}: a modifier of {} without line, its values all 0",
-            currency.name_with_article()
-        )
-        .into());
+        return Err(format!("{modifier} without line, its values all 0").into());
     }
     Ok(())
 }
