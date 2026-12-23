@@ -857,6 +857,8 @@
 {"type":"EssenceLightningRecoupLife","affix":"suffix","lines":[{"template":"#% of Lightning Damage taken Recouped as Life"}],"spawn":[["gloves",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[26,30]]]}]}
 {"type":"EssenceOnslaughtonKill","affix":"suffix","lines":[{"template":"#% chance to gain Onslaught on Killing Hits with this Weapon"}],"spawn":[["weapon",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[20,25]]]}]}
 {"type":"EssenceReducedCriticalDamageAgainstYou","affix":"suffix","lines":[{"template":"Hits against you have #% reduced Critical Damage Bonus"}],"spawn":[["body_armour",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[40,50]]]}]}
+{"type":"EssenceSpellSkillLevel","affix":"prefix","lines":[{"template":"# to Level of all Spell Skills"}],"spawn":[["staff",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[3,3]]]}]}
+{"type":"EssenceSpellSkillLevel","affix":"prefix","lines":[{"template":"# to Level of all Spell Skills"}],"spawn":[["wand",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[2,2]]]}]}
 {"type":"EssenceSpellSkillLevel","affix":"suffix","lines":[{"template":"# to Level of all Spell Skills"}],"spawn":[["staff",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[5,5]]]}]}
 {"type":"EssenceSpellSkillLevel","affix":"suffix","lines":[{"template":"# to Level of all Spell Skills"}],"spawn":[["wand",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[3,3]]]}]}
 {"type":"LocalMaximumQuality","affix":"prefix","lines":[{"template":"#% to Maximum Quality"}],"spawn":[["amulet",1],["ring",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[20,20]]]}]}
@@ -870,6 +872,7 @@
 {"type":"PercentageStrength","affix":"suffix","lines":[{"template":"#% increased Strength"}],"spawn":[["amulet",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[7,10]]]}]}
 {"type":"PhysicalDamageTakenAsChaos","affix":"prefix","lines":[{"template":"#% of Physical Damage from Hits taken as Chaos Damage"}],"spawn":[["body_armour",1],["default",0]],"source":"essence","tiers":[{"level":1,"ranges":[[[10,15]]]}]}
 {"type":"AccuracyAttackSpeedHybrid","affix":"prefix","lines":[{"template":"# to Accuracy Rating"},{"template":"#% increased Attack Speed"}],"spawn":[["weapon",1],["default",0]],"source":"alloy","tiers":[{"level":1,"ranges":[[[327,427]],[[5,8]]]}]}
+{"type":"AccuracyCritChanceHybrid","affix":"prefix","lines":[{"template":"# to Accuracy Rating"},{"template":"#% increased Critical Hit Chance"}],"spawn":[["weapon",1],["default",0]],"source":"alloy","tiers":[{"level":1,"ranges":[[[327,427]],[[5,8]]]}]}
 {"type":"AdditionalBallistaTotem","affix":"suffix","lines":[{"template":"# to Ballista Totem Limit"}],"spawn":[["crossbow",1],["default",0]],"source":"alloy","tiers":[{"level":1,"ranges":[[[2,2]]]}]}
 {"type":"AilmentEffect","affix":"suffix","lines":[{"template":"#% increased Magnitude of Ailments you inflict"}],"spawn":[["weapon",1],["default",0]],"source":"alloy","tiers":[{"level":1,"ranges":[[[20,30]]]}]}
 {"type":"AllFlaskChargeGeneration","affix":"suffix","lines":[{"template":"Flasks gain # charges per Second"}],"spawn":[["belt",1],["default",0]],"source":"alloy","tiers":[{"level":1,"ranges":[[[0.75,1]]]}]}

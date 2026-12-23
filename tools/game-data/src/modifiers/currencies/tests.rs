@@ -233,8 +233,9 @@ const ESSENCES_ON_TRAPS: [&str; 6] = [
 ];
 
 /// Those of the alloys: each one of the martial weapons or of every weapon.
-const ALLOYS_ON_TRAPS: [&str; 5] = [
+const ALLOYS_ON_TRAPS: [&str; 6] = [
     "AlloyAccuracyAttackSpeedHybrid1",
+    "AlloyAccuracyCritChanceHybrid1",
     "AlloyAilmentMagnitude1",
     "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
     "AlloyEffectOfSocketedAugments1",
@@ -322,7 +323,7 @@ fn the_modifiers_of_the_essences_roll_on_the_item_classes_of_craft_of_exile() {
     let classes = |classes: &[&'static str]| classes.to_vec();
     // The item classes of each modifier in Craft of Exile (2026-10-30), the bows with the
     // one-handed weapons as the trade site has them.
-    let expected: [(&str, Vec<&str>); 33] = [
+    let expected: [(&str, Vec<&str>); 35] = [
         ("EssenceAbyssPrefix", every.clone()),
         ("EssenceAbyssSuffix", every.clone()),
         ("EssenceAttackSkillLevel1H1", one_hand.clone()),
@@ -364,7 +365,9 @@ fn the_modifiers_of_the_essences_roll_on_the_item_classes_of_craft_of_exile() {
             classes(&["Body Armour"]),
         ),
         ("EssenceSpellSkillLevel1H1", classes(&["Wand"])),
+        ("EssenceSpellSkillLevel1HPrefix1", classes(&["Wand"])),
         ("EssenceSpellSkillLevel2H1", classes(&["Staff"])),
+        ("EssenceSpellSkillLevel2HPrefix1", classes(&["Staff"])),
     ];
 
     let on_traps = assert_rolls_on_classes(ESSENCES, &expected);
@@ -386,8 +389,9 @@ fn the_modifiers_of_the_alloys_roll_on_the_item_classes_of_poe2db() {
     // The item classes of each modifier on the page of its alloy in poe2db (2026-10-31),
     // the cast speed and cold damage of the staves on the wands and the foci too, as the
     // trade site has them.
-    let expected: [(&str, Vec<&str>); 48] = [
+    let expected: [(&str, Vec<&str>); 49] = [
         ("AlloyAccuracyAttackSpeedHybrid1", martial.clone()),
+        ("AlloyAccuracyCritChanceHybrid1", martial.clone()),
         ("AlloyAilmentMagnitude1", martial.clone()),
         ("AlloyArchonDuration1", classes(&["Helmet"])),
         ("AlloyAttackAreaOfEffect1", classes(&["Gloves"])),

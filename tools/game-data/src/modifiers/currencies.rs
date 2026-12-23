@@ -46,10 +46,15 @@ impl From<Currency> for Source {
 /// The modifiers only an essence adds, of the domain of the equipment, and the tags of the bases
 /// each one rolls on, as `(tag, weight)`, `default` at 0 after them: RePoE writes these
 /// modifiers with `default` at 0 alone, and doesn't export the essences of Path of Exile 2.
-/// From Craft of Exile (`essences` of its `poec_data.json`, 2026-10-30: the item classes of each
-/// modifier), checked on the trade site the same day (the bows take the values of the
-/// one-handed weapons, `+2 to Level of all Attack Skills`; the `+3` of the bows of Standard is
-/// that of an older patch). The ordinary essences add ordinary modifiers, with their tiers.
+/// From the item classes of the page of each essence in poe2db (2026-12-23, Path of Exile 2
+/// 1.0), those of Craft of Exile too (`essences` of its `poec_data.json`, 2026-10-30 and
+/// 2026-12-14) but for what 1.0 changed, checked on the trade site (2026-10-30: the bows take
+/// the values of the one-handed weapons, `+2 to Level of all Attack Skills`; the `+3` of the
+/// bows of Standard is that of an older patch). Since 1.0 the Perfect Essence of Sorcery adds a
+/// prefix, `+2 to Level of all Spell Skills` on a wand and `+3` on a staff (`…1HPrefix1`,
+/// `…2HPrefix1`; 2,783 wands of the league of 1.0 on the trade site, 2026-12-23), and no longer
+/// its suffixes (`…1H1`, `+3`, and `…2H1`, `+5`), which the items of before 1.0 keep. The
+/// ordinary essences add ordinary modifiers, with their tiers.
 /// Left out: the notable of the Essence of Delirium on a body armour (`EssenceGrantedPassive`,
 /// `Allocates #`), whose value is the hash of the notable, not a roll.
 pub const ESSENCES: &[CurrencyModifier] = &[
@@ -121,7 +126,9 @@ pub const ESSENCES: &[CurrencyModifier] = &[
         &[("body_armour", 1)],
     ),
     ("EssenceSpellSkillLevel1H1", &[("wand", 1)]),
+    ("EssenceSpellSkillLevel1HPrefix1", &[("wand", 1)]),
     ("EssenceSpellSkillLevel2H1", &[("staff", 1)]),
+    ("EssenceSpellSkillLevel2HPrefix1", &[("staff", 1)]),
 ];
 
 /// The modifiers an alloy of Verisium adds to a rare item, in place of one of its modifiers, of
@@ -129,9 +136,13 @@ pub const ESSENCES: &[CurrencyModifier] = &[
 /// weight)`, `default` at 0 after them: RePoE writes them with `default` at 0 alone. From Craft
 /// of Exile (`essences` of its `poec_data.json`, where the alloys are listed too) and poe2db (the
 /// page of each alloy), 2026-10-31, checked on the trade site the same day (league Runes of
-/// Aldur): the trade site files them `crafted` (`P0`, `S0`, named `Verisium` and `of the
-/// Stars`), and they roll whatever the level of the item (a helmet of level 7 with the
-/// `ManaCostEfficiency` of level 25). The Transcendent Alloy adds the cast speed and cold damage
+/// Aldur), and read again on 2026-12-23 (Path of Exile 2 1.0): the trade site files them
+/// `crafted` (named `Verisium` and `of the Stars`), and they roll whatever the level of the
+/// item (a helmet of level 7 with the `ManaCostEfficiency` of level 25). Since 1.0 the
+/// Celestial Alloy adds the accuracy with the critical hit chance to the martial weapons
+/// (`AlloyAccuracyCritChanceHybrid1`, poe2db and the trade site), and no longer the accuracy
+/// with the attack speed (`AlloyAccuracyAttackSpeedHybrid1`; no offer of the league of 1.0),
+/// which the items of before 1.0 keep. The Transcendent Alloy adds the cast speed and cold damage
 /// of the staves (`39–47%`, `11–16%`) to the wands and the foci too, as Craft of Exile has it:
 /// poe2db gives them the one-handed values (`26–31%`, `7–11%`), which the trade site shows on
 /// most of them, the oldest offers from 2026-06-18, while 2,729 wands and 420 foci of the league
@@ -141,6 +152,7 @@ pub const ESSENCES: &[CurrencyModifier] = &[
 /// `AlloySpiritPresenceAreaOfEffectHybrid1`, `AlloyManaNearbyAllyAttackSpeedHybrid1`).
 pub const ALLOYS: &[CurrencyModifier] = &[
     ("AlloyAccuracyAttackSpeedHybrid1", &[("weapon", 1)]),
+    ("AlloyAccuracyCritChanceHybrid1", &[("weapon", 1)]),
     ("AlloyAilmentMagnitude1", &[("weapon", 1)]),
     ("AlloyArchonDuration1", &[("helmet", 1)]),
     ("AlloyAttackAreaOfEffect1", &[("gloves", 1)]),
