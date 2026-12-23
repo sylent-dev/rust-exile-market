@@ -1,13 +1,13 @@
-//! The ways a modifier sits on the lines, the tiers the level of the item allows and the
+//! The ways a modifier sits on the lines, the tiers the item allows and the
 //! pruning of a tier past its value, on lines and tables written by hand.
 
 use super::*;
 use crate::game_data::modifiers::doubts::fixtures::{line, placement};
 use crate::game_data::modifiers::fixtures::{LIFE, copied_line, equipment, range, table};
-use crate::item::Affix;
+use crate::item::{Affix, ModifierOrigin};
 
 #[test]
-fn only_the_tiers_the_item_level_allows_are_placed() {
+fn only_the_tiers_the_item_allows_are_placed() {
     // Two tiers that both hold 12, the best one from the level 50.
     let tables = [table(
         "Life",
@@ -15,33 +15,39 @@ fn only_the_tiers_the_item_level_allows_are_placed() {
         &[LIFE],
         &[(1, &[(1, 15)]), (50, &[(5, 20)])],
     )];
-    let lines = ItemLines {
+    let lines_of = |origin| ItemLines {
         all: vec![Line {
             copied: copied_line(LIFE, &[12.0]),
-            ..line(0, LIFE, 0..1, None)
+            ..line(0, LIFE, 0..1, origin)
         }],
         values: vec![12.0],
         modifier_count: 1,
     };
-    // The number and the range of each tier placed.
-    let tiers_placed = |item_level| {
+    // The number and the range of each tier placed on a line the game marks of `origin`.
+    let tiers_placed_on = |origin, item_level| {
         let tables = ItemTables {
             all: &tables,
             base: &equipment(&["helmet"]),
             item_level,
         };
-        let placements = placements(&tables, &lines);
+        let placements = placements(&tables, &lines_of(origin));
         let tiers = placements.iter().map(|placement| &placement.shown);
         tiers
             .map(|shown| (shown.tier, shown.ranges.clone()))
             .collect::<Vec<_>>()
     };
+    let tiers_placed = |item_level| tiers_placed_on(None, item_level);
     let (best, worst) = ((1, vec![range(5.0, 20.0)]), (2, vec![range(1.0, 15.0)]));
 
     assert_eq!(tiers_placed(Some(50)), [best.clone(), worst.clone()]);
     assert_eq!(tiers_placed(Some(49)), std::slice::from_ref(&worst));
     // A copy that doesn't write its level: an item of any level.
-    assert_eq!(tiers_placed(None), [best, worst]);
+    assert_eq!(tiers_placed(None), [best.clone(), worst.clone()]);
+    // A crafted line: a currency adds its tier whatever the level of the item.
+    let crafted = Some(ModifierOrigin::Crafted);
+    assert_eq!(tiers_placed_on(crafted, Some(49)), [best, worst.clone()]);
+    let fractured = Some(ModifierOrigin::Fractured);
+    assert_eq!(tiers_placed_on(fractured, Some(49)), [worst]);
 }
 
 #[test]

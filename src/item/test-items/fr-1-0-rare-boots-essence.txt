@@ -1,0 +1,18 @@
+Classe d'objet: Bottes
+Rareté: Rare
+ Sentier cadavérique
+Solerets solidifiés
+--------
+Armure: 41
+Score d'Évasion: 35
+--------
+Prérequis : Niveau 48, 14 For, 14 Dex
+--------
+Niveau de l'objet: 29
+--------
+{ Préfixe : « du Sprinteur » (Palier : 5) — Vitesse }
+15% d'Augmentation de la Vitesse de déplacement
+{ Suffixe : « de la Rafale » (Palier : 7) — Élémentaire, Foudre, Résistance }
++15(11-15)% à la Résistance à la foudre
+{ Artisanat Suffixe : « de l'Ours polaire » (Palier : 3) — Élémentaire, Froid, Résistance }
++31(31-35)% à la Résistance au froid

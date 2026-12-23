@@ -116,10 +116,10 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
         assert_eq!(lines(&read), lines(&modifiers));
     }
     // With `Reinforcing` of the Breach Rings and the Onslaught of an essence on a bow, read
-    // again without tier, as the copy writes them, the lines of the Time-Lost jewels, and 28
-    // of the 30 modifiers of the copies of 1.0; without the sanctified sceptre, whose lines
+    // again without tier, as the copy writes them, the lines of the Time-Lost jewels, and 31
+    // of the 33 modifiers of the copies of 1.0; without the sanctified sceptre, whose lines
     // stay as they were.
-    assert_eq!(read_again, 82);
+    assert_eq!(read_again, 85);
     // A fixed value beside one that rolls, on two copies of 1.0 (`Ajoute 1 à 8(6-10) Dégâts
     // de Foudre` of the two-hand sword; the light radius of a hybrid of the staff, `5%`
     // under `10(8-12)%`): the advanced copy writes no range for it, the tables its range of

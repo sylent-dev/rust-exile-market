@@ -437,7 +437,7 @@ const COPIES_BEFORE_1_0: [AdvancedCopy; 16] = [
 
 /// Those copied in the league of Path of Exile 2 1.0 (1.0b1), on the tables of their game,
 /// which hold every tier they write.
-const COPIES_OF_1_0: [AdvancedCopy; 9] = [
+const COPIES_OF_1_0: [AdvancedCopy; 10] = [
     (
         include_str!("../../item/test-items/fr-1-0-magic-trap.txt"),
         Some("Piège en plomb"),
@@ -447,6 +447,11 @@ const COPIES_OF_1_0: [AdvancedCopy; 9] = [
         include_str!("../../item/test-items/fr-1-0-magic-two-hand-sword.txt"),
         Some("Claymore"),
         MAGIC_LIMITS,
+    ),
+    (
+        include_str!("../../item/test-items/fr-1-0-rare-boots-essence.txt"),
+        None,
+        RARE_LIMITS,
     ),
     (
         include_str!("../../item/test-items/fr-1-0-rare-boots.txt"),

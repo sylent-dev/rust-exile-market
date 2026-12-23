@@ -175,23 +175,42 @@ fn a_tier_without_a_range_for_each_value_of_the_copied_lines_gives_no_tiers() {
     assert_eq!(tiers(&[0, 1], &two_lines), None);
 }
 
+/// Whether a helmet of `item_level` can have a tier of `tier_level` on a modifier the game
+/// marks of `origin`.
+fn allows(origin: Option<ModifierOrigin>, item_level: Option<u32>, tier_level: u32) -> bool {
+    let tables = ItemTables {
+        all: &[],
+        base: &equipment(&["helmet"]),
+        item_level,
+    };
+    tables.allows(origin, &tier(1, tier_level, &[]))
+}
+
 #[test]
 fn an_item_can_roll_the_tiers_of_its_level_at_most_and_any_tier_without_its_level() {
-    let helmet = equipment(&["helmet"]);
-    let allows = |item_level, tier_level| {
-        let tables = ItemTables {
-            all: &[],
-            base: &helmet,
-            item_level,
-        };
-        tables.allows(&tier(1, tier_level, &[]))
-    };
-
-    assert!(allows(Some(50), 49));
-    assert!(allows(Some(50), 50));
-    assert!(!allows(Some(50), 51));
+    assert!(allows(None, Some(50), 49));
+    assert!(allows(None, Some(50), 50));
+    assert!(!allows(None, Some(50), 51));
     // A copy that doesn't write the level of its item.
-    assert!(allows(None, 100));
+    assert!(allows(None, None, 100));
+}
+
+#[test]
+fn only_a_crafted_modifier_has_a_tier_above_the_level_of_its_item() {
+    use ModifierOrigin::{Crafted, Desecrated, Fractured, Vaal};
+    let above_its_level: Vec<Option<ModifierOrigin>> = [
+        None,
+        Some(Crafted),
+        Some(Desecrated),
+        Some(Fractured),
+        Some(Vaal),
+    ]
+    .into_iter()
+    .filter(|&origin| allows(origin, Some(29), 60))
+    .collect();
+
+    // A currency adds its modifier in its own tier, whatever the level of the item.
+    assert_eq!(above_its_level, [Some(Crafted)]);
 }
 
 /// What a lookup gave of each modifier: the index of its first table, the number and the

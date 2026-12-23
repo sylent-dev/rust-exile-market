@@ -136,3 +136,42 @@ fn a_crafted_line_an_alloy_and_an_ordinary_modifier_hold_alone_is_read_as_the_or
         assert_eq!(read("Acrid Wand", &[line]), expected, "{line}");
     }
 }
+
+#[test]
+fn a_crafted_line_is_read_in_a_tier_above_the_level_of_its_item() {
+    // The owner's boots of item level 29, crafted with an essence: the advanced copy writes
+    // the cold resistance `Artisanat Suffixe … (Palier : 3)`, the tier of level 60.
+    let item = parse(include_str!(
+        "../../../../item/test-items/fr-1-0-rare-boots-essence.txt"
+    ));
+    assert_eq!(item.item_level(), Some(29));
+    let (modifiers, _) = as_in_game_trade(&item, item.base_type());
+    let cold = "+31% à la Résistance au froid";
+    // The tier number of each affix the cold resistance can be, marked of `origin`.
+    let read = |origin| {
+        let modifiers: Vec<Modifier> = modifiers
+            .iter()
+            .cloned()
+            .map(|modifier| {
+                if modifier.lines[0].text == cold {
+                    Modifier { origin, ..modifier }
+                } else {
+                    modifier
+                }
+            })
+            .collect();
+        let found = found_tiers(&item, &modifiers, (3, 3));
+        lines_read(&modifiers, &found)
+            .into_iter()
+            .find(|(lines, _)| lines == &[cold])
+            .map(|(_, affixes)| affixes)
+    };
+
+    assert_eq!(
+        read(Some(ModifierOrigin::Crafted)),
+        Some(vec![(Affix::Suffix, 3)])
+    );
+    // Unmarked, the same line would be a modifier the item rolled: no tier of its level
+    // holds `31%`.
+    assert_eq!(read(None), None);
+}

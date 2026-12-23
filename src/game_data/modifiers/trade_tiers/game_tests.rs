@@ -380,8 +380,9 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
     // With the 4 modifiers of Amanamu, a lord of the Abyss, among the desecrated tables,
     // `Reinforcing` of the Genesis tree on the Breach Rings, the lines of the Time-Lost jewels,
     // each within the words of the passive skills it grants but the radius, the Onslaught of
-    // an essence on a bow, and 28 of the 30 modifiers of the copies of 1.0.
-    assert_eq!(found, 82);
+    // an essence on a bow, and 31 of the 33 modifiers of the copies of 1.0, the cold
+    // resistance an essence added to boots in a tier above their level among them.
+    assert_eq!(found, 85);
     // The 5 modifiers of the owner's sanctified sceptre, in both languages: read from its
     // values, its `+74 to maximum Mana`, a T5 `80–89`, would be the T6.
     assert_eq!(sanctified, 10);

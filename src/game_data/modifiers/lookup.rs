@@ -19,7 +19,7 @@ use crate::item::{Affix, Lord, Modifier, ModifierKind, TierFromValues};
 /// ranges are in no tier, e.g. a line copied before a patch changed them.
 ///
 /// For a line that adds up two modifiers ([`TierFromValues::Split`]), the tiers of the modifier of
-/// every line ([`split_tiers`]), among those the level of the item allows.
+/// every line ([`split_tiers`]), among those the item allows.
 ///
 /// With the ranges of the advanced copy, only a tier with those ranges: the tier that holds the
 /// copied values first, then the one that holds them give or take the rounding of the game, then
@@ -88,7 +88,7 @@ pub(super) enum Tie {
     /// tier, which tell it.
     Best,
     /// Without the ranges of the copy, the worst tier that could have rolled the values,
-    /// among those the level of the item allows ([`ItemTables::allows`]).
+    /// among those the item allows ([`ItemTables::allows`]).
     Worst,
 }
 
@@ -160,7 +160,7 @@ fn taken_tier(
     tiers
         .filter(|(_, tier)| match tie {
             Tie::Best => true,
-            Tie::Worst => tables.allows(tier),
+            Tie::Worst => tables.allows(copied.origin, tier),
         })
         .filter_map(|(index, tier)| Some((TierRank::of(copied, held, tier)?, index)))
         .min_by(|&(rank, index), &(other_rank, other_index)| {

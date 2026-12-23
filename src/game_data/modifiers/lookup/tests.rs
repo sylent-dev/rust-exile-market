@@ -260,15 +260,15 @@ fn only_the_worst_tie_is_bound_by_the_level_of_the_item() {
         r##"{"type": "Life", "affix": "prefix", "lines": [{"template": "# to maximum Life"}], "##,
         r#""spawn": [["helmet", 1]], "tiers": [{"level": 1, "ranges": [[[1, 10]]]}, {"level": 50, "ranges": [[[5, 15]]]}]}"#
     ));
-    let copied = copied(&[("# to maximum Life", 12.0)]);
+    let unmarked = copied(&[("# to maximum Life", 12.0)]);
     // The number of the tier found, then the number and the level of every tier.
-    let found = |tie, item_level| {
+    let found_for = |copied: &Copied<'_>, tie, item_level| {
         let tables = ItemTables {
             all: &tables,
             base: &equipment(&["helmet"]),
             item_level,
         };
-        let tiers = find_tiers(&tables, TableAffix::Prefix, &copied, tie)?;
+        let tiers = find_tiers(&tables, TableAffix::Prefix, copied, tie)?;
         let all: Vec<(u32, u32)> = tiers
             .tiers
             .iter()
@@ -276,6 +276,7 @@ fn only_the_worst_tie_is_bound_by_the_level_of_the_item() {
             .collect();
         Some((tiers.tier()?.number, all))
     };
+    let found = |tie, item_level| found_for(&unmarked, tie, item_level);
     // Every tier of the base, those above the level of the item too: the bar of the rolls
     // shows them all.
     let first_of_two = Some((1, vec![(1, 50), (2, 1)]));
@@ -286,6 +287,11 @@ fn only_the_worst_tie_is_bound_by_the_level_of_the_item() {
     assert_eq!(found(Tie::Worst, Some(10)), None);
     assert_eq!(found(Tie::Worst, Some(50)), first_of_two);
     assert_eq!(found(Tie::Worst, None), first_of_two);
+    // But a tier a currency added, which the game marks crafted.
+    let crafted = marked(ModifierOrigin::Crafted, "# to maximum Life", 12.0);
+    assert_eq!(found_for(&crafted, Tie::Worst, Some(10)), first_of_two);
+    let fractured = marked(ModifierOrigin::Fractured, "# to maximum Life", 12.0);
+    assert_eq!(found_for(&fractured, Tie::Worst, Some(10)), None);
 }
 
 #[test]

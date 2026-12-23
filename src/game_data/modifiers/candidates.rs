@@ -77,7 +77,7 @@ fn most_lines(tables: &[Table]) -> usize {
 }
 
 /// Every modifier or run of modifiers of an item whose values `tables` hold, the tier the
-/// worst among those the level of the item allows, `copied` giving for each modifier of the
+/// worst among those the item allows, `copied` giving for each modifier of the
 /// item its lines to read (none for a modifier that isn't read, or whose lines have no stat of
 /// the game data): one modifier, or up to as many as the lines of a hybrid, of the same
 /// origin; then each way one of their lines adds up two modifiers ([`splits`]). The shorter

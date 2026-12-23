@@ -19,7 +19,7 @@ pub(super) struct Placement<'a> {
     pub(super) ranges: Vec<(usize, Range)>,
 }
 
-/// Every tier of every modifier of `tables`, among those the level of the item allows, whose
+/// Every tier of every modifier of `tables`, among those the item allows, whose
 /// lines are among `lines`, of one origin; without a tier that can't hold their values
 /// whatever adds up with it.
 pub(super) fn placements<'a>(tables: &ItemTables<'a>, lines: &ItemLines<'a>) -> Vec<Placement<'a>> {
@@ -49,7 +49,7 @@ pub(super) fn placements<'a>(tables: &ItemTables<'a>, lines: &ItemLines<'a>) -> 
     placements
 }
 
-/// The tiers of the modifier of `table`, among those the level of the item allows, on the
+/// The tiers of the modifier of `table`, among those the item allows, on the
 /// lines `mapped` of the item, one for each line of the table ([`mappings`]); none when the
 /// table may not hold lines of their origin, or shows the value of a line without number
 /// divided.
@@ -97,7 +97,7 @@ fn placed<'a>(
     modifiers.dedup();
     tiers
         .iter()
-        .filter(|tier| tables.allows(tier) && tier.ranges.len() == indexes.len())
+        .filter(|tier| tables.allows(origin, tier) && tier.ranges.len() == indexes.len())
         .map(|tier| Placement {
             modifier_type: &table.modifier_type,
             fractured: origin == Some(ModifierOrigin::Fractured),

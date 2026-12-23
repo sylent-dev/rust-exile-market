@@ -8,7 +8,7 @@ use crate::game_data::modifiers::fixtures::{
 use crate::game_data::modifiers::tables::read;
 
 #[test]
-fn the_hybrid_of_a_split_is_the_first_table_whose_tiers_of_its_part_the_item_level_allows() {
+fn the_hybrid_of_a_split_is_the_first_table_whose_tiers_of_its_part_the_item_allows() {
     // Two hybrids of the same lines, both holding the Armour, the first with its own range of
     // Armour: it rolls its T1 from level 80, or gives the Stun Threshold another range.
     let table = |modifier_type: &str, level: u32, armour: u32, stun: u32| {
@@ -17,20 +17,25 @@ fn the_hybrid_of_a_split_is_the_first_table_whose_tiers_of_its_part_the_item_lev
         )
     };
     let whole = part(Affix::Prefix, &[1], &[(30.0, 39.0)]);
-    // The range of the Armour of the tier found, which tells the table.
-    let armour = |tables: &[String], item_level| {
+    // The range of the Armour of the tier found, which tells the table, on lines the game
+    // marks of `origin`.
+    let armour_of = |origin, tables: &[String], item_level| {
         let tables = ItemTables {
             all: &read(&tables.join("\n")),
             base: &equipment(&["shield"]),
             item_level,
         };
-        let copied = copied(&[
-            ("#% increased Armour", 25.0),
-            ("# to Stun Threshold", 100.0),
-        ]);
+        let copied = Copied {
+            origin,
+            ..copied(&[
+                ("#% increased Armour", 25.0),
+                ("# to Stun Threshold", 100.0),
+            ])
+        };
         hybrid_tiers(&tables, copied, (1, &whole))
             .and_then(|tiers| tiers.tier()?.ranges.first().copied())
     };
+    let armour = |tables: &[String], item_level| armour_of(None, tables, item_level);
     let high = [table("First", 80, 35, 30), table("Second", 1, 30, 30)];
     let other = [table("First", 1, 35, 31), table("Second", 1, 30, 30)];
 
@@ -38,6 +43,9 @@ fn the_hybrid_of_a_split_is_the_first_table_whose_tiers_of_its_part_the_item_lev
     assert_eq!(armour(&high, Some(50)), Some(range(20.0, 30.0)));
     // Without the item level, any tier.
     assert_eq!(armour(&high, None), Some(range(20.0, 35.0)));
+    // Crafted, any tier too: a currency adds its tier whatever the level of the item.
+    let crafted = Some(ModifierOrigin::Crafted);
+    assert_eq!(armour_of(crafted, &high, Some(50)), Some(range(20.0, 35.0)));
     // The first gives the summed line other ranges: the second.
     assert_eq!(armour(&other, Some(82)), Some(range(20.0, 30.0)));
     // The first holds the Armour give or take the rounding only, the second within its
@@ -78,6 +86,41 @@ fn two_hybrids_of_the_same_lines_that_split_a_line_are_two_ways() {
     // candidates split it (`the_lines_split_in_two_ways_as_good_keep_their_room`).
     let pairs: Vec<_> = ways.iter().map(|way| way.tables).collect();
     assert_eq!(pairs, [(0, 2), (1, 2)]);
+}
+
+#[test]
+fn a_line_adds_up_the_tiers_the_item_allows() {
+    // A hybrid, `20–29` of life, and a pure life from the level 60, `30–39`: the `60` of the
+    // line adds them up.
+    let tables = [
+        table(
+            "LifeAndShield",
+            "prefix",
+            &[ENERGY_SHIELD, LIFE],
+            &[(1, &[(10, 19), (20, 29)])],
+        ),
+        table("Life", "suffix", &[LIFE], &[(60, &[(30, 39)])]),
+    ];
+    // The tables of each way the line splits, on lines the game marks of `origin`.
+    let ways = |origin, item_level| {
+        let tables = ItemTables {
+            all: &tables,
+            base: &equipment(&["helmet"]),
+            item_level,
+        };
+        let copied = Copied {
+            origin,
+            ..copied(&[(ENERGY_SHIELD, 15.0), (LIFE, 60.0)])
+        };
+        let ways = splits(&tables, &copied, (1, 1));
+        ways.iter().map(|way| way.tables).collect::<Vec<_>>()
+    };
+
+    assert_eq!(ways(None, Some(60)), [(0, 1)]);
+    assert_eq!(ways(None, Some(59)), []);
+    // Crafted, a currency adds its tier whatever the level of the item.
+    assert_eq!(ways(Some(ModifierOrigin::Crafted), Some(59)), [(0, 1)]);
+    assert_eq!(ways(Some(ModifierOrigin::Fractured), Some(59)), []);
 }
 
 #[test]
