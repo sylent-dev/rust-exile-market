@@ -215,10 +215,31 @@ const ARMOUR: [&str; 7] = [
 ];
 
 /// The category of the traps, new with Path of Exile 2 1.0: its bases carry the tags of a
-/// two-handed weapon (`two_hand_weapon`, `weapon`), so that eleven modifiers of the essences
+/// two-handed weapon (`two_hand_weapon`, `weapon`), so that some modifiers of the essences
 /// and the alloys roll on them in the tables, which the lists of the sites, read before the
-/// traps, neither confirm nor deny. Left out of the check until they are read again (1.0e).
-const UNCHECKED_CATEGORY: &str = "TrapTool";
+/// traps, neither confirm nor deny. Listed below, until the lists are read again: to confirm
+/// on the traps or to keep off them (1.0e).
+const TRAPS: &str = "TrapTool";
+
+/// The modifiers of the essences that roll on every trap: each one of the two-handed weapons,
+/// and the one of every martial weapon.
+const ESSENCES_ON_TRAPS: [&str; 6] = [
+    "EssenceAttackSkillLevel2H1",
+    "EssenceDamageasExtraCold2H",
+    "EssenceDamageasExtraFire2H",
+    "EssenceDamageasExtraLightning2H",
+    "EssenceDamageasExtraPhysical2H",
+    "EssenceOnslaughtonKill1",
+];
+
+/// Those of the alloys: each one of the martial weapons or of every weapon.
+const ALLOYS_ON_TRAPS: [&str; 5] = [
+    "AlloyAccuracyAttackSpeedHybrid1",
+    "AlloyAilmentMagnitude1",
+    "AlloyAttributeIncreasedLocalPhysicalDamageHybrid1",
+    "AlloyEffectOfSocketedAugments1",
+    "AlloyMaximumRunicWardWeapon1",
+];
 
 /// The item class the sites gave the bases of `category` when their lists were read: the
 /// targes and the crest shields were shields then, three categories since Path of Exile 2 1.0.
@@ -230,8 +251,14 @@ fn class_of(category: &str) -> &str {
 }
 
 /// Checks that each modifier of `list` rolls on every base of the categories `expected`
-/// gives it, in the same order, and on no other base of the equipment.
-fn assert_rolls_on_classes(list: &[CurrencyModifier], expected: &[(&str, Vec<&str>)]) {
+/// gives it, in the same order, and on no other base of the equipment, the traps aside
+/// ([`TRAPS`]): gives the modifiers that roll on every trap beyond their categories, for the
+/// test to list.
+#[must_use]
+fn assert_rolls_on_classes(
+    list: &[CurrencyModifier],
+    expected: &[(&str, Vec<&str>)],
+) -> Vec<&'static str> {
     // The categories of the equipment and the tags of each base, as the generator wrote
     // them; a name of several bases has none.
     let mut categories: BTreeMap<String, Vec<Vec<String>>> = BTreeMap::new();
@@ -255,18 +282,21 @@ fn assert_rolls_on_classes(list: &[CurrencyModifier], expected: &[(&str, Vec<&st
             .is_some_and(|&(_, weight)| weight > 0)
     };
     assert_eq!(list.len(), expected.len());
+    let mut on_traps = Vec::new();
     for (&(id, spawn), (expected_id, classes)) in list.iter().zip(expected) {
         assert_eq!(id, *expected_id);
         for (category, bases) in &categories {
-            if category == UNCHECKED_CATEGORY {
-                continue;
-            }
             // Every base of a class, or none.
             let on: Vec<bool> = bases.iter().map(|tags| rolls(spawn, tags)).collect();
             let all = classes.contains(&class_of(category));
+            if category == TRAPS && !all && on.iter().all(|&on| on) {
+                on_traps.push(id);
+                continue;
+            }
             assert!(on.iter().all(|&on| on == all), "{id} on {category}: {on:?}");
         }
     }
+    on_traps
 }
 
 /// The categories of the bases of the equipment, as the generator wrote them.
@@ -337,7 +367,8 @@ fn the_modifiers_of_the_essences_roll_on_the_item_classes_of_craft_of_exile() {
         ("EssenceSpellSkillLevel2H1", classes(&["Staff"])),
     ];
 
-    assert_rolls_on_classes(ESSENCES, &expected);
+    let on_traps = assert_rolls_on_classes(ESSENCES, &expected);
+    assert_eq!(on_traps, ESSENCES_ON_TRAPS);
 }
 
 #[test]
@@ -439,5 +470,6 @@ fn the_modifiers_of_the_alloys_roll_on_the_item_classes_of_poe2db() {
         ),
     ];
 
-    assert_rolls_on_classes(ALLOYS, &expected);
+    let on_traps = assert_rolls_on_classes(ALLOYS, &expected);
+    assert_eq!(on_traps, ALLOYS_ON_TRAPS);
 }
