@@ -924,8 +924,25 @@ fn a_tablet_shows_its_modifiers_over_their_ranges() {
 
 #[test]
 fn a_french_line_finds_the_table_of_its_english_stat() {
-    // French stats whose template isn't that of the English stat: copied from the in-game
-    // trade, each line finds its table as in English.
+    // The one French stat a table holds under another template than its own: the rarity of
+    // the equipment, `#% increased Rarity of Items found`, which the English data write as one
+    // stat with the rarity of a tablet, under the template of the tablet, the one of the
+    // tables. Copied from the in-game trade, the line finds its table as in English.
+    let gloves = texts(&read_again(parse(
+        "Classe d'objet: Gants\nRareté: Rare\nPrise sinistre\nBrassards de chasse\n--------\n\
+         Niveau de l'objet: 80\n--------\n\
+         15% d'Augmentation de la Rareté des Objets cédés",
+    )));
+    assert_eq!(
+        explicit_rows(gloves),
+        [
+            "Suffixes 1/3",
+            "□ 15% d'Augmentation de la Rareté des Objets cédés ≥14 [0.75 T1 15–18]",
+            "Trade copy note",
+        ]
+    );
+    // The lines of a tablet and of a waystone, French stats of another template than the
+    // English one before Path of Exile 2 1.0, and of the same since.
     let tablet = texts(&read_again(parse(
         "Classe d'objet: Tablette\nRareté: Rare\nSceau sinistre\nTablette irradiée\n--------\n\
          Niveau de l'objet: 80\n--------\n\
