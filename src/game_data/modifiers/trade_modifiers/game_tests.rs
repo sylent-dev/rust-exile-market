@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::game_data::modifiers::fixtures::{
-    BOW_EN, TIARA_EN, WrittenTier, advanced_copies, affix_tier, as_in_game_trade, desecrated,
+    BOW_EN, TIARA_EN, TierOfToday, advanced_copies, affix_tier, as_in_game_trade, desecrated,
     english_item, first_tier_from_values, modifier, parse, part, range, tiers, trade_item,
     trade_lines,
 };
@@ -79,12 +79,12 @@ fn the_lines_read_again_from_their_values_are_the_modifiers_of_the_advanced_copy
         });
         for (modifier, written) in advanced.zip(written) {
             let tier = match written.tier {
-                WrittenTier::Found(number) => Some(number),
-                WrittenTier::Unwritten => None,
+                TierOfToday::Found(number) => Some(number),
+                TierOfToday::NoneExpected => None,
                 // Copied before a patch changed it: listed by its cause, and refused on a
                 // copy of 1.0, with the tiers found from the values
                 // (`the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy`).
-                WrittenTier::UnknownLine | WrittenTier::NoTable => continue,
+                TierOfToday::UnknownLine | TierOfToday::NoTable => continue,
             };
             let again = read.iter().find(|again| texts(again) == texts(modifier));
             // Read with its affix, not in doubt.

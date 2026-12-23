@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::game_data::modifiers::fixtures::{
-    Added, BOW_EN, BOW_FR, LinesRead, TIARA_EN, TIARA_FR, Written, WrittenTier, added,
+    Added, BOW_EN, BOW_FR, LinesRead, TIARA_EN, TIARA_FR, TierOfToday, Written, added,
     advanced_copies, as_in_game_trade, english_item, lines_read, modifier, parse, range, summary,
     trade_item,
 };
@@ -316,7 +316,7 @@ fn the_tiers_of_a_bow_copied_from_the_in_game_trade_are_found_from_its_values() 
 }
 
 /// The modifiers of the copies of before Path of Exile 2 1.0 with a line the game data no
-/// longer know ([`WrittenTier::UnknownLine`]): two of the French Time-Lost jewels, which the
+/// longer know ([`TierOfToday::UnknownLine`]): two of the French Time-Lost jewels, which the
 /// game words otherwise since (the tables still hold both tiers, `1–2`, and the English copy
 /// of the first finds it).
 const UNKNOWN_LINES: [&str; 2] = [
@@ -327,7 +327,7 @@ const UNKNOWN_LINES: [&str; 2] = [
 ];
 
 /// Those whose tier no table holds under the ranges the copy writes
-/// ([`WrittenTier::NoTable`]), changed by Path of Exile 2 1.0 but the mace's.
+/// ([`TierOfToday::NoTable`]), changed by Path of Exile 2 1.0 but the mace's.
 const NO_TABLE: [&str; 9] = [
     // The ranges of the crossbow.
     "Adds 10 to 273 Lightning Damage",
@@ -375,17 +375,17 @@ fn the_tiers_found_from_the_values_alone_are_those_of_the_advanced_copy() {
         {
             let text = modifiers[lines.start].lines[0].text.clone();
             let tier = match tier {
-                WrittenTier::Found(number) => Some(number),
-                WrittenTier::Unwritten => None,
+                TierOfToday::Found(number) => Some(number),
+                TierOfToday::NoneExpected => None,
                 // A tier the copy writes and the tables don't hold: only on a copy of before
                 // 1.0, a patch having changed the modifier since; on one of 1.0, the data are
                 // behind the game, or the lookup is wrong.
-                WrittenTier::UnknownLine => {
+                TierOfToday::UnknownLine => {
                     assert!(is_before_1_0, "{text}");
                     unknown_lines.push(text);
                     continue;
                 }
-                WrittenTier::NoTable => {
+                TierOfToday::NoTable => {
                     assert!(is_before_1_0, "{text}");
                     no_table.push(text);
                     continue;

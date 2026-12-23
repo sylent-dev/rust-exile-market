@@ -350,7 +350,7 @@ pub(super) fn advanced_copies() -> impl Iterator<Item = (AdvancedCopy, bool)> {
 
 /// The rare and magic items copied before Path of Exile 2 1.0. A patch changed some of their
 /// modifiers since: only these copies may write a tier the tables of today no longer hold
-/// ([`WrittenTier::UnknownLine`], [`WrittenTier::NoTable`]).
+/// ([`TierOfToday::UnknownLine`], [`TierOfToday::NoTable`]).
 const COPIES_BEFORE_1_0: [AdvancedCopy; 16] = [
     (
         include_str!("../../item/test-items/en-rare-crossbow-all-modifiers.txt"),
@@ -507,18 +507,18 @@ pub(super) struct Written {
     /// The indexes of the modifiers its lines make, one per stat.
     pub(super) modifiers: std::ops::Range<usize>,
     pub(super) affix: Affix,
-    pub(super) tier: WrittenTier,
+    pub(super) tier: TierOfToday,
 }
 
 /// What the tables of today hold of a modifier of an advanced copy, looked up by the ranges
 /// the copy writes: its tier, or why none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum WrittenTier {
-    /// Held, in the tier of this number.
+pub(super) enum TierOfToday {
+    /// Held, in the tier of this number, whether the copy writes its tier or not.
     Found(u32),
     /// Held by none, and the copy writes no tier for it (an essence): nothing tells that the
     /// tables should hold it.
-    Unwritten,
+    NoneExpected,
     /// The copy writes its tier, and one of its lines has no stat in the game data: the game
     /// words the line otherwise since.
     UnknownLine,
@@ -527,7 +527,7 @@ pub(super) enum WrittenTier {
     NoTable,
 }
 
-impl WrittenTier {
+impl TierOfToday {
     /// The tier of `modifier` on `base`, its lines matched with their stats in `matches`.
     /// Fails when the copy writes a tier that isn't found for another cause than these two,
     /// a base the data don't know.
@@ -539,7 +539,7 @@ impl WrittenTier {
                 .unwrap_or_else(|| panic!("{text}: no tier taken"));
             Self::Found(tier.number)
         } else if modifier.tier.is_none() {
-            Self::Unwritten
+            Self::NoneExpected
         } else if lacks_table(base, modifier, matches) {
             Self::NoTable
         } else {
@@ -573,7 +573,7 @@ pub(super) fn as_in_game_trade(item: &Item, base_type: &str) -> (Vec<Modifier>, 
             base_type,
             item_level: None,
         };
-        let tier = WrittenTier::of(base, modifier, &matches);
+        let tier = TierOfToday::of(base, modifier, &matches);
         let start = modifiers.len();
         for line_match in &matches {
             let mut lines = modifier.lines[line_match.lines.clone()].to_vec();
