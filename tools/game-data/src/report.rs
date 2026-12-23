@@ -3,7 +3,7 @@
 //! went, instead of lines on the standard output that nobody keeps.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write;
+use std::fmt::{Display, Write};
 
 /// The notes of a run, by section, each section sorted.
 #[derive(Default)]
@@ -17,6 +17,14 @@ impl Report {
         let note = note.into();
         println!("{section}: {note}");
         self.sections.entry(section).or_default().insert(note);
+    }
+
+    /// Adds to `section` the count of each name of `counts`, as `<name>: <count>`: what is
+    /// left out by the hundred, of which a diff of the report shows the count that moved.
+    pub fn note_counts(&mut self, section: &'static str, counts: &BTreeMap<impl Display, usize>) {
+        for (name, count) in counts {
+            self.note(section, format!("{name}: {count}"));
+        }
     }
 
     /// The file of the report, read from `sources` (the commits the data come from).
@@ -54,5 +62,18 @@ mod tests {
         assert!(text.starts_with("# Game data report\n\nWritten by"));
         assert!(text.contains("from a commit."));
         assert!(text.ends_with("\n## First\n\n- `z`\n\n## Second\n\n- `a`\n- `b`\n"));
+    }
+
+    #[test]
+    fn the_counts_are_noted_each_with_its_name() {
+        let mut report = Report::default();
+        report.note_counts("Counts", &BTreeMap::from([("item", 12), ("flask", 3)]));
+        report.note_counts("Counts", &BTreeMap::from([("area".to_owned(), 1)]));
+        // Nothing to count leaves no section.
+        report.note_counts("Nothing", &BTreeMap::<&str, usize>::new());
+
+        let text = report.to_markdown("a commit");
+
+        assert!(text.ends_with(".\n\n## Counts\n\n- `area: 1`\n- `flask: 3`\n- `item: 12`\n"));
     }
 }

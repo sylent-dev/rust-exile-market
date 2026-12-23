@@ -1,4 +1,4 @@
-use super::fixtures::{BASES, modifier, tables};
+use super::fixtures::{BASES, modifier, repoe, tables};
 use super::*;
 
 #[test]
@@ -94,6 +94,58 @@ fn a_table_rolling_on_no_released_base_is_left_out_with_the_tags_of_no_base() {
         Some(&spawn("flask", &["default"]))
     );
     assert_eq!(base_spawns.get("Old"), None);
+}
+
+#[test]
+fn the_prefixes_and_suffixes_that_roll_on_no_released_base_are_counted() {
+    // Two tiers of one table on the fishing rods, a base not released, and a modifier of
+    // another type there too; the life rolls on the rings.
+    let fishing = r#"[{"tag": "fishing_rod", "weight": 1}, {"tag": "default", "weight": 0}]"#;
+    let fish = |level, quantity: u32| {
+        let stats =
+            format!(r#"[{{"id": "fish_quantity_+%", "min": {quantity}, "max": {quantity}}}]"#);
+        modifier("Fishing", level, fishing, &stats)
+    };
+    let modifiers = format!(
+        r#"{{"Fishing1": {}, "Fishing2": {}, "Lure": {}, "Life": {}}}"#,
+        fish(1, 5),
+        fish(10, 10),
+        modifier(
+            "Lure",
+            1,
+            fishing,
+            r#"[{"id": "base_maximum_life", "min": 1, "max": 2}]"#
+        ),
+        modifier(
+            "Life",
+            1,
+            r#"[{"tag": "ring", "weight": 1}]"#,
+            r#"[{"id": "base_maximum_life", "min": 5, "max": 10}]"#
+        ),
+    );
+    let translations = r#"[
+        {"ids": ["fish_quantity_+%"], "English": [{"string": "{0}% increased Quantity of Fish Caught", "index_handlers": [[]]}], "hidden": null},
+        {"ids": ["base_maximum_life"], "English": [{"string": "{0:+d} to maximum Life", "index_handlers": [[]]}], "hidden": null}
+    ]"#;
+    let life = "# to maximum Life".to_owned();
+    let mut report = Report::default();
+
+    let (tables, _) = reduce(
+        &repoe(&modifiers, BASES, translations),
+        &[(life.clone(), life)].into(),
+        &[],
+        &mut report,
+    )
+    .expect("reduced");
+
+    assert_eq!(tables.len(), 1);
+    // Counted before their lines are looked at: the line of the fish has no template.
+    let text = report.to_markdown("a commit");
+    let (_, sections) = text.split_once("\n## ").expect("a section");
+    assert_eq!(
+        sections,
+        "Prefixes and suffixes that roll on no released base, left out\n\n- `item: 3`\n"
+    );
 }
 
 #[test]
@@ -520,7 +572,7 @@ fn a_translation_without_text_is_a_line_that_cant_be_found_unless_its_value_is_0
     let reduced = |modifiers: &str| {
         let mut report = Report::default();
         let (tables, _) = reduce(
-            &fixtures::repoe(modifiers, shield, WITHOUT_TEXT_TRANSLATIONS),
+            &repoe(modifiers, shield, WITHOUT_TEXT_TRANSLATIONS),
             &templates,
             &[],
             &mut report,
@@ -573,6 +625,7 @@ fn a_modifier_of_a_currency_not_listed_and_the_other_domains_are_noted() {
         ("AlloyNewOne1", source("item", "suffix", "[]")),
         ("EssenceOfDelve1", source("delve", "suffix", "[]")),
         ("Ordinary1", source("item", "suffix", "[]")),
+        ("Flask1", source("flask", "prefix", "[]")),
         ("Heist1", source("heist", "suffix", "[]")),
         ("Heist2", source("heist", "prefix", "[]")),
         ("EssenceUnique1", source("heist", "unique", "[]")),
@@ -599,7 +652,8 @@ fn a_modifier_of_a_currency_not_listed_and_the_other_domains_are_noted() {
 
     // None of them rolls but one of a currency that no list has, left out as the others.
     assert!(grouped.is_empty());
-    // Every section of the report, whole: nothing else is noted.
+    // Every section of the report, whole: nothing else is noted. Those of a domain read that
+    // roll on no tag are counted: the ordinary ones, and the one listed here without tag.
     let text = report.to_markdown("a commit");
     let (_, sections) = text.split_once("\n## ").expect("a section");
     assert_eq!(
@@ -607,6 +661,8 @@ fn a_modifier_of_a_currency_not_listed_and_the_other_domains_are_noted() {
         "Modifiers of a currency that ESSENCES and ALLOYS don't list, left out\n\n\
          - `AlloyNewOne1`\n- `EssenceNewOne1`\n- `EssenceRolling1`\n\
          \n## Prefixes and suffixes of a domain the application doesn't read, left out\n\n\
-         - `delve: 1`\n- `heist: 2`\n"
+         - `delve: 1`\n- `heist: 2`\n\
+         \n## Prefixes and suffixes that roll on no tag, left out\n\n\
+         - `flask: 1`\n- `item: 2`\n"
     );
 }

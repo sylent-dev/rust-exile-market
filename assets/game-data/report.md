@@ -53,6 +53,20 @@ Written by `tools/game-data` with the data, from the commit a025aebee21c7cda8076
 - `ultimatum_key: 31`
 - `veiled: 2`
 
+## Prefixes and suffixes that roll on no released base, left out
+
+- `desecrated: 39`
+- `item: 203`
+
+## Prefixes and suffixes that roll on no tag, left out
+
+- `area: 8`
+- `desecrated: 19`
+- `flask: 11`
+- `item: 1025`
+- `misc: 84`
+- `tablet: 4`
+
 ## Stats in English only
 
 - `#% chance to inflict Bleeding on Hit`
