@@ -9,8 +9,8 @@ use crate::item::ItemState;
 use crate::item::trade_copy::as_in_game_trade;
 use crate::trade::pseudo::Pseudo;
 use crate::ui::item_stats::fixtures::{
-    base_type, default_checks, explicit_rows, parse, rare_item, read_again, rows, rows_of,
-    rows_with, starting_at, texts, with_soul_tether_rolls,
+    base_type, checking, default_checks, default_checks_with, explicit_rows, parse, rare_item,
+    read_again, rows, rows_of, rows_with, starting_at, texts, with_soul_tether_rolls,
 };
 
 #[test]
@@ -865,6 +865,89 @@ fn the_filters_reset_start_at_the_share_of_the_setting_of_the_moment() {
     assert_eq!(minimum.as_deref(), Some("288"));
 }
 
+/// The lines of the modifiers of the `stats` checked in `filters`, as the game writes them.
+fn checked_lines_of(stats: &Stats<'_>, filters: &Filters) -> Vec<String> {
+    let modifiers = stats.item().modifiers();
+    stats
+        .checked(filters)
+        .into_iter()
+        .filter_map(|(key, _)| match key {
+            FilterKey::Stat(StatKey { modifier, line }) => {
+                Some(modifiers[modifier].lines[line].text.clone())
+            }
+            FilterKey::BaseType
+            | FilterKey::Rarity
+            | FilterKey::Property(_)
+            | FilterKey::Pseudo(_) => None,
+        })
+        .collect()
+}
+
+/// The player sets the checkbox of the line `text` of the `stats`, in `filters`.
+fn set_checked(stats: &Stats<'_>, filters: &mut Filters, text: &str, checked: bool) {
+    let modifiers = stats.item().modifiers();
+    let (key, filter) = stats
+        .filters(filters)
+        .into_iter()
+        .find(|(key, _)| match key {
+            FilterKey::Stat(StatKey { modifier, line }) => {
+                modifiers[*modifier].lines[*line].text == text
+            }
+            FilterKey::BaseType
+            | FilterKey::Rarity
+            | FilterKey::Property(_)
+            | FilterKey::Pseudo(_) => false,
+        })
+        .unwrap_or_else(|| panic!("{text}: a line of the item"));
+    filters.set(key, Filter { checked, ..filter });
+}
+
+#[test]
+fn a_change_of_the_tiers_checked_moves_the_lines_the_player_left_and_reset_brings_its_checks() {
+    let ring = parse(include_str!(
+        "../../item/test-items/en-owner-rare-ring-catalyst.txt"
+    ));
+    let on = |tiers| stats_with(&ring, checking(tiers));
+    let lightning = "Adds 1 to 65 Lightning damage to Attacks";
+    let physical = "Adds 8 to 20 Physical Damage to Attacks";
+    let rarity = "16% increased Rarity of Items found";
+    let mana = "67% increased Mana Regeneration Rate";
+    let mut filters = Filters::default();
+    let tier_1 = on(CheckedTiers::Tier1);
+    assert_eq!(
+        checked_lines_of(&tier_1, &filters),
+        [lightning, rarity, mana]
+    );
+    // The player unchecks a tier 1.
+    set_checked(&tier_1, &mut filters, rarity, false);
+    assert_eq!(checked_lines_of(&tier_1, &filters), [lightning, mana]);
+
+    // The setting moved to the tiers 1 to 3: the tier 3 they left follows, the line they
+    // unchecked stays so.
+    let tiers_1_to_3 = on(CheckedTiers::Tiers1To3);
+    assert_eq!(
+        checked_lines_of(&tiers_1_to_3, &filters),
+        [lightning, physical, mana]
+    );
+    assert!(tiers_1_to_3.differs_from_start(&filters));
+    // Back on no tier, where the line unchecked is as it starts; a line they check there
+    // stays checked.
+    let none = on(CheckedTiers::None);
+    assert_eq!(checked_lines_of(&none, &filters), Vec::<String>::new());
+    assert!(!none.differs_from_start(&filters));
+    set_checked(&none, &mut filters, mana, true);
+    assert_eq!(checked_lines_of(&none, &filters), [mana]);
+    assert_eq!(checked_lines_of(&tier_1, &filters), [lightning, mana]);
+
+    // Reset brings back the checks of the setting of the moment.
+    filters.reset();
+    assert_eq!(
+        checked_lines_of(&tiers_1_to_3, &filters),
+        [lightning, physical, rarity, mana]
+    );
+    assert!(!tiers_1_to_3.differs_from_start(&filters));
+}
+
 /// The owner's bow of the league of Path of Exile 2 1.0 on the tables of 1.0: each modifier
 /// with its bar over every tier of the bow, of two numbers the average of where each falls,
 /// its tier and its ranges; the same rows from the in-game trade, every tier found from its
@@ -1150,6 +1233,33 @@ fn the_filters_of_an_item_by_default_compare_its_stats_or_ask_for_one() {
     ] {
         assert_eq!(default_checks(&file(name)), expected, "{name}");
     }
+}
+
+#[test]
+fn a_rare_that_only_a_line_of_a_tier_checked_compares_has_filters_that_compare_it() {
+    use crate::ui::StatChecks::{Checked, Unchecked};
+
+    // A ring of rarity alone, a tier 1: no total adds it up.
+    let ring = parse(
+        "Item Class: Rings\nRarity: Rare\nStorm Spiral\nSapphire Ring\n--------\n\
+         Item Level: 77\n--------\n\
+         { Suffix Modifier \"of Archaeology\" (Tier: 1) }\n\
+         16(15-18)% increased Rarity of Items found",
+    );
+    assert_eq!(default_checks(&ring), Unchecked);
+    assert_eq!(
+        default_checks_with(&ring, checking(CheckedTiers::Tier1)),
+        Checked
+    );
+
+    // A rare jewel, each modifier of one tier only, still asks for a stat.
+    let jewel = parse(include_str!(
+        "../../item/test-items/en-owner-rare-jewel-time-lost.txt"
+    ));
+    assert_eq!(
+        default_checks_with(&jewel, checking(CheckedTiers::Tiers1To3)),
+        Unchecked
+    );
 }
 
 #[test]

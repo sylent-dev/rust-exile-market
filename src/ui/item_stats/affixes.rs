@@ -204,14 +204,15 @@ fn stats_of_modifier<'a>(
                 modifier: index,
                 line: line_index,
             };
-            let under = UnderLine {
+            let by_modifier = ByModifier {
+                starts_checked: context.affix_starts_checked(key, modifier),
                 tier: (tier_line == Some(line_index))
                     .then(|| modifier_tier_row(index, modifier, context))
                     .flatten(),
                 origin: origin.filter(|_| line_index == origin_line),
             };
-            let origin = under.origin;
-            let mut stat = affix_stat(key, line, under, context);
+            let origin = by_modifier.origin;
+            let mut stat = affix_stat(key, line, by_modifier, context);
             if let Some(rows) = tier_rows_from_values(modifier, line_index) {
                 stat.roll = Some(StatRoll::Tiers { rows, origin });
             }
@@ -296,22 +297,29 @@ fn tier_rows_from_values(modifier: &Modifier, line_index: usize) -> Option<Vec<T
     }
 }
 
-/// What a line of a prefix or suffix shows after its bar: the tier of its modifier and the
-/// ranges of that tier, then its origin, under the line that holds them.
-struct UnderLine<'a> {
+/// What its modifier decides of a line of a prefix or suffix: whether it starts checked, and
+/// what it shows after its bar, the tier of the modifier and the ranges of that tier, then its
+/// origin, under the line that holds them.
+struct ByModifier<'a> {
+    starts_checked: bool,
     tier: Option<TierRow<'a>>,
     origin: Option<Origin>,
 }
 
 /// The line `key` of a prefix or suffix, `line`: a filter that stays within the rolls of every
-/// tier of its modifier, its bar over them, then what it shows `under` it.
+/// tier of its modifier, its bar over them, checked at first and followed by what is decided
+/// `by_modifier`.
 fn affix_stat<'a>(
     key: StatKey,
     line: &'a StatLine,
-    under: UnderLine<'a>,
+    by_modifier: ByModifier<'a>,
     context: &LineContext<'_>,
 ) -> Stat<'a> {
-    let UnderLine { tier, origin } = under;
+    let ByModifier {
+        starts_checked,
+        tier,
+        origin,
+    } = by_modifier;
     let counted = context.counted(key, line);
     let over = rolls_over_tiers(key, context);
     let bounds = over
@@ -334,7 +342,7 @@ fn affix_stat<'a>(
         key: FilterKey::Stat(key),
         text: StatText::line(&line.text),
         filtering: Filtering::Filter(StatFilter {
-            checked: context.starts_checked(key),
+            checked: starts_checked,
             limit,
         }),
         roll: (share.is_some() || tier.is_some() || origin.is_some()).then_some(StatRoll::Affix {

@@ -6,9 +6,9 @@
 use super::model::{Filtering, Limit, Stat, StatFilter, StatText};
 use super::rolls::{comparable_limit, decimals, searched_value};
 use crate::filters::{FilterKey, Half, StatKey};
-use crate::item::{Item, ModifierKind, Range, StatLine};
+use crate::item::{Item, Modifier, ModifierKind, PartTier, Range, StatLine, TierFromValues};
 use crate::roll_difference::CopiedLines;
-use crate::settings::FilterStart;
+use crate::settings::{CheckedTiers, FilterStart};
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::LineStats;
 
@@ -23,27 +23,60 @@ pub(super) struct LineContext<'r> {
     pub(super) tier_rolls: &'r TierRolls,
     /// The DPS and the pseudo totals checked at first, which count lines of the item.
     pub(super) checked_totals: Vec<FilterKey>,
-    /// Every line starts unchecked: the item has an unrevealed modifier, which can change it,
-    /// or is a rare, whose value lies in the few modifiers its buyer needs, or a waystone of any
-    /// rarity, whose buyer pays for its properties, not for its monsters (both like Exiled
-    /// Exchange 2).
-    pub(super) starts_unchecked: bool,
+    /// How the lines none of them counts start.
+    pub(super) lines_start: LinesStart,
     /// The share of the values of a rare, magic or normal item the filters of its lines start
     /// at; not those of a unique, which start at its values.
     pub(super) start: FilterStart,
 }
 
+/// How the modifier lines of an item start, but those a DPS or a pseudo total checked at first
+/// counts, unchecked on every item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum LinesStart {
+    /// A magic or normal item, a unique.
+    Checked,
+    /// The item has an unrevealed modifier, which can change it, or is a waystone of any rarity,
+    /// whose buyer pays for its properties, not for its monsters (like Exiled Exchange 2).
+    Unchecked,
+    /// A rare, whose value lies in the few modifiers its buyer needs: unchecked (like Exiled
+    /// Exchange 2), but the lines of a prefix or of a suffix whose tier is among those the
+    /// setting checks, none at first (`specs.md`, Rare and magic items).
+    ByTier(CheckedTiers),
+}
+
 impl LineContext<'_> {
-    /// The line `key` starts checked: unchecked when a DPS or a pseudo total checked at first
-    /// counts it already (the damage and the attack speed of a weapon, a line a total adds
-    /// up), or on an item whose lines all start unchecked (an unrevealed modifier, a rare, a
-    /// waystone).
+    /// The line `key`, outside the prefixes and the suffixes, starts checked: never when a DPS
+    /// or a pseudo total checked at first counts it already (a line a total adds up), nor on an
+    /// item whose lines start unchecked or by their tier, which such a line hasn't.
     pub(super) fn starts_checked(&self, key: StatKey) -> bool {
-        let counted = self
-            .checked_totals
+        match self.lines_start {
+            LinesStart::Checked => !self.is_counted(key),
+            LinesStart::Unchecked | LinesStart::ByTier(_) => false,
+        }
+    }
+
+    /// The line `key` of `modifier`, a prefix or a suffix, starts checked: never when a DPS or
+    /// a pseudo total checked at first counts it already (the damage and the attack speed of a
+    /// weapon, a line a total adds up); on a rare, when the worst tier written under it is among
+    /// those the setting checks.
+    pub(super) fn affix_starts_checked(&self, key: StatKey, modifier: &Modifier) -> bool {
+        let by_its_item = match self.lines_start {
+            LinesStart::Checked => true,
+            LinesStart::Unchecked => false,
+            LinesStart::ByTier(tiers) => {
+                let hides_number = self.tier_rolls.hides_number(key.modifier);
+                worst_tier(modifier, key.line, hides_number).is_some_and(|tier| tiers.holds(tier))
+            }
+        };
+        by_its_item && !self.is_counted(key)
+    }
+
+    /// A DPS or a pseudo total checked at first counts the line `key`.
+    fn is_counted(&self, key: StatKey) -> bool {
+        self.checked_totals
             .iter()
-            .any(|&total| self.line_stats.counts_in(key, total));
-        !counted && !self.starts_unchecked
+            .any(|&total| self.line_stats.counts_in(key, total))
     }
 
     /// The half of the range field the stat `key` fills: the maximum for a line better lower.
@@ -102,6 +135,45 @@ impl LineContext<'_> {
         });
         picked.unwrap_or_else(|| items.to_vec())
     }
+}
+
+/// The worst tier the line `line` of `modifier`, a prefix or a suffix, may be, 1 being the best:
+/// the number written under it, the worst of two for a line that can be a prefix or a suffix,
+/// for a part in two neighbouring tiers, and for a line that adds up two modifiers (the other
+/// lines of its hybrid are of the hybrid alone). None when no number is written: a line without
+/// tier, and a tier whose number isn't shown (`hides_number` for a modifier of one tier of one
+/// affix: one tier only on the base of the item, or a tier the game doesn't write), which tells
+/// nothing of the roll.
+fn worst_tier(modifier: &Modifier, line: usize, hides_number: bool) -> Option<u32> {
+    match &modifier.tier_from_values {
+        None => modifier.tier.filter(|_| !hides_number),
+        Some(TierFromValues::EitherAffix { prefix, suffix }) => {
+            let are_numbered = !prefix.hides_number && !suffix.hides_number;
+            are_numbered.then(|| prefix.tier.max(suffix.tier))
+        }
+        Some(TierFromValues::Split {
+            line: summed,
+            whole,
+            added,
+        }) => {
+            let hybrid = worst_tier_of_part(whole)?;
+            if line == *summed {
+                Some(hybrid.max(worst_tier_of_part(added)?))
+            } else {
+                Some(hybrid)
+            }
+        }
+        Some(TierFromValues::NoTier(_)) => None,
+    }
+}
+
+/// The worst tier `part` of a line that adds up two modifiers may be; none when the number of
+/// its tiers isn't written.
+fn worst_tier_of_part(part: &PartTier) -> Option<u32> {
+    if part.hides_number {
+        return None;
+    }
+    part.tiers.iter().copied().max()
 }
 
 /// A line of an enchantment or a rune: a filter, since the trade site searches them, without
