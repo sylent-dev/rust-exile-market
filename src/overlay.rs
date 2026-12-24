@@ -251,8 +251,9 @@ pub struct Overlay {
 }
 
 impl Overlay {
-    /// Takes in what the hotkey tells of the game, at `now`: a press, or the game left for
-    /// another window ([`Self::game_left`]). Whether it is a press.
+    /// Takes in what the hotkey tells of the game, at `now`: a press, the game left for another
+    /// window ([`Self::game_left`]), or Esc taken from the game ([`Self::escaped_in_game`]).
+    /// Whether it is a press of the hotkey.
     pub fn told(&mut self, event: GameEvent, now: Instant) -> bool {
         match event {
             GameEvent::Press(press) => {
@@ -261,6 +262,10 @@ impl Overlay {
             }
             GameEvent::GameLeft => {
                 self.game_left();
+                false
+            }
+            GameEvent::Esc => {
+                self.escaped_in_game();
                 false
             }
         }
@@ -511,6 +516,20 @@ impl Overlay {
     /// and the game becomes the active window again.
     pub fn escaped(&mut self) {
         self.close_and_give_back();
+    }
+
+    /// Esc pressed in the game and taken from it, which the application asks for while the
+    /// window is pinned and the keyboard is the game's (two screens): the pinned window
+    /// closes, and its veil with it. Taken just before the window was no longer pinned and
+    /// told after, it closes nothing: opened or entered, Esc is the game's, and the window
+    /// closes once the pointer moves away.
+    fn escaped_in_game(&mut self) {
+        if self.veil().is_some() {
+            self.close_and_give_back();
+            log::info!("Esc closes the pinned window over the game");
+        } else {
+            log::info!("Esc was taken from the game for a window that is no longer pinned");
+        }
     }
 }
 

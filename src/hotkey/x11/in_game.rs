@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use global_hotkey::GlobalHotKeyManager;
 
 use super::active_window::follow_active_window;
+use super::escape::EscapeKey;
 use crate::hotkey::{EventSender, GameEvent, Shortcut, grab};
 
 /// The hotkeys of the system, shared on Linux with the thread that grabs the key while the game is
@@ -28,6 +29,8 @@ pub struct InGame {
     /// [`grab::Grab::taken`], written under the lock of the grab and read by each frame without
     /// it: the follow thread holds the lock while `global-hotkey` answers, up to 50 ms.
     taken: SharedTaken,
+    /// Esc, taken from the game while the window over the game asks for it.
+    escape: EscapeKey,
 }
 
 /// Whether the key is taken, published on Linux by whoever changes the grab.
@@ -46,11 +49,19 @@ impl InGame {
         let grab = Arc::new(Mutex::new(grab::Grab::new(on, shortcut)));
         let taken = SharedTaken::default();
         grab_in_game(&manager, &grab, &taken, events);
+        let escape = EscapeKey::start(&manager);
         Self {
             manager,
             grab,
             taken,
+            escape,
         }
+    }
+
+    /// Takes Esc from the game while `wanted`, and gives it back otherwise, without waiting
+    /// for it.
+    pub fn take_escape(&mut self, wanted: bool) {
+        self.escape.take(wanted);
     }
 
     /// Turns the hotkey on or off at once.

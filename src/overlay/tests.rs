@@ -804,6 +804,36 @@ fn pinned_a_hotkey_that_couldnt_prepare_the_clipboard_closes_it_too() {
 }
 
 #[test]
+fn pinned_esc_taken_from_the_game_closes_it_and_its_veil() {
+    let now = Instant::now();
+    let (mut overlay, _) = pinned(now);
+
+    // Not a press of the hotkey.
+    assert!(!overlay.told(GameEvent::Esc, now + ms(5000)));
+
+    assert_eq!(overlay.shown(), None);
+    assert_eq!(overlay.veil(), None);
+    // As Esc on a single screen: the game is the active window again where it wasn't.
+    assert!(overlay.take_back_to_game());
+}
+
+#[test]
+fn before_it_is_pinned_esc_taken_from_the_game_closes_nothing() {
+    // Taken while the window was pinned, told once another item opened it again.
+    let now = Instant::now();
+    for (mut overlay, _) in [opened_by_the_hotkey(now), entered(now)] {
+        assert!(!overlay.told(GameEvent::Esc, now + ms(100)));
+
+        assert!(overlay.shown().is_some());
+        assert!(!overlay.take_back_to_game());
+    }
+    // And with no window open.
+    let mut overlay = Overlay::default();
+    overlay.told(GameEvent::Esc, now);
+    assert_eq!(overlay.shown(), None);
+}
+
+#[test]
 fn a_click_in_the_game_closes_it_before_it_is_pinned_too() {
     let now = Instant::now();
     // By the item, where the pointer alone would keep it.

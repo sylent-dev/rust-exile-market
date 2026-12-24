@@ -1,13 +1,14 @@
 //! A press of the hotkey becomes a copy: the handler of the hotkey events sends the keys of
 //! the copy to the game, the clipboard prepared before them, and tells the window where the
-//! press was made.
+//! press was made. The same handler hears Esc while the application takes it from the game,
+//! and tells the window of its press.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use global_hotkey::GlobalHotKeyEvent;
+use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 
-use super::{EventSender, GameEvent, OnTheirWay, Press, SharedShortcut, Shortcut, system};
+use super::{EventSender, GameEvent, OnTheirWay, Press, SharedShortcut, Shortcut, escape, system};
 use crate::clipboard::CopyMarker;
 
 /// A press on its way, counted twice while it lives: once for its keys, given back when it is
@@ -94,11 +95,19 @@ impl Copier {
     }
 
     /// Becomes the handler of the hotkey events, which copies at a press of the keys `keys`
-    /// holds while the hotkey is `on` ([`copies_at`]). Once: `global-hotkey` keeps the first
-    /// handler set.
+    /// holds while the hotkey is `on` ([`copies_at`]), and tells the window of a press of Esc
+    /// taken from the game, the hotkey on or off: the game would take it at its press too, and
+    /// its release tells nothing. Once: `global-hotkey` keeps the first handler set.
     pub fn listen(self, on: Arc<AtomicBool>, keys: SharedShortcut) {
+        let events = self.events.clone();
         let copier = Mutex::new(self);
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+            if escape::is_escape(event) {
+                if event.state == HotKeyState::Pressed {
+                    events.send(GameEvent::Esc);
+                }
+                return;
+            }
             let shortcut = *keys.lock().unwrap_or_else(PoisonError::into_inner);
             if copies_at(event, shortcut, on.load(Ordering::Relaxed)) {
                 copier
@@ -121,7 +130,6 @@ fn copies_at(event: GlobalHotKeyEvent, keys: Shortcut, on: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use global_hotkey::HotKeyState;
 
     /// An event of the hotkey of `keys`, in `state`.
     fn event(keys: &str, state: HotKeyState) -> GlobalHotKeyEvent {

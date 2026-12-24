@@ -99,10 +99,10 @@ impl OverlayWindow {
     /// Follows the window once the items are taken in, at `now`: forgets a hotkey that copied
     /// nothing, closes the window the pointer left, makes the window the active one while the
     /// game holds the pointer and the game once the player left the window without a click
-    /// that the desktop sees, shows the veil over the game while it is pinned, watches the pointer while it is open,
-    /// and asks for the frames it waits for and for those drawn while the main window is
-    /// hidden.
-    pub(super) fn follow(&mut self, ctx: &Context, hotkey: &PriceCheckHotkey, now: Instant) {
+    /// that the desktop sees, shows the veil over the game while it is pinned and takes Esc
+    /// from the game then, watches the pointer while it is open, and asks for the frames it
+    /// waits for and for those drawn while the main window is hidden.
+    pub(super) fn follow(&mut self, ctx: &Context, hotkey: &mut PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
             ctx.request_repaint_after(left);
         }
@@ -126,6 +126,12 @@ impl OverlayWindow {
         if let Some(after) = self.veil.follow(self.overlay.veil(), now) {
             ctx.request_repaint_after(after);
         }
+        // After the veil, which the copy of a press on a pinned window waits for.
+        hotkey.take_escape(takes_escape(
+            self.overlay.veil().is_some(),
+            self.keyboard.held(),
+            self.activation.holds(),
+        ));
         let shown = self.overlay.shown().is_some();
         self.pointer.watch(self.overlay.watched());
         let main_visible = ctx.input(|input| input.viewport().visible());
@@ -302,6 +308,15 @@ fn viewport_builder(place: Option<ScreenRect>, is_laid_out: bool, scale: f32) ->
             .with_inner_size(vec2(overlay::WIDTH, to_points(place.height, scale)));
     }
     builder
+}
+
+/// Whether Esc is taken from the game: while the window is `pinned` and the keyboard is the
+/// game's (two screens). Not while a field of the window is edited (`field_edited`), nor while
+/// the window is the active one (`window_active`, a single screen): Esc then comes to the
+/// window itself, where it leaves the field, closes the tooltip of an offer or closes the
+/// window (`specs.md`, Closing by moving away).
+fn takes_escape(pinned: bool, field_edited: bool, window_active: bool) -> bool {
+    pinned && !field_edited && !window_active
 }
 
 /// Whether the interface must run while the main window is hidden: while the window over the

@@ -118,6 +118,17 @@ fn a_frame_tells_the_turn_of_the_wheel_and_nothing_else_as_one() {
 }
 
 #[test]
+fn esc_is_taken_from_the_game_only_while_the_window_is_pinned_and_the_keyboard_the_games() {
+    assert!(takes_escape(true, false, false));
+    // Opened or entered, Esc is the game's.
+    assert!(!takes_escape(false, false, false));
+    // A field edited: Esc leaves it, in the window.
+    assert!(!takes_escape(true, true, false));
+    // A single screen: Esc comes to the window, the active one.
+    assert!(!takes_escape(true, false, true));
+}
+
+#[test]
 fn paints_while_hidden_only_for_the_window_over_the_game_and_a_hidden_main_window() {
     assert!(paint_while_hidden(true, Some(false)));
     assert!(!paint_while_hidden(true, Some(true)));

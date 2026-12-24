@@ -427,7 +427,7 @@ impl App for ExileMarketApp {
         if closes_the_window_over_the_game(&game_changes) {
             self.overlay_window.game_left();
         }
-        self.overlay_window.follow(ctx, &self.hotkey, now);
+        self.overlay_window.follow(ctx, &mut self.hotkey, now);
         if quits_with_the_game(&game_changes, &self.settings) {
             log::info!("Closing with the game");
             // As the Close of the title bar: eframe saves the window on the way out.
