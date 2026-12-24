@@ -333,7 +333,7 @@ pub(super) fn currency_spawns(
 /// An error when the lines of the modifier `id` of `currency` would leave it out of the tables:
 /// one without template, one a string without number writes with a value shown divided
 /// ([`Line::is_shown_divided`]), or no line at all. Left out, it would be read as no modifier,
-/// without a word but a note of the report.
+/// with a note of the report at most.
 pub(super) fn check_lines(id: &str, currency: Currency, lines: &[Line]) -> Result<()> {
     let modifier = format!("{id}: a modifier of {}", currency.name_with_article());
     if let Some(line) = lines.iter().find(|line| !line.is_known) {

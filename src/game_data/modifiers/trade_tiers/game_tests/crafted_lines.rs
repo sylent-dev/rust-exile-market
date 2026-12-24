@@ -136,19 +136,66 @@ fn crafted_lines_a_hybrid_of_an_alloy_or_two_ordinary_modifiers_hold_have_no_tie
 }
 
 #[test]
-fn a_crafted_line_an_alloy_and_an_ordinary_modifier_hold_alone_is_read_as_the_ordinary_one() {
-    // The first of the file, without the name of a currency: the ordinary T1 `41–55` where the
-    // alloy rolls `40–50`, and the ordinary T2 `+1` (`backlog.md`: two modifiers of one affix
-    // that hold a line with other ranges).
+fn crafted_lines_a_hybrid_of_an_alloy_holds_with_another_crafted_modifier_added_up_have_no_tier() {
+    // The hybrid of the Transcendent Alloy (the mana with `+1`) and the `+2` of an essence
+    // added up, or the ordinary mana and the `+3` suffix of an essence of before 1.0; the
+    // hybrid of the Celestial Alloy (the accuracy with the critical hit chance) and a critical
+    // hit chance added up, or the ordinary accuracy and the ordinary critical hit chance.
+    // At the level 1 too, where the hybrid and the modifier added were the reading while the
+    // level bound a crafted line (`backlog.md`).
     let cases = [
-        ("45% increased Exposure Effect", 1),
-        ("+1 to maximum number of Elemental Infusions", 2),
+        (
+            "Acrid Wand",
+            ["+150 to maximum Mana", "+3 to Level of all Spell Skills"],
+        ),
+        (
+            "Warmonger Bow",
+            [
+                "+350 to Accuracy Rating",
+                "15% increased Critical Hit Chance",
+            ],
+        ),
     ];
 
-    for (line, tier) in cases {
-        let expected = (one(&[line], Affix::Suffix, tier, None), Vec::new());
-        assert_eq!(read("Acrid Wand", &[line]), expected, "{line}");
+    for (base_type, lines) in cases {
+        for item_level in [1, 82] {
+            let in_doubt = vec![(0, NoTier::InDoubt), (1, NoTier::InDoubt)];
+            assert_eq!(
+                read_at(base_type, item_level, &lines),
+                (Vec::new(), in_doubt),
+                "{lines:?} at {item_level}"
+            );
+        }
     }
+}
+
+#[test]
+fn a_crafted_line_two_modifiers_of_the_level_add_up_to_is_one_tier_above_the_level() {
+    use Affix::{Prefix, Suffix};
+    // A whole tier above the level comes before a sum of the level. The ordinary T1 `+4`, of
+    // level 78, not the ordinary `+1`, of level 5, with the `+3` of an essence, which the
+    // game keeps off one item (`backlog.md`: two modifiers of one group).
+    let spell_skills = "+4 to Level of all Spell Skills";
+    for item_level in [5, 54, 77, 78] {
+        assert_eq!(
+            read_at("Voltaic Staff", item_level, &[spell_skills]),
+            (one(&[spell_skills], Prefix, 1, None), Vec::new()),
+            "at {item_level}"
+        );
+    }
+
+    // The prefix T2 `12–15`, of level 29, or the suffix T1 `15–18`, of level 40, not the
+    // prefix `8–11` and the suffix `6–10` added up; from the level 29 on the prefix alone is
+    // of the level, and no tier above it is looked at.
+    let rarity = "15% increased Rarity of Items found";
+    let read_rarity = |item_level| read_at("Gold Amulet", item_level, &[rarity]);
+    let lines = vec![rarity.to_owned()];
+    let either_affix = vec![(lines.clone(), vec![(Prefix, 2), (Suffix, 1)], None)];
+    assert_eq!(read_rarity(28), (either_affix, Vec::new()));
+    assert_eq!(
+        read_rarity(29),
+        (one(&[rarity], Prefix, 2, None), Vec::new())
+    );
 }
 
 #[test]
@@ -158,7 +205,10 @@ fn a_crafted_line_a_currency_holds_is_its_own_under_the_level_of_the_ordinary_ti
     // The modifier of a currency, of level 1, is the only one of the level of the item up
     // to the level before the ordinary tier of the same value: it is the one read, by its
     // name, and no tier above the level is looked at. From that level on the ordinary tier
-    // holds the line as well, the first of the file, without the name of a currency.
+    // holds the line as well, the first of the file, without the name of a currency: for the
+    // two last lines, an alloy's alone under it, the ordinary T1 `41–55` where the alloy
+    // rolls `40–50`, and the ordinary T2 `+1` (`backlog.md`: two modifiers of one affix that
+    // hold a line with other ranges).
     let cases = [
         (
             "Acrid Wand",

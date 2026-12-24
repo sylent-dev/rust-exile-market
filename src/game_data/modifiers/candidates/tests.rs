@@ -373,6 +373,68 @@ fn only_a_crafted_run_no_tier_of_the_level_holds_is_read_above_the_level() {
 }
 
 #[test]
+fn a_crafted_line_two_modifiers_of_the_level_add_up_to_is_read_whole_above_the_level() {
+    use Affix::Prefix;
+    use ModifierOrigin::{Crafted, Fractured};
+    // The ordinary life, `5–9` at the level 1 and `20–25` at the level 50, and the life of an
+    // essence, `15`: at the level 10, 22 is the ordinary tier of the level and the essence
+    // added up, or the ordinary tier above the level alone.
+    let tables = [
+        table(
+            "Life",
+            "prefix",
+            &[LIFE],
+            &[(1, &[(5, 9)]), (50, &[(20, 25)])],
+        ),
+        Table {
+            source: Some(TableSource::Essence),
+            ..table("EssenceLife", "prefix", &[LIFE], &[(1, &[(15, 15)])])
+        },
+    ];
+    let read = |origin| {
+        let copied = [Some(marked(origin, LIFE, 22.0))];
+        read(&candidates_in(&tables, Some(10), &copied))
+    };
+    let added_up = (0..1, vec![(Prefix, 2)], Some((0, Prefix, 1)));
+
+    // A sum of the level isn't a tier of the level that holds the line: the whole tier above
+    // the level is a candidate, the first, and the sum stays one.
+    let whole = (0..1, vec![(Prefix, 1)], None);
+    assert_eq!(read(Crafted), [whole, added_up.clone()]);
+    assert_eq!(read(Fractured), [added_up]);
+}
+
+#[test]
+fn a_crafted_run_of_two_lines_no_tier_of_the_level_holds_is_read_above_the_level() {
+    use Affix::Prefix;
+    use ModifierOrigin::{Crafted, Fractured};
+    // The hybrid needs the level 50; the energy shield alone is of the level 1.
+    let tables = [
+        table(
+            "Hybrid",
+            "prefix",
+            &[ENERGY_SHIELD, LIFE],
+            &[(50, &[(10, 19), (20, 29)])],
+        ),
+        table("Shield", "prefix", &[ENERGY_SHIELD], &[(1, &[(10, 19)])]),
+    ];
+    let read = |origin| {
+        let copied = [
+            marked(origin, ENERGY_SHIELD, 15.0),
+            marked(origin, LIFE, 25.0),
+        ];
+        read(&candidates_in(&tables, Some(10), &copied.map(Some)))
+    };
+    let shield_alone = (0..1, vec![(Prefix, 1)], None);
+
+    // One of its lines read alone at the level doesn't hold the run: the hybrid above the
+    // level is a candidate of the two lines.
+    let hybrid = (0..2, vec![(Prefix, 1)], None);
+    assert_eq!(read(Crafted), [shield_alone.clone(), hybrid]);
+    assert_eq!(read(Fractured), [shield_alone]);
+}
+
+#[test]
 fn each_way_a_line_adds_up_two_modifiers_is_a_candidate_after_the_one_that_reads_it_whole() {
     use Affix::{Prefix, Suffix};
     let tables = rarity_as_both_affixes();
