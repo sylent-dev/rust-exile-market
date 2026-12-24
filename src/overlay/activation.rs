@@ -36,6 +36,7 @@ use std::time::{Duration, Instant};
 
 use x11rb::protocol::xproto::Window;
 
+use super::Overlay;
 use crate::x11::{LazyConnection, Result};
 
 mod x_screen;
@@ -249,7 +250,7 @@ impl<S: Screen> Activation<S> {
     /// The player left the window without a click (Esc, the pointer moved away): the game
     /// becomes the active window again when the window closes, at the next
     /// [`Self::follow`].
-    pub fn back_to_game(&mut self) {
+    fn back_to_game(&mut self) {
         self.back_to_game = true;
     }
 
@@ -279,11 +280,27 @@ impl<S: Screen> Activation<S> {
         self.before.helper().is_some() && !self.holds()
     }
 
+    /// Follows `overlay`, the window over the game, at each frame, once it took in what happened
+    /// since the last one: left without a click (Esc, the pointer moved away), where the desktop
+    /// would choose the active window, the game becomes it again; `pending` while a press of
+    /// the hotkey is on its way or waits for its item, read after the active window. When the
+    /// next frame should come, while the window waits for something.
+    pub fn follow_overlay(
+        &mut self,
+        overlay: &mut Overlay,
+        pending: impl Fn() -> bool,
+        now: Instant,
+    ) -> Option<Duration> {
+        if overlay.take_back_to_game() {
+            self.back_to_game();
+        }
+        self.follow(overlay.opened(), pending, now)
+    }
+
     /// Follows the window over the game at each frame: `opened` while it is open (a new number
-    /// each time it opens), `pending` while a press of the hotkey is on its way or waits for its
-    /// item, read after the active window. When the next frame should come, while the window
-    /// waits for something.
-    pub fn follow(
+    /// each time it opens), `pending` as [`Self::follow_overlay`] has it. When the next frame
+    /// should come, while the window waits for something.
+    fn follow(
         &mut self,
         opened: Option<u64>,
         pending: impl Fn() -> bool,

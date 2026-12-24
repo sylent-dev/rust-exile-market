@@ -415,8 +415,8 @@ impl Overlay {
     /// Whether the player left the window without a click since the last call (Esc, the
     /// pointer moved away): where the window was the active one (a single screen), the game
     /// becomes it again. Not after a click, where the desktop activates the window clicked,
-    /// nor once the game is left.
-    pub fn take_back_to_game(&mut self) -> bool {
+    /// nor once the game is left. Asked by the activation alone ([`Activation::follow_overlay`]).
+    fn take_back_to_game(&mut self) -> bool {
         std::mem::take(&mut self.back_to_game)
     }
 
@@ -467,8 +467,14 @@ impl Overlay {
 
     /// While the window is open, a number that changes each time it opens, or opens again on the
     /// item of another hotkey.
-    #[must_use]
-    pub fn opened(&self) -> Option<u64> {
+    #[cfg_attr(
+        not(any(test, target_os = "linux")),
+        expect(
+            dead_code,
+            reason = "only the activation of Linux follows the openings"
+        )
+    )]
+    fn opened(&self) -> Option<u64> {
         self.shown.map(|_| self.openings)
     }
 

@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::*;
+use crate::overlay::{Closing, Point, PointerEvent, ScreenRect, Target};
 
 const GAME: Window = 10;
 const OVERLAY: Window = 20;
@@ -264,6 +265,68 @@ fn left_after_another_window_became_active_the_active_window_stays_there() {
     let desk = desk.borrow();
     assert_eq!(desk.active, Some(MAIN));
     assert_eq!(desk.activated, [HELPER]);
+}
+
+/// Where the hotkey of [`followed_active`] was pressed, in its game.
+const ITEM: Point = Point { x: 2000, y: 700 };
+/// Far from [`ITEM`], out of the zone that keeps the window open.
+const AWAY: Point = Point { x: 300, y: 300 };
+
+/// The window over the game opened by the hotkey on [`ITEM`], which closes when the pointer
+/// moves away, followed while the game holds the pointer until it holds the keyboard.
+fn followed_active() -> (Overlay, Activation<FakeScreen>, Desktop, Instant) {
+    let (mut activation, desk) = activation(true);
+    desk.borrow_mut().overlay = Some(OVERLAY);
+    let now = Instant::now();
+    let game = ScreenRect {
+        x: 0,
+        y: 0,
+        width: 2560,
+        height: 1440,
+    };
+    let target = Target {
+        pointer: ITEM,
+        game,
+    };
+    let mut overlay = Overlay::default();
+    overlay.hotkey(Some(target), Some(now), now);
+    assert!(overlay.copied(Some(now), Closing::ByMovingAway));
+    activation.follow_overlay(&mut overlay, || false, now);
+    activation.follow_overlay(&mut overlay, || false, now);
+    assert!(activation.holds());
+    (overlay, activation, desk, now)
+}
+
+#[test]
+fn the_window_left_by_moving_away_gives_the_active_window_back_to_the_game() {
+    let (mut overlay, mut activation, desk, now) = followed_active();
+    let left = later(now, 100);
+
+    overlay.pointer_told(PointerEvent::Move(AWAY), None, left);
+    assert_eq!(overlay.shown(), None);
+    activation.follow_overlay(&mut overlay, || false, left);
+
+    assert!(!activation.holds());
+    let desk = desk.borrow();
+    assert_eq!(desk.activated, [HELPER, GAME]);
+    assert_eq!(desk.active, Some(GAME));
+    assert_eq!(desk.helper, None);
+}
+
+#[test]
+fn the_window_closed_by_a_click_in_the_game_leaves_the_active_window_to_the_desktop() {
+    let (mut overlay, mut activation, desk, now) = followed_active();
+    let clicked = later(now, 100);
+
+    // The desktop hasn't activated the game yet: the helper still is the active window.
+    overlay.pointer_told(PointerEvent::Press(AWAY), None, clicked);
+    assert_eq!(overlay.shown(), None);
+    activation.follow_overlay(&mut overlay, || false, clicked);
+
+    assert!(!activation.holds());
+    let desk = desk.borrow();
+    assert_eq!(desk.activated, [HELPER]);
+    assert_eq!(desk.helper, None);
 }
 
 /// The copy of a hotkey pressed while the window is the active one: the game made the active

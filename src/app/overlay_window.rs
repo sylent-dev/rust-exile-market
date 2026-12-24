@@ -108,13 +108,8 @@ impl OverlayWindow {
         // the game to hold the pointer. A press on its way, not received yet, is pending too: its
         // copy makes the game the active window before it is told.
         let waiting = self.overlay.waiting();
-        // Left without a click, where the desktop would choose the active window (Esc, the
-        // pointer moved away): the game becomes it again.
-        if self.overlay.take_back_to_game() {
-            self.activation.back_to_game();
-        }
-        if let Some(after) = self.activation.follow(
-            self.overlay.opened(),
+        if let Some(after) = self.activation.follow_overlay(
+            &mut self.overlay,
             || waiting || hotkey.on_its_way(),
             now,
         ) {
