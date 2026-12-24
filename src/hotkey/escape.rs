@@ -9,8 +9,8 @@
 #[cfg(target_os = "linux")]
 use std::fmt::Display;
 
-use global_hotkey::GlobalHotKeyEvent;
 use global_hotkey::hotkey::{Code, HotKey};
+use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 
 /// Esc alone, as the hotkeys of the system grab it: with Ctrl, Shift, Alt or Super held, the
 /// key stays the game's.
@@ -21,6 +21,12 @@ pub fn hotkey() -> HotKey {
 /// Whether `event` is of Esc, its press or its release, rather than of the price-check hotkey.
 pub fn is_escape(event: GlobalHotKeyEvent) -> bool {
     event.id == hotkey().id()
+}
+
+/// Whether `event` is the press of Esc, which the window is told of: the game would take the
+/// key at its press too. Its release tells nothing.
+pub fn is_press(event: GlobalHotKeyEvent) -> bool {
+    is_escape(event) && event.state == HotKeyState::Pressed
 }
 
 /// Whether Esc is grabbed, followed each time the window over the game asks for it, or no
@@ -35,8 +41,12 @@ pub struct EscapeGrab {
 impl EscapeGrab {
     /// Takes Esc with `grab` when it is `wanted`, and gives it back with `release` when it no
     /// longer is; nothing when it is so already. A grab that fails (the key taken by another
-    /// application) leaves Esc to the game, and is tried again the next time it is wanted; a
-    /// release that fails keeps the key taken, and is tried again the next time it isn't.
+    /// application) leaves Esc to the game, and is tried again the next time it is wanted. A
+    /// release that fails keeps the key taken, and is only tried again once the key, wanted
+    /// again meanwhile, no longer is: after the next pin, since this is asked at each change
+    /// only. `global-hotkey` 0.9.0 fails to release a key only when it can no longer read its
+    /// keycode, the connection lost, where the X server gave the key back already
+    /// (`unregister_hotkey` in its `src/platform_impl/x11/mod.rs`, read on 2026-12-24).
     pub fn follow<E: Display>(
         &mut self,
         wanted: bool,
@@ -71,8 +81,6 @@ mod tests {
     #[cfg(target_os = "linux")]
     use std::cell::RefCell;
 
-    use global_hotkey::HotKeyState;
-
     use super::*;
     use crate::hotkey::Shortcut;
 
@@ -84,6 +92,18 @@ mod tests {
             let id = Shortcut::default().hotkey().id();
             assert!(!is_escape(GlobalHotKeyEvent { id, state }));
         }
+    }
+
+    #[test]
+    fn the_window_is_told_of_the_press_of_esc_only() {
+        let esc = hotkey().id();
+        let ctrl_d = Shortcut::default().hotkey().id();
+        let event = |id, state| GlobalHotKeyEvent { id, state };
+
+        assert!(is_press(event(esc, HotKeyState::Pressed)));
+        // Its release, taken from the game with its press, closes nothing more.
+        assert!(!is_press(event(esc, HotKeyState::Released)));
+        assert!(!is_press(event(ctrl_d, HotKeyState::Pressed)));
     }
 
     /// Follows `wanted` with a grab and a release that write themselves in `calls`, in order

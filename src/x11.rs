@@ -182,7 +182,7 @@ impl Session {
     /// pointer through it.
     pub fn pointer_on_veil(&self) -> Result<bool> {
         let window = self.pointer()?.child;
-        Ok(window != x11rb::NONE && self.is_ours(window)? && self.is_veil(window)?)
+        Ok(window != x11rb::NONE && self.is_ours(window)? && self.is_veil(window)? == Some(true))
     }
 
     /// The window that has the keyboard.
@@ -268,18 +268,20 @@ impl Session {
         window: Window,
         attributes: &GetWindowAttributesReply,
     ) -> Result<bool> {
-        Ok(attributes.override_redirect && self.is_ours(window)? && !self.is_veil(window)?)
+        Ok(attributes.override_redirect
+            && self.is_ours(window)?
+            && is_overlay_among_ours(self.is_veil(window)?))
     }
 
-    /// Whether `window` is the veil over the game, which its class tells ([`VEIL_CLASS`]). A
-    /// window gone isn't.
-    fn is_veil(&self, window: Window) -> Result<bool> {
+    /// Whether `window` is the veil over the game, which its class tells ([`VEIL_CLASS`]); none
+    /// when the window is gone meanwhile.
+    fn is_veil(&self, window: Window) -> Result<Option<bool>> {
         let class = unless_gone(
             self.connection
                 .get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)?
                 .reply(),
         )?;
-        Ok(class.is_some_and(|class| class.value == VEIL_CLASS))
+        Ok(class.map(|class| class.value == VEIL_CLASS))
     }
 
     /// The children of the root window from the bottom of the stack to its top, with their
@@ -423,6 +425,13 @@ pub fn unless_gone<T>(reply: std::result::Result<T, ReplyError>) -> Result<Optio
     }
 }
 
+/// Whether a window of this application that the window manager doesn't manage is the window
+/// over the game, by whether it is the `veil`, none when the window is gone since it was told
+/// of this application: neither the veil nor a window gone is.
+fn is_overlay_among_ours(veil: Option<bool>) -> bool {
+    veil == Some(false)
+}
+
 /// The class of the helper of the window over the game (`WM_CLASS`: its instance, then its class).
 pub const HELPER_CLASS: &[u8] = b"exile-market-helper\0exile-market\0";
 
@@ -445,6 +454,14 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     const ROOT: Window = 0x410;
+
+    #[test]
+    fn among_ours_the_window_over_the_game_is_neither_the_veil_nor_a_window_gone() {
+        assert!(is_overlay_among_ours(Some(false)));
+        assert!(!is_overlay_among_ours(Some(true)));
+        // The veil destroyed between the two readings of it.
+        assert!(!is_overlay_among_ours(None));
+    }
 
     /// A connection that counts itself in `connections`, the static of its test, which the
     /// function given to a [`LazyConnection`] can't capture.

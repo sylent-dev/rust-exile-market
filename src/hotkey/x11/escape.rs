@@ -58,11 +58,11 @@ impl EscapeKey {
 }
 
 /// Grabs and releases Esc as `orders` say, until they end or the hotkeys of the system are
-/// dropped. Of the orders that came while the last one was carried out, only the last counts.
+/// dropped.
 fn follow(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
     let mut grab = EscapeGrab::default();
-    while let Ok(wanted) = orders.recv() {
-        let wanted = orders.try_iter().last().unwrap_or(wanted);
+    while let Ok(first) = orders.recv() {
+        let wanted = last_order(first, orders);
         let Some(manager) = manager.upgrade() else {
             return;
         };
@@ -71,5 +71,72 @@ fn follow(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
             || manager.register(escape::hotkey()),
             || manager.unregister(escape::hotkey()),
         );
+    }
+}
+
+/// The order to carry out once `first` is received: the last of those that came since, while
+/// the one before was carried out (`global-hotkey` answers late during a copy). Each carried
+/// out in turn, Esc would be taken for a window closed since, and the game left without it for
+/// as long.
+fn last_order(first: bool, orders: &Receiver<bool>) -> bool {
+    orders.try_iter().last().unwrap_or(first)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An Esc key that tells no thread: its orders are read by the test.
+    fn escape_key() -> (EscapeKey, Receiver<bool>) {
+        let (orders, received) = std::sync::mpsc::channel();
+        let escape = EscapeKey {
+            wanted: false,
+            orders: Some(orders),
+        };
+        (escape, received)
+    }
+
+    #[test]
+    fn the_thread_is_told_of_each_change_and_of_nothing_else() {
+        let (mut escape, received) = escape_key();
+
+        // Asked at each frame: not pinned, pinned for two frames, closed, pinned again.
+        for wanted in [false, true, true, false, false, true] {
+            escape.take(wanted);
+        }
+
+        // The release is told as the grab is: Esc goes back to the game.
+        assert_eq!(received.try_iter().collect::<Vec<_>>(), [true, false, true]);
+    }
+
+    #[test]
+    fn of_the_orders_that_came_meanwhile_only_the_last_counts() {
+        let (mut escape, received) = escape_key();
+        // Pinned, then closed, while a copy kept the thread of the hotkeys busy.
+        escape.take(true);
+        escape.take(false);
+        let first = received.recv().expect("the first order");
+
+        assert!(first);
+        assert!(!last_order(first, &received));
+        // Nothing came since: the order received.
+        assert!(last_order(true, &received));
+        assert!(!last_order(false, &received));
+    }
+
+    #[test]
+    fn without_its_thread_esc_stays_the_games_and_nothing_fails() {
+        let mut escape = EscapeKey {
+            wanted: false,
+            orders: None,
+        };
+        escape.take(true);
+        escape.take(false);
+
+        // And once the thread ended, with the hotkeys of the system.
+        let (mut escape, received) = escape_key();
+        drop(received);
+        escape.take(true);
+        escape.take(false);
     }
 }
