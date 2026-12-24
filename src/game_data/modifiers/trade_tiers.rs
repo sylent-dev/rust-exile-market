@@ -81,7 +81,7 @@ pub(super) struct TradeTiers {
 }
 
 /// The tiers of the explicit `modifiers` of `item`, rare or magic, copied from the in-game
-/// trade, found from their values in the tables of its base among the tiers its level allows;
+/// trade, found from their values in the tables of its base among the tiers it allows;
 /// the other modifiers count as the affix their header tells. A
 /// modifier no tier holds isn't among those found, nor counted as a prefix or a suffix: a stat
 /// the tables don't know; nor a line adding up two modifiers of the same stat in more than one

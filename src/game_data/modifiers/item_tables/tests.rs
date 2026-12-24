@@ -5,8 +5,7 @@
 use super::*;
 use crate::game_data::bases::Domain;
 use crate::game_data::modifiers::fixtures::{
-    ENERGY_SHIELD, LIFE, MANA, copied, copied_line, copied_line_without_number, copied_lines,
-    equipment, table, tier,
+    ENERGY_SHIELD, LIFE, MANA, copied, copied_line, copied_lines, equipment, table, tier,
 };
 use crate::game_data::modifiers::tables::{TableLord, TableSource};
 use crate::item::{Currency, ModifierOrigin};
@@ -175,28 +174,47 @@ fn a_tier_without_a_range_for_each_value_of_the_copied_lines_gives_no_tiers() {
     assert_eq!(tiers(&[0, 1], &two_lines), None);
 }
 
-#[test]
-fn an_item_can_roll_the_tiers_of_its_level_at_most_and_any_tier_without_its_level() {
-    let helmet = equipment(&["helmet"]);
-    let allows = |item_level, tier_level| {
-        let tables = ItemTables {
-            all: &[],
-            base: &helmet,
-            item_level,
-        };
-        tables.allows(&tier(1, tier_level, &[]))
+/// Whether a helmet of `item_level` can have a tier of `tier_level` on a modifier the game
+/// marks of `origin`.
+fn allows(origin: Option<ModifierOrigin>, item_level: Option<u32>, tier_level: u32) -> bool {
+    let tables = ItemTables {
+        all: &[],
+        base: &equipment(&["helmet"]),
+        item_level,
     };
-
-    assert!(allows(Some(50), 49));
-    assert!(allows(Some(50), 50));
-    assert!(!allows(Some(50), 51));
-    // A copy that doesn't write the level of its item.
-    assert!(allows(None, 100));
+    tables.allows(origin, &tier(1, tier_level, &[]))
 }
 
-/// What a lookup gave of each modifier: the index of its first table, the number and the
-/// level of each of its tiers, and the copied values.
-type HeldModifiers = Vec<(usize, Vec<(u32, u32)>, Vec<f64>)>;
+#[test]
+fn an_item_can_roll_the_tiers_of_its_level_at_most_and_any_tier_without_its_level() {
+    assert!(allows(None, Some(50), 49));
+    assert!(allows(None, Some(50), 50));
+    assert!(!allows(None, Some(50), 51));
+    // A copy that doesn't write the level of its item.
+    assert!(allows(None, None, 100));
+}
+
+#[test]
+fn only_a_crafted_modifier_has_a_tier_above_the_level_of_its_item() {
+    use ModifierOrigin::{Crafted, Desecrated, Fractured, Vaal};
+    let above_its_level: Vec<Option<ModifierOrigin>> = [
+        None,
+        Some(Crafted),
+        Some(Desecrated),
+        Some(Fractured),
+        Some(Vaal),
+    ]
+    .into_iter()
+    .filter(|&origin| allows(origin, Some(29), 60))
+    .collect();
+
+    // A currency adds its modifier in its own tier, whatever the level of the item.
+    assert_eq!(above_its_level, [Some(Crafted)]);
+}
+
+/// What a lookup gave of each modifier: the index of its first table, and the number and the
+/// level of each of its tiers.
+type HeldModifiers = Vec<(usize, Vec<(u32, u32)>)>;
 
 /// What `held` gave, to compare whole.
 fn modifiers<'a>(held: impl Iterator<Item = Held<'a>>) -> HeldModifiers {
@@ -206,7 +224,7 @@ fn modifiers<'a>(held: impl Iterator<Item = Held<'a>>) -> HeldModifiers {
             .iter()
             .map(|tier| (tier.number, tier.level))
             .collect();
-        (held.index, tiers, held.values)
+        (held.index, tiers)
     })
     .collect()
 }
@@ -269,10 +287,10 @@ fn the_modifiers_that_have_the_lines_of_a_copied_one_are_given_once_in_the_order
         modifiers(tables.holding(&copied))
     };
     let two_tiers = vec![(1, 40), (2, 1)];
-    let life = (0, two_tiers.clone(), vec![25.0]);
-    let suffix = (4, two_tiers.clone(), vec![25.0]);
-    let alloy = (5, two_tiers.clone(), vec![25.0]);
-    let lord = (6, two_tiers, vec![25.0]);
+    let life = (0, two_tiers.clone());
+    let suffix = (4, two_tiers.clone());
+    let alloy = (5, two_tiers.clone());
+    let lord = (6, two_tiers);
 
     assert_eq!(holding(None), [life.clone(), suffix.clone()]);
     assert_eq!(
@@ -301,7 +319,7 @@ fn a_modifier_is_given_at_its_first_table_with_the_tiers_of_its_tables_that_roll
 
     assert_eq!(
         modifiers(tables.holding(&copied(&[(LIFE, 70.0)]))),
-        [(0, vec![(1, 60)], vec![70.0])]
+        [(0, vec![(1, 60)])]
     );
 }
 
@@ -327,7 +345,7 @@ fn the_modifiers_of_an_affix_are_those_of_its_tables_alone() {
 }
 
 #[test]
-fn the_lines_of_a_hybrid_copied_in_another_order_give_its_values_and_ranges_in_that_order() {
+fn the_lines_of_a_hybrid_copied_in_another_order_give_its_ranges_in_that_order() {
     let hybrid = table(
         "Hybrid",
         "prefix",
@@ -342,46 +360,9 @@ fn the_lines_of_a_hybrid_copied_in_another_order_give_its_values_and_ranges_in_t
     };
     let copied = copied(&[(LIFE, 25.0), (ENERGY_SHIELD, 15.0)]);
 
-    let held: Vec<(Vec<Tier>, Vec<f64>)> = tables
-        .holding(&copied)
-        .map(|held| (held.tiers, held.values))
-        .collect();
+    let held: Vec<Vec<Tier>> = tables.holding(&copied).map(|held| held.tiers).collect();
 
-    assert_eq!(
-        held,
-        [(
-            vec![tier(1, 1, &[(20.0, 29.0), (10.0, 19.0)])],
-            vec![25.0, 15.0]
-        )]
-    );
-}
-
-#[test]
-fn a_line_without_number_copied_in_another_order_is_divided_as_its_own_line_shows_it() {
-    const RAGE: &str = "Inherent Rage loss starts 1 second later";
-    // Shown in seconds, stored in milliseconds.
-    let mut timed = table(
-        "Timed",
-        "prefix",
-        &[RAGE, LIFE],
-        &[(1, &[(1, 3), (20, 29)])],
-    );
-    timed.lines[0].divisor = 1000.0;
-    let helmet = equipment(&["helmet"]);
-    let tables = ItemTables {
-        all: std::slice::from_ref(&timed),
-        base: &helmet,
-        item_level: None,
-    };
-    // The life copied first, then the line whose string gives 2000 milliseconds.
-    let copied = copied_lines(vec![
-        copied_line(LIFE, &[25.0]),
-        copied_line_without_number(RAGE, 2000.0),
-    ]);
-
-    let values: Vec<Vec<f64>> = tables.holding(&copied).map(|held| held.values).collect();
-
-    assert_eq!(values, [[25.0, 2.0]]);
+    assert_eq!(held, [[tier(1, 1, &[(20.0, 29.0), (10.0, 19.0)])]]);
 }
 
 #[test]

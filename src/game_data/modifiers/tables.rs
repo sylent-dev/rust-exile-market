@@ -94,20 +94,12 @@ impl From<TableAffix> for Affix {
 #[derive(Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct TableLine {
-    /// The English template of the line, as Exiled Exchange 2 writes it.
+    /// The English template of the line, as Exiled Exchange 2 writes it. The value a copy
+    /// written without number gives, that of the stat (1 for `Loads an additional bolt`), is
+    /// in the ranges of its tiers as it is: the generator leaves out a modifier whose line
+    /// shows that value divided (the 1000 milliseconds of `Inherent Rage loss starts 1 second
+    /// later`, shown in seconds).
     pub(super) template: String,
-    /// What the value of the stat is divided by to be shown, for a line of one value that can
-    /// be written without number: its value is then that of the stat (1000 for `Inherent Rage
-    /// loss starts 1 second later`, shown in seconds; no such line rolls on a base on
-    /// 2026-10-28, the generator writes the divisor when one does).
-    #[serde(default = "default_divisor")]
-    pub(super) divisor: f64,
-}
-
-/// The divisor of a line the generator writes without one ([`TableLine::divisor`]): its value
-/// is shown as the stat stores it.
-fn default_divisor() -> f64 {
-    1.0
 }
 
 /// A tier of a table, as the generator writes it.

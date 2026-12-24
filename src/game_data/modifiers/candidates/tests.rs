@@ -9,7 +9,8 @@ use crate::game_data::bases::{BaseSpawn, Domain};
 use crate::game_data::modifiers::fixtures::{
     AffixTiers, ENERGY_SHIELD, LIFE, MANA, RARITY, copied, copied_lines, equipment, marked, table,
 };
-use crate::game_data::modifiers::tables::TableLord;
+use crate::game_data::modifiers::tables::{TableLord, TableSource};
+use crate::item::Currency;
 
 /// What a candidate reads: the modifiers of its run, the tier number of each affix it can be,
 /// and for a split line the index of its modifier among those of the item, with the affix and
@@ -321,6 +322,116 @@ fn the_tier_of_a_candidate_is_the_worst_that_holds_its_values_among_those_the_it
     // In the first tier only, which an item of level 10 can't roll.
     assert_eq!(read(Some(10), 12.0), []);
     assert_eq!(read(None, 12.0), [(0..1, vec![(Prefix, 1)], None)]);
+}
+
+#[test]
+fn only_a_crafted_run_no_tier_of_the_level_holds_is_read_above_the_level() {
+    use Affix::{Prefix, Suffix};
+    use ModifierOrigin::{Crafted, Fractured};
+    // The ordinary life, whose T1 `11–15` needs the level 50, as a prefix and as a suffix,
+    // and the life of an essence, of level 1 as the generator writes it: `10–13`, a prefix.
+    // No two of them add up to a value read here.
+    let tables = [
+        table("Life", "prefix", &[LIFE], &[(50, &[(11, 15)])]),
+        table("LifeSuffix", "suffix", &[LIFE], &[(50, &[(11, 15)])]),
+        Table {
+            source: Some(TableSource::Essence),
+            ..table("EssenceLife", "prefix", &[LIFE], &[(1, &[(10, 13)])])
+        },
+    ];
+    // The affixes of the one candidate, and the currency of the first.
+    let read = |item_level, origin, life| {
+        let candidates = candidates_in(
+            &tables,
+            Some(item_level),
+            &[Some(marked(origin, LIFE, life))],
+        );
+        let currencies: Vec<_> = candidates
+            .iter()
+            .filter_map(|candidate| candidate.affixes.first())
+            .map(|(_, tiers)| tiers.currency)
+            .collect();
+        (read(&candidates), currencies)
+    };
+    let either_affix = vec![(0..1, vec![(Prefix, 1), (Suffix, 1)], None)];
+
+    // No tier of the level 10 holds 15: the tier a currency added, above the level.
+    assert_eq!(read(10, Crafted, 15.0), (either_affix.clone(), vec![None]));
+    // The essence holds 12 at the level 10: its modifier alone, a prefix, though the ordinary
+    // tiers above the level hold it as well, the suffix as no tier of the level does.
+    assert_eq!(
+        read(10, Crafted, 12.0),
+        (
+            vec![(0..1, vec![(Prefix, 1)], None)],
+            vec![Some(Currency::Essence)]
+        )
+    );
+    // At their level, the ordinary tiers hold it too: the first of the file, and no currency.
+    assert_eq!(read(50, Crafted, 12.0), (either_affix, vec![None]));
+    // A line the game marks otherwise stays under the level of the item.
+    assert_eq!(read(10, Fractured, 15.0), (Vec::new(), Vec::new()));
+}
+
+#[test]
+fn a_crafted_line_two_modifiers_of_the_level_add_up_to_is_read_whole_above_the_level() {
+    use Affix::Prefix;
+    use ModifierOrigin::{Crafted, Fractured};
+    // The ordinary life, `5–9` at the level 1 and `20–25` at the level 50, and the life of an
+    // essence, `15`: at the level 10, 22 is the ordinary tier of the level and the essence
+    // added up, or the ordinary tier above the level alone.
+    let tables = [
+        table(
+            "Life",
+            "prefix",
+            &[LIFE],
+            &[(1, &[(5, 9)]), (50, &[(20, 25)])],
+        ),
+        Table {
+            source: Some(TableSource::Essence),
+            ..table("EssenceLife", "prefix", &[LIFE], &[(1, &[(15, 15)])])
+        },
+    ];
+    let read = |origin| {
+        let copied = [Some(marked(origin, LIFE, 22.0))];
+        read(&candidates_in(&tables, Some(10), &copied))
+    };
+    let added_up = (0..1, vec![(Prefix, 2)], Some((0, Prefix, 1)));
+
+    // A sum of the level isn't a tier of the level that holds the line: the whole tier above
+    // the level is a candidate, the first, and the sum stays one.
+    let whole = (0..1, vec![(Prefix, 1)], None);
+    assert_eq!(read(Crafted), [whole, added_up.clone()]);
+    assert_eq!(read(Fractured), [added_up]);
+}
+
+#[test]
+fn a_crafted_run_of_two_lines_no_tier_of_the_level_holds_is_read_above_the_level() {
+    use Affix::Prefix;
+    use ModifierOrigin::{Crafted, Fractured};
+    // The hybrid needs the level 50; the energy shield alone is of the level 1.
+    let tables = [
+        table(
+            "Hybrid",
+            "prefix",
+            &[ENERGY_SHIELD, LIFE],
+            &[(50, &[(10, 19), (20, 29)])],
+        ),
+        table("Shield", "prefix", &[ENERGY_SHIELD], &[(1, &[(10, 19)])]),
+    ];
+    let read = |origin| {
+        let copied = [
+            marked(origin, ENERGY_SHIELD, 15.0),
+            marked(origin, LIFE, 25.0),
+        ];
+        read(&candidates_in(&tables, Some(10), &copied.map(Some)))
+    };
+    let shield_alone = (0..1, vec![(Prefix, 1)], None);
+
+    // One of its lines read alone at the level doesn't hold the run: the hybrid above the
+    // level is a candidate of the two lines.
+    let hybrid = (0..2, vec![(Prefix, 1)], None);
+    assert_eq!(read(Crafted), [shield_alone.clone(), hybrid]);
+    assert_eq!(read(Fractured), [shield_alone]);
 }
 
 #[test]

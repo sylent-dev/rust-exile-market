@@ -73,15 +73,16 @@ struct Variant {
 pub(super) struct Line {
     /// Its English template, as Exiled Exchange 2 writes it (`Adds # to # Lightning Damage`).
     pub(super) template: String,
-    /// What the value of the stat is divided by to be shown, e.g. 1000 for milliseconds shown
-    /// in seconds: the value of a line written without number (`Inherent Rage loss starts 1
-    /// second later`) is that of the stat, 1000.
-    #[serde(skip_serializing_if = "is_one")]
-    divisor: i64,
     /// Whether the template is one of Exiled Exchange 2: a line without template can't be
     /// found, nor its modifier.
     #[serde(skip)]
     pub(super) is_known: bool,
+    /// Whether a string without number writes a value the ranges show divided: the 1000
+    /// milliseconds of `Inherent Rage loss starts 1 second later`, of a range of 1 to 2
+    /// seconds. The application compares the value of such a string with the ranges as they
+    /// are: the modifier is left out.
+    #[serde(skip)]
+    pub(super) is_shown_divided: bool,
     /// The string of the game whose template is known without the `+` of its number
     /// ([`LineTranslator::known_alone`]), printed by the generator; the same for every tier of a
     /// translation, so it doesn't split the tiers of a table.
@@ -94,20 +95,11 @@ impl Line {
     fn unknown(template: String) -> Self {
         Self {
             template,
-            divisor: 1,
             is_known: false,
+            is_shown_divided: false,
             string_with_plus: None,
         }
     }
-}
-
-/// Whether a divisor is 1, left unwritten.
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "the signature serde asks for"
-)]
-fn is_one(value: &i64) -> bool {
-    *value == 1
 }
 
 /// The range of each value of a line.
@@ -252,20 +244,17 @@ impl<'a> LineTranslator<'a> {
         let ranges = translation.ranges(&indexes)?;
         // A string without number of Exiled Exchange 2 gives the value of the stat, e.g. 1000
         // milliseconds for `Inherent Rage loss starts 1 second later`, which the application
-        // divides to compare it with the ranges as the game shows them; a line without such a
-        // string needs no divisor.
+        // compares with the ranges as the game shows them, in seconds for that line; a line
+        // without such a string is read by its numbers alone.
         let written_without_number = self
             .known_template(modifier, &translation.templates_without_number())?
             .is_some_and(|known| known.template == template);
-        let divisor = if written_without_number {
-            translation.divisor_of_its_value(&indexes)?
-        } else {
-            1
-        };
+        let is_shown_divided =
+            written_without_number && translation.divisor_of_its_value(&indexes)? != 1;
         let line = Line {
             template: template.to_owned(),
-            divisor,
             is_known: true,
+            is_shown_divided,
             string_with_plus,
         };
         Ok((line, ranges))

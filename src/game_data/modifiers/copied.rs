@@ -109,18 +109,10 @@ impl<'a> Copied<'a> {
             .collect()
     }
 
-    /// The values of the copied lines, in their order, as the table of `lines` shows them: the
-    /// value a line without number gives, divided as its table line says.
-    pub(super) fn values(&self, lines: &[TableLine], order: &[usize]) -> Vec<f64> {
-        let mut values = Vec::new();
-        for (copied, &index) in self.lines.iter().zip(order) {
-            values.extend(&copied.values);
-            if let Some(written) = copied.written {
-                let divisor = lines.get(index).map_or(1.0, |line| line.divisor);
-                values.push(written / divisor);
-            }
-        }
-        values
+    /// The values of the copied lines, in their order ([`CopiedLine::all_values`]): what the
+    /// ranges of a tier are compared with, whatever the table.
+    pub(super) fn values(&self) -> Vec<f64> {
+        self.lines.iter().flat_map(CopiedLine::all_values).collect()
     }
 
     /// How well `tier` holds the copied `values`; none when it hasn't a range for each value,
@@ -167,8 +159,9 @@ pub(super) struct CopiedLine<'a> {
     pub(super) templates: Vec<&'a str>,
     /// The values of its `#`, with the sign of the stat.
     pub(super) values: Vec<f64>,
-    /// The value its string gives, for a line without `#` (`Loads an additional bolt` is 1),
-    /// as the stat stores it.
+    /// The value its string gives, for a line without `#` only (`Loads an additional bolt` is
+    /// 1): that of the stat, which the tiers of a table show as it is
+    /// ([`TableLine::template`]).
     pub(super) written: Option<f64>,
 }
 
@@ -178,13 +171,14 @@ impl CopiedLine<'_> {
         self.templates.contains(&template)
     }
 
+    /// Its values: those of its `#`, or the one its string gives.
+    pub(super) fn all_values(&self) -> impl Iterator<Item = f64> + '_ {
+        self.values.iter().copied().chain(self.written)
+    }
+
     /// How many values the line has.
     pub(super) fn count(&self) -> usize {
-        if self.values.is_empty() {
-            usize::from(self.written.is_some())
-        } else {
-            self.values.len()
-        }
+        self.all_values().count()
     }
 }
 

@@ -276,7 +276,7 @@ pub fn reduce(
         LineTranslator::new(&files.translations, &files.tablet_translations, templates);
     let grouped = group_tiers(&files.modifiers, &translator, &currency_spawns, report)?;
 
-    let mut notes = LineNotes::default();
+    let mut notes = TableNotes::default();
     let mut tables: Vec<Table> = grouped
         .into_iter()
         .filter_map(|(key, tiers)| table(key, tiers, &released, &mut notes))
@@ -293,21 +293,35 @@ pub fn reduce(
     Ok((tables, base_spawns))
 }
 
-/// The lines the tables note once they are built: those without template, whose modifier is
-/// left out, and those known without the `+` of their number, with their template.
+/// What the tables note once they are built: how many prefixes and suffixes of each domain
+/// roll on no released base; the lines without template and those a string without number
+/// writes with a value shown divided ([`Line::is_shown_divided`]), whose modifier is left out;
+/// and the lines known without the `+` of their number, with their template.
 #[derive(Default)]
-struct LineNotes {
+struct TableNotes {
+    on_no_released_base: BTreeMap<String, usize>,
     without_template: BTreeSet<String>,
+    shown_divided: BTreeSet<String>,
     /// The string of the game, with its `+`, and the template it is known as.
     known_without_plus: BTreeSet<(String, String)>,
 }
 
-impl LineNotes {
+impl TableNotes {
     /// Notes them in `report`.
     fn write_to(self, report: &mut Report) {
+        report.note_counts(
+            "Prefixes and suffixes that roll on no released base, left out",
+            &self.on_no_released_base,
+        );
         for line in self.without_template {
             report.note(
                 "Modifier lines without template, their modifier left out",
+                line,
+            );
+        }
+        for line in self.shown_divided {
+            report.note(
+                "Modifier lines without number whose value is shown divided, their modifier left out",
                 line,
             );
         }
@@ -321,19 +335,21 @@ impl LineNotes {
 }
 
 /// The table of the `tiers` grouped under `key`, or none when it is left out: it rolls on no base
-/// among `released` of its domains, has no line, or has a line without template, noted in
+/// among `released` of its domains, its modifiers counted in `notes`, has no line, or has a line
+/// without template or one a string without number writes with a value shown divided, noted in
 /// `notes` with its lines known without the `+` of their number.
 fn table(
     key: TableKey,
     mut tiers: Vec<Tier>,
     released: &[&SourceBase],
-    notes: &mut LineNotes,
+    notes: &mut TableNotes,
 ) -> Option<Table> {
     let lord = lord(&key.spawn);
     let spawn = released_spawn(key.spawn, &key.domain, released);
     // A modifier that rolls on no released base of its domains, e.g. one of Path of Exile left
-    // in the files, or a desecrated one of the waystones.
+    // in the files, or a desecrated one of the waystones: each tier is one of them.
     if !spawn.iter().any(SpawnWeight::rolls) {
+        *notes.on_no_released_base.entry(key.domain).or_default() += tiers.len();
         return None;
     }
     // A modifier without line, its values all 0 (`TrapThrowSpeed`), is never written.
@@ -341,11 +357,14 @@ fn table(
         return None;
     }
     // A line without template can't be found, nor its modifier.
-    let unknown: Vec<&Line> = key.lines.iter().filter(|line| !line.is_known).collect();
-    if !unknown.is_empty() {
-        notes
-            .without_template
-            .extend(unknown.iter().map(|line| line.template.clone()));
+    let is_unknown = |line: &Line| !line.is_known;
+    if note_lines(&key.lines, is_unknown, &mut notes.without_template) {
+        return None;
+    }
+    // Nor one whose string without number gives a value the tiers show divided: the
+    // application compares the two as they are.
+    let is_shown_divided = |line: &Line| line.is_shown_divided;
+    if note_lines(&key.lines, is_shown_divided, &mut notes.shown_divided) {
         return None;
     }
     notes
@@ -368,6 +387,17 @@ fn table(
         lord,
         tiers,
     })
+}
+
+/// Notes in `noted` the templates of those of `lines` that `is_left_out`; whether one is.
+fn note_lines(
+    lines: &[Line],
+    is_left_out: impl Fn(&Line) -> bool,
+    noted: &mut BTreeSet<String>,
+) -> bool {
+    let left_out: Vec<&Line> = lines.iter().filter(|line| is_left_out(line)).collect();
+    noted.extend(left_out.iter().map(|line| line.template.clone()));
+    !left_out.is_empty()
 }
 
 /// The lord of the Abyss whose modifier rolls with `spawn`, by the first of his tags that rolls.
@@ -400,8 +430,10 @@ fn released_spawn(
 /// The tiers of the prefixes and suffixes of `modifiers` that roll (with the currency and the
 /// spawn weights of `currency_spawns` for those only a currency adds), grouped by table, their lines
 /// written by `translator`. Notes in `report` those left out without an error, which a patch may
-/// have brought: one named as those only a currency adds that its lists don't have, and those of
-/// a domain the application doesn't read.
+/// have brought: one named as those only a currency adds that its lists don't have, how many
+/// are of each domain the application doesn't read, and how many of each domain it reads roll
+/// on no tag: a new currency whose modifiers aren't named as those of an essence or of an alloy
+/// would have them there.
 fn group_tiers(
     modifiers: &BTreeMap<String, SourceModifier>,
     translator: &LineTranslator<'_>,
@@ -410,6 +442,7 @@ fn group_tiers(
 ) -> Result<BTreeMap<TableKey, Vec<Tier>>> {
     let mut grouped: BTreeMap<TableKey, Vec<Tier>> = BTreeMap::new();
     let mut other_domains: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut on_no_tag: BTreeMap<&str, usize> = BTreeMap::new();
     for (id, modifier) in modifiers {
         if !modifier.is_affix() {
             continue;
@@ -431,17 +464,20 @@ fn group_tiers(
             .iter()
             .any(SpawnWeight::rolls);
         if !rolls {
+            *on_no_tag.entry(&modifier.domain).or_default() += 1;
             continue;
         }
         let (key, tier) = table_tier(id, modifier, currency_spawn, translator)?;
         grouped.entry(key).or_default().push(tier);
     }
-    for (domain, count) in other_domains {
-        report.note(
-            "Prefixes and suffixes of a domain the application doesn't read, left out",
-            format!("{domain}: {count}"),
-        );
-    }
+    report.note_counts(
+        "Prefixes and suffixes of a domain the application doesn't read, left out",
+        &other_domains,
+    );
+    report.note_counts(
+        "Prefixes and suffixes that roll on no tag, left out",
+        &on_no_tag,
+    );
     Ok(grouped)
 }
 

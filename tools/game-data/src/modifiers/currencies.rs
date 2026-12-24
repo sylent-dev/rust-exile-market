@@ -211,8 +211,8 @@ pub const ALLOYS: &[CurrencyModifier] = &[
         &[("staff", 1), ("wand", 1), ("focus", 1)],
     ),
     // The Swift Alloy's in Craft of Exile, which has the alloys of before 1.0; since 1.0 on no
-    // page of poe2db, and a search of the belts of the league found none (trade site,
-    // 2026-12-23, without a control search).
+    // page of poe2db and on no belt of the league, of which 10,000 and more have the ordinary
+    // line (trade site, 2026-12-23).
     ("AlloyFlaskChargesPerSecond1", &[("belt", 1)]),
     ("AlloyLightningDamageIgnites1", &[("talisman", 1)]),
     ("AlloyLocalWardIncreasePercent1", &[("armour", 1)]),
@@ -242,6 +242,8 @@ pub const ALLOYS: &[CurrencyModifier] = &[
     ("AlloyRunicWardRechargeRate1", &[("belt", 1)]),
     ("AlloySkillEffectDuration1", &[("boots", 1)]),
     ("AlloySpellAreaOfEffect1", &[("helmet", 1)]),
+    // The other hybrid of the Celestial Alloy, of the staves and the wands (poe2db,
+    // 2026-12-23).
     ("AlloySpellLevelManaHybrid1", &[("staff", 1), ("wand", 1)]),
     ("AlloySpiritOnBoots1", &[("boots", 1)]),
     ("AlloyTemporaryMinionSkillLimit1", &[("boots", 1)]),
@@ -330,23 +332,24 @@ pub(super) fn currency_spawns(
     Ok(spawns)
 }
 
-/// An error when a line of the modifier `id` of `currency` has no template, or when it has no
-/// line: left out, it would be read as no modifier, without a word.
+/// An error when the lines of the modifier `id` of `currency` would leave it out of the tables:
+/// one without template, one a string without number writes with a value shown divided
+/// ([`Line::is_shown_divided`]), or no line at all. Left out, it would be read as no modifier,
+/// with a note of the report at most.
 pub(super) fn check_lines(id: &str, currency: Currency, lines: &[Line]) -> Result<()> {
+    let modifier = format!("{id}: a modifier of {}", currency.name_with_article());
     if let Some(line) = lines.iter().find(|line| !line.is_known) {
+        return Err(format!("{modifier} with a line without template, {}", line.template).into());
+    }
+    if let Some(line) = lines.iter().find(|line| line.is_shown_divided) {
         return Err(format!(
-            "{id}: a modifier of {} with a line without template, {}",
-            currency.name_with_article(),
+            "{modifier} with a line without number whose value is shown divided, {}",
             line.template
         )
         .into());
     }
     if lines.is_empty() {
-        return Err(format!(
-            "{id}: a modifier of {} without line, its values all 0",
-            currency.name_with_article()
-        )
-        .into());
+        return Err(format!("{modifier} without line, its values all 0").into());
     }
     Ok(())
 }

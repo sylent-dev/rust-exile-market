@@ -19,7 +19,7 @@ use crate::item::{Affix, Lord, Modifier, ModifierKind, TierFromValues};
 /// ranges are in no tier, e.g. a line copied before a patch changed them.
 ///
 /// For a line that adds up two modifiers ([`TierFromValues::Split`]), the tiers of the modifier of
-/// every line ([`split_tiers`]), among those the level of the item allows.
+/// every line ([`split_tiers`]), among those the item allows.
 ///
 /// With the ranges of the advanced copy, only a tier with those ranges: the tier that holds the
 /// copied values first, then the one that holds them give or take the rounding of the game, then
@@ -88,8 +88,12 @@ pub(super) enum Tie {
     /// tier, which tell it.
     Best,
     /// Without the ranges of the copy, the worst tier that could have rolled the values,
-    /// among those the level of the item allows ([`ItemTables::allows`]).
+    /// among those the level of the item lets it roll ([`ItemTables::level_allows`]).
     Worst,
+    /// The worst as well, whatever the level of the item: for a modifier that may exceed it
+    /// and that no tier of its level holds
+    /// ([`may_exceed_level`](super::item_tables::may_exceed_level)).
+    WorstOfAnyLevel,
 }
 
 /// What [`find`] found for a copied modifier.
@@ -116,11 +120,12 @@ pub(super) fn find<'a>(
     copied: &Copied<'_>,
     tie: Tie,
 ) -> Option<FoundModifier<'a>> {
+    let values = copied.values();
     let mut best: Option<(TierRank, ModifierTiers)> = None;
     let mut modifier_type: Option<&str> = None;
     let mut is_of_one_type = true;
     for held in tables.holding_as(copied, affix) {
-        let Some((rank, found)) = taken_tier(tables, &held, copied, tie) else {
+        let Some((rank, found)) = taken_tier(tables, &held, (copied, &values), tie) else {
             continue;
         };
         let table = held.table;
@@ -140,33 +145,36 @@ pub(super) fn find<'a>(
     })
 }
 
-/// The tier taken among those of the modifier `held`, the one that holds `copied` best, as
-/// its rank and its index among the tiers of the modifier; none when no tier holds it. Of two
-/// tiers of one rank, the one `tie` takes; with [`Tie::Worst`], only a tier the level of the
-/// item allows is looked at.
+/// The tier taken among those of the modifier `held`, the one that holds `copied` and its
+/// `values` ([`Copied::values`]) best, as its rank and its index among the tiers of the
+/// modifier; none when no tier holds them. Of two tiers of one rank, the one `tie` takes; with
+/// [`Tie::Worst`], only a tier the level of the item lets it roll is looked at.
 ///
 /// Run for each modifier at each lookup, and left to the compiler to inline, as
 /// [`TierRank::of`] and [`forget_tied_names`]: the draw of `random_items.rs` takes 13.81 s,
 /// for 13.72 s while `find` held the code of the three; 13.90 s with `#[inline]` on the
 /// three, and 13.89 s with `#[inline(always)]` on this one alone (the medians of six runs,
-/// the binaries of each run in turn, 2026-12-05).
+/// the binaries of each run in turn, 2026-12-05). Since the copied values are read once for a
+/// lookup, in place of once for each modifier held, and a third tie looks at every tier, the
+/// draw of seventeen bases takes 15.89 s, for 16.27 s before both (the medians of five runs,
+/// 2026-12-24).
 fn taken_tier(
     tables: &ItemTables<'_>,
     held: &Held<'_>,
-    copied: &Copied<'_>,
+    (copied, values): (&Copied<'_>, &[f64]),
     tie: Tie,
 ) -> Option<(TierRank, usize)> {
     let tiers = held.tiers.iter().enumerate();
     tiers
         .filter(|(_, tier)| match tie {
-            Tie::Best => true,
-            Tie::Worst => tables.allows(tier),
+            Tie::Best | Tie::WorstOfAnyLevel => true,
+            Tie::Worst => tables.level_allows(tier),
         })
-        .filter_map(|(index, tier)| Some((TierRank::of(copied, held, tier)?, index)))
+        .filter_map(|(index, tier)| Some((TierRank::of((copied, values), held, tier)?, index)))
         .min_by(|&(rank, index), &(other_rank, other_index)| {
             let by_tie = match tie {
                 Tie::Best => index.cmp(&other_index),
-                Tie::Worst => other_index.cmp(&index),
+                Tie::Worst | Tie::WorstOfAnyLevel => other_index.cmp(&index),
             };
             rank.cmp(&other_rank).then(by_tie)
         })
@@ -185,11 +193,11 @@ struct TierRank {
 }
 
 impl TierRank {
-    /// The rank of `tier`, a tier of the modifier `held`, for `copied`; none when it doesn't
-    /// hold it ([`Copied::fit`]).
-    fn of(copied: &Copied<'_>, held: &Held<'_>, tier: &Tier) -> Option<Self> {
+    /// The rank of `tier`, a tier of the modifier `held`, for `copied` and its `values`
+    /// ([`Copied::values`]); none when it doesn't hold them ([`Copied::fit`]).
+    fn of((copied, values): (&Copied<'_>, &[f64]), held: &Held<'_>, tier: &Tier) -> Option<Self> {
         Some(Self {
-            fit: copied.fit(&held.values, tier)?,
+            fit: copied.fit(values, tier)?,
             differs_from_copied_tier: match copied.tier {
                 CopiedTier::Written(number) => tier.number != number,
                 CopiedTier::Unwritten => !held.table.tier_unwritten(),

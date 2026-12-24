@@ -6,7 +6,7 @@ use super::copied::Copied;
 use super::tables::{TABLES, Table, TableAffix, TableTier, first_of_its_modifier};
 use super::{ModifierTiers, Tier};
 use crate::game_data::bases::{self, BaseSpawn};
-use crate::item::{Lord, Range};
+use crate::item::{Lord, ModifierOrigin, Range};
 use crate::language::Language;
 
 /// The item whose modifiers are looked up in the tables.
@@ -20,7 +20,8 @@ pub struct ItemBase<'a> {
     pub item_level: Option<u32>,
 }
 
-/// The modifier tables as an item sees them: on its base, among the tiers its level allows.
+/// The modifier tables as an item sees them: on its base, among the tiers it allows
+/// ([`ItemTables::allows`]).
 #[derive(Clone, Copy)]
 pub(super) struct ItemTables<'a> {
     /// Every table, whatever its bases: those of the game, or those of a test.
@@ -52,8 +53,6 @@ pub(super) struct Held<'a> {
     pub(super) table: &'a Table,
     /// Its tiers on the base ([`ItemTables::tiers_of`]), one at least.
     pub(super) tiers: Vec<Tier>,
-    /// The copied values, in their order, as its table shows them ([`Copied::values`]).
-    pub(super) values: Vec<f64>,
 }
 
 impl Held<'_> {
@@ -127,15 +126,34 @@ impl<'a> ItemTables<'a> {
             index,
             table,
             tiers,
-            values: copied.values(&table.lines, &order),
         })
     }
 }
 
+/// Whether a modifier the game marks of `origin` can have a tier above the level of its item:
+/// a crafted one, a currency adding its modifier in its own tier (the cold resistance of level
+/// 60 an essence added to the owner's boots of item level 29,
+/// `fr-1-0-rare-boots-essence.txt`, 2026-12-23). A crafted modifier fractured since is marked
+/// fractured, and stays bound: no copy shows one.
+pub(super) fn may_exceed_level(origin: Option<ModifierOrigin>) -> bool {
+    match origin {
+        Some(ModifierOrigin::Crafted) => true,
+        Some(ModifierOrigin::Desecrated | ModifierOrigin::Fractured | ModifierOrigin::Vaal)
+        | None => false,
+    }
+}
+
 impl ItemTables<'_> {
-    /// Whether an item of that level can roll `tier`.
-    pub(super) fn allows(&self, tier: &Tier) -> bool {
+    /// Whether the level of the item lets it roll `tier`.
+    pub(super) fn level_allows(&self, tier: &Tier) -> bool {
         self.item_level.is_none_or(|level| tier.level <= level)
+    }
+
+    /// Whether the item can have `tier` on a modifier the game marks of `origin`: a tier its
+    /// level lets it roll, and any tier of a modifier that may exceed it
+    /// ([`may_exceed_level`]).
+    pub(super) fn allows(&self, origin: Option<ModifierOrigin>, tier: &Tier) -> bool {
+        may_exceed_level(origin) || self.level_allows(tier)
     }
 
     /// Every tier of the modifier of `table` that rolls on the base, whatever the level of the

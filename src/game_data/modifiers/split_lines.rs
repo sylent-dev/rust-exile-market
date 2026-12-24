@@ -6,7 +6,7 @@ use super::item_tables::{Held, ItemTables};
 use super::tables::TableAffix;
 use super::{ModifierTiers, Tier};
 use crate::game_data::lines::LineMatch;
-use crate::item::{Affix, Modifier, PartTier, Range};
+use crate::item::{Affix, Modifier, ModifierOrigin, PartTier, Range};
 
 /// The other modifier of a line copied from the in-game trade that adds up two modifiers of
 /// its stat, a pure one, found from the value of that line.
@@ -38,10 +38,11 @@ pub(super) struct Split<'a> {
 /// Every way the line `summed` of `copied` (the lines of consecutive modifiers), the line of
 /// the modifier `owner` of the item, adds up two modifiers of its stat among `tables`:
 /// the modifier of every copied line, and a pure modifier of another type of the summed line
-/// only, whose values add up on that line, their tiers among those the level of the item
-/// allows. Only the ways that fit best, those of two neighbouring tiers of one modifier made
-/// one ([`neighbours_joined`]); none for a line without number. Of two pure modifiers, the
-/// prefix is the summed one, as [`crate::item::TierFromValues::EitherAffix`] reads a prefix first.
+/// only, whose values add up on that line, their tiers among those the item allows
+/// ([`ItemTables::allows`]). Only the ways that fit best, those of two neighbouring tiers of
+/// one modifier made one ([`neighbours_joined`]); none for a line without number. Of two pure
+/// modifiers, the prefix is the summed one, as [`crate::item::TierFromValues::EitherAffix`]
+/// reads a prefix first.
 pub(super) fn splits<'a>(
     tables: &ItemTables<'a>,
     copied: &Copied<'_>,
@@ -60,13 +61,15 @@ pub(super) fn splits<'a>(
         tier: CopiedTier::Unknown,
         origin: copied.origin,
     };
-    // The values of the summed line among those of every line, in their order.
+    // The values of every line, in their order, and those of the summed line among them.
+    let values = copied.values();
     let offset = copied.values_before(summed);
     let summed_values = offset..offset + line.count();
     // The pure modifiers of the summed line.
     let pure: Vec<Held<'_>> = tables.holding(&alone).collect();
     // Of two pure modifiers, the prefix first.
     let rank = |held: &Held<'_>| (held.table.affix, held.index);
+    let allows = |tier: &Tier| tables.allows(copied.origin, tier);
     let mut ways = Vec::new();
     for whole in tables.holding(copied) {
         for added in &pure {
@@ -78,10 +81,10 @@ pub(super) fn splits<'a>(
             }
             for (found, whole_tier) in whole.tiers.iter().enumerate() {
                 for (added_found, added_tier) in added.tiers.iter().enumerate() {
-                    if !tables.allows(whole_tier) || !tables.allows(added_tier) {
+                    if !allows(whole_tier) || !allows(added_tier) {
                         continue;
                     }
-                    let fit = split_fit(&whole.values, whole_tier, added_tier, &summed_values);
+                    let fit = split_fit(&values, whole_tier, added_tier, &summed_values);
                     let Some(fit) = fit else {
                         continue;
                     };
@@ -199,7 +202,7 @@ pub(super) fn split_tiers(
 
 /// The tiers among `tables` of the modifier of every line of `copied`, whose line `summed`
 /// adds up its part `whole` and a pure modifier: those of the table whose tiers of the numbers
-/// of `whole`, among those the level of the item allows, give that line the ranges of `whole`
+/// of `whole`, among those the item allows, give that line the ranges of `whole`
 /// and hold best the values of its other lines, that line taken at the lowest roll of its
 /// part, the sum being in no tier; the worse found and the better its neighbour. As [`splits`]
 /// takes the ways that fit best: another table holding them as well would have been a second
@@ -216,23 +219,25 @@ fn hybrid_tiers(
     };
     // The values of that line among those of every line, in their order.
     let offset = copied.values_before(summed);
-    let values = &mut copied.lines.get_mut(summed)?.values;
-    if values.len() != whole.ranges.len() {
+    let summed_values = &mut copied.lines.get_mut(summed)?.values;
+    if summed_values.len() != whole.ranges.len() {
         return None;
     }
-    for (value, range) in values.iter_mut().zip(&whole.ranges) {
+    for (value, range) in summed_values.iter_mut().zip(&whole.ranges) {
         // The ranges as the game writes them, the values with the sign of the stat.
         *value = range.min.copysign(*value);
     }
+    let values = copied.values();
     let mut best: Option<(Fit, ModifierTiers)> = None;
     for held in tables.holding_as(&copied, affix) {
-        let Some((worse, better)) = part_in(tables, &held.tiers, whole, offset) else {
+        let part = (whole, offset);
+        let Some((worse, better)) = part_in(tables, copied.origin, &held.tiers, part) else {
             continue;
         };
         let fit = [Some(worse), better]
             .into_iter()
             .flatten()
-            .filter_map(|tier| holds(&held.values, &held.tiers.get(tier)?.ranges))
+            .filter_map(|tier| holds(&values, &held.tiers.get(tier)?.ranges))
             .min();
         if let Some(fit) = fit
             && best.as_ref().is_none_or(|(best, _)| fit < *best)
@@ -249,20 +254,20 @@ fn hybrid_tiers(
 
 /// The indexes in `tiers` (the best first) of the tiers of `whole`, the part of a line from
 /// the value `offset` among those of a tier, the worse and the better one: none when one of them
-/// isn't among `tiers`, the level of the item of `tables` doesn't allow it, or the tiers don't
-/// give that line the ranges of `whole`.
+/// isn't among `tiers`, the item of `tables` can't have it on a modifier marked `origin`
+/// ([`ItemTables::allows`]), or the tiers don't give that line the ranges of `whole`.
 fn part_in(
     tables: &ItemTables<'_>,
+    origin: Option<ModifierOrigin>,
     tiers: &[Tier],
-    whole: &PartTier,
-    offset: usize,
+    (whole, offset): (&PartTier, usize),
 ) -> Option<(usize, Option<usize>)> {
     let index = |number: &u32| {
         let (index, tier) = tiers
             .iter()
             .enumerate()
             .find(|(_, tier)| tier.number == *number)?;
-        tables.allows(tier).then_some(index)
+        tables.allows(origin, tier).then_some(index)
     };
     let worse = index(whole.tiers.last()?)?;
     let better = match whole.tiers.as_slice() {

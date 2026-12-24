@@ -32,10 +32,10 @@ fn any_level<'a>(tables: &'a [Table], base: &'a BaseSpawn) -> ItemTables<'a> {
 }
 
 #[test]
-fn the_value_of_a_line_without_number_is_divided_as_its_table_shows_it() {
-    const RAGE: &str = "Inherent Rage loss starts 1 second later";
+fn the_value_of_a_line_without_number_is_the_one_its_string_gives() {
+    const BOLT: &str = "Loads an additional bolt";
     let tables = read(concat!(
-        r#"{"type": "Rage", "affix": "suffix", "lines": [{"template": "Inherent Rage loss starts 1 second later", "divisor": 1000}], "#,
+        r#"{"type": "Bolts", "affix": "suffix", "lines": [{"template": "Loads an additional bolt"}], "#,
         r#""spawn": [["weapon", 1]], "tiers": [{"level": 1, "ranges": [[[1, 1]]]}, {"level": 50, "ranges": [[[2, 3]]]}]}"#
     ));
     let number = |copied| {
@@ -48,10 +48,10 @@ fn the_value_of_a_line_without_number_is_divided_as_its_table_shows_it() {
         .and_then(|tiers| Some(tiers.tier()?.number))
     };
 
-    // `Inherent Rage loss starts 1 second later` gives the 1000 milliseconds of the stat.
-    let one_second = copied_lines(vec![copied_line_without_number(RAGE, 1000.0)]);
-    assert_eq!(number(one_second), Some(2));
-    assert_eq!(number(copied(&[(RAGE, 2.5)])), Some(1));
+    // `Loads an additional bolt` gives the 1 of the stat, which its tier shows as it is.
+    let one_bolt = copied_lines(vec![copied_line_without_number(BOLT, 1.0)]);
+    assert_eq!(number(one_bolt), Some(2));
+    assert_eq!(number(copied(&[(BOLT, 2.0)])), Some(1));
 }
 
 #[test]
@@ -260,15 +260,15 @@ fn only_the_worst_tie_is_bound_by_the_level_of_the_item() {
         r##"{"type": "Life", "affix": "prefix", "lines": [{"template": "# to maximum Life"}], "##,
         r#""spawn": [["helmet", 1]], "tiers": [{"level": 1, "ranges": [[[1, 10]]]}, {"level": 50, "ranges": [[[5, 15]]]}]}"#
     ));
-    let copied = copied(&[("# to maximum Life", 12.0)]);
+    let unmarked = copied(&[("# to maximum Life", 12.0)]);
     // The number of the tier found, then the number and the level of every tier.
-    let found = |tie, item_level| {
+    let found_for = |copied: &Copied<'_>, tie, item_level| {
         let tables = ItemTables {
             all: &tables,
             base: &equipment(&["helmet"]),
             item_level,
         };
-        let tiers = find_tiers(&tables, TableAffix::Prefix, &copied, tie)?;
+        let tiers = find_tiers(&tables, TableAffix::Prefix, copied, tie)?;
         let all: Vec<(u32, u32)> = tiers
             .tiers
             .iter()
@@ -276,16 +276,31 @@ fn only_the_worst_tie_is_bound_by_the_level_of_the_item() {
             .collect();
         Some((tiers.tier()?.number, all))
     };
+    let found = |tie, item_level| found_for(&unmarked, tie, item_level);
     // Every tier of the base, those above the level of the item too: the bar of the rolls
     // shows them all.
     let first_of_two = Some((1, vec![(1, 50), (2, 1)]));
 
     // The advanced copy wrote the tier: found whatever the level of the item.
     assert_eq!(found(Tie::Best, Some(10)), first_of_two);
-    // From its values alone, a tier the item can't roll isn't one of its own.
+    // From its values alone, a tier the item can't roll isn't one of its own, whatever the
+    // game marks the line.
     assert_eq!(found(Tie::Worst, Some(10)), None);
     assert_eq!(found(Tie::Worst, Some(50)), first_of_two);
     assert_eq!(found(Tie::Worst, None), first_of_two);
+    let crafted = marked(ModifierOrigin::Crafted, "# to maximum Life", 12.0);
+    assert_eq!(found_for(&crafted, Tie::Worst, Some(10)), None);
+    // Unless the lookup is one of any level: the worst tier still, of the two that hold 8.
+    assert_eq!(found(Tie::WorstOfAnyLevel, Some(10)), first_of_two);
+    let in_both = copied(&[("# to maximum Life", 8.0)]);
+    assert_eq!(
+        found_for(&in_both, Tie::WorstOfAnyLevel, Some(10)),
+        Some((2, vec![(1, 50), (2, 1)]))
+    );
+    assert_eq!(
+        found_for(&in_both, Tie::Best, Some(10)),
+        Some((1, vec![(1, 50), (2, 1)]))
+    );
 }
 
 #[test]

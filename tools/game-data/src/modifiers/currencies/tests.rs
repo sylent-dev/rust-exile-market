@@ -182,6 +182,42 @@ fn a_modifier_of_an_essence_with_a_line_without_template_stops_the_generator() {
     );
 }
 
+#[test]
+fn a_modifier_of_an_alloy_with_a_line_shown_divided_stops_the_generator() {
+    const RAGE: &str = "Inherent Rage loss starts 1 second later";
+    let modifiers = format!(
+        r#"{{"Alloy": {}}}"#,
+        modifier(
+            "Kind",
+            25,
+            r#"[{"tag": "default", "weight": 0}]"#,
+            r#"[{"id": "rage_loss_delay_ms_+", "min": 1000, "max": 2000}]"#
+        )
+    );
+    // The string without number writes the 1000 milliseconds of the stat, the other one its
+    // seconds: an ordinary modifier is left out for it, and noted.
+    let translations = r#"[{"ids": ["rage_loss_delay_ms_+"], "English": [
+        {"string": "Inherent [Rage|Rage] loss starts 1 second later", "index_handlers": [[]]},
+        {"string": "Inherent [Rage|Rage] loss starts {0} seconds later", "index_handlers": [["milliseconds_to_seconds"]]}
+    ], "hidden": null}]"#;
+    let error = reduce(
+        &repoe(&modifiers, BASES, translations),
+        &[(RAGE.to_owned(), RAGE.to_owned())].into(),
+        &[(Currency::Alloy, &[("Alloy", &[("bow", 1)])])],
+        &mut Report::default(),
+    )
+    .err()
+    .map(|error| error.to_string());
+
+    assert_eq!(
+        error.as_deref(),
+        Some(
+            "Alloy: a modifier of an alloy with a line without number whose value is shown \
+             divided, Inherent Rage loss starts 1 second later"
+        )
+    );
+}
+
 /// The one-handed martial weapons, with the bows, as the essences have them.
 const ONE_HAND: [&str; 7] = [
     "Bow",
