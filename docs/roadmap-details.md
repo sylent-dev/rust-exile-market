@@ -2,12 +2,6 @@
 
 What each step of the [roadmap](../roadmap.md) that isn't started yet must cover, in its order: its reasons, the owner's choices, what is left to decide or to measure. Read the section of a step when the step starts (`grep -n '^## ' docs/roadmap-details.md`), not at every session. Its text then leaves this file for its line in the roadmap, where its commits are listed, and goes from there to the [archive](roadmap-archive.md) once merged. The numbers are those the steps got when they were written down, not their order.
 
-## 20d, the lines of a rare checked from a tier up
-
-Model: Opus 5.6 for the mock-up, Fable 5.2 for the code: the tiers read, the lines in doubt, a hybrid; a player, 2026-12-19.
-
-A setting under **Search**, off by default, that checks at first the modifiers of a rare item or jewel whose tier is the one chosen or better (T1 the best), so that the first search, the one the hotkey starts above all (**Search the offers on the hotkey**), already holds the lines that matter; the owner sees it go with that setting. The owner's choice of 2026-11-10 (`specs.md`, Rare and magic items: every modifier of a rare unchecked, the tiers 1 or 2 checked turned down as the rule) stays the default. To decide on the mock-up: the tiers offered; the lines in doubt or without tier, and a sanctified item, never checked; a line that a checked total or DPS counts already; the share of **Filters start at**, which works with it (several lines checked at 90 % leave few offers, the reason of 2026-11-10). Its place next to the settings of the first search, which work together (20e). The settings file of v0.5.0 being out then, the new setting gets a copy of its own (`src/settings/settings-v0.6.0.toml`). About two sub-steps (the mock-up and `specs.md`, then the code).
-
 ## 20e, the settings in tabs
 
 Model: Opus 5.6; owner, 2026-12-19; after 20c and 20d, which bring the settings to ten.

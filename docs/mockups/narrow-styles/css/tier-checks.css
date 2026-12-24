@@ -1,0 +1,11 @@
+/* Section Rare lines checked from a tier (20d): the row of the setting in the group Search, pills as « Filters
+   start at ». */
+.tc-field { display: grid; gap: 6px; }
+.tc-pills { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--control); font-size: 11.5px; font-weight: 600; width: max-content; }
+.tc-pills span { padding: 3px 8px; border-radius: var(--radius); color: var(--weak); font-variant-numeric: tabular-nums; cursor: pointer; }
+.tc-pills span:hover { color: var(--text); }
+.tc-pills span.on { background: var(--accent); color: var(--on-accent, var(--bg-a)); cursor: default; }
+/* The arrow between the best tier and the worst one checked, on the middle of the capitals, 3 px from each. */
+.tc-arrow { margin: 0 3px; vertical-align: 0; }
+/* Of the page, not of the application: what the setting checks on an item. */
+.tc-count { display: block; margin-top: 4px; color: #e8e8e8; }
