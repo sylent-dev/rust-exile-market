@@ -117,6 +117,14 @@ pub struct AffixTier {
     pub lord: Option<Lord>,
 }
 
+impl AffixTier {
+    /// The number of its tier as written under its line; none when it isn't written.
+    #[must_use]
+    pub fn written(&self) -> Option<u32> {
+        (!self.hides_number).then_some(self.tier)
+    }
+}
+
 /// What the values of a modifier copied from the in-game trade tell of its tier when they
 /// don't tell one tier of one affix: the tiers it may be, or why it has none.
 #[derive(Debug, Clone, PartialEq)]
@@ -175,6 +183,21 @@ pub struct PartTier {
     pub ranges: Vec<Range>,
     /// The currency that adds its modifier, an essence or an alloy, named after its ranges.
     pub currency: Option<Currency>,
+}
+
+impl PartTier {
+    /// The worse of the tiers it may be; none without a tier.
+    #[must_use]
+    pub fn worst(&self) -> Option<u32> {
+        self.tiers.last().copied()
+    }
+
+    /// The worse of the tiers it may be, as written under its line; none when their number
+    /// isn't written.
+    #[must_use]
+    pub fn worst_written(&self) -> Option<u32> {
+        self.worst().filter(|_| !self.hides_number)
+    }
 }
 
 /// A modifier, with one line or more.

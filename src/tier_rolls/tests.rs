@@ -184,6 +184,32 @@ fn a_fixed_value_without_tier_rolls_over_its_tier_only_of_the_genesis_tree_or_an
 }
 
 #[test]
+fn the_tier_of_a_modifier_no_table_holds_is_shown_but_unvouched() {
+    let ring = |header: &str, line: &str| {
+        rolls_of(&format!(
+            "Item Class: Rings\nRarity: Rare\nStorm Spiral\nSapphire Ring\n--------\n\
+             Item Level: 77\n--------\n{{ Suffix Modifier {header} }}\n{line}"
+        ))
+    };
+
+    // No table holds the attack speed of a ring: its tier is the word of the copy alone.
+    let speed = ring(
+        "\"of Skill\" (Tier: 1) — Attack, Speed",
+        "8(7-9)% increased Attack Speed",
+    );
+    assert_eq!(speed.number_state(0), TierNumberState::Unvouched);
+    assert_eq!(speed.get(key(0, 0)), None);
+    // The tables hold its rarity, one of several tiers.
+    let rarity = ring(
+        "\"of Archaeology\" (Tier: 1)",
+        "16(15-18)% increased Rarity of Items found",
+    );
+    assert_eq!(rarity.number_state(0), TierNumberState::Shown);
+    // As a modifier that isn't there.
+    assert_eq!(rarity.number_state(1), TierNumberState::Shown);
+}
+
+#[test]
 fn a_modifier_written_without_tier_rolls_over_its_copied_range() {
     let rolls = rolls_of(
         "Item Class: Rings\nRarity: Rare\nGlyph Circle\nBreach Ring\n--------\n\
@@ -673,7 +699,7 @@ fn a_modifier_written_with_its_tier_rolls_over_every_tier_of_its_base() {
         ModifierRolls::over_every_tier(&life, &in_tables(1, tiers, 1)),
         ModifierRolls {
             lines: vec![(0, rolled(&[(30.0, 70.0)], Some((3, 1))))],
-            hides_number: false,
+            number_state: TierNumberState::Shown,
             currency: None,
         }
     );
@@ -689,7 +715,7 @@ fn a_modifier_of_one_tier_only_hides_its_number_unless_copied_with_another_tier(
         ModifierRolls::over_every_tier(&first, &only()),
         ModifierRolls {
             lines: over_its_tier.clone(),
-            hides_number: true,
+            number_state: TierNumberState::Hidden,
             currency: None,
         }
     );
@@ -699,7 +725,7 @@ fn a_modifier_of_one_tier_only_hides_its_number_unless_copied_with_another_tier(
         ModifierRolls::over_every_tier(&second, &only()),
         ModifierRolls {
             lines: over_its_tier,
-            hides_number: false,
+            number_state: TierNumberState::Shown,
             currency: None,
         }
     );
@@ -720,7 +746,7 @@ fn a_fixed_value_rolls_over_its_tier_only_in_an_unwritten_tier_of_fixed_values()
         ModifierRolls::over_fixed_tier(&attacks, &of_an_essence(fixed(), true)),
         ModifierRolls {
             lines: vec![(0, rolled(&[(2.0, 2.0)], None))],
-            hides_number: true,
+            number_state: TierNumberState::Hidden,
             currency: Some(Currency::Essence),
         }
     );
@@ -753,7 +779,7 @@ fn the_other_lines_of_a_hybrid_split_from_a_summed_line_roll_over_its_tiers() {
         ModifierRolls::over_hybrid_tiers(&hybrid, &in_tables(2, tiers, 0), 0),
         ModifierRolls {
             lines: vec![(1, rolled(&[(131.0, 200.0)], Some((2, 1))))],
-            hides_number: false,
+            number_state: TierNumberState::Shown,
             currency: None,
         }
     );
@@ -770,7 +796,7 @@ fn the_ranges_a_copy_writes_need_no_table_where_the_other_ways_do() {
         Written::RangesWithoutTier.rolls(&ranged, None),
         Some(ModifierRolls {
             lines: vec![(0, rolled(&[(19.0, 22.0)], None))],
-            hides_number: true,
+            number_state: TierNumberState::Hidden,
             currency: None,
         })
     );
@@ -782,7 +808,7 @@ fn the_ranges_a_copy_writes_need_no_table_where_the_other_ways_do() {
         Written::RangesWithoutTier.rolls(&ranged, Some(&of_an_essence)),
         Some(ModifierRolls {
             lines: vec![(0, rolled(&[(19.0, 22.0)], None))],
-            hides_number: true,
+            number_state: TierNumberState::Hidden,
             currency: Some(Currency::Essence),
         })
     );

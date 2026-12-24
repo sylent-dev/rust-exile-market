@@ -8,7 +8,7 @@ use crate::language::Language;
 use crate::league::League;
 use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::answer;
-use crate::settings::{FilterSettings, FilterStart, PseudoTotals, SettingChange};
+use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
 use crate::trade::query::Sellers;
 use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search, WaitCause};
 
@@ -383,6 +383,34 @@ fn an_item_none_of_whose_filters_compares_it_isnt_searched_by_the_hotkey() {
     // A click still searches its base.
     let clicked = player.clicked_search().expect("an item to search");
     assert!(!clicked.query.compares_stats());
+}
+
+#[test]
+fn the_hotkey_searches_a_rare_that_only_a_line_of_a_tier_checked_compares() {
+    let now = Instant::now();
+    // A ring of rarity alone, a tier 1: no total adds it up.
+    let ring = CopiedItem::from_text(
+        "Item Class: Rings\nRarity: Rare\nStorm Spiral\nSapphire Ring\n--------\n\
+         Item Level: 77\n--------\n\
+         { Suffix Modifier \"of Archaeology\" (Tier: 1) }\n\
+         16(15-18)% increased Rarity of Items found",
+    )
+    .expect("an item");
+    // While the setting checks no tier, its price block asks for a stat.
+    let mut player = Player::new();
+    assert_eq!(player.press(&ring, now), None);
+
+    let mut player = Player::new();
+    player
+        .settings
+        .apply(SettingChange::CheckedTiers(CheckedTiers::Tier1));
+    let order = player.press(&ring, now);
+
+    // The search a click would send, with its line of tier 1.
+    let clicked = player.clicked_search().expect("an item to search");
+    assert!(clicked.query.compares_stats(), "not its base alone");
+    assert_eq!(order, Some(Order::Search(clicked)));
+    assert_eq!(player.offers(), &OffersState::Searching);
 }
 
 #[test]

@@ -33,8 +33,7 @@ pub(super) struct Surroundings {
     /// An item was copied: the content scrolls back to the top, to its name and its price.
     pub(super) to_top: bool,
     pub(super) window: Window,
-    /// The settings that shape the filters of the item: its pseudo totals shown or hidden, the
-    /// share of its values they start at.
+    /// The settings that shape the filters the item starts with.
     pub(super) filter_settings: FilterSettings,
     /// The sellers whose offers the search and the link of Check on trade ask for.
     pub(super) sellers: Sellers,

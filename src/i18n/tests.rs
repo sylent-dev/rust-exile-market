@@ -31,6 +31,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             HOTKEY_TAKEN_SETTINGS,
             BUG_REPORT_JOIN_ITEM,
             BUG_REPORT_LOG_SESSION,
+            SETTINGS_CHECKED_TIERS_SPOKEN,
             SETTINGS_FILTER_START_SHARE,
             SETTINGS_FILTER_START_SPOKEN,
             STATUS_PRICES,
@@ -244,6 +245,10 @@ fn every_message_formats_without_errors() {
             translator
                 .bug_report_log_session("Session")
                 .contains("Session"),
+            "{language:?}"
+        );
+        assert!(
+            translator.checked_tiers_spoken("T1").ends_with("T1"),
             "{language:?}"
         );
         for age in [0, 60, 3600, 86_400] {

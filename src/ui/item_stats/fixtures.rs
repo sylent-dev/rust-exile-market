@@ -7,10 +7,10 @@ use super::model::{
 };
 use super::rolls::ranges_text;
 use super::{LineFacts, Stats};
-use crate::filters::{Filters, Half};
+use crate::filters::{FilterKey, Filters, Half};
 use crate::item::{Affix, CopiedItem, Item, PartTier, Range, Rarity, StatLine};
 use crate::roll_difference::CopiedLines;
-use crate::settings::{FilterSettings, FilterStart, PseudoTotals};
+use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals};
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::LineStats;
 use crate::{format, game_data};
@@ -50,6 +50,37 @@ pub(super) fn starting_at(percent: u8) -> FilterSettings {
         start: FilterStart::try_from(percent).expect("a share"),
         ..FilterSettings::default()
     }
+}
+
+/// The settings of the filters with the lines of a rare of the `tiers` checked at first.
+pub(super) fn checking(tiers: CheckedTiers) -> FilterSettings {
+    FilterSettings {
+        checked_tiers: tiers,
+        ..FilterSettings::default()
+    }
+}
+
+/// The lines of the modifiers of `item` whose filter starts checked with the `settings`, in
+/// the order of its rows, as the game writes them: those of every group, its implicit
+/// modifiers, runes and enchantments too.
+pub(super) fn checked_lines(item: &Item, settings: FilterSettings) -> Vec<String> {
+    rows_with(item, base_type(item), settings)
+        .into_iter()
+        .filter_map(|row| {
+            let Row::Stat(stat) = row else {
+                return None;
+            };
+            let is_line = matches!(stat.key, FilterKey::Stat(_));
+            let is_checked = stat.filtering.filter().is_some_and(|filter| filter.checked);
+            (is_line && is_checked).then(|| {
+                stat_text(Stat {
+                    filtering: Filtering::None,
+                    roll: None,
+                    ..stat
+                })
+            })
+        })
+        .collect()
 }
 
 /// The rows of [`rows_of`], their filters shaped by the `settings`.

@@ -26,6 +26,7 @@ fn facts(league: Option<&League>) -> Facts<'_> {
         }),
         filter_settings: FilterSettings {
             pseudo_totals: PseudoTotals::Hidden,
+            checked_tiers: CheckedTiers::Tiers1And2,
             start: FilterStart::try_from(75).expect("a share"),
         },
         sellers: Sellers::InstantBuyout,
@@ -91,7 +92,7 @@ fn the_summary_tells_the_version_the_system_the_languages_the_league_and_the_set
             "Exile Market {}\nLinux · KDE Plasma · X11\nInterface: French · Items: French\n\
              League: Forbidden Rites (softcore)\nAlways on top: off · Close with the game: on · Hotkey: on, F4 · \
              Close when the cursor moves away: on · Search on the hotkey: off · Pseudo totals: hidden · \
-             Sellers: instant buyout · Filters start at: 75 %",
+             Sellers: instant buyout · Rare modifiers checked: T1 to T2 · Filters start at: 75 %",
             crate::VERSION
         )
     );
@@ -113,7 +114,8 @@ fn the_summary_before_the_first_item_and_the_leagues() {
     assert!(summary.contains("\nLeague: not known yet\n"), "{summary}");
     assert!(
         summary.ends_with(
-            "\nAlways on top: on · Pseudo totals: shown · Sellers: in person · Filters start at: 90 %"
+            "\nAlways on top: on · Pseudo totals: shown · Sellers: in person · \
+             Rare modifiers checked: none · Filters start at: 90 %"
         ),
         "{summary}"
     );

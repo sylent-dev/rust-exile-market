@@ -269,6 +269,7 @@ impl ExileMarketApp {
             | SettingChange::HotkeySearches(_)
             | SettingChange::ClosesWhenCursorMovesAway(_)
             | SettingChange::PseudoTotals(_)
+            | SettingChange::CheckedTiers(_)
             | SettingChange::FilterStart(_)
             | SettingChange::Sellers(_) => {}
             SettingChange::HotkeyOn(on) => self.hotkey.turn(on),

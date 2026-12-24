@@ -23,7 +23,7 @@ pub use self::short_log::{ANOTHER_WINDOW, short_lines};
 pub use self::short_log::{AroundAnotherWindow, Level, LogLine};
 use crate::language::Language;
 use crate::league::{League, LeagueMode};
-use crate::settings::{FilterSettings, HotkeySetting, PseudoTotals};
+use crate::settings::{CheckedTiers, FilterSettings, HotkeySetting, PseudoTotals};
 use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 
@@ -426,9 +426,16 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
         Sellers::InstantBuyout => "instant buyout",
         Sellers::InPerson => "in person",
     };
+    let checked_tiers = match facts.filter_settings.checked_tiers {
+        CheckedTiers::None => "none",
+        CheckedTiers::Tier1 => "T1",
+        CheckedTiers::Tiers1And2 => "T1 to T2",
+        CheckedTiers::Tiers1To3 => "T1 to T3",
+    };
     let _ = write!(
         settings,
-        " · Pseudo totals: {pseudo_totals} · Sellers: {sellers} · Filters start at: {} %",
+        " · Pseudo totals: {pseudo_totals} · Sellers: {sellers} · Rare modifiers checked: \
+         {checked_tiers} · Filters start at: {} %",
         facts.filter_settings.start.percent()
     );
     let mut lines = vec![

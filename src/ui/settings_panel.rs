@@ -1,7 +1,8 @@
 //! The settings, in place of the content of the window: the language; under Game, always on top
 //! and close with the game; the price-check hotkey; under Search, the search of the offers on
-//! the hotkey, the pseudo totals, the sellers searched and the share of the values of an item
-//! its filters start at; and at the bottom the disclaimer. Close with the game, the hotkey and
+//! the hotkey, the pseudo totals, the sellers searched, the tiers of the modifiers of a rare
+//! item that start checked and the share of the values of an item its filters start at; and at
+//! the bottom the disclaimer. Close with the game, the hotkey and
 //! its search show only where the application works with the game
 //! ([`crate::WORKS_WITH_THE_GAME`]).
 
@@ -15,19 +16,21 @@ use super::hotkey_list::{self, HotkeyList, HotkeyListAction, KeysButton};
 use super::keys::{self, Emphasis};
 use super::scroll;
 use super::theme::{color, size, text};
-use super::widgets::{self, Mark, Pill};
+use super::widgets::{self, Mark, Pill, PillLabel};
 use crate::hotkey::{HotkeyState, Shortcut};
 use crate::i18n::{Message, Translator};
-use crate::settings::{FilterStart, LanguageSetting, PseudoTotals, SettingChange, Settings};
+use crate::settings::{
+    CheckedTiers, FilterStart, LanguageSetting, PseudoTotals, SettingChange, Settings,
+};
 use crate::trade::query::Sellers;
 
 /// The space above and under the settings.
 const PADDING_Y: f32 = 12.0;
 /// The space above the first group of choices, under the title.
 const FIRST_GROUP_GAP: f32 = 16.0;
-/// The space above the title of a setting whose choices are under it, the sellers and the share
-/// the filters start at, under the line of the setting before it (mock-up section "Seller status
-/// (22s)", S1).
+/// The space above the title of a setting whose choices are under it (the sellers, the tiers
+/// checked, the share the filters start at), under the line of the setting before it (mock-up
+/// section "Seller status (22s)", S1).
 const TITLED_SETTING_GAP: f32 = 16.0;
 /// The space above the line over each group but the first (mock-up section "Seller status
 /// (22s)", the labels D).
@@ -267,8 +270,9 @@ impl<'a> SettingsPanel<'a> {
     }
 
     /// The group Search: the search on the hotkey on a system where the application works with
-    /// the game, the pseudo totals shown or hidden, the sellers searched, then the share the
-    /// filters start at.
+    /// the game, the pseudo totals shown or hidden, the sellers searched, then the two settings
+    /// that shape the filters an item starts with, the tiers of a rare checked and the share
+    /// the filters start at.
     fn search(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.group_label(ui, Message::SettingsSearch);
         ui.add_space(CHOICE_GAP);
@@ -290,25 +294,72 @@ impl<'a> SettingsPanel<'a> {
             .check_row(ui, shown, &PSEUDO_TOTALS)
             .then_some(SettingChange::PseudoTotals(toggled));
         let sellers = self.sellers(ui).map(SettingChange::Sellers);
+        let checked_tiers = self.checked_tiers(ui).map(SettingChange::CheckedTiers);
         let filter_start = self.filter_start(ui).map(SettingChange::FilterStart);
-        on_hotkey.or(pseudo_totals).or(sellers).or(filter_start)
+        on_hotkey
+            .or(pseudo_totals)
+            .or(sellers)
+            .or(checked_tiers)
+            .or(filter_start)
+    }
+
+    /// The title of a setting whose choices are under it, after the space above it.
+    fn setting_title(&self, ui: &mut Ui, title: Message) {
+        ui.add_space(TITLED_SETTING_GAP);
+        ui.label(
+            RichText::new(self.i18n.text(title))
+                .font(text::body())
+                .color(color::TEXT),
+        );
+    }
+
+    /// The line under the choices of a setting, `line`, in faint text.
+    fn line_under_choices(&self, ui: &mut Ui, line: Message) {
+        ui.add_space(CHOICE_GAP);
+        ui.add(Label::new(faint_line(self.i18n.text(line))).wrap());
+    }
+
+    /// The tiers of the modifiers of a rare item that start checked: its title, a pill for each
+    /// choice on one row, then the line under them, which says what the pill chosen does
+    /// (mock-up section "Rare lines checked from a tier (20d)", 1); the choice clicked, if
+    /// another one.
+    fn checked_tiers(&self, ui: &mut Ui) -> Option<CheckedTiers> {
+        self.setting_title(ui, Message::SettingsCheckedTiers);
+        ui.add_space(CHOICE_GAP);
+        let clicked = self.checked_tiers_pills(ui);
+        let chosen = self.settings.filter_settings().checked_tiers;
+        self.line_under_choices(ui, checked_tiers_help(chosen));
+        clicked
+    }
+
+    /// The pills of the tiers of a rare checked at first, on one row, the one of the settings
+    /// white; the choice clicked, if another one.
+    fn checked_tiers_pills(&self, ui: &mut Ui) -> Option<CheckedTiers> {
+        let chosen = self.settings.filter_settings().checked_tiers;
+        let none = self.i18n.text(Message::SettingsCheckedTiersNone);
+        let spoken = CheckedTiers::ALL.map(|tiers| checked_tiers_spoken(tiers, self.i18n));
+        let pills: [Pill<'_>; 4] = std::array::from_fn(|index| Pill {
+            label: checked_tiers_label(CheckedTiers::ALL[index], &none),
+            spoken: &spoken[index],
+        });
+        let clicked = widgets::pill_row(
+            ui,
+            ui.make_persistent_id("checked-tiers"),
+            &pills,
+            chosen.index(),
+        );
+        clicked.map(|index| CheckedTiers::ALL[index])
     }
 
     /// The share of the values of an item its filters start at: its title, a pill for each
     /// share on one row, then the line under them, which says what the share chosen costs
     /// (mock-up section "Filter start values (22y)", F2); the share clicked, if another one.
     fn filter_start(&self, ui: &mut Ui) -> Option<FilterStart> {
-        ui.add_space(TITLED_SETTING_GAP);
-        ui.label(
-            RichText::new(self.i18n.text(Message::SettingsFilterStart))
-                .font(text::body())
-                .color(color::TEXT),
-        );
+        self.setting_title(ui, Message::SettingsFilterStart);
         ui.add_space(CHOICE_GAP);
         let clicked = self.filter_start_pills(ui);
-        ui.add_space(CHOICE_GAP);
-        let help = filter_start_help(self.settings.filter_settings().start);
-        ui.add(Label::new(faint_line(self.i18n.text(help))).wrap());
+        let chosen = self.settings.filter_settings().start;
+        self.line_under_choices(ui, filter_start_help(chosen));
         clicked
     }
 
@@ -323,9 +374,10 @@ impl<'a> SettingsPanel<'a> {
                 self.i18n.filter_start_spoken(share),
             )
         });
-        let pills = labels
-            .each_ref()
-            .map(|(label, spoken)| Pill { label, spoken });
+        let pills = labels.each_ref().map(|(label, spoken)| Pill {
+            label: PillLabel::Text(label),
+            spoken,
+        });
         let clicked = widgets::pill_row(
             ui,
             ui.make_persistent_id("filter-start"),
@@ -338,12 +390,7 @@ impl<'a> SettingsPanel<'a> {
     /// The sellers searched: their title, a radio for each choice, then the line under them,
     /// from the left edge of the settings (mock-up section "Seller status (22s)", S1).
     fn sellers(&self, ui: &mut Ui) -> Option<Sellers> {
-        ui.add_space(TITLED_SETTING_GAP);
-        ui.label(
-            RichText::new(self.i18n.text(Message::SettingsSellers))
-                .font(text::body())
-                .color(color::TEXT),
-        );
+        self.setting_title(ui, Message::SettingsSellers);
         let name = |sellers| match sellers {
             Sellers::InstantBuyoutAndInPerson => Message::SettingsSellersBoth,
             Sellers::InstantBuyout => Message::SettingsSellersInstantBuyout,
@@ -351,8 +398,7 @@ impl<'a> SettingsPanel<'a> {
         };
         let choices = Sellers::ALL.map(|sellers| (sellers, name(sellers)));
         let clicked = self.radios(ui, choices, self.settings.sellers());
-        ui.add_space(CHOICE_GAP);
-        ui.add(Label::new(faint_line(self.i18n.text(Message::SettingsSellersHelp))).wrap());
+        self.line_under_choices(ui, Message::SettingsSellersHelp);
         clicked
     }
 
@@ -448,6 +494,49 @@ fn line_under_title(ui: &mut Ui, line: LayoutJob) {
 /// Where the settings remember that they were closed, to open again at the top.
 fn closed_id() -> egui::Id {
     egui::Id::NULL.with("settings-closed")
+}
+
+/// The best tier as the interface writes it under a line, the same in every language.
+const TIER_1: &str = "T1";
+
+/// What the pill of `tiers` writes: `none` for no tier, the best tier alone, or the best tier and
+/// the worst one checked on each side of an arrow.
+fn checked_tiers_label(tiers: CheckedTiers, none: &str) -> PillLabel<'_> {
+    match tiers {
+        CheckedTiers::None => PillLabel::Text(none),
+        CheckedTiers::Tier1 => PillLabel::Text(TIER_1),
+        CheckedTiers::Tiers1And2 => PillLabel::Span {
+            from: TIER_1,
+            to: "T2",
+        },
+        CheckedTiers::Tiers1To3 => PillLabel::Span {
+            from: TIER_1,
+            to: "T3",
+        },
+    }
+}
+
+/// What a screen reader says of the pill of `tiers`: the setting, then the pill in words, an
+/// arrow drawn saying nothing.
+fn checked_tiers_spoken(tiers: CheckedTiers, i18n: &Translator) -> String {
+    let words = match tiers {
+        CheckedTiers::None => i18n.text(Message::SettingsCheckedTiersNone),
+        CheckedTiers::Tier1 => TIER_1.to_owned(),
+        CheckedTiers::Tiers1And2 => i18n.text(Message::SettingsCheckedTiers1And2),
+        CheckedTiers::Tiers1To3 => i18n.text(Message::SettingsCheckedTiers1To3),
+    };
+    i18n.checked_tiers_spoken(&words)
+}
+
+/// The line under the pills of the tiers of a rare checked at first, `tiers`: what the choice
+/// does.
+fn checked_tiers_help(tiers: CheckedTiers) -> Message {
+    match tiers {
+        CheckedTiers::None => Message::SettingsCheckedTiersNoneHelp,
+        CheckedTiers::Tier1 => Message::SettingsCheckedTiers1Help,
+        CheckedTiers::Tiers1And2 => Message::SettingsCheckedTiers1And2Help,
+        CheckedTiers::Tiers1To3 => Message::SettingsCheckedTiers1To3Help,
+    }
 }
 
 /// The line under the pills of the share the filters start at, `start`: what it costs.

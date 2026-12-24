@@ -296,7 +296,12 @@ impl<T: Transport> Searches<T> {
                 query: Query::Items(query),
             }) => {
                 let search = self.client.search_items(language, &league, &query)?;
-                log::info!("Trade site: {} offers found", search.total);
+                // The stat filters sent tell a search with the lines checked from one without.
+                log::info!(
+                    "Trade site: {} offers found (stat filters: {})",
+                    search.total,
+                    query.stats.len()
+                );
                 // The player never sees a search whose first offers can't be fetched.
                 let (offers, rest) = self.fetch_next(Rest {
                     language,

@@ -27,7 +27,8 @@
 //! unchecked (the damage and the attack speed of a weapon, a line a total adds up). Every
 //! modifier of a rare starts unchecked, like Exiled Exchange 2: its value lies in the few
 //! modifiers the buyer needs, which the application can't tell, and several checked at once
-//! leave few offers.
+//! leave few offers; but, when the player sets it so, the lines of its prefixes and suffixes
+//! whose tier is among the best ([`CheckedTiers`]).
 //!
 //! A desecrated modifier not revealed yet is a line of its group without filter, on a band of
 //! the desecrated green; its item gets a filter of its number of unrevealed modifiers, and
@@ -45,7 +46,7 @@
 use affixes::affix_rows;
 use joined_lines::join_stat_lines;
 use model::{Filtering, Group, Row, Stat};
-use modifier_stats::LineContext;
+use modifier_stats::{LineContext, LinesStart};
 use properties::{dps_filters, gem_filters, item_filters, pseudo_filter, waystone_filters};
 use uniques::unique_rows;
 
@@ -53,7 +54,7 @@ use crate::filters::{Filter, FilterKey, Filters, Property};
 use crate::format;
 use crate::item::{Item, ItemState, ModifierKind, NoTier, Rarity, TierFromValues};
 use crate::roll_difference::CopiedLines;
-use crate::settings::{FilterSettings, PseudoTotals};
+use crate::settings::{CheckedTiers, FilterSettings, PseudoTotals};
 use crate::tier_rolls::TierRolls;
 use crate::trade::stat_filters::{LineStat, LineStats};
 
@@ -240,8 +241,8 @@ pub(super) fn property_value(property: Property, value: f64) -> String {
 }
 
 /// The rows of the stats of `item`, of whose lines the application knows the `facts`;
-/// `base_type` is the base type its search looks for, a filter. The `settings` give the share of
-/// its values its filters start at; its pseudo totals hidden by them, no pseudo total counts
+/// `base_type` is the base type its search looks for, a filter. The `settings` shape the filters
+/// it starts with ([`FilterSettings`]); its pseudo totals hidden by them, no pseudo total counts
 /// its lines.
 fn rows<'a>(
     item: &'a Item,
@@ -279,8 +280,7 @@ fn rows<'a>(
         Vec::new()
     };
     // An unrevealed modifier can change the item: its other stats start unchecked.
-    let has_unrevealed = item.has_unrevealed_modifiers();
-    if has_unrevealed {
+    if item.has_unrevealed_modifiers() {
         uncheck(&mut dps);
         uncheck(&mut pseudo);
     }
@@ -289,7 +289,7 @@ fn rows<'a>(
         line_stats,
         tier_rolls,
         checked_totals: checked_keys(dps.iter().chain(&pseudo)),
-        starts_unchecked: has_unrevealed || item.rarity() == Rarity::Rare || item.is_waystone(),
+        lines_start: lines_start(item, settings.checked_tiers),
         start: settings.start,
     };
     push_group(&mut rows, Group::Weapon, dps);
@@ -303,6 +303,21 @@ fn rows<'a>(
     let mut rows = join_stat_lines(item, line_stats, rows);
     rows.extend(notes(item));
     rows
+}
+
+/// How the modifier lines of `item` start, the tiers of a rare the setting checks being
+/// `checked_tiers`: the lines of an item with an unrevealed modifier and of a waystone
+/// unchecked, whatever its rarity; those of a rare by their tier; the others checked.
+fn lines_start(item: &Item, checked_tiers: CheckedTiers) -> LinesStart {
+    if item.has_unrevealed_modifiers() || item.is_waystone() {
+        return LinesStart::Unchecked;
+    }
+    match item.rarity() {
+        Rarity::Rare => LinesStart::ByTier(checked_tiers),
+        Rarity::Normal | Rarity::Magic | Rarity::Unique | Rarity::Currency | Rarity::Gem => {
+            LinesStart::Checked
+        }
+    }
 }
 
 /// Unchecks the filters of the `stats`.

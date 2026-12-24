@@ -80,7 +80,7 @@ impl TierRolls {
                         if let Some(base) = base {
                             warn_of_a_missing_table(base, modifier);
                         }
-                        ModifierRolls::default()
+                        ModifierRolls::without_table()
                     })
             })
             .collect();
@@ -102,9 +102,16 @@ impl TierRolls {
     /// base of the item, or a tier the game doesn't write.
     #[must_use]
     pub fn hides_number(&self, index: usize) -> bool {
+        self.number_state(index) == TierNumberState::Hidden
+    }
+
+    /// What the tables tell of the number of the tier of the modifier `index`; shown, for a
+    /// modifier that isn't there.
+    #[must_use]
+    pub fn number_state(&self, index: usize) -> TierNumberState {
         self.modifiers
             .get(index)
-            .is_some_and(|modifier| modifier.hides_number)
+            .map_or_else(TierNumberState::default, |modifier| modifier.number_state)
     }
 
     /// The currency that adds the modifier `index`, an essence or an alloy, written without
@@ -187,6 +194,25 @@ impl Written {
     }
 }
 
+/// What the tables tell of the number of the tier a modifier is copied with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TierNumberState {
+    /// Shown as the copy writes it, one of several tiers of the modifier; also for a modifier
+    /// without a number, whose lines roll over no tier.
+    #[default]
+    Shown,
+    /// Not shown ([`TierRolls::hides_number`]): the only tier of the modifier on the base of
+    /// the item, or a tier the game doesn't write.
+    Hidden,
+    /// Shown as the copy writes it, on its word alone: no table holds the modifier, after a
+    /// patch, on an item copied before one, or on a base the data don't know; or none was
+    /// read, the base not being known yet (a magic item before the names of the trade site).
+    /// A tier 1 may then be the best of several or the only one, which would tell nothing of
+    /// its roll; a tier beyond the first tells there are several. Also a modifier copied
+    /// without number that rolls over the tables and that none holds, which shows none.
+    Unvouched,
+}
+
 /// What the lines of one modifier roll over; nothing for a modifier whose lines roll over no
 /// tier.
 #[derive(Debug, Default)]
@@ -194,19 +220,28 @@ impl Written {
 struct ModifierRolls {
     /// The rolls of each line that has them, with the index of the line.
     lines: Vec<(usize, LineRolls)>,
-    /// Whether the number of its tier isn't shown ([`TierRolls::hides_number`]).
-    hides_number: bool,
+    /// What the tables tell of the number of its tier.
+    number_state: TierNumberState,
     /// The currency that adds it, an essence or an alloy, written without tier.
     currency: Option<Currency>,
 }
 
 impl ModifierRolls {
+    /// A modifier that needs the tables and that none of them holds: no roll, and the number
+    /// of its tier on the word of its copy alone.
+    fn without_table() -> Self {
+        Self {
+            number_state: TierNumberState::Unvouched,
+            ..Self::default()
+        }
+    }
+
     /// The lines of a modifier written without tier, over the ranges the copy writes, added by
     /// `currency` if any.
     fn over_copied_ranges(modifier: &Modifier, currency: Option<Currency>) -> Self {
         Self {
             lines: copied_rolls(modifier).collect(),
-            hides_number: true,
+            number_state: TierNumberState::Hidden,
             currency,
         }
     }
@@ -223,9 +258,14 @@ impl ModifierRolls {
                 modifier.lines.first().map_or("", |line| line.text.as_str())
             );
         }
+        let number_state = if single && modifier.tier == Some(1) {
+            TierNumberState::Hidden
+        } else {
+            TierNumberState::Shown
+        };
         Self {
             lines: in_tables.rolls_over(modifier, &in_tables.tiers.tiers, None),
-            hides_number: single && modifier.tier == Some(1),
+            number_state,
             currency: None,
         }
     }
@@ -244,7 +284,7 @@ impl ModifierRolls {
         };
         Self {
             lines: in_tables.rolls_over(modifier, std::slice::from_ref(tier), None),
-            hides_number: true,
+            number_state: TierNumberState::Hidden,
             currency: in_tables.tiers.currency,
         }
     }
@@ -258,7 +298,7 @@ impl ModifierRolls {
     ) -> Self {
         Self {
             lines: in_tables.rolls_over(modifier, &in_tables.tiers.tiers, Some(summed_line)),
-            hides_number: false,
+            number_state: TierNumberState::Shown,
             currency: None,
         }
     }
