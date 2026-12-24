@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::filters::Filter;
-use crate::item::{self, Affix, AffixTier, NoTier};
+use crate::item::{self, Affix, AffixTier, NoTier, PartTier};
 use crate::settings::{FilterSettings, FilterStart};
 use crate::ui::item_stats::fixtures::{
     base_type, checked_lines, checking, default_checks, default_checks_with, limit, parse, part,
@@ -810,17 +810,7 @@ fn a_part_in_two_neighbouring_tiers_counts_as_the_worse_of_them() {
 }
 
 #[test]
-fn the_worst_tier_of_a_line_is_none_once_a_tier_it_may_be_is_written_without_number() {
-    let modifier = |tier, tier_from_values| Modifier {
-        kind: ModifierKind::Explicit(None),
-        origin: None,
-        is_unrevealed: false,
-        name: None,
-        tier,
-        tags: Vec::new(),
-        lines: Vec::new(),
-        tier_from_values,
-    };
+fn the_worst_tier_found_from_values_is_none_once_one_of_them_is_written_without_number() {
     let affix_tier = |affix, tier, hides_number| AffixTier {
         affix,
         tier,
@@ -828,56 +818,46 @@ fn the_worst_tier_of_a_line_is_none_once_a_tier_it_may_be_is_written_without_num
         ranges: Vec::new(),
         lord: None,
     };
-    let either =
-        |prefix, suffix| modifier(None, Some(TierFromValues::EitherAffix { prefix, suffix }));
+    let either = |prefix, suffix| TierFromValues::EitherAffix { prefix, suffix };
     let part_of = |tiers: &[u32], hides_number| PartTier {
         tiers: tiers.to_vec(),
         hides_number,
         ..part(Affix::Prefix)
     };
     // The line 1 adds up the hybrid `whole` and the pure `added`; the line 0 is the hybrid's.
-    let split = |whole, added| {
-        modifier(
-            None,
-            Some(TierFromValues::Split {
-                line: 1,
-                whole,
-                added,
-            }),
-        )
+    let split = |whole, added| TierFromValues::Split {
+        line: 1,
+        whole,
+        added,
     };
 
-    // The tier the advanced copy writes, unless its modifier is of one tier only.
-    assert_eq!(worst_tier(&modifier(Some(2), None), 0, false), Some(2));
-    assert_eq!(worst_tier(&modifier(Some(1), None), 0, true), None);
-    assert_eq!(worst_tier(&modifier(None, None), 0, false), None);
     // A prefix or a suffix: the worse of both, none when one is the only tier of a lord.
     let prefix = |hides_number| affix_tier(Affix::Prefix, 1, hides_number);
     let suffix = |hides_number| affix_tier(Affix::Suffix, 3, hides_number);
     assert_eq!(
-        worst_tier(&either(prefix(false), suffix(false)), 0, false),
+        worst_tier_found(&either(prefix(false), suffix(false)), 0),
         Some(3)
     );
     assert_eq!(
-        worst_tier(&either(prefix(true), suffix(false)), 0, false),
+        worst_tier_found(&either(prefix(true), suffix(false)), 0),
         None
     );
     assert_eq!(
-        worst_tier(&either(prefix(false), suffix(true)), 0, false),
+        worst_tier_found(&either(prefix(false), suffix(true)), 0),
         None
     );
     // A summed line: the worse of its two parts, a part in two tiers by its worse; the other
     // line by the hybrid alone.
     let summed = split(part_of(&[1, 2], false), part_of(&[3], false));
-    assert_eq!(worst_tier(&summed, 1, false), Some(3));
-    assert_eq!(worst_tier(&summed, 0, false), Some(2));
+    assert_eq!(worst_tier_found(&summed, 1), Some(3));
+    assert_eq!(worst_tier_found(&summed, 0), Some(2));
     let pure_of_one_tier = split(part_of(&[1], false), part_of(&[1], true));
-    assert_eq!(worst_tier(&pure_of_one_tier, 1, false), None);
-    assert_eq!(worst_tier(&pure_of_one_tier, 0, false), Some(1));
+    assert_eq!(worst_tier_found(&pure_of_one_tier, 1), None);
+    assert_eq!(worst_tier_found(&pure_of_one_tier, 0), Some(1));
     let hybrid_of_one_tier = split(part_of(&[1], true), part_of(&[1], false));
-    assert_eq!(worst_tier(&hybrid_of_one_tier, 1, false), None);
-    assert_eq!(worst_tier(&hybrid_of_one_tier, 0, false), None);
+    assert_eq!(worst_tier_found(&hybrid_of_one_tier, 1), None);
+    assert_eq!(worst_tier_found(&hybrid_of_one_tier, 0), None);
     // A line in doubt, without tier.
-    let in_doubt = modifier(Some(1), Some(TierFromValues::NoTier(NoTier::InDoubt)));
-    assert_eq!(worst_tier(&in_doubt, 0, false), None);
+    let in_doubt = TierFromValues::NoTier(NoTier::InDoubt);
+    assert_eq!(worst_tier_found(&in_doubt, 0), None);
 }

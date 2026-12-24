@@ -241,8 +241,8 @@ pub(super) fn property_value(property: Property, value: f64) -> String {
 }
 
 /// The rows of the stats of `item`, of whose lines the application knows the `facts`;
-/// `base_type` is the base type its search looks for, a filter. The `settings` give the share of
-/// its values its filters start at; its pseudo totals hidden by them, no pseudo total counts
+/// `base_type` is the base type its search looks for, a filter. The `settings` shape the filters
+/// it starts with ([`FilterSettings`]); its pseudo totals hidden by them, no pseudo total counts
 /// its lines.
 fn rows<'a>(
     item: &'a Item,

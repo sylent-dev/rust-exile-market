@@ -5,13 +5,14 @@
 use super::*;
 
 use crate::filters::StatKey;
-use crate::item::ItemState;
 use crate::item::trade_copy::as_in_game_trade;
+use crate::item::{CopiedItem, ItemState, RollsSource};
 use crate::trade::pseudo::Pseudo;
 use crate::ui::item_stats::fixtures::{
     base_type, checking, default_checks, default_checks_with, explicit_rows, parse, rare_item,
     read_again, rows, rows_of, rows_with, starting_at, texts, with_soul_tether_rolls,
 };
+use crate::ui::item_stats::model::StatRoll;
 
 #[test]
 fn the_note_shows_also_when_the_only_tiers_found_are_those_of_a_line_in_doubt() {
@@ -946,6 +947,191 @@ fn a_change_of_the_tiers_checked_moves_the_lines_the_player_left_and_reset_bring
         [lightning, physical, rarity, mana]
     );
     assert!(!tiers_1_to_3.differs_from_start(&filters));
+}
+
+/// The numbers of the tiers a `roll` draws under its line, the worse of two neighbouring
+/// tiers; none for a tier drawn without number.
+fn drawn_numbers(roll: Option<&StatRoll<'_>>) -> Vec<Option<u32>> {
+    match roll {
+        Some(StatRoll::Affix {
+            tier: Some(tier), ..
+        }) => vec![tier.tier.number],
+        Some(StatRoll::Tiers { rows, .. }) => rows.iter().map(|row| row.tier.number).collect(),
+        Some(
+            StatRoll::Affix { tier: None, .. } | StatRoll::Bar { .. } | StatRoll::WaystoneTier(_),
+        )
+        | None => Vec::new(),
+    }
+}
+
+/// The rares of the test items as the session shows them: each as it was copied, its tiers
+/// found from its values for a copy from the in-game trade (`false`); and each advanced copy
+/// written again as the in-game trade copies it (`true`).
+fn rares_shown() -> Vec<(Item, bool)> {
+    let shown = |text: &str| {
+        let item = Item::parse(&CopiedItem::from_text(text)?).ok()?;
+        (item.rarity() == Rarity::Rare).then(|| match item.rolls_source() {
+            RollsSource::Values => read_again(item),
+            RollsSource::Headers | RollsSource::Prices | RollsSource::Nowhere => item,
+        })
+    };
+    let copied = crate::item::test_items::texts().filter_map(|text| Some((shown(text)?, false)));
+    let written_again = crate::item::test_items::texts()
+        .filter(|text| text.contains("\n{ "))
+        .filter_map(|text| Some((shown(&as_in_game_trade(text)?)?, true)));
+    copied.chain(written_again).collect()
+}
+
+/// What the setting checks over rares of the test items, on one of its choices.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct TierChecks {
+    /// The lines it checks.
+    lines: u32,
+    /// The rares with such a line.
+    rares: u32,
+    /// The rares that start with four stat filters or more: a total, a DPS or a line checked.
+    rares_of_four_filters: u32,
+}
+
+impl TierChecks {
+    /// What the setting checks on `item`, a rare, on `tiers`, each of its lines compared with
+    /// the tiers drawn for it: a line starts checked exactly when a tier is drawn for it, each
+    /// of them with a number among `tiers`, and no DPS nor pseudo total checked at first counts
+    /// it.
+    fn of(item: &Item, tiers: CheckedTiers) -> Self {
+        let line_stats = LineStats::new(item, item.modifiers(), None);
+        let starts_by_tier = !item.has_unrevealed_modifiers() && !item.is_waystone();
+        let rows = rows_with(item, base_type(item), checking(tiers));
+        let stats: Vec<&Stat<'_>> = rows
+            .iter()
+            .filter_map(|row| match row {
+                Row::Stat(stat) => Some(stat),
+                Row::Group(_)
+                | Row::UnrevealedNote
+                | Row::TradeCopyNote
+                | Row::UncertainTierNote
+                | Row::SanctifiedNote
+                | Row::UniqueRollsNote => None,
+            })
+            .collect();
+        let is_checked =
+            |stat: &Stat<'_>| stat.filtering.filter().is_some_and(|filter| filter.checked);
+        let checked_totals: Vec<FilterKey> = stats
+            .iter()
+            .filter(|stat| is_checked(stat) && !matches!(stat.key, FilterKey::Stat(_)))
+            .map(|stat| stat.key)
+            .collect();
+        let mut lines = 0;
+        for stat in &stats {
+            let FilterKey::Stat(key) = stat.key else {
+                continue;
+            };
+            if stat.filtering.filter().is_none() {
+                continue;
+            }
+            let numbers = numbers_drawn_for(stat, key, &stats);
+            let are_among = !numbers.is_empty()
+                && numbers
+                    .iter()
+                    .all(|number| number.is_some_and(|number| tiers.holds(number)));
+            let is_counted = checked_totals
+                .iter()
+                .any(|&total| line_stats.counts_in(key, total));
+            assert_eq!(
+                is_checked(stat),
+                starts_by_tier && are_among && !is_counted,
+                "{} ({}), {tiers:?}, {:?}: {numbers:?}",
+                item.name().unwrap_or_default(),
+                item.base_type(),
+                item.modifiers()[key.modifier].lines[key.line].text,
+            );
+            lines += u32::from(is_checked(stat));
+        }
+        let stat_filters = stats
+            .iter()
+            .filter(|stat| is_checked(stat) && !stat.key.tells_what_the_item_is())
+            .count();
+        Self {
+            lines,
+            rares: u32::from(lines > 0),
+            rares_of_four_filters: u32::from(stat_filters >= 4),
+        }
+    }
+
+    /// These checks with those of `other` rares.
+    fn with(self, other: Self) -> Self {
+        Self {
+            lines: self.lines + other.lines,
+            rares: self.rares + other.rares,
+            rares_of_four_filters: self.rares_of_four_filters + other.rares_of_four_filters,
+        }
+    }
+}
+
+/// The numbers of the tiers drawn for the line `key` of `stat`, among the `stats` of its item:
+/// under it, else under the line of its modifier that holds its tier, else under the one that
+/// holds the tiers of its two affixes.
+fn numbers_drawn_for(stat: &Stat<'_>, key: StatKey, stats: &[&Stat<'_>]) -> Vec<Option<u32>> {
+    let of_modifier = |is_held: fn(&StatRoll<'_>) -> bool| {
+        stats
+            .iter()
+            .filter(
+                |other| matches!(other.key, FilterKey::Stat(other) if other.modifier == key.modifier),
+            )
+            .filter(|other| other.roll.as_ref().is_some_and(is_held))
+            .map(|other| drawn_numbers(other.roll.as_ref()))
+            .find(|numbers| !numbers.is_empty())
+    };
+    Some(drawn_numbers(stat.roll.as_ref()))
+        .filter(|numbers| !numbers.is_empty())
+        .or_else(|| of_modifier(|roll| matches!(roll, StatRoll::Affix { .. })))
+        .or_else(|| of_modifier(|roll| matches!(roll, StatRoll::Tiers { .. })))
+        .unwrap_or_default()
+}
+
+/// Every rare of the test items, in both copies and on every choice of the setting. The rule
+/// and the rows read the tiers apart from each other: nothing else holds them together.
+#[test]
+fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_those_chosen() {
+    let rares = rares_shown();
+    let checks_of = |is_written_again: bool| {
+        CheckedTiers::ALL.map(|tiers| {
+            rares
+                .iter()
+                .filter(|(_, written_again)| *written_again == is_written_again)
+                .map(|(item, _)| TierChecks::of(item, tiers))
+                .fold(TierChecks::default(), TierChecks::with)
+        })
+    };
+
+    // Recorded with the rule as it is written, on no tier, on T1, on T1 and T2, then on T1 to
+    // T3: over the 47 rares as they were copied, then over the 33 advanced copies written
+    // again as the in-game trade copies them, whose tiers are more often in doubt.
+    let recorded = |lines, rares, rares_of_four_filters| TierChecks {
+        lines,
+        rares,
+        rares_of_four_filters,
+    };
+    let written_again = rares.iter().filter(|(_, written_again)| *written_again);
+    assert_eq!((rares.len(), written_again.count()), (80, 33));
+    assert_eq!(
+        checks_of(false),
+        [
+            recorded(0, 0, 0),
+            recorded(31, 17, 7),
+            recorded(43, 24, 14),
+            recorded(64, 32, 21),
+        ]
+    );
+    assert_eq!(
+        checks_of(true),
+        [
+            recorded(0, 0, 0),
+            recorded(6, 5, 2),
+            recorded(19, 14, 7),
+            recorded(36, 21, 12),
+        ]
+    );
 }
 
 /// The owner's bow of the league of Path of Exile 2 1.0 on the tables of 1.0: each modifier

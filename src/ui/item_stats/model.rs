@@ -243,7 +243,7 @@ impl<'a> TierRow<'a> {
     pub(super) fn affix(found: &AffixTier) -> Self {
         Self {
             tier: ModifierTier {
-                number: (!found.hides_number).then_some(found.tier),
+                number: found.written(),
                 ranges: found.ranges.clone(),
             },
             better: None,
@@ -274,10 +274,10 @@ impl<'a> TierRow<'a> {
         word: Option<Message>,
         tip: Option<WordTip<'a>>,
     ) -> Option<Self> {
-        let worse = *part.tiers.last()?;
+        let worse = part.worst()?;
         Some(Self {
             tier: ModifierTier {
-                number: (!part.hides_number).then_some(worse),
+                number: part.worst_written(),
                 ranges,
             },
             better: part

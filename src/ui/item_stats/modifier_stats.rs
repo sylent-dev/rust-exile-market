@@ -6,7 +6,7 @@
 use super::model::{Filtering, Limit, Stat, StatFilter, StatText};
 use super::rolls::{comparable_limit, decimals, searched_value};
 use crate::filters::{FilterKey, Half, StatKey};
-use crate::item::{Item, Modifier, ModifierKind, PartTier, Range, StatLine, TierFromValues};
+use crate::item::{Item, Modifier, ModifierKind, Range, StatLine, TierFromValues};
 use crate::roll_difference::CopiedLines;
 use crate::settings::{CheckedTiers, FilterStart};
 use crate::tier_rolls::TierRolls;
@@ -31,10 +31,10 @@ pub(super) struct LineContext<'r> {
 }
 
 /// How the modifier lines of an item start, but those a DPS or a pseudo total checked at first
-/// counts, unchecked on every item.
+/// counts, unchecked. The lines of a unique read none of this ([`super::uniques`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum LinesStart {
-    /// A magic or normal item, a unique.
+    /// A magic or normal item.
     Checked,
     /// The item has an unrevealed modifier, which can change it, or is a waystone of any rarity,
     /// whose buyer pays for its properties, not for its monsters (like Exiled Exchange 2).
@@ -46,10 +46,10 @@ pub(super) enum LinesStart {
 }
 
 impl LineContext<'_> {
-    /// The line `key`, outside the prefixes and the suffixes, starts checked: never when a DPS
-    /// or a pseudo total checked at first counts it already (a line a total adds up), nor on an
-    /// item whose lines start unchecked or by their tier, which such a line hasn't.
-    pub(super) fn starts_checked(&self, key: StatKey) -> bool {
+    /// The line `key` of an implicit modifier starts checked: never when a DPS or a pseudo
+    /// total checked at first counts it already (a line a total adds up), nor on an item whose
+    /// lines start unchecked or by their tier, which such a line hasn't.
+    pub(super) fn implicit_starts_checked(&self, key: StatKey) -> bool {
         match self.lines_start {
             LinesStart::Checked => !self.is_counted(key),
             LinesStart::Unchecked | LinesStart::ByTier(_) => false,
@@ -64,12 +64,30 @@ impl LineContext<'_> {
         let by_its_item = match self.lines_start {
             LinesStart::Checked => true,
             LinesStart::Unchecked => false,
-            LinesStart::ByTier(tiers) => {
-                let hides_number = self.tier_rolls.hides_number(key.modifier);
-                worst_tier(modifier, key.line, hides_number).is_some_and(|tier| tiers.holds(tier))
-            }
+            LinesStart::ByTier(tiers) => self
+                .worst_tier(key, modifier)
+                .is_some_and(|tier| tiers.holds(tier)),
         };
         by_its_item && !self.is_counted(key)
+    }
+
+    /// The number of the tier of the modifier `index`, `modifier`, as written under its lines:
+    /// the one its copy writes; none when it isn't shown ([`TierRolls::hides_number`]).
+    pub(super) fn written_tier(&self, index: usize, modifier: &Modifier) -> Option<u32> {
+        modifier
+            .tier
+            .filter(|_| !self.tier_rolls.hides_number(index))
+    }
+
+    /// The worst tier the line `key` of `modifier`, a prefix or a suffix, may be, 1 being the
+    /// best, read where its row reads it: the number written under it, or the worst of those
+    /// its values tell ([`worst_tier_found`]). None when no number is written: a line without
+    /// tier, and a tier whose number isn't shown, which tells nothing of the roll.
+    fn worst_tier(&self, key: StatKey, modifier: &Modifier) -> Option<u32> {
+        match &modifier.tier_from_values {
+            None => self.written_tier(key.modifier, modifier),
+            Some(found) => worst_tier_found(found, key.line),
+        }
     }
 
     /// A DPS or a pseudo total checked at first counts the line `key`.
@@ -137,43 +155,30 @@ impl LineContext<'_> {
     }
 }
 
-/// The worst tier the line `line` of `modifier`, a prefix or a suffix, may be, 1 being the best:
-/// the number written under it, the worst of two for a line that can be a prefix or a suffix,
-/// for a part in two neighbouring tiers, and for a line that adds up two modifiers (the other
-/// lines of its hybrid are of the hybrid alone). None when no number is written: a line without
-/// tier, and a tier whose number isn't shown (`hides_number` for a modifier of one tier of one
-/// affix: one tier only on the base of the item, or a tier the game doesn't write), which tells
-/// nothing of the roll.
-fn worst_tier(modifier: &Modifier, line: usize, hides_number: bool) -> Option<u32> {
-    match &modifier.tier_from_values {
-        None => modifier.tier.filter(|_| !hides_number),
-        Some(TierFromValues::EitherAffix { prefix, suffix }) => {
-            let are_numbered = !prefix.hides_number && !suffix.hides_number;
-            are_numbered.then(|| prefix.tier.max(suffix.tier))
+/// The worst of the tiers `found` from the values of a modifier that its line `line` may be:
+/// the worse of its prefix and of its suffix for a line that can be either; for a line that
+/// adds up two modifiers, the worse of both, a part in two neighbouring tiers by the worse of
+/// them, and the tier of the hybrid alone for its other lines. None when one of these numbers
+/// isn't written, and for a line without tier.
+fn worst_tier_found(found: &TierFromValues, line: usize) -> Option<u32> {
+    match found {
+        TierFromValues::EitherAffix { prefix, suffix } => {
+            Some(prefix.written()?.max(suffix.written()?))
         }
-        Some(TierFromValues::Split {
+        TierFromValues::Split {
             line: summed,
             whole,
             added,
-        }) => {
-            let hybrid = worst_tier_of_part(whole)?;
+        } => {
+            let hybrid = whole.worst_written()?;
             if line == *summed {
-                Some(hybrid.max(worst_tier_of_part(added)?))
+                Some(hybrid.max(added.worst_written()?))
             } else {
                 Some(hybrid)
             }
         }
-        Some(TierFromValues::NoTier(_)) => None,
+        TierFromValues::NoTier(_) => None,
     }
-}
-
-/// The worst tier `part` of a line that adds up two modifiers may be; none when the number of
-/// its tiers isn't written.
-fn worst_tier_of_part(part: &PartTier) -> Option<u32> {
-    if part.hides_number {
-        return None;
-    }
-    part.tiers.iter().copied().max()
 }
 
 /// A line of an enchantment or a rune: a filter, since the trade site searches them, without
