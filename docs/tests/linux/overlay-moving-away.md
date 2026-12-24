@@ -4,7 +4,7 @@
 
 Avant, la fenêtre par-dessus le jeu ne se fermait que sur un clic hors d'elle, et ce clic atteignait aussi le jeu (un objet ramassé, le personnage déplacé). Elle se ferme maintenant toute seule quand le curseur s'éloigne, comme une infobulle, avec un réglage pour retrouver la fermeture d'avant. Les tests vérifient qu'elle se ferme quand il faut, qu'elle reste quand tu vas vers elle, et qu'un clic ou la molette dedans la garde. Trois valeurs sont à régler d'après ce que tu ressens dans ton jeu : le rayon autour de l'objet (une case et demie d'inventaire), l'entonnoir vers la fenêtre (une case au-dessus et au-dessous d'elle) et le délai une fois sorti de la fenêtre (un quart de seconde). Fais les tests d'affilée ; un ✅ suffit quand ça marche, détaille seulement ce qui cloche.
 
-Le voile qui retient le clic une fois la fenêtre épinglée n'est pas encore là (étape 20c5) : d'ici là, le clic qui ferme une fenêtre épinglée atteint encore le jeu.
+Le voile qui retient le clic une fois la fenêtre épinglée a son propre guide ([Voile sur le jeu](overlay-veil.md), étapes 20c5b et 20c5c) : le clic qui ferme une fenêtre épinglée n'atteint plus le jeu.
 
 ## Avant
 
