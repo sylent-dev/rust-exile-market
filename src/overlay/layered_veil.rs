@@ -16,6 +16,11 @@ use std::error::Error;
 
 use super::ScreenRect;
 
+/// The title of the window of the veil, which no other window of the application has: the
+/// application draws the window with it, and the system finds the window by it, eframe giving no
+/// handle of a window it draws. The window has no title bar and never takes the focus.
+pub const TITLE: &str = "Exile Market veil";
+
 /// The window of the veil on the desktop, or a fake one in the tests.
 pub trait VeilWindow {
     /// Makes the veil translucent while it is still hidden, and puts it just under the window

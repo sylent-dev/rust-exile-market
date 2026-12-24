@@ -1,12 +1,12 @@
 //! The stand-ins of what a system lacks of the window over the game, with the interface of the
-//! real ones and no state: the activation and the veil of Linux elsewhere, and everything on
-//! macOS, where nothing is built yet for the client of the game (`backlog.md`, Features).
+//! real ones and no state: the activation of Linux elsewhere, and everything on macOS, where
+//! nothing is built yet for the client of the game (`backlog.md`, Features).
 
 use std::time::{Duration, Instant};
 
-use super::{Overlay, ScreenRect};
+use super::Overlay;
 #[cfg(not(target_os = "windows"))]
-use super::{PointerEvent, Watched};
+use super::{PointerEvent, ScreenRect, Watched};
 
 /// The window over the game never becomes the active window on this system: only Wine holds
 /// the pointer of the game, on Linux.
@@ -62,10 +62,11 @@ impl Activation {
     }
 }
 
-/// No veil over the game on this system: on Windows until step 20c5d of `roadmap.md`, where the
-/// click that closes a pinned window still reaches the game.
+/// No veil over the game on this system (macOS).
+#[cfg(not(target_os = "windows"))]
 pub struct Veil;
 
+#[cfg(not(target_os = "windows"))]
 #[expect(
     clippy::unused_self,
     reason = "the interface of the veil of Linux, without its state"

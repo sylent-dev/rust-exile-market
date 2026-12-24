@@ -7,8 +7,9 @@
 //! moves of the pointer from a thread that reads them from each system ([`PointerWatch`]), and
 //! the application draws the window. The keyboard goes to the window while one of its fields is edited ([`KeyboardFocus`]);
 //! on Windows, the game gets it back after each other click in the window. On Linux, while the
-//! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]),
-//! and while the window is pinned, a veil over the game takes the click that closes it ([`Veil`]).
+//! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]).
+//! While the window is pinned, a veil shows over the game ([`Veil`]): on Linux, it takes the
+//! click that closes the window; on Windows, that click still reaches the game.
 
 #[cfg(target_os = "linux")]
 mod activation;
@@ -20,8 +21,8 @@ mod game_focus;
 mod keep_zone;
 #[cfg(target_os = "linux")]
 mod keyboard;
-// The rule of the veil of Windows, tested on every system; its window comes with step 20c5d1.
-#[cfg(test)]
+// The rule of the veil of Windows, tested on Linux too.
+#[cfg(any(target_os = "windows", test))]
 mod layered_veil;
 #[cfg(not(target_os = "linux"))]
 mod unsupported;
@@ -45,16 +46,18 @@ pub use self::activation::Activation;
 pub use self::game_focus::{Frame, KeyboardBack};
 #[cfg(target_os = "linux")]
 pub use self::keyboard::KeyboardFocus;
+#[cfg(any(target_os = "windows", test))]
+pub use self::layered_veil::TITLE as VEIL_TITLE;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub use self::pointer::PointerWatch;
 #[cfg(not(target_os = "linux"))]
-pub use self::unsupported::{Activation, Veil};
+pub use self::unsupported::Activation;
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-pub use self::unsupported::{KeyboardFocus, PointerWatch};
+pub use self::unsupported::{KeyboardFocus, PointerWatch, Veil};
 #[cfg(target_os = "linux")]
 pub use self::veil::Veil;
 #[cfg(target_os = "windows")]
-pub use self::windows::{KeyboardFocus, give_keyboard_back, is_ours};
+pub use self::windows::{KeyboardFocus, Veil, give_keyboard_back, is_ours};
 
 use std::time::{Duration, Instant};
 
