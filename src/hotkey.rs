@@ -71,7 +71,7 @@ pub enum GameEvent {
     /// the window over the game (`specs.md`, Closing).
     GameLeft,
     /// Esc was pressed in the game while the application takes it from the game
-    /// ([`PriceCheckHotkey::take_escape`]): it closes the pinned window over the game
+    /// ([`PriceCheckHotkey::follow_escape`]): it closes the pinned window over the game
     /// (`specs.md`, Closing by moving away).
     Esc,
 }
@@ -127,8 +127,8 @@ pub struct PriceCheckHotkey {
     /// none when it couldn't start.
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     in_game: Option<InGame>,
-    /// Each press of the hotkey and each time the game was left, in their order; none when it
-    /// couldn't start.
+    /// Each press of the hotkey, each press of Esc taken from the game and each time the game
+    /// was left, in their order; none when it couldn't start.
     events: Option<Receiver<GameEvent>>,
     /// The presses on their way: counted by the handler of the hotkey events before it touches
     /// the active window (on a single screen, it makes the game active again), and until the
@@ -186,7 +186,8 @@ impl PriceCheckHotkey {
     /// turned on when it starts `on` off (the settings). A key taken by another application, such
     /// as Exiled Exchange 2, is written to the log and told by [`Self::state`]: the player can
     /// still copy with Ctrl+C.
-    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey and
+    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey,
+    /// after each press of Esc taken from the game ([`Self::follow_escape`]) and
     /// each time the game is left for another window, on Linux when the key becomes taken or
     /// free, and on Windows at each change of the foreground window, which [`Self::follow_game`]
     /// then takes in.
@@ -332,10 +333,10 @@ impl PriceCheckHotkey {
         not(target_os = "linux"),
         expect(clippy::unused_self, reason = "the same call on every system")
     )]
-    pub fn take_escape(&mut self, wanted: bool) {
+    pub fn follow_escape(&mut self, wanted: bool) {
         #[cfg(target_os = "linux")]
         if let Some(in_game) = &mut self.in_game {
-            in_game.take_escape(wanted);
+            in_game.follow_escape(wanted);
         }
         #[cfg(not(target_os = "linux"))]
         let _ = wanted;

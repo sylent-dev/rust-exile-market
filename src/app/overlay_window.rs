@@ -127,8 +127,8 @@ impl OverlayWindow {
             ctx.request_repaint_after(after);
         }
         // After the veil, which the copy of a press on a pinned window waits for.
-        hotkey.take_escape(takes_escape(
-            self.overlay.veil().is_some(),
+        hotkey.follow_escape(takes_escape(
+            self.overlay.is_pinned(),
             self.keyboard.held(),
             self.activation.holds(),
         ));

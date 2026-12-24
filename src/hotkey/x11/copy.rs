@@ -498,28 +498,56 @@ fn send_copy<P>(
     if let Ok(read) = server.keys_held() {
         keys_held = read;
     }
-    let modifiers_held = layout.held(&keys_held);
-    let missed = missed_modifiers(shortcut, &modifiers_held, |keysym| layout.keycode(keysym));
-    // Alt left held: Ctrl+Alt+C copies the same text.
-    let released: Vec<_> = modifiers_held
-        .into_iter()
-        .filter(|&(_, modifier)| modifier == Modifier::Shift)
-        .collect();
-    let keycodes = |keys: &[(Keycode, Modifier)]| keys.iter().map(|&(key, _)| key).collect();
-    let names =
-        |keys: &[(Keycode, Modifier)]| keys.iter().map(|&(_, modifier)| modifier.name()).collect();
-    let held = Held {
-        control: control_held,
-        others: keycodes(&released),
-        missed: keycodes(&missed),
-    };
-    press(server, copy_keys(control, c, &held))?;
+    let released = Released::among(&layout, shortcut, &keys_held);
+    press(server, copy_keys(control, c, &released.held(control_held)))?;
     Ok(Sent {
         window_class: window.class,
         control_held,
-        released: names(&released),
-        missed: names(&missed),
+        released: names(&released.around),
+        missed: names(&released.missed),
     })
+}
+
+/// The modifiers the keys of a copy release, read right before them (step 6 of [`send_copy`]).
+struct Released {
+    /// Around the copy, then pressed again: the Shift the player holds, with which the game
+    /// wouldn't read Ctrl+C. Alt is left held: Ctrl+Alt+C copies the same text.
+    around: Vec<(Keycode, Modifier)>,
+    /// Once more, for the game, which missed their release ([`missed_modifiers`]).
+    missed: Vec<(Keycode, Modifier)>,
+}
+
+impl Released {
+    /// Those of a copy of `shortcut`, among the keys the player holds (`keymap`, a bit for
+    /// each keycode).
+    fn among(layout: &Layout, shortcut: Shortcut, keymap: &[u8]) -> Self {
+        let held = layout.held(keymap);
+        let missed = missed_modifiers(shortcut, &held, |keysym| layout.keycode(keysym));
+        let around = held
+            .into_iter()
+            .filter(|&(_, modifier)| modifier == Modifier::Shift)
+            .collect();
+        Self { around, missed }
+    }
+
+    /// What the keys of the copy are made from ([`copy_keys`]): these modifiers, and whether
+    /// the player holds Ctrl (`control`).
+    fn held(&self, control: bool) -> Held<Keycode> {
+        let keycodes = |keys: &[(Keycode, Modifier)]| keys.iter().map(|&(key, _)| key).collect();
+        Held {
+            control,
+            others: keycodes(&self.around),
+            missed: keycodes(&self.missed),
+        }
+    }
+}
+
+/// The names of `modifiers`, for the log.
+fn names(modifiers: &[(Keycode, Modifier)]) -> Vec<&'static str> {
+    modifiers
+        .iter()
+        .map(|&(_, modifier)| modifier.name())
+        .collect()
 }
 
 /// Waits until the veil over the game is gone from under the pointer, up to [`VEIL_WAIT`],

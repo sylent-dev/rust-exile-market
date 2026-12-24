@@ -281,7 +281,7 @@ impl Overlay {
     /// on the item it copies, if any (`specs.md`, Closing by moving away).
     fn hotkey(&mut self, target: Option<Target>, copy: Option<Instant>, now: Instant) {
         self.leave_field = true;
-        if self.veil().is_some() {
+        if self.is_pinned() {
             self.shown = None;
             log::info!("The price-check hotkey closes the pinned window over the game");
         }
@@ -464,13 +464,23 @@ impl Overlay {
             .is_some_and(|shown| shown.state.closes_by_moving_away())
     }
 
+    /// The open window, while it is pinned.
+    fn pinned(&self) -> Option<Shown> {
+        self.shown.filter(|shown| shown.state == State::Pinned)
+    }
+
+    /// Whether the window is pinned, by a click or a turn of the wheel in it: it stays until a
+    /// click outside it, the hotkey or Esc, with a veil over the game ([`Self::veil`]).
+    #[must_use]
+    pub fn is_pinned(&self) -> bool {
+        self.pinned().is_some()
+    }
+
     /// Where the veil shows, while the window is pinned: over the window of the game, under the
     /// window, where it takes the click that closes it (`specs.md`, Closing by moving away).
     #[must_use]
     pub fn veil(&self) -> Option<ScreenRect> {
-        self.shown
-            .filter(|shown| shown.state == State::Pinned)
-            .map(|shown| shown.target.game)
+        self.pinned().map(|shown| shown.target.game)
     }
 
     /// The game is left: its windows are gone, or another window became the active window of the
@@ -524,7 +534,7 @@ impl Overlay {
     /// told after, it closes nothing: opened or entered, Esc is the game's, and the window
     /// closes once the pointer moves away.
     fn escaped_in_game(&mut self) {
-        if self.veil().is_some() {
+        if self.is_pinned() {
             self.close_and_give_back();
             log::info!("Esc closes the pinned window over the game");
         } else {

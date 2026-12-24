@@ -60,8 +60,8 @@ impl InGame {
 
     /// Takes Esc from the game while `wanted`, and gives it back otherwise, without waiting
     /// for it.
-    pub fn take_escape(&mut self, wanted: bool) {
-        self.escape.take(wanted);
+    pub fn follow_escape(&mut self, wanted: bool) {
+        self.escape.follow(wanted);
     }
 
     /// Turns the hotkey on or off at once.

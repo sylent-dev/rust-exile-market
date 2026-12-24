@@ -30,7 +30,7 @@ impl EscapeKey {
         let manager = Arc::downgrade(manager);
         let started = std::thread::Builder::new()
             .name("escape-key".to_owned())
-            .spawn(move || follow(&received, &manager));
+            .spawn(move || carry_out(&received, &manager));
         let orders = match started {
             Ok(_) => Some(orders),
             Err(error) => {
@@ -46,7 +46,7 @@ impl EscapeKey {
 
     /// Takes Esc from the game while `wanted`, and gives it back otherwise, without waiting for
     /// it: within 50 ms, or once the copy under way is sent.
-    pub fn take(&mut self, wanted: bool) {
+    pub fn follow(&mut self, wanted: bool) {
         if std::mem::replace(&mut self.wanted, wanted) == wanted {
             return;
         }
@@ -59,7 +59,7 @@ impl EscapeKey {
 
 /// Grabs and releases Esc as `orders` say, until they end or the hotkeys of the system are
 /// dropped.
-fn follow(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
+fn carry_out(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
     let mut grab = EscapeGrab::default();
     while let Ok(first) = orders.recv() {
         let wanted = last_order(first, orders);
@@ -102,7 +102,7 @@ mod tests {
 
         // Asked at each frame: not pinned, pinned for two frames, closed, pinned again.
         for wanted in [false, true, true, false, false, true] {
-            escape.take(wanted);
+            escape.follow(wanted);
         }
 
         // The release is told as the grab is: Esc goes back to the game.
@@ -113,8 +113,8 @@ mod tests {
     fn of_the_orders_that_came_meanwhile_only_the_last_counts() {
         let (mut escape, received) = escape_key();
         // Pinned, then closed, while a copy kept the thread of the hotkeys busy.
-        escape.take(true);
-        escape.take(false);
+        escape.follow(true);
+        escape.follow(false);
         let first = received.recv().expect("the first order");
 
         assert!(first);
@@ -130,13 +130,13 @@ mod tests {
             wanted: false,
             orders: None,
         };
-        escape.take(true);
-        escape.take(false);
+        escape.follow(true);
+        escape.follow(false);
 
         // And once the thread ended, with the hotkeys of the system.
         let (mut escape, received) = escape_key();
         drop(received);
-        escape.take(true);
-        escape.take(false);
+        escape.follow(true);
+        escape.follow(false);
     }
 }
