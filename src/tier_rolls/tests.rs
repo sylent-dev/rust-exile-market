@@ -197,18 +197,16 @@ fn the_tier_of_a_modifier_no_table_holds_is_shown_but_unvouched() {
         "\"of Skill\" (Tier: 1) — Attack, Speed",
         "8(7-9)% increased Attack Speed",
     );
-    assert!(speed.is_unvouched(0));
-    assert!(!speed.hides_number(0));
+    assert_eq!(speed.number(0), TierNumber::Unvouched);
     assert_eq!(speed.get(key(0, 0)), None);
     // The tables hold its rarity, one of several tiers.
     let rarity = ring(
         "\"of Archaeology\" (Tier: 1)",
         "16(15-18)% increased Rarity of Items found",
     );
-    assert!(!rarity.is_unvouched(0));
-    assert!(!rarity.hides_number(0));
-    // Nor is a modifier that isn't there.
-    assert!(!rarity.is_unvouched(1));
+    assert_eq!(rarity.number(0), TierNumber::Shown);
+    // As a modifier that isn't there.
+    assert_eq!(rarity.number(1), TierNumber::Shown);
 }
 
 #[test]

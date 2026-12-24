@@ -105,17 +105,10 @@ impl TierRolls {
         self.number(index) == TierNumber::Hidden
     }
 
-    /// Whether no table vouches for the tier the copy writes for the modifier `index`: its
-    /// number is shown on the word of the copy alone, and a tier 1 may be its only tier on the
-    /// base of the item, which would tell nothing of its roll; a tier beyond the first tells
-    /// there are several.
+    /// What the tables tell of the number of the tier of the modifier `index`; shown, for a
+    /// modifier that isn't there.
     #[must_use]
-    pub fn is_unvouched(&self, index: usize) -> bool {
-        self.number(index) == TierNumber::Unvouched
-    }
-
-    /// What the tables tell of the number of the tier of the modifier `index`.
-    fn number(&self, index: usize) -> TierNumber {
+    pub fn number(&self, index: usize) -> TierNumber {
         self.modifiers
             .get(index)
             .map_or_else(TierNumber::default, |modifier| modifier.number)
@@ -203,7 +196,7 @@ impl Written {
 
 /// What the tables tell of the number of the tier a modifier is copied with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-enum TierNumber {
+pub enum TierNumber {
     /// Shown as the copy writes it, one of several tiers of the modifier; also for a modifier
     /// without a number, whose lines roll over no tier.
     #[default]
@@ -211,8 +204,11 @@ enum TierNumber {
     /// Not shown ([`TierRolls::hides_number`]): the only tier of the modifier on the base of
     /// the item, or a tier the game doesn't write.
     Hidden,
-    /// Shown as the copy writes it, on its word alone ([`TierRolls::is_unvouched`]): no table
-    /// holds the modifier, after a patch or on an item copied before one.
+    /// Shown as the copy writes it, on its word alone: no table holds the modifier, after a
+    /// patch, on an item copied before one, or on a base the data don't know. A tier 1 may
+    /// then be the best of several or the only one, which would tell nothing of its roll; a
+    /// tier beyond the first tells there are several. Also a modifier copied without number
+    /// that rolls over the tables and that none holds, which shows none.
     Unvouched,
 }
 

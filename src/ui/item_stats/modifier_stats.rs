@@ -9,7 +9,7 @@ use crate::filters::{FilterKey, Half, StatKey};
 use crate::item::{Item, Modifier, ModifierKind, Range, StatLine, TierFromValues};
 use crate::roll_difference::CopiedLines;
 use crate::settings::{CheckedTiers, FilterStart};
-use crate::tier_rolls::TierRolls;
+use crate::tier_rolls::{TierNumber, TierRolls};
 use crate::trade::stat_filters::LineStats;
 
 /// How the stats read the modifier lines of the item, beyond their text.
@@ -58,8 +58,8 @@ impl LineContext<'_> {
 
     /// The line `key` of `modifier`, a prefix or a suffix, starts checked: never when a DPS or
     /// a pseudo total checked at first counts it already (the damage and the attack speed of a
-    /// weapon, a line a total adds up); on a rare, when the worst tier written under it is among
-    /// those the setting checks.
+    /// weapon, a line a total adds up); on a rare, when the worst tier written under it tells
+    /// its roll and is among those the setting checks ([`Self::worst_tier`]).
     pub(super) fn affix_starts_checked(&self, key: StatKey, modifier: &Modifier) -> bool {
         let by_its_item = match self.lines_start {
             LinesStart::Checked => true,
@@ -72,18 +72,20 @@ impl LineContext<'_> {
     }
 
     /// The number of the tier of the modifier `index`, `modifier`, as written under its lines:
-    /// the one its copy writes; none when it isn't shown ([`TierRolls::hides_number`]).
+    /// the one its copy writes, with a table that vouches for it or without; none when it
+    /// isn't shown.
     pub(super) fn written_tier(&self, index: usize, modifier: &Modifier) -> Option<u32> {
-        modifier
-            .tier
-            .filter(|_| !self.tier_rolls.hides_number(index))
+        match self.tier_rolls.number(index) {
+            TierNumber::Shown | TierNumber::Unvouched => modifier.tier,
+            TierNumber::Hidden => None,
+        }
     }
 
     /// The worst tier the line `key` of `modifier`, a prefix or a suffix, may be, 1 being the
     /// best, read where its row reads it: the number written under it when it tells its roll
     /// ([`Self::tier_telling_roll`]), or the worst of those its values tell
-    /// ([`worst_tier_found`]). None when no number is written: a line without tier, and a tier
-    /// whose number isn't shown, which tells nothing of the roll.
+    /// ([`worst_tier_found`]). None when no number tells the roll: a line without tier, a tier
+    /// whose number isn't shown, and a tier 1 no table vouches for.
     fn worst_tier(&self, key: StatKey, modifier: &Modifier) -> Option<u32> {
         match &modifier.tier_from_values {
             None => self.tier_telling_roll(key.modifier, modifier),
@@ -96,8 +98,12 @@ impl LineContext<'_> {
     /// which may be the best of several or the only one, as on a jewel whose modifier the game
     /// no longer rolls; in doubt, as a line without tier.
     fn tier_telling_roll(&self, index: usize, modifier: &Modifier) -> Option<u32> {
-        self.written_tier(index, modifier)
-            .filter(|&tier| tier > 1 || !self.tier_rolls.is_unvouched(index))
+        let tier = modifier.tier?;
+        match self.tier_rolls.number(index) {
+            TierNumber::Shown => Some(tier),
+            TierNumber::Unvouched => (tier > 1).then_some(tier),
+            TierNumber::Hidden => None,
+        }
     }
 
     /// A DPS or a pseudo total checked at first counts the line `key`.
