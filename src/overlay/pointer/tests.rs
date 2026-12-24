@@ -316,7 +316,7 @@ fn the_place_of_the_pointer_is_told_again_each_time_its_moves_are_asked_for() {
     assert!(watch.receive(|event| events.push(event)));
     assert_eq!(events, [PointerEvent::Move(AT)]);
 
-    // The thread reads one order before each tick, and may take a tick before the order sent
+    // The thread reads its orders before each tick, and may take a tick before the order sent
     // just before it: the pointer staying at the same place, one move is told whichever tick
     // comes after the order that asks for the moves again.
     watch.watch(Some(Watched::Presses));
@@ -442,6 +442,8 @@ enum Call {
     Stop,
     /// To take the presses on this veil, or none.
     Veil(Option<VeilZone>),
+    /// For a tick, which it then waits for.
+    Tick,
 }
 
 /// A source that notes what it is asked, and owes a release while the test says so.
@@ -699,9 +701,97 @@ fn the_thread_reads_on_once_the_window_closed_until_the_release_owed_then_stops_
     );
 }
 
+/// A source that sends the test what it is asked, a tick before it waits for it: its ticks come
+/// from the test, one at a time.
+struct SentCalls {
+    calls: mpsc::Sender<Call>,
+    ticks: mpsc::Receiver<Tick>,
+}
+
+impl PointerSource for SentCalls {
+    fn start(&mut self) -> Result<(), Box<dyn Error>> {
+        let _ = self.calls.send(Call::Start);
+        Ok(())
+    }
+
+    fn tick(&mut self) -> Result<Tick, Box<dyn Error>> {
+        let _ = self.calls.send(Call::Tick);
+        Ok(self.ticks.recv()?)
+    }
+
+    fn stop(&mut self) {
+        let _ = self.calls.send(Call::Stop);
+    }
+
+    fn take_presses_on(&mut self, veil: Option<VeilZone>) {
+        let _ = self.calls.send(Call::Veil(veil));
+    }
+}
+
+#[test]
+fn every_order_sent_during_a_tick_is_carried_out_before_the_next_one() {
+    // A pinned window whose content grows tells where it is at each frame, faster than the
+    // ticks come: read one a tick, the orders would pile up, and the source would still take
+    // the clicks on the veil several ticks after the window closed.
+    let (calls, told) = mpsc::channel();
+    let (ticks, source) = mpsc::channel();
+    let source = SentCalls {
+        calls,
+        ticks: source,
+    };
+    let mut watch = PointerWatch::spawn(move || Ok(source), || {});
+    let next = || {
+        told.recv_timeout(Duration::from_secs(5))
+            .expect("a call of the source")
+    };
+    watch.watch(Some(Watched::PressesWithVeil(VEIL)));
+    assert_eq!(
+        [next(), next(), next()],
+        [Call::Start, Call::Veil(Some(VEIL)), Call::Tick]
+    );
+
+    // The thread waits for its tick: the window grows, shrinks back and closes meanwhile.
+    let grown = VeilZone {
+        window: None,
+        ..VEIL
+    };
+    watch.watch(Some(Watched::PressesWithVeil(grown)));
+    watch.watch(Some(Watched::PressesWithVeil(VEIL)));
+    watch.watch(None);
+    ticks.send(tick(&[], AT)).unwrap();
+
+    assert_eq!(
+        [next(), next(), next(), next()],
+        [
+            Call::Veil(Some(grown)),
+            Call::Veil(Some(VEIL)),
+            Call::Veil(None),
+            Call::Stop
+        ]
+    );
+}
+
+/// Gives `tick` to a source that takes its ticks through a channel without room, once the thread
+/// asks for it: fails, rather than waiting for ever, when the thread no longer reads its source.
+fn give(ticks: &mpsc::SyncSender<Tick>, mut tick: Tick) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        tick = match ticks.try_send(tick) {
+            Ok(()) => return,
+            Err(mpsc::TrySendError::Full(tick)) => tick,
+            Err(mpsc::TrySendError::Disconnected(_)) => panic!("the source is gone"),
+        };
+        assert!(
+            Instant::now() < deadline,
+            "the thread no longer reads its source"
+        );
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// A source whose ticks come from the test, one at a time, as [`ChannelTicks`], and which owes
-/// a release while the test says so. Through a channel without room, each tick is sent once the
-/// thread takes it.
+/// a release while the test says so. Through a channel without room, each tick is given once
+/// the thread takes it ([`give`]).
 struct OwingTicks {
     ticks: mpsc::Receiver<Tick>,
     owes: Arc<AtomicBool>,
@@ -741,7 +831,7 @@ fn a_press_heard_while_the_window_is_closed_is_told_to_no_one() {
         },
     );
     watch.watch(Some(Watched::PressesWithVeil(VEIL)));
-    ticks.send(tick(&[AT], AT)).unwrap();
+    give(&ticks, tick(&[AT], AT));
     wakes
         .recv_timeout(Duration::from_secs(5))
         .expect("woken up by the press on the veil");
@@ -749,20 +839,20 @@ fn a_press_heard_while_the_window_is_closed_is_told_to_no_one() {
     assert!(watch.receive(|event| events.push(event)));
     assert_eq!(events, [PointerEvent::Press(AT)]);
 
-    // The window closes, its release owed. The thread reads one order before each tick, and
+    // The window closes, its release owed. The thread reads its orders before each tick, and
     // may take a tick before the order sent just before it: an empty one, then the click in
     // the game, which it takes after that order either way.
     owes.store(true, Ordering::SeqCst);
     watch.watch(None);
-    ticks.send(tick(&[], AT)).unwrap();
-    ticks.send(tick(&[OTHER], OTHER)).unwrap();
+    give(&ticks, tick(&[], AT));
+    give(&ticks, tick(&[OTHER], OTHER));
     // The release, then the window opened again: whether the thread saw the release at the
     // click above or sees it at the next tick, and whether it stopped the source meanwhile, it
     // takes this empty tick, then the click, told.
     owes.store(false, Ordering::SeqCst);
     watch.watch(Some(Watched::Presses));
-    ticks.send(tick(&[], OTHER)).unwrap();
-    ticks.send(tick(&[AT], AT)).unwrap();
+    give(&ticks, tick(&[], OTHER));
+    give(&ticks, tick(&[AT], AT));
     // No more ticks: the thread then tells that the pointer can't be read, after every event
     // of these ticks.
     drop(ticks);

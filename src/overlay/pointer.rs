@@ -175,21 +175,24 @@ fn watch(
     // the moves is first told where the pointer is.
     let mut told = None;
     loop {
-        let waited = match mode {
+        let mut waited = match mode {
             Mode::Idle => Some(outbox.wait_for_order(IDLE_WAIT)),
             // Without waiting: the source does, at each tick.
             Mode::Watching(_) | Mode::OwedRelease { .. } => outbox.pending_order(),
         };
-        match waited {
-            Some(Waited::Stop) => return None,
-            Some(Waited::Order(order)) => {
-                mode = match switch(source, mode, order, Instant::now()) {
-                    Ok(mode) => mode,
-                    Err(error) => return Some(error),
-                };
-                told = None;
-            }
-            Some(Waited::Elapsed) | None => {}
+        // Every order sent since the last tick, each in its turn: what is watched says where
+        // the veil is, at each frame its window changes, faster than the ticks come. One order
+        // a tick, the source would take the clicks on the veil of several ticks before.
+        while let Some(Waited::Order(order)) = waited {
+            mode = match switch(source, mode, order, Instant::now()) {
+                Ok(mode) => mode,
+                Err(error) => return Some(error),
+            };
+            told = None;
+            waited = outbox.pending_order();
+        }
+        if waited == Some(Waited::Stop) {
+            return None;
         }
         match mode {
             Mode::Idle => {}
