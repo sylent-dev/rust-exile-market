@@ -10,7 +10,12 @@
 //! keeps the buttons it took itself: Windows doesn't say what the state of a button is once a
 //! hook took its press (`docs/technical-choices.md`, Veil over the game on Windows).
 //!
-//! Without the system, so that the rule is tested on Linux too.
+//! Taken or not, a press is told to the application, which closes the window at a press on the
+//! veil: what the hook notes at each event is here too ([`Heard`]), so that a click is never
+//! taken without being told.
+//!
+//! Without the system, so that the rules are tested on Linux too: the hook only gives the
+//! events of the buttons, and the thread takes what was noted at each of its ticks.
 
 use super::{Point, VeilZone};
 
@@ -20,6 +25,13 @@ pub enum Button {
     Left,
     Middle,
     Right,
+}
+
+/// What a button of the mouse did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Press,
+    Release,
 }
 
 /// The buttons whose press was taken from the game, until their release.
@@ -50,7 +62,7 @@ impl Taken {
 
 /// The clicks on the veil taken from the game, as the hook of the mouse hears them.
 #[derive(Debug)]
-pub struct VeilClicks {
+struct VeilClicks {
     /// Where the veil is, while the window over the game is pinned.
     veil: Option<VeilZone>,
     /// The buttons whose press was taken: their release is owed.
@@ -59,8 +71,7 @@ pub struct VeilClicks {
 
 impl VeilClicks {
     /// No veil, and no press taken.
-    #[must_use]
-    pub const fn new() -> Self {
+    const fn new() -> Self {
         Self {
             veil: None,
             taken: Taken::NONE,
@@ -69,14 +80,14 @@ impl VeilClicks {
 
     /// The veil is at `veil` from now on, none once the window over the game is no longer
     /// pinned: a press taken before keeps its release owed.
-    pub fn cover(&mut self, veil: Option<VeilZone>) {
+    fn cover(&mut self, veil: Option<VeilZone>) {
         self.veil = veil;
     }
 
     /// `button` was pressed at `pointer`, none when the system couldn't tell where: whether the
     /// press is taken from the game, as it is on the veil. Its release then goes the same way
     /// ([`Self::released`]), whatever an earlier press of the button left owed.
-    pub fn pressed(&mut self, button: Button, pointer: Option<Point>) -> bool {
+    fn pressed(&mut self, button: Button, pointer: Option<Point>) -> bool {
         let on_veil = self
             .veil
             .zip(pointer)
@@ -86,18 +97,85 @@ impl VeilClicks {
     }
 
     /// `button` was released: whether the release is taken from the game, as its press was.
-    pub fn released(&mut self, button: Button) -> bool {
+    fn released(&mut self, button: Button) -> bool {
         std::mem::take(self.taken.of(button))
+    }
+
+    /// Whether a press taken still waits for its release, which the hook must stay for.
+    fn owes_release(&self) -> bool {
+        self.taken != Taken::NONE
+    }
+}
+
+/// What the hook noted since the last tick of its thread, which takes it then.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Noted {
+    /// The presses, taken from the game or not, each where the pointer was, `None` where it
+    /// couldn't be read: the application is told of each one.
+    pub presses: Vec<Option<Point>>,
+    /// What was taken from the game, for the log: the hook itself answers at once.
+    pub taken: Vec<(Button, Action)>,
+}
+
+/// What the hook of the mouse hears: each event of a button is noted for the thread of the
+/// hook, and taken from the game or not.
+#[derive(Debug)]
+pub struct Heard {
+    /// What was noted since the last tick, or since the hook was installed.
+    noted: Noted,
+    /// The clicks on the veil, taken from the game.
+    veil_clicks: VeilClicks,
+}
+
+impl Heard {
+    /// Nothing noted, no veil, and no press taken.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            noted: Noted {
+                presses: Vec::new(),
+                taken: Vec::new(),
+            },
+            veil_clicks: VeilClicks::new(),
+        }
+    }
+
+    /// The veil is at `veil` from now on, none once the window over the game is no longer
+    /// pinned: a press taken before keeps its release owed.
+    pub fn cover(&mut self, veil: Option<VeilZone>) {
+        self.veil_clicks.cover(veil);
+    }
+
+    /// Notes what `button` did, a press where the pointer is (`pointer`, none when the system
+    /// couldn't tell): whether it is taken from the game. A press is noted for the application
+    /// whether it is taken or not, and a release never is.
+    pub fn button(&mut self, button: Button, action: Action, pointer: Option<Point>) -> bool {
+        let is_taken = match action {
+            Action::Press => {
+                self.noted.presses.push(pointer);
+                self.veil_clicks.pressed(button, pointer)
+            }
+            Action::Release => self.veil_clicks.released(button),
+        };
+        if is_taken {
+            self.noted.taken.push((button, action));
+        }
+        is_taken
+    }
+
+    /// What was noted since the last call, which forgets it.
+    pub fn take_noted(&mut self) -> Noted {
+        std::mem::take(&mut self.noted)
     }
 
     /// Whether a press taken still waits for its release, which the hook must stay for.
     #[must_use]
     pub fn owes_release(&self) -> bool {
-        self.taken != Taken::NONE
+        self.veil_clicks.owes_release()
     }
 }
 
-impl Default for VeilClicks {
+impl Default for Heard {
     fn default() -> Self {
         Self::new()
     }
@@ -261,5 +339,96 @@ mod tests {
         clicks.cover(Some(grown));
 
         assert!(!clicks.pressed(Button::Left, under_the_window));
+    }
+
+    /// What the hook hears while the window over the game is pinned.
+    fn heard_pinned() -> Heard {
+        let mut heard = Heard::new();
+        heard.cover(Some(VEIL));
+        heard
+    }
+
+    #[test]
+    fn a_press_taken_on_the_veil_is_still_told_to_the_application() {
+        // Taken without being told, the click would close nothing, and the game would be deaf
+        // to every click on the veil while the window stays pinned.
+        let mut heard = heard_pinned();
+
+        assert!(heard.button(Button::Left, Action::Press, ON_THE_VEIL));
+
+        assert_eq!(
+            heard.take_noted(),
+            Noted {
+                presses: vec![ON_THE_VEIL],
+                taken: vec![(Button::Left, Action::Press)],
+            }
+        );
+        // Taken once by the thread.
+        assert_eq!(heard.take_noted(), Noted::default());
+    }
+
+    #[test]
+    fn a_press_in_the_window_over_the_game_is_told_and_left_to_it() {
+        let mut heard = heard_pinned();
+
+        assert!(!heard.button(Button::Right, Action::Press, IN_THE_WINDOW));
+
+        assert_eq!(
+            heard.take_noted(),
+            Noted {
+                presses: vec![IN_THE_WINDOW],
+                taken: Vec::new(),
+            }
+        );
+    }
+
+    #[test]
+    fn a_release_is_never_told_as_a_press() {
+        let mut heard = heard_pinned();
+        heard.button(Button::Left, Action::Press, ON_THE_VEIL);
+        heard.take_noted();
+
+        // The release of the press taken, then one the game gets.
+        assert!(heard.button(Button::Left, Action::Release, None));
+        assert_eq!(
+            heard.take_noted(),
+            Noted {
+                presses: Vec::new(),
+                taken: vec![(Button::Left, Action::Release)],
+            }
+        );
+        assert!(!heard.button(Button::Left, Action::Release, None));
+        assert_eq!(heard.take_noted(), Noted::default());
+    }
+
+    #[test]
+    fn a_press_whose_place_cant_be_read_is_noted_without_place_and_left_to_the_game() {
+        // The thread writes it to the log as lost: it closes nothing.
+        let mut heard = heard_pinned();
+
+        assert!(!heard.button(Button::Left, Action::Press, None));
+
+        assert_eq!(
+            heard.take_noted(),
+            Noted {
+                presses: vec![None],
+                taken: Vec::new(),
+            }
+        );
+    }
+
+    #[test]
+    fn what_the_hook_heard_owes_the_release_of_a_press_it_took_the_veil_gone() {
+        // The thread keeps the hook for as long: stopped before, the release would reach the
+        // game, which would hold a button it never saw pressed.
+        let mut heard = heard_pinned();
+        assert!(!heard.owes_release());
+        heard.button(Button::Middle, Action::Press, ON_THE_VEIL);
+
+        heard.cover(None);
+
+        assert!(heard.owes_release());
+        assert!(heard.button(Button::Middle, Action::Release, None));
+        assert!(!heard.owes_release());
     }
 }

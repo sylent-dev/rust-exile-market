@@ -18,8 +18,8 @@
 //!
 //! While the window over the game is pinned, the hook also takes from the game the click on the
 //! veil, which the clicks go through: it answers Windows that it handled the press, and its
-//! release, so that neither reaches the game ([`VeilClicks`], its rule). The thread keeps
-//! reading it once the window is closed, until that release
+//! release, so that neither reaches the game ([`Heard`], its rule, with what it notes for the
+//! application). The thread keeps reading it once the window is closed, until that release
 //! ([`crate::overlay::pointer`]): Windows calls the hook only while its thread waits in
 //! `GetMessage`.
 
@@ -30,7 +30,7 @@ use winsafe::prelude::*;
 use winsafe::{HHOOK, HINSTANCE, HWND, MSG, co};
 
 use crate::overlay::pointer::{PointerSource, TICK, Tick};
-use crate::overlay::veil_clicks::{Button, VeilClicks};
+use crate::overlay::veil_clicks::{Action, Button, Heard};
 use crate::overlay::{Point, VeilZone};
 
 /// The code a low-level hook of the mouse is called with for an event of the mouse (`HC_ACTION`),
@@ -41,13 +41,6 @@ const HC_ACTION: i32 = 0;
 /// Windows passes the event neither to the hooks after it nor to the window under the pointer
 /// (`LowLevelMouseProc`).
 const TAKEN: isize = 1;
-
-/// What a button of the mouse did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Action {
-    Press,
-    Release,
-}
 
 /// The messages of the buttons that count as a click, left, middle and right, with what each
 /// tells. Every other event is the game's: the moves, the wheel, and the side buttons, whose
@@ -63,49 +56,11 @@ const BUTTONS: [(co::WM, Button, Action); 6] = [
 ];
 
 thread_local! {
-    /// What the hook of this thread heard since the last tick, and the clicks it takes.
+    /// What the hook of this thread heard since the last tick, and the clicks it takes. Windows
+    /// calls the hook on that thread, within a call the thread makes to it (`GetMessage`): the
+    /// thread never calls Windows while it borrows what was heard, so the hook never finds it
+    /// borrowed.
     static HEARD: RefCell<Heard> = const { RefCell::new(Heard::new()) };
-}
-
-/// What the hook hears between two ticks of its thread, which reads it then. Windows calls the
-/// hook on that thread, within a call the thread makes to it (`GetMessage`): the thread never
-/// calls Windows while it borrows what was heard, so the hook never finds it borrowed.
-struct Heard {
-    /// The presses noted since the last tick, or since the hook was installed, each where the
-    /// pointer was, `None` where it couldn't be read.
-    presses: Vec<Option<Point>>,
-    /// The clicks on the veil, taken from the game.
-    veil: VeilClicks,
-    /// What was taken from the game since the last tick, written to the log at the tick: the
-    /// hook itself answers at once.
-    took: Vec<(Button, Action)>,
-}
-
-impl Heard {
-    /// Nothing heard, no veil, and no press taken.
-    const fn new() -> Self {
-        Self {
-            presses: Vec::new(),
-            veil: VeilClicks::new(),
-            took: Vec::new(),
-        }
-    }
-
-    /// Notes what `button` did, a press where the pointer is (`pointer`); whether it is taken
-    /// from the game.
-    fn button(&mut self, button: Button, action: Action, pointer: Option<Point>) -> bool {
-        let taken = match action {
-            Action::Press => {
-                self.presses.push(pointer);
-                self.veil.pressed(button, pointer)
-            }
-            Action::Release => self.veil.released(button),
-        };
-        if taken {
-            self.took.push((button, action));
-        }
-        taken
-    }
 }
 
 /// The presses of the buttons, told by the hook while the window over the game is open, and the
@@ -141,16 +96,12 @@ impl PointerSource for MouseHook {
             return Err("the hook of the mouse isn't installed".into());
         }
         wait_for_tick()?;
-        let (noted, took) = HEARD.with_borrow_mut(|heard| {
-            (
-                std::mem::take(&mut heard.presses),
-                std::mem::take(&mut heard.took),
-            )
-        });
-        for (button, action) in took {
+        let noted = HEARD.with_borrow_mut(Heard::take_noted);
+        for (button, action) in noted.taken {
             log_taken(button, action);
         }
         let presses = noted
+            .presses
             .into_iter()
             .filter_map(|point| {
                 if point.is_none() {
@@ -172,11 +123,11 @@ impl PointerSource for MouseHook {
     }
 
     fn take_presses_on(&mut self, veil: Option<VeilZone>) {
-        HEARD.with_borrow_mut(|heard| heard.veil.cover(veil));
+        HEARD.with_borrow_mut(|heard| heard.cover(veil));
     }
 
     fn owes_release(&self) -> bool {
-        HEARD.with_borrow(|heard| heard.veil.owes_release())
+        HEARD.with_borrow(Heard::owes_release)
     }
 }
 
