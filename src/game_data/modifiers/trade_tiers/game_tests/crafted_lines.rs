@@ -52,8 +52,8 @@ fn one(lines: &[&str], affix: Affix, tier: u32, currency: Option<Currency>) -> V
 #[test]
 fn a_crafted_line_of_an_ordinary_modifier_alone_isnt_the_line_of_an_alloy() {
     // Each is also a line of a hybrid of an alloy, which needs its other line: the accuracy
-    // of the Celestial Alloy (`327–427`), the cast speed (`26–31` on a wand) and the mana
-    // (`142–188`) of the Transcendent Alloy.
+    // (`327–427`) and the mana (`142–188`) of the Celestial Alloy, the cast speed of the
+    // Transcendent Alloy (`26–31` on a wand).
     let cases = [
         ("Warmonger Bow", "+350 to Accuracy Rating", Affix::Prefix, 3),
         ("Acrid Wand", "28% increased Cast Speed", Affix::Suffix, 1),
@@ -108,8 +108,8 @@ fn crafted_lines_one_of_which_only_an_alloy_holds_are_its_hybrid() {
 #[test]
 fn crafted_lines_a_hybrid_of_an_alloy_or_two_ordinary_modifiers_hold_have_no_tier() {
     // The hybrid of before 1.0 of the Celestial Alloy, kept listed (the accuracy with the
-    // attack speed), or the accuracy and the attack speed an essence adds each; the hybrid of
-    // the Transcendent Alloy, or the mana and the level of the spell skills: nothing tells
+    // attack speed), or the accuracy and the attack speed an essence adds each; its hybrid of
+    // the staves and the wands, or the mana and the level of the spell skills: nothing tells
     // which, and no currency is named. Under the level of the ordinary tiers too (20), since
     // a currency adds its modifier above the level of the item.
     let cases = [
@@ -137,12 +137,14 @@ fn crafted_lines_a_hybrid_of_an_alloy_or_two_ordinary_modifiers_hold_have_no_tie
 
 #[test]
 fn crafted_lines_a_hybrid_of_an_alloy_holds_with_another_crafted_modifier_added_up_have_no_tier() {
-    // The hybrid of the Transcendent Alloy (the mana with `+1`) and the `+2` of an essence
+    // The two hybrids of the Celestial Alloy. The mana with `+1` and the `+2` of an essence
     // added up, or the ordinary mana and the `+3` suffix of an essence of before 1.0; the
-    // hybrid of the Celestial Alloy (the accuracy with the critical hit chance) and a critical
-    // hit chance added up, or the ordinary accuracy and the ordinary critical hit chance.
-    // At the level 1 too, where the hybrid and the modifier added were the reading while the
-    // level bound a crafted line (`backlog.md`).
+    // accuracy with the critical hit chance and an ordinary critical hit chance added up, or
+    // the ordinary accuracy and the ordinary critical hit chance alone.
+    // At the level 1, not 20 as the two hybrids above: while the level bound a crafted line,
+    // the hybrid and the modifier added were the reading of the wand under the level 35, and
+    // of the bow at the lowest levels only (read so at 5, in doubt at 10 already); at 82 both
+    // were in doubt then too.
     let cases = [
         (
             "Acrid Wand",
@@ -196,6 +198,22 @@ fn a_crafted_line_two_modifiers_of_the_level_add_up_to_is_one_tier_above_the_lev
         read_rarity(29),
         (one(&[rarity], Prefix, 2, None), Vec::new())
     );
+}
+
+#[test]
+fn crafted_lines_one_of_which_a_modifier_of_the_level_holds_alone_are_their_hybrid_above_it() {
+    // The ordinary hybrid T7 `20–24` with `21–46`, of level 14, on both lines, where the
+    // accuracy alone is of the level 13 (the damage was left without tier, and the accuracy
+    // read alone, while the level bound a crafted line): a run one of whose lines is read
+    // alone has no whole reading of the level.
+    let lines = ["20% increased Physical Damage", "+21 to Accuracy Rating"];
+    for item_level in [13, 14] {
+        assert_eq!(
+            read_at("Warmonger Bow", item_level, &lines),
+            (one(&lines, Affix::Prefix, 7, None), Vec::new()),
+            "at {item_level}"
+        );
+    }
 }
 
 #[test]

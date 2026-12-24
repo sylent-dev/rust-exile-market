@@ -242,6 +242,8 @@ pub const ALLOYS: &[CurrencyModifier] = &[
     ("AlloyRunicWardRechargeRate1", &[("belt", 1)]),
     ("AlloySkillEffectDuration1", &[("boots", 1)]),
     ("AlloySpellAreaOfEffect1", &[("helmet", 1)]),
+    // The other hybrid of the Celestial Alloy, of the staves and the wands (poe2db,
+    // 2026-12-23).
     ("AlloySpellLevelManaHybrid1", &[("staff", 1), ("wand", 1)]),
     ("AlloySpiritOnBoots1", &[("boots", 1)]),
     ("AlloyTemporaryMinionSkillLimit1", &[("boots", 1)]),
