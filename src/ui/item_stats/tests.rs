@@ -997,9 +997,16 @@ impl TierChecks {
     /// What the setting checks on `item`, a rare, on `tiers`, each of its lines compared with
     /// the tiers drawn for it: a line starts checked exactly when a tier is drawn for it, each
     /// of them with a number among `tiers`, and no DPS nor pseudo total checked at first counts
-    /// it.
+    /// it. But one tier is drawn and never checked: a tier 1 the copy writes and no table
+    /// vouches for, which may be the only one.
     fn of(item: &Item, tiers: CheckedTiers) -> Self {
         let line_stats = LineStats::new(item, item.modifiers(), None);
+        let tier_rolls = TierRolls::new(
+            item.language(),
+            item.modifiers(),
+            base_type(item),
+            item.item_level(),
+        );
         let starts_by_tier = !item.has_unrevealed_modifiers() && !item.is_waystone();
         let rows = rows_with(item, base_type(item), checking(tiers));
         let stats: Vec<&Stat<'_>> = rows
@@ -1037,9 +1044,12 @@ impl TierChecks {
             let is_counted = checked_totals
                 .iter()
                 .any(|&total| line_stats.counts_in(key, total));
+            let is_unvouched_tier_1 = numbers == [Some(1)]
+                && item.modifiers()[key.modifier].tier_from_values.is_none()
+                && tier_rolls.is_unvouched(key.modifier);
             assert_eq!(
                 is_checked(stat),
-                starts_by_tier && are_among && !is_counted,
+                starts_by_tier && are_among && !is_unvouched_tier_1 && !is_counted,
                 "{} ({}), {tiers:?}, {:?}: {numbers:?}",
                 item.name().unwrap_or_default(),
                 item.base_type(),
@@ -1118,9 +1128,9 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
         checks_of(false),
         [
             recorded(0, 0, 0),
-            recorded(31, 17, 7),
-            recorded(43, 24, 14),
-            recorded(64, 32, 21),
+            recorded(30, 16, 7),
+            recorded(42, 23, 14),
+            recorded(63, 31, 21),
         ]
     );
     assert_eq!(
@@ -1438,14 +1448,19 @@ fn a_rare_that_only_a_line_of_a_tier_checked_compares_has_filters_that_compare_i
         Checked
     );
 
-    // A rare jewel, each modifier of one tier only, still asks for a stat.
-    let jewel = parse(include_str!(
-        "../../item/test-items/en-owner-rare-jewel-time-lost.txt"
-    ));
-    assert_eq!(
-        default_checks_with(&jewel, checking(CheckedTiers::Tiers1To3)),
-        Unchecked
-    );
+    // A rare jewel still asks for a stat: each modifier of one tier only, or of a tier 1 no
+    // table holds (the large one).
+    for name in [
+        "en-owner-rare-jewel-time-lost.txt",
+        "fr-rare-jewel-time-lost-large.txt",
+    ] {
+        let jewel = parse(crate::item::test_items::text(name));
+        assert_eq!(
+            default_checks_with(&jewel, checking(CheckedTiers::Tiers1To3)),
+            Unchecked,
+            "{name}"
+        );
+    }
 }
 
 #[test]

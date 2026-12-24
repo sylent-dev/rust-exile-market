@@ -80,14 +80,24 @@ impl LineContext<'_> {
     }
 
     /// The worst tier the line `key` of `modifier`, a prefix or a suffix, may be, 1 being the
-    /// best, read where its row reads it: the number written under it, or the worst of those
-    /// its values tell ([`worst_tier_found`]). None when no number is written: a line without
-    /// tier, and a tier whose number isn't shown, which tells nothing of the roll.
+    /// best, read where its row reads it: the number written under it when it tells its roll
+    /// ([`Self::tier_telling_roll`]), or the worst of those its values tell
+    /// ([`worst_tier_found`]). None when no number is written: a line without tier, and a tier
+    /// whose number isn't shown, which tells nothing of the roll.
     fn worst_tier(&self, key: StatKey, modifier: &Modifier) -> Option<u32> {
         match &modifier.tier_from_values {
-            None => self.written_tier(key.modifier, modifier),
+            None => self.tier_telling_roll(key.modifier, modifier),
             Some(found) => worst_tier_found(found, key.line),
         }
+    }
+
+    /// The number written under the lines of the modifier `index`, `modifier`
+    /// ([`Self::written_tier`]), when it tells its roll: not a tier 1 no table vouches for,
+    /// which may be the best of several or the only one, as on a jewel whose modifier the game
+    /// no longer rolls; in doubt, as a line without tier.
+    fn tier_telling_roll(&self, index: usize, modifier: &Modifier) -> Option<u32> {
+        self.written_tier(index, modifier)
+            .filter(|&tier| tier > 1 || !self.tier_rolls.is_unvouched(index))
     }
 
     /// A DPS or a pseudo total checked at first counts the line `key`.

@@ -617,10 +617,13 @@ fn a_line_of_a_weapon_is_checked_by_its_tier_unless_a_checked_dps_counts_it() {
 #[test]
 fn the_setting_checks_no_line_of_a_jewel_nor_of_an_item_with_an_unrevealed_modifier() {
     let file = |name: &str| parse(crate::item::test_items::text(name));
-    // Each modifier of the jewel is of one tier only; the stats of an item with an unrevealed
-    // modifier start unchecked but their number.
+    // Each modifier of a jewel is of one tier only, or, for `Améliore le Rayon en Grand` of the
+    // large one, which the game no longer rolls alone, a tier 1 no table holds; the stats of an
+    // item with an unrevealed modifier start unchecked but their number.
     for name in [
         "en-owner-rare-jewel-time-lost.txt",
+        "fr-rare-jewel-time-lost.txt",
+        "fr-rare-jewel-time-lost-large.txt",
         "en-owner-rare-focus-unrevealed.txt",
     ] {
         for tiers in CheckedTiers::ALL {
@@ -631,6 +634,36 @@ fn the_setting_checks_no_line_of_a_jewel_nor_of_an_item_with_an_unrevealed_modif
             );
         }
     }
+}
+
+#[test]
+fn a_tier_1_no_table_holds_is_never_checked_and_a_tier_beyond_it_is() {
+    // No table holds the attack speed of a ring: the tier is the word of the copy alone.
+    let ring = |tier: u32| {
+        parse(&format!(
+            "Item Class: Rings\nRarity: Rare\nStorm Spiral\nSapphire Ring\n--------\n\
+             Item Level: 77\n--------\n\
+             {{ Suffix Modifier \"of Skill\" (Tier: {tier}) — Attack, Speed }}\n\
+             8(7-9)% increased Attack Speed"
+        ))
+    };
+    let speed = "8% increased Attack Speed";
+
+    // A tier 1 may be the best of several or the only one: drawn as the copy writes it, and
+    // never checked.
+    let first = ring(1);
+    assert!(
+        texts(&first).contains(&"□ 8% increased Attack Speed ≥7 [T1 7–9]".to_owned()),
+        "{:?}",
+        texts(&first)
+    );
+    for tiers in CheckedTiers::ALL {
+        assert_eq!(lines_checked(&first, tiers), NO_LINE, "{tiers:?}");
+    }
+    // A tier 2 tells that its modifier has several: checked as any other.
+    let second = ring(2);
+    assert_eq!(lines_checked(&second, CheckedTiers::Tier1), NO_LINE);
+    assert_eq!(lines_checked(&second, CheckedTiers::Tiers1And2), [speed]);
 }
 
 #[test]
