@@ -15,6 +15,13 @@
 //! would wake it at once, and `DispatchMessage` are `unsafe` in `winsafe`. The moves are read at
 //! the tick rather than noted by the hook, which is called for each one: the application takes
 //! them in at each tick all the same, and the hook does no more than before.
+//!
+//! While the window over the game is pinned, the hook also takes from the game the click on the
+//! veil, which the clicks go through: it answers Windows that it handled the press, and its
+//! release, so that neither reaches the game ([`VeilClicks`], its rule). The thread keeps
+//! reading it once the window is closed, until that release
+//! ([`crate::overlay::pointer`]): Windows calls the hook only while its thread waits in
+//! `GetMessage`.
 
 use std::cell::RefCell;
 use std::error::Error;
@@ -22,24 +29,83 @@ use std::error::Error;
 use winsafe::prelude::*;
 use winsafe::{HHOOK, HINSTANCE, HWND, MSG, co};
 
-use crate::overlay::Point;
 use crate::overlay::pointer::{PointerSource, TICK, Tick};
+use crate::overlay::veil_clicks::{Button, VeilClicks};
+use crate::overlay::{Point, VeilZone};
 
 /// The code a low-level hook of the mouse is called with for an event of the mouse (`HC_ACTION`),
 /// which `winsafe` doesn't name.
 const HC_ACTION: i32 = 0;
 
-/// The messages of a press that count as a click: left, middle and right.
-const PRESSES: [co::WM; 3] = [
-    co::WM::LBUTTONDOWN,
-    co::WM::MBUTTONDOWN,
-    co::WM::RBUTTONDOWN,
+/// What a low-level hook of the mouse answers for an event it takes: any value but zero, and
+/// Windows passes the event neither to the hooks after it nor to the window under the pointer
+/// (`LowLevelMouseProc`).
+const TAKEN: isize = 1;
+
+/// What a button of the mouse did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Action {
+    Press,
+    Release,
+}
+
+/// The messages of the buttons that count as a click, left, middle and right, with what each
+/// tells. Every other event is the game's: the moves, the wheel, and the side buttons, whose
+/// messages don't tell one from the other (the struct of the event does, read with `unsafe`
+/// only).
+const BUTTONS: [(co::WM, Button, Action); 6] = [
+    (co::WM::LBUTTONDOWN, Button::Left, Action::Press),
+    (co::WM::LBUTTONUP, Button::Left, Action::Release),
+    (co::WM::MBUTTONDOWN, Button::Middle, Action::Press),
+    (co::WM::MBUTTONUP, Button::Middle, Action::Release),
+    (co::WM::RBUTTONDOWN, Button::Right, Action::Press),
+    (co::WM::RBUTTONUP, Button::Right, Action::Release),
 ];
 
 thread_local! {
-    /// The presses the hook of this thread noted since the last tick, or since it was installed,
-    /// each where the pointer was, `None` where it couldn't be read.
-    static NOTED: RefCell<Vec<Option<Point>>> = const { RefCell::new(Vec::new()) };
+    /// What the hook of this thread heard since the last tick, and the clicks it takes.
+    static HEARD: RefCell<Heard> = const { RefCell::new(Heard::new()) };
+}
+
+/// What the hook hears between two ticks of its thread, which reads it then. Windows calls the
+/// hook on that thread, within a call the thread makes to it (`GetMessage`): the thread never
+/// calls Windows while it borrows what was heard, so the hook never finds it borrowed.
+struct Heard {
+    /// The presses noted since the last tick, or since the hook was installed, each where the
+    /// pointer was, `None` where it couldn't be read.
+    presses: Vec<Option<Point>>,
+    /// The clicks on the veil, taken from the game.
+    veil: VeilClicks,
+    /// What was taken from the game since the last tick, written to the log at the tick: the
+    /// hook itself answers at once.
+    took: Vec<(Button, Action)>,
+}
+
+impl Heard {
+    /// Nothing heard, no veil, and no press taken.
+    const fn new() -> Self {
+        Self {
+            presses: Vec::new(),
+            veil: VeilClicks::new(),
+            took: Vec::new(),
+        }
+    }
+
+    /// Notes what `button` did, a press where the pointer is (`pointer`); whether it is taken
+    /// from the game.
+    fn button(&mut self, button: Button, action: Action, pointer: Option<Point>) -> bool {
+        let taken = match action {
+            Action::Press => {
+                self.presses.push(pointer);
+                self.veil.pressed(button, pointer)
+            }
+            Action::Release => self.veil.released(button),
+        };
+        if taken {
+            self.took.push((button, action));
+        }
+        taken
+    }
 }
 
 /// The presses of the buttons, told by the hook while the window over the game is open, and the
@@ -61,10 +127,11 @@ impl PointerSource for MouseHook {
     fn start(&mut self) -> Result<(), Box<dyn Error>> {
         if self.listening.is_none() {
             self.listening = Some(Listening::install()?);
-            // A press left from the last hook would close the window that opens now, where the
-            // pointer was then. None is noted before the next `GetMessage`, within which Windows
-            // calls the hook.
-            NOTED.with_borrow_mut(Vec::clear);
+            // What the last hook left is forgotten: a press would close the window that opens
+            // now, where the pointer was then, and a release it waited for in vain would be
+            // taken from a click the game got whole since. Nothing is heard before the next
+            // `GetMessage`, within which Windows calls the hook.
+            HEARD.with_borrow_mut(|heard| *heard = Heard::new());
         }
         Ok(())
     }
@@ -74,7 +141,15 @@ impl PointerSource for MouseHook {
             return Err("the hook of the mouse isn't installed".into());
         }
         wait_for_tick()?;
-        let noted = NOTED.with_borrow_mut(std::mem::take);
+        let (noted, took) = HEARD.with_borrow_mut(|heard| {
+            (
+                std::mem::take(&mut heard.presses),
+                std::mem::take(&mut heard.took),
+            )
+        });
+        for (button, action) in took {
+            log_taken(button, action);
+        }
         let presses = noted
             .into_iter()
             .filter_map(|point| {
@@ -95,6 +170,28 @@ impl PointerSource for MouseHook {
     fn stop(&mut self) {
         self.listening = None;
     }
+
+    fn take_presses_on(&mut self, veil: Option<VeilZone>) {
+        HEARD.with_borrow_mut(|heard| heard.veil.cover(veil));
+    }
+
+    fn owes_release(&self) -> bool {
+        HEARD.with_borrow(|heard| heard.veil.owes_release())
+    }
+}
+
+/// Writes to the log what the hook took from the game.
+fn log_taken(button: Button, action: Action) {
+    let button = match button {
+        Button::Left => "left",
+        Button::Middle => "middle",
+        Button::Right => "right",
+    };
+    let what = match action {
+        Action::Press => "A press",
+        Action::Release => "The release",
+    };
+    log::info!("{what} of the {button} button on the veil over the game was taken from the game");
 }
 
 /// The hook and the timer of the thread, removed when dropped.
@@ -154,14 +251,26 @@ fn wait_for_tick() -> Result<(), Box<dyn Error>> {
 }
 
 /// The hook, called by Windows on this thread for each event of the mouse: notes each press,
-/// where the pointer is. The point of the event, in its struct (`lparam`), can only be read with
+/// where the pointer is, and takes from the game the press on the veil and its release
+/// ([`Heard::button`]). The point of the event, in its struct (`lparam`), can only be read with
 /// `unsafe`; the probe of #277 found the pointer, read by its thread just after its hook
-/// returned, at that point within the same millisecond (2026-11-26), but the pointer read within
-/// the hook wasn't measured: a tap in the game right after a tap in the window, read in the
-/// window, would leave it open (`docs/tests/windows/overlay-window.md`, step 23).
+/// returned, at that point within the same millisecond (2026-11-26), and the probe of step
+/// 20c5a took four clicks of a mouse on the veil by the pointer read within the hook
+/// (2026-12-24); a tap wasn't measured: one in the game right after one in the window, read in
+/// the window, would leave it open and reach the game (`docs/tests/windows/overlay-window.md`,
+/// step 23).
 extern "system" fn on_mouse(code: i32, wparam: usize, lparam: isize) -> isize {
-    if code == HC_ACTION && is_press(wparam) {
-        NOTED.with_borrow_mut(|noted| noted.push(pointer()));
+    if code == HC_ACTION
+        && let Some((button, action)) = button_event(wparam)
+    {
+        // Read before what the hook heard is borrowed, and only where it tells something.
+        let pointer = match action {
+            Action::Press => pointer(),
+            Action::Release => None,
+        };
+        if HEARD.with_borrow_mut(|heard| heard.button(button, action, pointer)) {
+            return TAKEN;
+        }
     }
     winsafe::CallNextHookEx(code, wparam, lparam)
 }
@@ -174,9 +283,11 @@ fn pointer() -> Option<Point> {
     })
 }
 
-/// Whether the message of an event of the mouse is a press of a button that counts as a click.
-fn is_press(message: usize) -> bool {
-    PRESSES
+/// The button and what it did, for the message of an event of the mouse that counts as a click;
+/// none for any other event.
+fn button_event(message: usize) -> Option<(Button, Action)> {
+    BUTTONS
         .into_iter()
-        .any(|press| usize::try_from(press.raw()) == Ok(message))
+        .find(|(code, ..)| usize::try_from(code.raw()) == Ok(message))
+        .map(|(_, button, action)| (button, action))
 }

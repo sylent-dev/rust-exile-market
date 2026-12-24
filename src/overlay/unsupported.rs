@@ -48,9 +48,10 @@ impl Activation {
         false
     }
 
-    /// Nothing to wait for, and nothing to give back: the game stays the active window. That
-    /// the player left `overlay` without a click is taken all the same, as on Linux, rather
-    /// than left for a later frame.
+    /// Nothing to wait for, and nothing to give back: the window never was the active window
+    /// by this activation. That the player left `overlay` without a click is taken all the
+    /// same, as on Linux, rather than left for a later frame; on Windows, the keyboard of the
+    /// window took it before (`KeyboardFocus::follow_overlay`).
     pub fn follow_overlay(
         &mut self,
         overlay: &mut Overlay,

@@ -1,13 +1,14 @@
 //! The window over the game on Windows: the presses of the mouse and the place of the pointer
-//! told to the pointer watch ([`super::PointerWatch`], [`mouse_hook`]), the focus given back
-//! to the game after a click in the window, kept while one of its fields is edited
-//! ([`super::game_focus`]), and the window of the veil shown while the window is pinned
-//! ([`veil`]), through the safe Win32 calls of `winsafe`.
+//! told to the pointer watch ([`super::PointerWatch`], [`mouse_hook`]), which takes the click on
+//! the veil from the game, the focus given back to the game after a click in the window, kept
+//! while one of its fields is edited ([`super::game_focus`]), and the window of the veil shown
+//! while the window is pinned ([`veil`]), through the safe Win32 calls of `winsafe`.
 
 use std::sync::{Mutex, PoisonError};
 
 use winsafe::HWND;
 
+use super::Overlay;
 use super::game_focus::{self, Desktop, Frame, GameFocus, KeyboardBack};
 
 mod mouse_hook;
@@ -106,6 +107,16 @@ impl KeyboardFocus {
         Self {
             game: GameFocus::new(WindowsDesktop),
             held: false,
+        }
+    }
+
+    /// Follows `overlay`, the window over the game, at each frame, once it took in what happened
+    /// since the last one: left without a click that the desktop sees (a click on the veil,
+    /// which the hook of the mouse takes from the game), the game gets the foreground back when
+    /// the window has it ([`GameFocus::back_to_game`]).
+    pub fn follow_overlay(&mut self, overlay: &mut Overlay) {
+        if overlay.take_back_to_game() {
+            self.game.back_to_game();
         }
     }
 

@@ -104,8 +104,8 @@ impl OverlayWindow {
     /// nothing, closes the window the pointer left, makes the window the active one while the
     /// game holds the pointer and the game once the player left the window without a click
     /// that the desktop sees, shows the veil over the game while it is pinned and takes Esc
-    /// from the game then, watches the pointer while it is open, and asks for the frames it
-    /// waits for and for those drawn while the main window is hidden.
+    /// from the game then, watches the pointer while it is open, with where the veil is, and
+    /// asks for the frames it waits for and for those drawn while the main window is hidden.
     pub(super) fn follow(&mut self, ctx: &Context, hotkey: &mut PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
             ctx.request_repaint_after(left);
@@ -113,6 +113,10 @@ impl OverlayWindow {
         if let Some(left) = self.overlay.close_once_left(now) {
             ctx.request_repaint_after(left);
         }
+        // On Windows, a click on the veil never reaches the game, which nothing brings to the
+        // front then: the window gives the foreground back when it has it (a field edited).
+        #[cfg(target_os = "windows")]
+        self.keyboard.follow_overlay(&mut self.overlay);
         // Asked again soon while it waits for the window to show, the desktop to activate it, or
         // the game to hold the pointer. A press on its way, not received yet, is pending too: its
         // copy makes the game the active window before it is told.

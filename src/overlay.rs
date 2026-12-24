@@ -8,8 +8,9 @@
 //! the application draws the window. The keyboard goes to the window while one of its fields is edited ([`KeyboardFocus`]);
 //! on Windows, the game gets it back after each other click in the window. On Linux, while the
 //! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]).
-//! While the window is pinned, a veil shows over the game ([`Veil`]): on Linux, it takes the
-//! click that closes the window; on Windows, that click still reaches the game.
+//! While the window is pinned, a veil shows over the game ([`Veil`]), and the click on it, which
+//! closes the window, never reaches the game: on Linux, the veil takes it; on Windows, the clicks
+//! go through the veil, and the hook of the mouse takes it ([`VeilZone`]).
 
 #[cfg(target_os = "linux")]
 mod activation;
@@ -28,9 +29,8 @@ mod layered_veil;
 mod unsupported;
 #[cfg(target_os = "linux")]
 mod veil;
-// The rule of the clicks the hook of the mouse takes on Windows, tested on every system; the
-// hook reads it from step 20c5d2 on.
-#[cfg(test)]
+// The rule of the clicks the hook of the mouse takes on Windows, tested on Linux too.
+#[cfg(any(target_os = "windows", test))]
 mod veil_clicks;
 #[cfg(target_os = "windows")]
 mod windows;
@@ -473,9 +473,11 @@ impl Overlay {
 
     /// Whether the player left the window since the last call without a click that the desktop
     /// sees (Esc, the pointer moved away, a click on the veil): where the window was the active
-    /// one (a single screen), the game becomes it again. Not after any other click, where the
-    /// desktop activates the window clicked, nor once the game is left. Asked by the activation
-    /// alone ([`Activation::follow_overlay`]).
+    /// one (a single screen on Linux; a field edited on Windows), the game becomes it again. Not
+    /// after any other click, where the desktop activates the window clicked, nor once the game
+    /// is left. Asked by what gives the game back alone: the activation on Linux
+    /// ([`Activation::follow_overlay`]), the keyboard of the window on Windows
+    /// (`KeyboardFocus::follow_overlay`).
     fn take_back_to_game(&mut self) -> bool {
         std::mem::take(&mut self.back_to_game)
     }
