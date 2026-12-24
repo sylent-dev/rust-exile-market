@@ -20,6 +20,16 @@ use super::window_class;
 /// in place of the helper of the window over the game.
 const ACTIVATION_WAIT: Duration = Duration::from_millis(500);
 
+/// How long the copy of the hotkey waits for the veil over the game to be gone from under the
+/// pointer, once the window is told of the press, which closes a pinned window and its veil.
+const VEIL_WAIT: Duration = Duration::from_millis(500);
+/// How often the veil is looked for meanwhile.
+const VEIL_POLL: Duration = Duration::from_millis(5);
+/// How long the game is left, once the veil is gone, to take in the pointer it sees again and
+/// the item under it, before the keys: three frames of a game that draws 60 a second. Not
+/// measured in the game.
+const POINTER_SETTLE: Duration = Duration::from_millis(50);
+
 /// The keysyms of the keys pressed or released, from `X11/keysymdef.h`.
 const XK_C: u32 = 0x0063;
 const XK_SHIFT_L: u32 = 0xffe1;
@@ -304,6 +314,11 @@ trait Server {
     fn pointer(&self) -> Result<Pointer>;
     /// The keys held, a bit for each keycode, from keycode 0.
     fn keys_held(&self) -> Result<Vec<u8>>;
+    /// Whether the veil over the game is the window under the pointer: the game doesn't see the
+    /// pointer through it.
+    fn pointer_on_veil(&self) -> Result<bool>;
+    /// Waits for `duration`.
+    fn pause(&self, duration: Duration);
     /// See [`Keyboard::game_in_front_again`]: it may wait up to [`ACTIVATION_WAIT`].
     fn game_in_front_again(&self);
     /// Presses or releases a key, `delay_ms` after the previous one.
@@ -393,6 +408,14 @@ impl Server for Keyboard {
             .to_vec())
     }
 
+    fn pointer_on_veil(&self) -> Result<bool> {
+        self.session.pointer_on_veil()
+    }
+
+    fn pause(&self, duration: Duration) {
+        std::thread::sleep(duration);
+    }
+
     fn game_in_front_again(&self) {
         Keyboard::game_in_front_again(self);
     }
@@ -420,12 +443,16 @@ impl Server for Keyboard {
 ///    player for nothing;
 /// 3. the pointer read again, where the item is when the keys leave, and `tell`, which opens
 ///    the window over the game there, before the first key;
-/// 4. the game made the active window again, which may wait up to [`ACTIVATION_WAIT`];
-/// 5. Ctrl and Shift read last, as the player holds them right before the keys (as under
-///    Windows): read before that wait, a Ctrl released during it sent C alone to the game, and
-///    a Shift released during it was pressed again and left held (desktop review of
+/// 4. the veil over the game, when the pointer was on it, gone from under the pointer
+///    ([`pointer_back_in_game`]), which may wait up to [`VEIL_WAIT`]: the window told of the
+///    press closes a pinned window and its veil, and the game copies the item it sees the
+///    pointer on;
+/// 5. the game made the active window again, which may wait up to [`ACTIVATION_WAIT`];
+/// 6. Ctrl and Shift read last, as the player holds them right before the keys (as under
+///    Windows): read before these waits, a Ctrl released during them sent C alone to the game,
+///    and a Shift released during them was pressed again and left held (desktop review of
 ///    2026-11-10). A reading that fails then keeps the one of step 1;
-/// 6. the keys.
+/// 7. the keys.
 fn send_copy<P>(
     server: &impl Server,
     shortcut: Shortcut,
@@ -449,7 +476,15 @@ fn send_copy<P>(
         pointer: pointer.position,
         game,
     });
+    // Read before the window is told, which takes the veil away.
+    let on_veil = server.pointer_on_veil().unwrap_or_else(|error| {
+        log::info!("The window under the pointer can't be read: {error}");
+        false
+    });
     tell(target, prepared);
+    if on_veil {
+        pointer_back_in_game(server);
+    }
     // Not twice when the desktop already refused.
     if !window.refused {
         server.game_in_front_again();
@@ -482,6 +517,40 @@ fn send_copy<P>(
         released: names(&released),
         missed: names(&missed),
     })
+}
+
+/// Waits until the veil over the game is gone from under the pointer, up to [`VEIL_WAIT`],
+/// then for the game to take in the pointer it sees again ([`POINTER_SETTLE`]). A veil that
+/// stays, or that can no longer be read, is written to the log and stops nothing: the marker is
+/// in the clipboard, and the keys leave.
+fn pointer_back_in_game(server: &impl Server) {
+    let mut waited = Duration::ZERO;
+    loop {
+        match server.pointer_on_veil() {
+            Ok(false) => break,
+            Ok(true) if waited < VEIL_WAIT => {}
+            Ok(true) => {
+                log::warn!(
+                    "The veil over the game is still under the pointer: the game may copy \
+                     another item, or none"
+                );
+                return;
+            }
+            Err(error) => {
+                log::info!("The window under the pointer can't be read: {error}");
+                return;
+            }
+        }
+        server.pause(VEIL_POLL);
+        waited += VEIL_POLL;
+    }
+    log::info!(
+        "The veil over the game is gone from under the pointer after {} ms: the keys of the \
+         copy leave {} ms later",
+        waited.as_millis(),
+        POINTER_SETTLE.as_millis()
+    );
+    server.pause(POINTER_SETTLE);
 }
 
 /// The window the keys of a copy go to, read before them (step 1 of [`send_copy`]).

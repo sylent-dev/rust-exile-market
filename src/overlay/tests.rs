@@ -707,7 +707,6 @@ fn while_it_is_pinned_the_veil_covers_the_game() {
 #[test]
 fn the_veil_goes_once_the_window_is_no_longer_pinned() {
     let now = Instant::now();
-    let later = now + ms(5000);
 
     let (mut overlay, window) = pinned(now);
     overlay.clicked(AWAY, window);
@@ -719,13 +718,6 @@ fn the_veil_goes_once_the_window_is_no_longer_pinned() {
 
     let (mut overlay, _) = pinned(now);
     overlay.game_left();
-    assert_eq!(overlay.veil(), None);
-
-    // The hotkey on another item: the window opens there, not pinned.
-    let (mut overlay, _) = pinned(now);
-    overlay.hotkey(Some(target(2860, 500)), Some(later), later);
-    overlay.copied(Some(later), Closing::ByMovingAway);
-    assert!(overlay.shown().is_some());
     assert_eq!(overlay.veil(), None);
 }
 
@@ -752,6 +744,63 @@ fn pinned_a_click_out_of_the_game_leaves_the_active_window_to_the_desktop() {
 
     assert_eq!(overlay.shown(), None);
     assert!(!overlay.take_back_to_game());
+}
+
+#[test]
+fn pinned_the_hotkey_closes_it_at_once_then_its_item_opens_it_there() {
+    // On another item, on the left half of the game: right of the stash.
+    let other = target(2860, 500);
+    let now = Instant::now();
+    let later = now + ms(5000);
+    let (mut overlay, _) = pinned(now);
+
+    // At the press, before any item: the veil gone, the game sees the pointer again.
+    overlay.hotkey(Some(other), Some(later), later);
+    assert_eq!(overlay.shown(), None);
+    assert_eq!(overlay.veil(), None);
+    // Closed by a key, with the game the active window for its copy: nothing to give back.
+    assert!(!overlay.take_back_to_game());
+
+    assert!(overlay.copied(Some(later), Closing::ByMovingAway));
+    assert_eq!(overlay.shown(), Some(other));
+    // Opened, not pinned: it closes again once the pointer moves away.
+    assert_eq!(overlay.veil(), None);
+    assert!(overlay.moving_away_closes());
+}
+
+#[test]
+fn before_it_is_pinned_the_hotkey_keeps_it_until_its_item() {
+    // No veil hides the pointer from the game: the window moves without closing.
+    let now = Instant::now();
+    let later = now + ms(5000);
+    let (mut overlay, _) = entered(now);
+
+    overlay.hotkey(Some(target(2860, 500)), Some(later), later);
+
+    assert_eq!(overlay.shown(), Some(target(ITEM.x, ITEM.y)));
+}
+
+#[test]
+fn pinned_the_hotkey_on_an_empty_cell_leaves_it_closed() {
+    let now = Instant::now();
+    let later = now + ms(5000);
+    let (mut overlay, _) = pinned(now);
+
+    overlay.hotkey(Some(target(2860, 500)), Some(later), later);
+    assert_eq!(overlay.expire(later + FORGOTTEN_AFTER + ms(1)), None);
+
+    assert_eq!(overlay.shown(), None);
+}
+
+#[test]
+fn pinned_a_hotkey_that_couldnt_prepare_the_clipboard_closes_it_too() {
+    // Its keys leave all the same: the game must see the pointer.
+    let now = Instant::now();
+    let (mut overlay, _) = pinned(now);
+
+    overlay.hotkey(Some(target(2860, 500)), None, now + ms(5000));
+
+    assert_eq!(overlay.shown(), None);
 }
 
 #[test]

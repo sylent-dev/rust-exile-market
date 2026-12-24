@@ -270,9 +270,16 @@ impl Overlay {
     /// opens at `target` when its item arrives. Without target (the pointer or the game couldn't
     /// be read) or without copy (the clipboard couldn't be prepared), its item only shows in
     /// the main window; it replaces the hotkey before it all the same, whose item would
-    /// otherwise open the window at the wrong place.
+    /// otherwise open the window at the wrong place. A pinned window closes at the press, and
+    /// its veil with it, which hides the pointer from the game: the game sees the pointer again
+    /// before the keys of the copy, which wait for it ([`crate::hotkey`]), and the window opens
+    /// on the item it copies, if any (`specs.md`, Closing by moving away).
     fn hotkey(&mut self, target: Option<Target>, copy: Option<Instant>, now: Instant) {
         self.leave_field = true;
+        if self.veil().is_some() {
+            self.shown = None;
+            log::info!("The price-check hotkey closes the pinned window over the game");
+        }
         self.pending = copy.map(|copy| Pending {
             target,
             copy,

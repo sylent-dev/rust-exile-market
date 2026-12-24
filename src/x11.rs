@@ -178,6 +178,13 @@ impl Session {
         Ok(self.connection.query_pointer(self.root)?.reply()?)
     }
 
+    /// Whether the veil over the game is the window under the pointer: the game doesn't see the
+    /// pointer through it.
+    pub fn pointer_on_veil(&self) -> Result<bool> {
+        let window = self.pointer()?.child;
+        Ok(window != x11rb::NONE && self.is_ours(window)? && self.is_veil(window)?)
+    }
+
     /// The window that has the keyboard.
     pub fn focused(&self) -> Result<Window> {
         Ok(self.connection.get_input_focus()?.reply()?.focus)

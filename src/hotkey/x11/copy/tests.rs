@@ -167,6 +167,9 @@ struct FakeServer {
     keys_held: std::cell::RefCell<std::collections::VecDeque<Vec<u8>>>,
     /// The delay asked before each key.
     delays: std::cell::RefCell<Vec<u32>>,
+    /// Whether the veil over the game is under the pointer, at each reading, in their order;
+    /// a reading it has no answer left for fails.
+    on_veil: std::cell::RefCell<std::collections::VecDeque<bool>>,
 }
 
 /// The pointer on the item, Ctrl held or not.
@@ -198,6 +201,15 @@ impl FakeServer {
             pointers: std::cell::RefCell::new(control.map(pointer).into()),
             keys_held: std::cell::RefCell::new(shift.map(keys).into()),
             delays: std::cell::RefCell::default(),
+            on_veil: std::cell::RefCell::new([false].into()),
+        }
+    }
+
+    /// The same, the veil over the game under the pointer or not at each of these readings.
+    fn veiled(on_veil: impl IntoIterator<Item = bool>) -> Self {
+        Self {
+            on_veil: std::cell::RefCell::new(on_veil.into_iter().collect()),
+            ..Self::new([true; 3], [false; 2])
         }
     }
 
@@ -267,6 +279,16 @@ impl Server for FakeServer {
         keys.ok_or_else(|| "no keymap".into())
     }
 
+    fn pointer_on_veil(&self) -> Result<bool> {
+        self.call("on veil");
+        let on_veil = self.on_veil.borrow_mut().pop_front();
+        on_veil.ok_or_else(|| "no window under the pointer".into())
+    }
+
+    fn pause(&self, duration: Duration) {
+        self.call(format!("pause {}", duration.as_millis()));
+    }
+
     fn game_in_front_again(&self) {
         self.call("game in front again");
     }
@@ -306,6 +328,7 @@ fn the_window_is_told_before_the_first_key_and_the_keys_held_are_read_last() {
             "keys held",
             "prepare",
             "pointer",
+            "on veil",
             "tell true",
             "game in front again",
             "pointer",
@@ -317,6 +340,83 @@ fn the_window_is_told_before_the_first_key_and_the_keys_held_are_read_last() {
     assert!(sent.expect("sent").control_held);
     // The first key at once, the next ones a moment apart, as a hand would press them.
     assert_eq!(*server.delays.borrow(), [0, KEY_DELAY_MS]);
+}
+
+/// What the copy asked of the server from the window told to the game made active again.
+fn between_tell_and_game(calls: &[String]) -> &[String] {
+    let told = calls.iter().position(|call| call.starts_with("tell"));
+    let game = calls.iter().position(|call| call == "game in front again");
+    &calls[told.expect("told") + 1..game.expect("the game in front again")]
+}
+
+/// The window told of the press closes a pinned window and its veil: the game copies the item
+/// it sees the pointer on.
+#[test]
+fn the_keys_wait_for_the_veil_to_be_gone_from_under_the_pointer_then_for_the_game() {
+    // Under the pointer before the window is told, still there at the first look, then gone.
+    let server = FakeServer::veiled([true, true, false]);
+
+    let (sent, calls) = server.copy();
+
+    assert_eq!(
+        between_tell_and_game(&calls),
+        ["on veil", "pause 5", "on veil", "pause 50"]
+    );
+    assert!(sent.is_ok());
+    assert_eq!(keys_sent(&calls), ["Down(9)", "Up(9)"]);
+    // Ctrl is read after the wait, as the player holds it right before the keys.
+    let last_pause = calls.iter().rposition(|call| call.starts_with("pause"));
+    let last_pointer = calls.iter().rposition(|call| call == "pointer");
+    assert!(last_pause < last_pointer, "{calls:?}");
+}
+
+#[test]
+fn a_veil_gone_as_soon_as_the_window_is_told_still_leaves_the_game_its_moment() {
+    let server = FakeServer::veiled([true, false]);
+
+    let (_, calls) = server.copy();
+
+    assert_eq!(between_tell_and_game(&calls), ["on veil", "pause 50"]);
+}
+
+#[test]
+fn a_veil_that_stays_under_the_pointer_delays_the_keys_without_stopping_them() {
+    let server = FakeServer::veiled(std::iter::repeat_n(true, 200));
+
+    let (sent, calls) = server.copy();
+
+    let waits = between_tell_and_game(&calls);
+    let pauses = waits.iter().filter(|call| *call == "pause 5").count();
+    assert_eq!(pauses, 100, "500 ms, 5 ms at a time");
+    assert!(!waits.iter().any(|call| call == "pause 50"), "{waits:?}");
+    assert!(sent.is_ok());
+    assert_eq!(keys_sent(&calls), ["Down(9)", "Up(9)"]);
+}
+
+#[test]
+fn a_veil_that_can_no_longer_be_read_stops_no_key() {
+    // Under the pointer, then no answer.
+    let lost = FakeServer::veiled([true]);
+    let (sent, calls) = lost.copy();
+    assert_eq!(between_tell_and_game(&calls), ["on veil"]);
+    assert!(sent.is_ok());
+    assert_eq!(keys_sent(&calls), ["Down(9)", "Up(9)"]);
+
+    // Never read: the copy leaves as without a veil.
+    let unread = FakeServer::veiled([]);
+    let (sent, calls) = unread.copy();
+    assert_eq!(between_tell_and_game(&calls), [""; 0]);
+    assert!(sent.is_ok());
+}
+
+#[test]
+fn without_a_veil_under_the_pointer_the_keys_wait_for_nothing() {
+    let server = FakeServer::new([true; 3], [false; 2]);
+
+    let (_, calls) = server.copy();
+
+    assert_eq!(between_tell_and_game(&calls), [""; 0]);
+    assert!(!calls.iter().any(|call| call.starts_with("pause")));
 }
 
 /// Read before the wait for the game to be active again, a Ctrl released during it sent C
