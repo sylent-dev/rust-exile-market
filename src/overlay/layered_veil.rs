@@ -61,9 +61,16 @@ impl<W: VeilWindow> Veil<W> {
     /// as it no longer is.
     pub fn follow(&mut self, game: Option<ScreenRect>, overlay: Option<ScreenRect>) {
         self.state = match (self.state, game) {
-            (State::Hidden | State::Shown(_) | State::GivenUp, None) => State::Hidden,
+            (State::Hidden | State::GivenUp, None) => State::Hidden,
+            (State::Shown(_), None) => {
+                log::info!("The veil over the game hides");
+                State::Hidden
+            }
             (State::Hidden, Some(game)) => match self.window.prepare(overlay) {
-                Ok(()) => State::Shown(game),
+                Ok(()) => {
+                    log::info!("The veil shows over the game");
+                    State::Shown(game)
+                }
                 Err(error) => {
                     log::warn!("No veil over the game while the window is pinned: {error}");
                     State::GivenUp
