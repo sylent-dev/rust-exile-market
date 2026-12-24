@@ -997,7 +997,8 @@ impl TierChecks {
     /// What the setting checks on `item`, a rare, on `tiers`, each of its lines compared with
     /// the tiers drawn for it: a line starts checked exactly when a tier is drawn for it, each
     /// of them with a number among `tiers`, and no DPS nor pseudo total checked at first counts
-    /// it. A line that starts otherwise is added to `unlike_drawn`, with its item and `tiers`.
+    /// it. A line that starts otherwise is added to `unlike_drawn`, with its item, `tiers` and
+    /// how it starts.
     fn of(item: &Item, tiers: CheckedTiers, unlike_drawn: &mut Vec<String>) -> Self {
         let line_stats = LineStats::new(item, item.modifiers(), None);
         let starts_by_tier = !item.has_unrevealed_modifiers() && !item.is_waystone();
@@ -1038,8 +1039,13 @@ impl TierChecks {
                 .iter()
                 .any(|&total| line_stats.counts_in(key, total));
             if is_checked(stat) != (starts_by_tier && are_among && !is_counted) {
+                let how = if is_checked(stat) {
+                    "checked"
+                } else {
+                    "unchecked"
+                };
                 unlike_drawn.push(format!(
-                    "{tiers:?}, {}: {} {numbers:?}",
+                    "{tiers:?}, {}: {} {numbers:?} {how}",
                     item.base_type(),
                     item.modifiers()[key.modifier].lines[key.line].text,
                 ));
@@ -1105,9 +1111,9 @@ fn tier_checks_over(rares: &[&Item]) -> ([TierChecks; 4], Vec<String>) {
 /// copy writes and no table vouches for, which may be the only one (`Upgrades Radius to Large`
 /// of the large jewel, which the game no longer rolls alone).
 const DRAWN_T1_NEVER_CHECKED: [&str; 3] = [
-    "Tier1, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)]",
-    "Tiers1And2, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)]",
-    "Tiers1To3, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)]",
+    "Tier1, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)] unchecked",
+    "Tiers1And2, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)] unchecked",
+    "Tiers1To3, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)] unchecked",
 ];
 
 /// Every rare of the test items, in both copies and on every choice of the setting. The rule

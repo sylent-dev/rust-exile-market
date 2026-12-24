@@ -903,6 +903,11 @@ fn the_worst_tier_found_from_values_is_the_worse_of_them_and_none_once_one_has_n
         worst_tier_found(&either(prefix(false), suffix(false)), 0),
         Some(3)
     );
+    let worse_prefix = either(
+        affix_tier(Affix::Prefix, 3, false),
+        affix_tier(Affix::Suffix, 1, false),
+    );
+    assert_eq!(worst_tier_found(&worse_prefix, 0), Some(3));
     assert_eq!(
         worst_tier_found(&either(prefix(true), suffix(false)), 0),
         None
@@ -920,6 +925,7 @@ fn the_worst_tier_found_from_values_is_the_worse_of_them_and_none_once_one_has_n
     let worse_hybrid = split(part_of(&[3], false), part_of(&[1], false));
     assert_eq!(worst_tier_found(&worse_hybrid, 1), Some(3));
     assert_eq!(worst_tier_found(&worse_hybrid, 0), Some(3));
+    // None once a part hides its number, but for the other line when the pure part does.
     let pure_of_one_tier = split(part_of(&[1], false), part_of(&[1], true));
     assert_eq!(worst_tier_found(&pure_of_one_tier, 1), None);
     assert_eq!(worst_tier_found(&pure_of_one_tier, 0), Some(1));
