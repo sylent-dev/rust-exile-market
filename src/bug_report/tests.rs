@@ -92,7 +92,7 @@ fn the_summary_tells_the_version_the_system_the_languages_the_league_and_the_set
             "Exile Market {}\nLinux · KDE Plasma · X11\nInterface: French · Items: French\n\
              League: Forbidden Rites (softcore)\nAlways on top: off · Close with the game: on · Hotkey: on, F4 · \
              Close when the cursor moves away: on · Search on the hotkey: off · Pseudo totals: hidden · \
-             Sellers: instant buyout · Rare modifiers checked: T1 and T2 · Filters start at: 75 %",
+             Sellers: instant buyout · Rare modifiers checked: T1 to T2 · Filters start at: 75 %",
             crate::VERSION
         )
     );

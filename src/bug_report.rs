@@ -429,7 +429,7 @@ fn summary(facts: &Facts<'_>, system: &str) -> String {
     let checked_tiers = match facts.filter_settings.checked_tiers {
         CheckedTiers::None => "none",
         CheckedTiers::Tier1 => "T1",
-        CheckedTiers::Tiers1And2 => "T1 and T2",
+        CheckedTiers::Tiers1And2 => "T1 to T2",
         CheckedTiers::Tiers1To3 => "T1 to T3",
     };
     let _ = write!(
