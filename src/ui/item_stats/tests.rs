@@ -997,16 +997,9 @@ impl TierChecks {
     /// What the setting checks on `item`, a rare, on `tiers`, each of its lines compared with
     /// the tiers drawn for it: a line starts checked exactly when a tier is drawn for it, each
     /// of them with a number among `tiers`, and no DPS nor pseudo total checked at first counts
-    /// it. But one tier is drawn and never checked: a tier 1 the copy writes and no table
-    /// vouches for, which may be the only one.
-    fn of(item: &Item, tiers: CheckedTiers) -> Self {
+    /// it. A line that starts otherwise is added to `unlike_drawn`, with its item and `tiers`.
+    fn of(item: &Item, tiers: CheckedTiers, unlike_drawn: &mut Vec<String>) -> Self {
         let line_stats = LineStats::new(item, item.modifiers(), None);
-        let tier_rolls = TierRolls::new(
-            item.language(),
-            item.modifiers(),
-            base_type(item),
-            item.item_level(),
-        );
         let starts_by_tier = !item.has_unrevealed_modifiers() && !item.is_waystone();
         let rows = rows_with(item, base_type(item), checking(tiers));
         let stats: Vec<&Stat<'_>> = rows
@@ -1044,17 +1037,13 @@ impl TierChecks {
             let is_counted = checked_totals
                 .iter()
                 .any(|&total| line_stats.counts_in(key, total));
-            let is_unvouched_tier_1 = numbers == [Some(1)]
-                && item.modifiers()[key.modifier].tier_from_values.is_none()
-                && tier_rolls.is_unvouched(key.modifier);
-            assert_eq!(
-                is_checked(stat),
-                starts_by_tier && are_among && !is_unvouched_tier_1 && !is_counted,
-                "{} ({}), {tiers:?}, {:?}: {numbers:?}",
-                item.name().unwrap_or_default(),
-                item.base_type(),
-                item.modifiers()[key.modifier].lines[key.line].text,
-            );
+            if is_checked(stat) != (starts_by_tier && are_among && !is_counted) {
+                unlike_drawn.push(format!(
+                    "{tiers:?}, {}: {} {numbers:?}",
+                    item.base_type(),
+                    item.modifiers()[key.modifier].lines[key.line].text,
+                ));
+            }
             lines += u32::from(is_checked(stat));
         }
         let stat_filters = stats
@@ -1099,20 +1088,46 @@ fn numbers_drawn_for(stat: &Stat<'_>, key: StatKey, stats: &[&Stat<'_>]) -> Vec<
         .unwrap_or_default()
 }
 
+/// What the setting checks over the `rares`, on each of its choices, and the lines that start
+/// otherwise than the tiers drawn for them say ([`TierChecks::of`]).
+fn tier_checks_over(rares: &[&Item]) -> ([TierChecks; 4], Vec<String>) {
+    let mut unlike_drawn = Vec::new();
+    let checks = CheckedTiers::ALL.map(|tiers| {
+        rares
+            .iter()
+            .map(|item| TierChecks::of(item, tiers, &mut unlike_drawn))
+            .fold(TierChecks::default(), TierChecks::with)
+    });
+    (checks, unlike_drawn)
+}
+
+/// The lines drawn with a tier the setting checks and that it leaves unchecked: a tier 1 the
+/// copy writes and no table vouches for, which may be the only one (`Upgrades Radius to Large`
+/// of the large jewel, which the game no longer rolls alone).
+const DRAWN_T1_NEVER_CHECKED: [&str; 3] = [
+    "Tier1, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)]",
+    "Tiers1And2, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)]",
+    "Tiers1To3, Saphir perdu dans le temps: Améliore le Rayon en Grand [Some(1)]",
+];
+
 /// Every rare of the test items, in both copies and on every choice of the setting. The rule
-/// and the rows read the tiers apart from each other: nothing else holds them together.
+/// and the rows read a number from the same functions, but choose the tiers of a line apart
+/// from each other: nothing else holds them together.
 #[test]
 fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_those_chosen() {
     let rares = rares_shown();
     let checks_of = |is_written_again: bool| {
-        CheckedTiers::ALL.map(|tiers| {
-            rares
-                .iter()
-                .filter(|(_, written_again)| *written_again == is_written_again)
-                .map(|(item, _)| TierChecks::of(item, tiers))
-                .fold(TierChecks::default(), TierChecks::with)
-        })
+        let rares: Vec<&Item> = rares
+            .iter()
+            .filter(|(_, written_again)| *written_again == is_written_again)
+            .map(|(item, _)| item)
+            .collect();
+        tier_checks_over(&rares)
     };
+    let (as_copied, unlike_drawn) = checks_of(false);
+    assert_eq!(unlike_drawn, DRAWN_T1_NEVER_CHECKED);
+    let (as_written_again, unlike_drawn) = checks_of(true);
+    assert_eq!(unlike_drawn, Vec::<String>::new());
 
     // Recorded with the rule as it is written, on no tier, on T1, on T1 and T2, then on T1 to
     // T3: over the 47 rares as they were copied, then over the 33 advanced copies written
@@ -1125,7 +1140,7 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
     let written_again = rares.iter().filter(|(_, written_again)| *written_again);
     assert_eq!((rares.len(), written_again.count()), (80, 33));
     assert_eq!(
-        checks_of(false),
+        as_copied,
         [
             recorded(0, 0, 0),
             recorded(30, 16, 7),
@@ -1134,7 +1149,7 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
         ]
     );
     assert_eq!(
-        checks_of(true),
+        as_written_again,
         [
             recorded(0, 0, 0),
             recorded(6, 5, 2),
