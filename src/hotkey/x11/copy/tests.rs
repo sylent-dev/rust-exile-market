@@ -417,8 +417,10 @@ fn a_veil_that_can_no_longer_be_read_stops_no_key() {
 /// activated the window over the game meanwhile.
 #[test]
 fn the_waits_before_the_keys_leave_the_game_and_the_clipboard_their_time() {
-    // A Shift released and Ctrl pressed before C.
-    let keys = Duration::from_millis(u64::from(3 * KEY_DELAY_MS));
+    // At worst before C: each key of the modifiers of the hotkey released once more for the
+    // game, which missed their release, then Ctrl pressed.
+    let before_c = u32::try_from(MODIFIERS.len() + 1).expect("a few keys");
+    let keys = Duration::from_millis(u64::from(KEY_DELAY_MS)) * before_c;
     // What the game is left to copy the item: six frames at 60 a second.
     let game = Duration::from_millis(100);
     let before_the_item =
