@@ -752,7 +752,10 @@ fn every_order_sent_during_a_tick_is_carried_out_before_the_next_one() {
 
     // The thread waits for its tick: the window grows, shrinks back and closes meanwhile.
     let grown = VeilZone {
-        window: None,
+        window: VEIL.window.map(|window| ScreenRect {
+            height: 600,
+            ..window
+        }),
         ..VEIL
     };
     watch.watch(Some(Watched::PressesWithVeil(grown)));
