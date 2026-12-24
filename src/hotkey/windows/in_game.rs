@@ -1,11 +1,13 @@
 //! The hotkey registered under Windows only while the game is the foreground window, on the
-//! thread of the window, which also tells the window when the game is left.
+//! thread of the window, which also tells the window when the game is left, and registers Esc
+//! while the window over the game asks for it ([`crate::hotkey::escape`]).
 
 use std::sync::mpsc::Receiver;
 
 use global_hotkey::GlobalHotKeyManager;
 
 use super::follow_foreground;
+use crate::hotkey::escape::{self, Asked, EscapeGrab};
 use crate::hotkey::{EventSender, GameEvent, Shortcut, grab};
 
 /// The hotkey registered only while the game is the foreground window, on the thread of the
@@ -20,6 +22,10 @@ pub struct InGame {
     follow: grab::ForegroundFollow,
     /// Tells the window when the game is left for another window.
     events: EventSender,
+    /// What the window over the game asked last of Esc: registered at each change only.
+    escape_asked: Asked,
+    /// Esc, taken from the game while the window over the game asks for it.
+    escape: EscapeGrab,
 }
 
 impl InGame {
@@ -47,6 +53,8 @@ impl InGame {
             foreground,
             follow,
             events,
+            escape_asked: Asked::default(),
+            escape: EscapeGrab::default(),
         };
         // At once when the key falls back to every window; otherwise the first window told
         // follows.
@@ -81,6 +89,21 @@ impl InGame {
         if followed.leaves_game {
             self.events.send(GameEvent::GameLeft);
         }
+    }
+
+    /// Takes Esc from the game while `wanted`, and gives it back otherwise, at once: Windows
+    /// registers it on this thread, as the hotkey, for every window, so only while the window
+    /// over the game asks for it. Asked at each frame, carried out at each change.
+    pub fn follow_escape(&mut self, wanted: bool) {
+        if !self.escape_asked.changes(wanted) {
+            return;
+        }
+        let manager = &self.manager;
+        self.escape.follow(
+            wanted,
+            || manager.register(escape::hotkey()),
+            || manager.unregister(escape::hotkey()),
+        );
     }
 
     /// Turns the hotkey on or off at once.

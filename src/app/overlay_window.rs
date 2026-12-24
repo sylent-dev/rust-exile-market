@@ -335,10 +335,10 @@ fn viewport_builder(place: Option<ScreenRect>, is_laid_out: bool, scale: f32) ->
 }
 
 /// Whether Esc is taken from the game: while the window is `pinned` and the keyboard is the
-/// game's (two screens). Not while a field of the window is edited (`field_edited`), nor while
-/// the window is the active one (`window_active`, a single screen): Esc then comes to the
-/// window itself, where it leaves the field, closes the tooltip of an offer or closes the
-/// window (`specs.md`, Closing by moving away).
+/// game's (two screens on Linux, and on Windows). Not while a field of the window is edited
+/// (`field_edited`), nor while the window is the active one (`window_active`, a single screen
+/// on Linux): Esc then comes to the window itself, where it leaves the field, closes the
+/// tooltip of an offer or closes the window (`specs.md`, Closing by moving away).
 fn takes_escape(pinned: bool, field_edited: bool, window_active: bool) -> bool {
     pinned && !field_edited && !window_active
 }
