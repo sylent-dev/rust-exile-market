@@ -159,7 +159,9 @@ pub enum CheckedTiers {
 
 impl CheckedTiers {
     /// Every choice, in the order of the settings panel (owner, 2026-12-24: the tiers stop at
-    /// 3, past which half of the rare test items started with four stat filters or more).
+    /// 3, past which half of the rare test items started with four stat filters or more, by the
+    /// measure of that day in `specs.md`, Rare and magic items; a test of the stat rows records
+    /// what each choice checks with the rule as it is written).
     pub const ALL: [Self; 4] = [Self::None, Self::Tier1, Self::Tiers1And2, Self::Tiers1To3];
 
     /// How many of the best tiers start checked, which is the worst of them: 0 for none.
