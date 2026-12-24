@@ -13,7 +13,7 @@ use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{
-    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target,
+    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target, Veil,
 };
 use crate::ui::{self, KeyboardOwner};
 
@@ -34,6 +34,9 @@ pub(super) struct OverlayWindow {
     /// It is made the active window while the game holds the pointer (a single screen, on
     /// Linux).
     activation: Activation,
+    /// The veil over the game while it is pinned, which takes the click that closes it (on
+    /// Linux).
+    veil: Veil,
 }
 
 impl OverlayWindow {
@@ -47,6 +50,7 @@ impl OverlayWindow {
             item_height: None,
             keyboard: KeyboardFocus::new(),
             activation: Activation::new(),
+            veil: Veil::new(),
         }
     }
 
@@ -94,9 +98,10 @@ impl OverlayWindow {
 
     /// Follows the window once the items are taken in, at `now`: forgets a hotkey that copied
     /// nothing, closes the window the pointer left, makes the window the active one while the
-    /// game holds the pointer and the game once the player left the window without a click,
-    /// watches the pointer while it is open, and asks for the frames it waits for and for
-    /// those drawn while the main window is hidden.
+    /// game holds the pointer and the game once the player left the window without a click
+    /// that the desktop sees, shows the veil over the game while it is pinned, watches the pointer while it is open,
+    /// and asks for the frames it waits for and for those drawn while the main window is
+    /// hidden.
     pub(super) fn follow(&mut self, ctx: &Context, hotkey: &PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
             ctx.request_repaint_after(left);
@@ -113,6 +118,12 @@ impl OverlayWindow {
             || waiting || hotkey.on_its_way(),
             now,
         ) {
+            ctx.request_repaint_after(after);
+        }
+        // Asked again soon while the veil waits for the buttons of the click that closed the
+        // window to be released: eframe takes these frames in while the main window is hidden
+        // too, without drawing.
+        if let Some(after) = self.veil.follow(self.overlay.veil(), now) {
             ctx.request_repaint_after(after);
         }
         let shown = self.overlay.shown().is_some();
@@ -170,9 +181,11 @@ impl OverlayWindow {
             if self.activation.escape_closes() {
                 keep_only_esc(ui);
             }
-            // The thread of the pointer tells its presses and its moves, not its wheel.
+            // The thread of the pointer tells its presses and its moves, not its wheel. The
+            // veil of a window it pins shows at the next frame, asked for.
             if wheel_turned(ui) {
                 self.overlay.scrolled();
+                ui.ctx().request_repaint();
             }
             let keyboard = KeyboardOwner {
                 window_holds_it: self.keyboard.held(),

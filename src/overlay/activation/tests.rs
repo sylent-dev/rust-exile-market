@@ -329,6 +329,31 @@ fn the_window_closed_by_a_click_in_the_game_leaves_the_active_window_to_the_desk
     assert_eq!(desk.helper, None);
 }
 
+#[test]
+fn the_pinned_window_closed_by_a_click_on_the_veil_gives_the_active_window_back_to_the_game() {
+    let (mut overlay, mut activation, desk, now) = followed_active();
+    // Left of the inventory, level with the item: 420 × 300 from (1252, 700).
+    let window = Some(ScreenRect {
+        x: 1252,
+        y: 700,
+        width: 420,
+        height: 300,
+    });
+    overlay.pointer_told(PointerEvent::Press(Point { x: 1400, y: 800 }), window, now);
+    assert_eq!(overlay.veil().map(|veil| veil.width), Some(2560));
+    let clicked = later(now, 100);
+
+    // The veil took the click: the desktop saw none, and the helper stays the active window.
+    overlay.pointer_told(PointerEvent::Press(AWAY), window, clicked);
+    assert_eq!(overlay.shown(), None);
+    activation.follow_overlay(&mut overlay, || false, clicked);
+
+    assert!(!activation.holds());
+    let desk = desk.borrow();
+    assert_eq!(desk.activated, [HELPER, GAME]);
+    assert_eq!(desk.active, Some(GAME));
+}
+
 /// The copy of a hotkey pressed while the window is the active one: the game made the active
 /// window again, Wine not holding the pointer yet, a frame comes (the window lost the keyboard)
 /// before the window receives the press.

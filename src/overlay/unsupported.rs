@@ -1,10 +1,10 @@
 //! The stand-ins of what a system lacks of the window over the game, with the interface of the
-//! real ones and no state: the activation of Linux elsewhere, and everything on macOS, where
-//! nothing is built yet for the client of the game (`backlog.md`, Features).
+//! real ones and no state: the activation and the veil of Linux elsewhere, and everything on
+//! macOS, where nothing is built yet for the client of the game (`backlog.md`, Features).
 
 use std::time::{Duration, Instant};
 
-use super::Overlay;
+use super::{Overlay, ScreenRect};
 #[cfg(not(target_os = "windows"))]
 use super::{PointerEvent, Watched};
 
@@ -58,6 +58,27 @@ impl Activation {
         _now: Instant,
     ) -> Option<Duration> {
         overlay.take_back_to_game();
+        None
+    }
+}
+
+/// No veil over the game on this system: on Windows until step 20c5d of `roadmap.md`, where the
+/// click that closes a pinned window still reaches the game.
+pub struct Veil;
+
+#[expect(
+    clippy::unused_self,
+    reason = "the interface of the veil of Linux, without its state"
+)]
+impl Veil {
+    /// The stand-in, which never shows.
+    #[must_use]
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// Nothing to show, and nothing to wait for.
+    pub fn follow(&mut self, _game: Option<ScreenRect>, _now: Instant) -> Option<Duration> {
         None
     }
 }
