@@ -157,6 +157,63 @@ fn each_share_is_written_as_its_whole_number_of_per_cent() {
 }
 
 #[test]
+fn no_tier_of_a_rare_is_checked_by_default_and_the_tiers_chosen_are_saved() {
+    let directory = TestDirectory::new("checked-tiers");
+    let mut settings = Settings::default();
+    assert_eq!(settings.filter_settings().checked_tiers, CheckedTiers::None);
+
+    let best_two = CheckedTiers::Tiers1And2;
+    assert!(settings.apply(SettingChange::CheckedTiers(best_two)));
+    assert!(!settings.apply(SettingChange::CheckedTiers(best_two)));
+    directory.file().save(&settings);
+
+    let loaded = directory.file().load().filter_settings();
+    assert_eq!(loaded.checked_tiers, best_two);
+}
+
+#[test]
+fn the_tiers_checked_are_the_best_ones_down_to_the_worst_chosen() {
+    let held = CheckedTiers::ALL.map(|tiers| [1, 2, 3, 4].map(|tier| tiers.holds(tier)));
+
+    assert_eq!(
+        held,
+        [
+            [false, false, false, false],
+            [true, false, false, false],
+            [true, true, false, false],
+            [true, true, true, false],
+        ]
+    );
+    // No tier has the number 0: it would be among none of them.
+    assert_eq!(CheckedTiers::ALL.map(|tiers| tiers.holds(0)), [false; 4]);
+    assert_eq!(CheckedTiers::ALL.map(CheckedTiers::index), [0, 1, 2, 3]);
+    assert_eq!(
+        CheckedTiers::try_from(4),
+        Err("4 isn't a number of tiers checked".to_owned())
+    );
+}
+
+/// The numbers of the file: tiers written otherwise would bring the choice of every player
+/// back to none, without a word.
+#[test]
+fn the_tiers_checked_are_written_as_the_worst_of_them() {
+    let written = CheckedTiers::ALL.map(|tiers| {
+        let mut settings = Settings::default();
+        settings.apply(SettingChange::CheckedTiers(tiers));
+        let text = toml::to_string(&settings).unwrap();
+        let line = text
+            .lines()
+            .find(|line| line.starts_with("checked_tiers = "));
+        line.expect("the tiers checked").to_owned()
+    });
+
+    assert_eq!(
+        written,
+        [0, 1, 2, 3].map(|worst| format!("checked_tiers = {worst}"))
+    );
+}
+
+#[test]
 fn the_hotkey_is_on_by_default_and_can_be_turned_off() {
     let mut settings = Settings::default();
     assert!(settings.hotkey().on);
@@ -432,6 +489,9 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         "close_with_game = \"yes\"",
         "pseudo_totals = \"folded\"",
         "sellers = \"any\"",
+        "checked_tiers = 4",
+        "checked_tiers = -1",
+        "checked_tiers = \"T1\"",
         "filter_start = 92",
         "filter_start = 300",
         "filter_start = -5",
@@ -458,15 +518,14 @@ fn a_value_that_cant_be_read_takes_its_default_and_the_others_are_kept() {
         assert!(settings.hotkey().searches, "{odd}");
         assert!(settings.hotkey().closes_when_cursor_moves_away, "{odd}");
         assert!(!settings.close_with_game(), "{odd}");
-        assert_eq!(settings.pseudo_totals(), PseudoTotals::Shown, "{odd}");
         assert_eq!(
             settings.sellers(),
             Sellers::InstantBuyoutAndInPerson,
             "{odd}"
         );
         assert_eq!(
-            settings.filter_settings().start,
-            FilterStart::default(),
+            settings.filter_settings(),
+            FilterSettings::default(),
             "{odd}"
         );
         assert!(directory.0.join(FILE_NAME).exists(), "{odd}");
@@ -703,19 +762,26 @@ fn the_file_of_the_version_0_4_0_is_read_with_every_setting() {
         settings.hotkey().closes_when_cursor_moves_away,
         "new with 0.5.0, on at first"
     );
+    assert_eq!(
+        settings.filter_settings().checked_tiers,
+        CheckedTiers::None,
+        "new with 0.5.0, none at first"
+    );
 }
 
-/// Every setting changed, as the version 0.5.0 writes them: those of 0.4.0, and the window
-/// over the game left open when the pointer moves away.
+/// Every setting changed, as the version 0.5.0 writes them: those of 0.4.0, the window over
+/// the game left open when the pointer moves away, and the tiers 1 and 2 of a rare checked.
 fn every_setting() -> Settings {
     let mut settings = every_setting_of_0_4_0();
     settings.apply(SettingChange::ClosesWhenCursorMovesAway(false));
+    settings.apply(SettingChange::CheckedTiers(CheckedTiers::Tiers1And2));
     settings
 }
 
 /// The file the version 0.5.0 writes, every setting changed: the file of 0.4.0 with the
-/// window over the game left open when the pointer moves away. It may still change until
-/// that version is out, and no longer after, as the files before it.
+/// window over the game left open when the pointer moves away and the tiers 1 and 2 of a rare
+/// checked. It may still change until that version is out, and no longer after, as the files
+/// before it.
 const VERSION_0_5_0: &str = include_str!("settings-v0.5.0.toml");
 
 #[test]
@@ -727,6 +793,10 @@ fn the_file_of_the_version_0_5_0_is_read_with_every_setting() {
 
     assert_eq!(settings, every_setting());
     assert!(!settings.hotkey().closes_when_cursor_moves_away);
+    assert_eq!(
+        settings.filter_settings().checked_tiers,
+        CheckedTiers::Tiers1And2
+    );
 }
 
 /// Until a version changes the format on purpose, with its own file next to this one.

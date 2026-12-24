@@ -634,6 +634,13 @@ impl Translator {
         self.around(BUG_REPORT_JOIN_ITEM, "name", FluentArgs::new())
     }
 
+    /// What a screen reader says of a pill of the tiers of a rare item checked at first, `tiers`
+    /// its words: "Check the modifiers of a rare item: T1 to T3".
+    #[must_use]
+    pub fn checked_tiers_spoken(&self, tiers: &str) -> String {
+        self.format_with(SETTINGS_CHECKED_TIERS_SPOKEN, "tiers", tiers)
+    }
+
     /// A pill of the share of the values of an item its filters start at: "90 %".
     #[must_use]
     pub fn filter_start_share(&self, share: u8) -> String {

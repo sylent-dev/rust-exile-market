@@ -1,4 +1,5 @@
 use super::*;
+use crate::language::Language;
 use crate::ui::fixtures::{click_frames, drawn_text, wheel};
 
 #[test]
@@ -7,7 +8,7 @@ fn the_lines_of_the_group_game_hold_on_one_line_in_the_narrow_window() {
     crate::ui::install(&ctx);
     // The narrowest window, less the padding of the settings and the checkbox before the line.
     let width = crate::MIN_WINDOW_SIZE[0] - 2.0 * size::BAND_PADDING - widgets::CHOICE_TEXT_LEFT;
-    for language in crate::language::Language::ALL {
+    for language in Language::ALL {
         let i18n = Translator::new(language);
         for message in [ALWAYS_ON_TOP.line, CLOSE_WITH_GAME.line] {
             let mut line = 0.0;
@@ -33,7 +34,7 @@ fn search_group(
     settings: &Settings,
     events: Vec<egui::Event>,
 ) -> (Option<SettingChange>, egui::FullOutput) {
-    let i18n = Translator::new(crate::language::Language::English);
+    let i18n = Translator::new(Language::English);
     let panel = SettingsPanel::new(settings, &i18n, HotkeyState::Off);
     let input = egui::RawInput {
         events,
@@ -84,51 +85,81 @@ fn the_search_on_the_hotkey_comes_first_under_search_where_it_works_with_the_gam
     assert_eq!(click(&settings), Some(SettingChange::HotkeySearches(true)));
 }
 
-/// The pills of the share the filters start at, drawn frame after frame in one context with
-/// the interface in `language`: their row, and the share each frame's `events` click.
-struct FilterStartPills {
+/// A row of pills of the settings, drawn by `draw` frame after frame in one context with the
+/// interface in `language`: its rect, and the choice each frame's `events` click.
+struct PillRow<T> {
     ctx: egui::Context,
     settings: Settings,
     i18n: Translator,
+    draw: fn(&SettingsPanel<'_>, &mut Ui) -> Option<T>,
 }
 
-impl FilterStartPills {
-    fn new(language: crate::language::Language) -> Self {
+impl<T> PillRow<T> {
+    fn new(language: Language, draw: fn(&SettingsPanel<'_>, &mut Ui) -> Option<T>) -> Self {
         let ctx = egui::Context::default();
         crate::ui::install(&ctx);
         Self {
             ctx,
             settings: Settings::default(),
             i18n: Translator::new(language),
+            draw,
         }
     }
 
-    fn frame(&self, events: Vec<egui::Event>) -> (egui::Rect, Option<FilterStart>) {
+    /// A frame drawn with `events`: the rect of the row, the choice clicked, and what it drew.
+    fn drawn(&self, events: Vec<egui::Event>) -> (egui::Rect, Option<T>, egui::FullOutput) {
         let panel = SettingsPanel::new(&self.settings, &self.i18n, HotkeyState::Off);
         let input = egui::RawInput {
             events,
             ..Default::default()
         };
         let (mut row, mut clicked) = (egui::Rect::NOTHING, None);
-        crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
+        let output = crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
             ui.vertical(|ui| {
-                clicked = panel.filter_start_pills(ui);
+                clicked = (self.draw)(&panel, ui);
                 row = ui.min_rect();
             });
         });
+        (row, clicked, output)
+    }
+
+    fn frame(&self, events: Vec<egui::Event>) -> (egui::Rect, Option<T>) {
+        let (row, clicked, _) = self.drawn(events);
         (row, clicked)
     }
 
-    /// The share a click at `at` chooses.
-    fn click(&self, at: egui::Pos2) -> Option<FilterStart> {
+    /// The choice a click at `at` makes.
+    fn click(&self, at: egui::Pos2) -> Option<T> {
         let [_, _, (_, clicked)] = click_frames(at).map(|events| self.frame(events));
         clicked
     }
 }
 
+impl PillRow<FilterStart> {
+    /// The pills of the share the filters start at.
+    #[expect(
+        clippy::redundant_closure_for_method_calls,
+        reason = "the method itself is of one lifetime of the panel, not of any"
+    )]
+    fn of_filter_start(language: Language) -> Self {
+        Self::new(language, |panel, ui| panel.filter_start_pills(ui))
+    }
+}
+
+impl PillRow<CheckedTiers> {
+    /// The pills of the tiers of a rare checked at first.
+    #[expect(
+        clippy::redundant_closure_for_method_calls,
+        reason = "the method itself is of one lifetime of the panel, not of any"
+    )]
+    fn of_checked_tiers(language: Language) -> Self {
+        Self::new(language, |panel, ui| panel.checked_tiers_pills(ui))
+    }
+}
+
 #[test]
 fn a_click_on_a_pill_chooses_its_share_and_the_share_chosen_changes_nothing() {
-    let mut pills = FilterStartPills::new(crate::language::Language::English);
+    let mut pills = PillRow::of_filter_start(Language::English);
     let (row, _) = pills.frame(vec![]);
     let y = row.center().y;
 
@@ -150,8 +181,8 @@ fn a_click_on_a_pill_chooses_its_share_and_the_share_chosen_changes_nothing() {
 fn the_pills_of_the_share_hold_on_one_row_in_the_narrow_window() {
     // The narrowest window, less the padding of the settings on both sides.
     let width = crate::MIN_WINDOW_SIZE[0] - 2.0 * size::BAND_PADDING;
-    for language in crate::language::Language::ALL {
-        let (row, _) = FilterStartPills::new(language).frame(vec![]);
+    for language in Language::ALL {
+        let (row, _) = PillRow::of_filter_start(language).frame(vec![]);
         assert!(
             row.width() <= width,
             "{} of {width} in {language:?}",
@@ -172,6 +203,101 @@ fn the_line_under_the_pills_says_what_the_exact_values_cost_at_100_percent() {
         );
     }
     assert_eq!(help(100), Message::SettingsFilterStartExactHelp);
+}
+
+#[test]
+fn a_click_on_a_pill_chooses_its_tiers_and_the_pill_chosen_changes_nothing() {
+    let mut pills = PillRow::of_checked_tiers(Language::English);
+    let (row, _) = pills.frame(vec![]);
+    let y = row.center().y;
+    let (first, last) = (
+        egui::pos2(row.left() + 6.0, y),
+        egui::pos2(row.right() - 6.0, y),
+    );
+
+    // None at first, the first pill; the last one checks the tiers 1 to 3.
+    assert_eq!(pills.click(first), None);
+    assert_eq!(pills.click(last), Some(CheckedTiers::Tiers1To3));
+    pills
+        .settings
+        .apply(SettingChange::CheckedTiers(CheckedTiers::Tiers1To3));
+    assert_eq!(pills.click(last), None);
+    assert_eq!(pills.click(first), Some(CheckedTiers::None));
+}
+
+/// The lines of an arrow drawn in `shapes`: its shaft, a segment, and its head, a path.
+fn arrow_lines(shapes: &[egui::epaint::ClippedShape]) -> Vec<egui::Rect> {
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, .. } => {
+                Some(egui::Rect::from_two_pos(points[0], points[1]))
+            }
+            egui::Shape::Path(path) if !path.closed => Some(egui::Rect::from_points(&path.points)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The owner's choice of 2026-12-24 (mock-up section "Rare lines checked from a tier (20d)",
+/// 11): "T1", an arrow, "T3", the arrow 11 px wide, 3 px from each tier, on the capitals.
+#[test]
+fn a_pill_of_several_tiers_joins_its_two_tiers_with_an_arrow_drawn() {
+    let pills = PillRow::of_checked_tiers(Language::English);
+    let (_, _, output) = pills.drawn(vec![]);
+
+    let texts = crate::ui::fixtures::drawn_text_shapes(&output.shapes);
+    let labels: Vec<&str> = texts.iter().map(|text| text.galley.text()).collect();
+    assert_eq!(labels, ["None", "T1", "T1", "T2", "T1", "T3"]);
+    // A shaft and a head for each of the two pills of several tiers, none for the others.
+    let arrows = arrow_lines(&output.shapes);
+    assert_eq!(arrows.len(), 4, "{arrows:?}");
+    for (from, to, shaft) in [(2, 3, arrows[0]), (4, 5, arrows[2])] {
+        // What is drawn of "T1", capitals and digits as high as them: its middle is theirs.
+        let capitals = texts[from].visual_bounding_rect();
+        let from = egui::Rect::from_min_size(texts[from].pos, texts[from].galley.size());
+        let to = texts[to].pos;
+        // The shaft starts and ends 1 px inside the arrow, itself 3 px from each tier.
+        let gaps = [shaft.left() - from.right(), to.x - shaft.right()];
+        assert!(gaps.iter().all(|gap| (gap - 4.0).abs() < 0.01), "{gaps:?}");
+        assert!((shaft.width() - 9.0).abs() < 0.01, "{shaft:?}");
+        let off_middle = shaft.center().y - capitals.center().y;
+        assert!(off_middle.abs() < 0.75, "{off_middle} px off the capitals");
+    }
+}
+
+#[test]
+fn the_line_under_the_pills_of_the_tiers_says_what_the_pill_chosen_does_on_one_line() {
+    assert_eq!(
+        CheckedTiers::ALL.map(checked_tiers_help),
+        [
+            Message::SettingsCheckedTiersNoneHelp,
+            Message::SettingsCheckedTiers1Help,
+            Message::SettingsCheckedTiers1And2Help,
+            Message::SettingsCheckedTiers1To3Help,
+        ]
+    );
+    // The window at its first size, less the padding of the settings on both sides.
+    let width = crate::WINDOW_SIZE[0] - 2.0 * size::BAND_PADDING;
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    for language in Language::ALL {
+        let i18n = Translator::new(language);
+        for message in CheckedTiers::ALL.map(checked_tiers_help) {
+            let mut line = 0.0;
+            crate::ui::fixtures::run_frame(&ctx, egui::RawInput::default(), |ui| {
+                line = ui
+                    .painter()
+                    .layout_no_wrap(i18n.text(message), text::small(), color::FAINT)
+                    .size()
+                    .x;
+            });
+            assert!(
+                line <= width,
+                "{line} of {width}: {message:?} in {language:?}"
+            );
+        }
+    }
 }
 
 /// The bottom of the disclaimer in the window of the lowest height, drawn at `time` with
@@ -206,10 +332,7 @@ fn disclaimer_bottom(
 fn the_settings_scroll_to_their_disclaimer_and_open_again_at_the_top() {
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);
-    let (settings, i18n) = (
-        Settings::default(),
-        Translator::new(crate::language::Language::English),
-    );
+    let (settings, i18n) = (Settings::default(), Translator::new(Language::English));
     let panel = || SettingsPanel::new(&settings, &i18n, HotkeyState::Off);
     let height = crate::MIN_WINDOW_SIZE[1];
     let wheel = wheel(egui::MouseWheelUnit::Point, vec2(0.0, -400.0));
@@ -245,7 +368,7 @@ fn hotkey_group(
     keys_open: bool,
     events: Vec<egui::Event>,
 ) -> (Option<SettingsAction>, egui::FullOutput) {
-    let i18n = Translator::new(crate::language::Language::English);
+    let i18n = Translator::new(Language::English);
     let panel = SettingsPanel::new(settings, &i18n, HotkeyState::Off).keys_open(keys_open);
     let input = egui::RawInput {
         events,

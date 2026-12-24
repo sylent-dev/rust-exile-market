@@ -573,7 +573,25 @@ settings-sellers-instant-buyout = Achat immédiat
 settings-sellers-in-person = En personne
 # La ligne sous les choix des vendeurs.
 settings-sellers-help = Une offre à achat immédiat est un vrai prix, même vendeur hors ligne.
-# Titre au-dessus des sept pilules de la part des valeurs d'un objet dont partent ses filtres, sous les vendeurs.
+# Titre au-dessus des quatre pilules des paliers des modificateurs d'un objet rare qui partent cochés, sous les vendeurs.
+settings-checked-tiers = Cocher les modificateurs d'un objet rare
+# La première pilule : aucun palier, tous les modificateurs d'un objet rare partent décochés.
+settings-checked-tiers-none = Aucun
+# Ce qu'un lecteur d'écran dit de la pilule des paliers 1 et 2, écrite « T1 », une flèche, « T2 ».
+settings-checked-tiers-1-and-2 = T1 et T2
+# La même chose pour la pilule des paliers 1 à 3, écrite « T1 », une flèche, « T3 ».
+settings-checked-tiers-1-to-3 = T1 à T3
+# Ce qu'un lecteur d'écran dit d'une pilule de ces paliers ; $tiers est la pilule en mots (« Aucun », « T1 », « T1 et T2 », « T1 à T3 »).
+settings-checked-tiers-spoken = Cocher les modificateurs d'un objet rare : { $tiers }
+# La ligne sous les pilules, sur Aucun.
+settings-checked-tiers-none-help = Tous les modificateurs d'un objet rare partent décochés.
+# La ligne sous les pilules, sur T1.
+settings-checked-tiers-1-help = Les modificateurs de palier 1 d'un objet rare partent cochés.
+# La ligne sous les pilules, sur les paliers 1 et 2.
+settings-checked-tiers-1-and-2-help = Les modificateurs de paliers 1 et 2 d'un objet rare partent cochés.
+# La ligne sous les pilules, sur les paliers 1 à 3.
+settings-checked-tiers-1-to-3-help = Les modificateurs de paliers 1 à 3 d'un objet rare partent cochés.
+# Titre au-dessus des sept pilules de la part des valeurs d'un objet dont partent ses filtres, sous les paliers cochés.
 settings-filter-start = Les filtres partent de
 # Une pilule de cette part, en pour cent.
 settings-filter-start-share = { $share } %

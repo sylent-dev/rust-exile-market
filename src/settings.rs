@@ -142,11 +142,74 @@ impl From<FilterStart> for u8 {
     }
 }
 
+/// The tiers of the modifiers of a rare item that start checked (`specs.md`, Settings, Check the
+/// modifiers of a rare item): none by default, the rule before the setting, or the best ones.
+/// Written in the file as the worst tier checked, which is how many of the best are, 0 for none;
+/// a number of the file that isn't among them takes none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(try_from = "u8", into = "u8")]
+pub enum CheckedTiers {
+    /// Every modifier of a rare item starts unchecked.
+    #[default]
+    None,
+    Tier1,
+    Tiers1And2,
+    Tiers1To3,
+}
+
+impl CheckedTiers {
+    /// Every choice, in the order of the settings panel (owner, 2026-12-24: the tiers stop at
+    /// 3, past which half of the rare test items started with four stat filters or more).
+    pub const ALL: [Self; 4] = [Self::None, Self::Tier1, Self::Tiers1And2, Self::Tiers1To3];
+
+    /// How many of the best tiers start checked, which is the worst of them: 0 for none.
+    #[must_use]
+    pub fn count(self) -> u8 {
+        match self {
+            Self::None => 0,
+            Self::Tier1 => 1,
+            Self::Tiers1And2 => 2,
+            Self::Tiers1To3 => 3,
+        }
+    }
+
+    /// Its place in [`Self::ALL`], from 0 for none to 3 for the tiers 1 to 3.
+    #[must_use]
+    pub fn index(self) -> usize {
+        usize::from(self.count())
+    }
+
+    /// Whether a modifier of `tier` starts checked, 1 being the best tier.
+    #[must_use]
+    pub fn holds(self, tier: u32) -> bool {
+        (1..=u32::from(self.count())).contains(&tier)
+    }
+}
+
+impl TryFrom<u8> for CheckedTiers {
+    type Error = String;
+
+    fn try_from(count: u8) -> Result<Self, Self::Error> {
+        Self::ALL
+            .into_iter()
+            .find(|tiers| tiers.count() == count)
+            .ok_or_else(|| format!("{count} isn't a number of tiers checked"))
+    }
+}
+
+impl From<CheckedTiers> for u8 {
+    fn from(tiers: CheckedTiers) -> Self {
+        tiers.count()
+    }
+}
+
 /// The settings that shape the filters of an item, read at each frame by its stats and by its
 /// search.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct FilterSettings {
     pub pseudo_totals: PseudoTotals,
+    /// The tiers of the modifiers of a rare item that start checked.
+    pub checked_tiers: CheckedTiers,
     /// The share of the values of the item its filters start at.
     pub start: FilterStart,
 }
@@ -270,6 +333,7 @@ or_default!(close_with_game_or_default, "close_with_game");
 or_default!(hotkey_or_default, "hotkey");
 or_default!(pseudo_totals_or_default, "pseudo_totals");
 or_default!(sellers_or_default, "sellers");
+or_default!(checked_tiers_or_default, "checked_tiers");
 or_default!(filter_start_or_default, "filter_start");
 or_default!(league_or_default, "league");
 or_default!(closed_new_leagues_or_default, "closed_new_leagues");
@@ -311,6 +375,7 @@ pub enum SettingChange {
     ClosesWhenCursorMovesAway(bool),
     PseudoTotals(PseudoTotals),
     Sellers(Sellers),
+    CheckedTiers(CheckedTiers),
     FilterStart(FilterStart),
 }
 
@@ -333,6 +398,8 @@ pub struct Settings {
     pseudo_totals: PseudoTotals,
     #[serde(deserialize_with = "sellers_or_default")]
     sellers: Sellers,
+    #[serde(deserialize_with = "checked_tiers_or_default")]
+    checked_tiers: CheckedTiers,
     #[serde(deserialize_with = "filter_start_or_default")]
     filter_start: FilterStart,
     /// The chosen league; none until the player or the default chooses one.
@@ -402,12 +469,13 @@ impl Settings {
         self.sellers
     }
 
-    /// The settings that shape the filters of an item: its pseudo totals shown or hidden, and
-    /// the share of its values they start at.
+    /// The settings that shape the filters of an item: its pseudo totals shown or hidden, the
+    /// tiers of a rare checked at first, and the share of its values they start at.
     #[must_use]
     pub fn filter_settings(&self) -> FilterSettings {
         FilterSettings {
             pseudo_totals: self.pseudo_totals,
+            checked_tiers: self.checked_tiers,
             start: self.filter_start,
         }
     }
@@ -501,6 +569,9 @@ impl Settings {
                 mem::replace(&mut self.pseudo_totals, pseudo_totals) != pseudo_totals
             }
             SettingChange::Sellers(sellers) => mem::replace(&mut self.sellers, sellers) != sellers,
+            SettingChange::CheckedTiers(tiers) => {
+                mem::replace(&mut self.checked_tiers, tiers) != tiers
+            }
             SettingChange::FilterStart(start) => {
                 mem::replace(&mut self.filter_start, start) != start
             }

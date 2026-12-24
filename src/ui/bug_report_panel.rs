@@ -10,7 +10,7 @@ use egui::{
 
 use super::scroll;
 use super::theme::{color, size, text};
-use super::widgets::{self, Mark, Pill};
+use super::widgets::{self, Mark, Pill, PillLabel};
 use crate::bug_report::{AroundAnotherWindow, Level, LogLine, LogSession, Report};
 use crate::i18n::{Message, Translator};
 
@@ -196,7 +196,7 @@ impl<'a> BugReportPanel<'a> {
                         .each_ref()
                         .map(|word| self.i18n.bug_report_log_session(word));
                     let pills = [0, 1].map(|index| Pill {
-                        label: &words[index],
+                        label: PillLabel::Text(&words[index]),
                         spoken: &spoken[index],
                     });
                     widgets::segmented(

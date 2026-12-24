@@ -13,11 +13,15 @@ use egui::{
     Role, Sense, Stroke, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
 
+use self::pill_label::LaidLabel;
+pub use self::pill_label::PillLabel;
 use super::icons;
 use super::images;
 use super::relief::{self, Pressed};
 use super::theme::{color, size, text};
 use crate::i18n::CutSentence;
+
+mod pill_label;
 
 /// Paints the cyan bolt of an offer of instant buyout in the `square` it fills, at `opacity`
 /// (1 in the list of the offers, faint behind the words of the tooltip).
@@ -567,7 +571,7 @@ fn slide_at(from: f32, to: f32, progress: f32) -> f32 {
 /// A pill of [`segmented()`] or of [`pill_row()`]: its label, and what a screen reader says of
 /// it ("Log: This session").
 pub struct Pill<'a> {
-    pub label: &'a str,
+    pub label: PillLabel<'a>,
     pub spoken: &'a str,
 }
 
@@ -603,18 +607,18 @@ fn resting_tint(response: &Response) -> Color32 {
 pub fn pill_row(ui: &mut Ui, id: egui::Id, pills: &[Pill<'_>], chosen: usize) -> Option<usize> {
     use pill_row::{GAP, PADDING};
     use segmented::INSET;
-    let galleys: Vec<_> = pills
+    let labels: Vec<_> = pills
         .iter()
-        .map(|pill| text_line(ui, pill.label, text::small_strong()))
+        .map(|pill| LaidLabel::new(ui, pill.label))
         .collect();
-    let height = galleys
+    let height = labels
         .iter()
-        .map(|galley| galley.size().y)
+        .map(|label| label.size().y)
         .fold(0.0, f32::max)
         + 2.0 * PADDING.y;
-    let widths: Vec<f32> = galleys
+    let widths: Vec<f32> = labels
         .iter()
-        .map(|galley| galley.size().x + 2.0 * PADDING.x)
+        .map(|label| label.size().x + 2.0 * PADDING.x)
         .collect();
     // A gap after each pill but the last.
     let row = (widths.iter().map(|width| width + GAP).sum::<f32>() - GAP).max(0.0);
@@ -626,7 +630,7 @@ pub fn pill_row(ui: &mut Ui, id: egui::Id, pills: &[Pill<'_>], chosen: usize) ->
     ui.painter().rect_filled(track, radius, color::CONTROL);
     let mut left = track.left() + INSET;
     let mut clicked = None;
-    for (index, (galley, width)) in galleys.into_iter().zip(widths).enumerate() {
+    for (index, (label, width)) in labels.into_iter().zip(widths).enumerate() {
         let rect = Rect::from_min_size(pos2(left, track.top() + INSET), vec2(width, height));
         left += width + GAP;
         let is_chosen = index == chosen;
@@ -639,7 +643,7 @@ pub fn pill_row(ui: &mut Ui, id: egui::Id, pills: &[Pill<'_>], chosen: usize) ->
         } else {
             resting_tint(&response)
         };
-        ui.painter().galley(rect.min + PADDING, galley, tint);
+        label.paint(ui.painter(), rect.min + PADDING, tint);
         if !is_chosen && response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             clicked = Some(index);
         }
@@ -653,12 +657,8 @@ pub fn pill_row(ui: &mut Ui, id: egui::Id, pills: &[Pill<'_>], chosen: usize) ->
 /// drawn. The pill clicked, if another one.
 pub fn segmented(ui: &mut Ui, id: egui::Id, pills: &[Pill; 2], chosen: usize) -> Option<usize> {
     use segmented::{INSET, PADDING};
-    let galleys = pills
-        .each_ref()
-        .map(|pill| text_line(ui, pill.label, text::small_strong()));
-    let sizes = galleys
-        .each_ref()
-        .map(|galley| galley.size() + 2.0 * PADDING);
+    let labels = pills.each_ref().map(|pill| LaidLabel::new(ui, pill.label));
+    let sizes = labels.each_ref().map(|label| label.size() + 2.0 * PADDING);
     let height = sizes[0].y.max(sizes[1].y);
     let (track, _) = ui.allocate_exact_size(
         vec2(sizes[0].x + sizes[1].x + 2.0 * INSET, height + 2.0 * INSET),
@@ -700,12 +700,11 @@ pub fn segmented(ui: &mut Ui, id: egui::Id, pills: &[Pill; 2], chosen: usize) ->
     painter.rect_filled(white, radius, chosen_fill(&responses[chosen.min(1)]));
 
     let mut clicked = None;
-    for (index, (galley, response)) in galleys.into_iter().zip(responses).enumerate() {
+    for (index, (label, response)) in labels.into_iter().zip(responses).enumerate() {
         // How much of the white pill is under this one: its text dark on it, and fading back.
         let under = if index == 1 { t } else { 1.0 - t };
         let tint = resting_tint(&response).lerp_to_gamma(color::ON_ACCENT, under);
-        ui.painter()
-            .galley(rects[index].min + PADDING, galley, tint);
+        label.paint(ui.painter(), rects[index].min + PADDING, tint);
         if index != chosen && response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             clicked = Some(index);
         }

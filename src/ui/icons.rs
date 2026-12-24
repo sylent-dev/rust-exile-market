@@ -1,5 +1,5 @@
-//! The icons drawn by hand: the chevrons, the check mark, the cross, the magnifying glass,
-//! the refresh arrow and the spinner.
+//! The icons drawn by hand: the chevrons, the check mark, the cross, the arrow between two
+//! tiers, the magnifying glass, the refresh arrow and the spinner.
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
@@ -65,6 +65,28 @@ pub fn cross(painter: &Painter, center: Pos2, width: f32, tint: Color32) {
         [center + vec2(-half, half), center + vec2(half, -half)],
         stroke,
     );
+}
+
+/// The size of the arrow between the two tiers of a pill (mock-up section "Rare lines checked
+/// from a tier (20d)", 11).
+pub const ARROW_SIZE: Vec2 = vec2(11.0, 9.0);
+/// The width of its line, thinner than the other icons: it stands between two texts of 11.5.
+const ARROW_STROKE: f32 = 1.5;
+
+/// An arrow pointing right, [`ARROW_SIZE`] across, centered on `center`: a shaft and an open
+/// head, with round ends.
+pub fn arrow_right(painter: &Painter, center: Pos2, tint: Color32) {
+    // The path of the mock-up, on its grid of 11 by 9.
+    let point = |x: f32, y: f32| center + vec2(x, y) - ARROW_SIZE / 2.0;
+    let (tail, tip) = (point(1.0, 4.5), point(10.0, 4.5));
+    let (upper, lower) = (point(6.8, 1.3), point(6.8, 7.7));
+    let stroke = Stroke::new(ARROW_STROKE, tint);
+    painter.line_segment([tail, tip], stroke);
+    painter.line(vec![upper, tip, lower], stroke);
+    // A line of egui ends square: a dot as wide as the line rounds each end.
+    for end in [tail, upper, lower] {
+        painter.circle_filled(end, ARROW_STROKE / 2.0, tint);
+    }
 }
 
 /// The length on the screen of `length` points of the grid that fills `square`.

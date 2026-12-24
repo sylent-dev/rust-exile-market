@@ -562,7 +562,25 @@ settings-sellers-instant-buyout = Instant buyout
 settings-sellers-in-person = In person
 # The line under the choices of the sellers.
 settings-sellers-help = An offer of instant buyout is a real price, even with its seller offline.
-# Title above the seven pills of the share of the values of an item its filters start at, under the sellers.
+# Title above the four pills of the tiers of the modifiers of a rare item that start checked, under the sellers.
+settings-checked-tiers = Check the modifiers of a rare item
+# The first pill: no tier, every modifier of a rare item starts unchecked.
+settings-checked-tiers-none = None
+# What a screen reader says of the pill of the tiers 1 and 2, written "T1", an arrow, "T2".
+settings-checked-tiers-1-and-2 = T1 and T2
+# The same for the pill of the tiers 1 to 3, written "T1", an arrow, "T3".
+settings-checked-tiers-1-to-3 = T1 to T3
+# What a screen reader says of a pill of these tiers; $tiers is the pill in words ("None", "T1", "T1 and T2", "T1 to T3").
+settings-checked-tiers-spoken = Check the modifiers of a rare item: { $tiers }
+# The line under the pills, on None.
+settings-checked-tiers-none-help = Every modifier of a rare item starts unchecked.
+# The line under the pills, on T1.
+settings-checked-tiers-1-help = The modifiers of tier 1 of a rare item start checked.
+# The line under the pills, on the tiers 1 and 2.
+settings-checked-tiers-1-and-2-help = The modifiers of tiers 1 and 2 of a rare item start checked.
+# The line under the pills, on the tiers 1 to 3.
+settings-checked-tiers-1-to-3-help = The modifiers of tiers 1 to 3 of a rare item start checked.
+# Title above the seven pills of the share of the values of an item its filters start at, under the tiers checked.
 settings-filter-start = Filters start at
 # A pill of that share, in per cent.
 settings-filter-start-share = { $share } %
