@@ -1,6 +1,6 @@
 # Windows test: the window over the game on a second screen
 
-A hand test left to step 22 (Polish), an entry of [backlog.md](../../../backlog.md) (Waiting on others), from the second code review of step 14b3a (2026-11-02). It needs a Windows player that the owner has to find: neither the owner nor Claude Code has Windows.
+A hand test left to step 22 (Polish), an entry of [backlog.md](../../../backlog.md) (Waiting on others), from the second code review of step 14b3a (2026-11-02). It needs two screens of different scales on Windows: the owner's laptop plugged into a screen of another scale, or a Windows player.
 
 ## Why
 
@@ -26,8 +26,8 @@ A Windows player of Path of Exile 2 with **two screens of different scales**: mo
 ## The test
 
 1. Open the inventory, and press **Ctrl+D** on an item. Watch the window that opens, closely, at the very moment it appears.
-2. Click a checkbox in that window.
-3. Click in the game, outside the window, to close it.
+2. Click a checkbox in that window. The click pins it, and the game darkens a little: the veil (step 20c, [overlay-veil](overlay-veil.md)).
+3. Click in the game, outside the window, to close it: the veil takes this click, which does nothing in the game.
 4. Repeat steps 1 to 3 on two other items, then once in the stash (the window then opens right of the stash).
 5. Move the main window of Exile Market to screen B (with the game), and repeat steps 1 to 3 once.
 
@@ -40,6 +40,8 @@ A Windows player of Path of Exile 2 with **two screens of different scales**: mo
 | Does it jump from one place to another, or cover the inventory for a moment? Where, how long (a flash, or it stays)? |  |
 | Does it stay wrong (wrong place, wrong size, cut, partly on the other screen)? |  |
 | Does a click in it close it (it shouldn't)? |  |
+| After the click of step 2, does the veil darken the whole game, and nothing of the other screen? |  |
+| Does the click of step 3 close the window and the veil, without moving the character? |  |
 | At the next openings, same thing or right at once? |  |
 | With the main window on screen B (step 5), right at once? |  |
 
