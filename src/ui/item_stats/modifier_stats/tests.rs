@@ -482,7 +482,7 @@ fn a_rune_and_an_enchantment_keep_their_value_at_every_share() {
 
 /// The lines of the modifiers of `item` that start checked while the setting checks the
 /// `tiers` of a rare.
-fn lines_checked(item: &Item, tiers: CheckedTiers) -> Vec<String> {
+fn checked_lines_on(item: &Item, tiers: CheckedTiers) -> Vec<String> {
     checked_lines(item, checking(tiers))
 }
 
@@ -498,20 +498,20 @@ fn the_ring_of_the_owner_starts_with_its_lines_of_the_tiers_chosen_checked() {
     let rarity = "16% increased Rarity of Items found";
     let mana = "67% increased Mana Regeneration Rate";
 
-    assert_eq!(lines_checked(&ring, CheckedTiers::None), NO_LINE);
+    assert_eq!(checked_lines_on(&ring, CheckedTiers::None), NO_LINE);
     // Its three tiers 1; neither its implicit nor what its corruption added.
     assert_eq!(
-        lines_checked(&ring, CheckedTiers::Tier1),
+        checked_lines_on(&ring, CheckedTiers::Tier1),
         [lightning, rarity, mana]
     );
     // Its `+28 to Dexterity`, a tier 2, is counted by the total of dexterity, checked.
     assert_eq!(
-        lines_checked(&ring, CheckedTiers::Tiers1And2),
+        checked_lines_on(&ring, CheckedTiers::Tiers1And2),
         [lightning, rarity, mana]
     );
     // Its tier 3 too, and not `+125 to Evasion Rating`, a tier 4.
     assert_eq!(
-        lines_checked(&ring, CheckedTiers::Tiers1To3),
+        checked_lines_on(&ring, CheckedTiers::Tiers1To3),
         [
             lightning,
             "Adds 8 to 20 Physical Damage to Attacks",
@@ -560,15 +560,15 @@ fn the_desecrated_lines_of_the_amulet_of_the_owner_are_checked_by_their_tier() {
     let flat = "+75 to maximum Energy Shield";
     let minions = "+2 to Level of all Minion Skills";
 
-    assert_eq!(lines_checked(&amulet, CheckedTiers::None), NO_LINE);
-    assert_eq!(lines_checked(&amulet, CheckedTiers::Tier1), NO_LINE);
+    assert_eq!(checked_lines_on(&amulet, CheckedTiers::None), NO_LINE);
+    assert_eq!(checked_lines_on(&amulet, CheckedTiers::Tier1), NO_LINE);
     assert_eq!(
-        lines_checked(&amulet, CheckedTiers::Tiers1And2),
+        checked_lines_on(&amulet, CheckedTiers::Tiers1And2),
         [flat, minions]
     );
     // Never its resistances, tiers 2, 3 and 6, which its two totals, checked, count.
     assert_eq!(
-        lines_checked(&amulet, CheckedTiers::Tiers1To3),
+        checked_lines_on(&amulet, CheckedTiers::Tiers1To3),
         ["36% increased maximum Energy Shield", flat, minions]
     );
 }
@@ -580,12 +580,12 @@ fn a_modifier_of_one_tier_only_and_a_line_its_total_counts_are_never_checked_by_
     ));
     let life = "Gain 35 Life per enemy killed";
 
-    assert_eq!(lines_checked(&ring, CheckedTiers::None), NO_LINE);
-    assert_eq!(lines_checked(&ring, CheckedTiers::Tier1), NO_LINE);
-    assert_eq!(lines_checked(&ring, CheckedTiers::Tiers1And2), [life]);
+    assert_eq!(checked_lines_on(&ring, CheckedTiers::None), NO_LINE);
+    assert_eq!(checked_lines_on(&ring, CheckedTiers::Tier1), NO_LINE);
+    assert_eq!(checked_lines_on(&ring, CheckedTiers::Tiers1And2), [life]);
     // Neither `+18% to Chaos Resistance`, a tier 3 its total counts, nor `Minions have 21%
     // increased maximum Life`, of one tier only on this base, written without number.
-    assert_eq!(lines_checked(&ring, CheckedTiers::Tiers1To3), [life]);
+    assert_eq!(checked_lines_on(&ring, CheckedTiers::Tiers1To3), [life]);
 }
 
 #[test]
@@ -598,18 +598,18 @@ fn a_line_of_a_weapon_is_checked_by_its_tier_unless_a_checked_dps_counts_it() {
     let elemental = "109% increased Elemental Damage with Attacks";
     let leech = "Leeches 7.59% of Physical Damage as Mana";
 
-    assert_eq!(lines_checked(&crossbow, CheckedTiers::None), NO_LINE);
+    assert_eq!(checked_lines_on(&crossbow, CheckedTiers::None), NO_LINE);
     // Not `18% increased Attack Speed`, a tier 1 the physical DPS counts.
-    assert_eq!(lines_checked(&crossbow, CheckedTiers::Tier1), [leech]);
+    assert_eq!(checked_lines_on(&crossbow, CheckedTiers::Tier1), [leech]);
     // Its lightning damage, fractured, which no checked DPS counts.
     assert_eq!(
-        lines_checked(&crossbow, CheckedTiers::Tiers1And2),
+        checked_lines_on(&crossbow, CheckedTiers::Tiers1And2),
         [lightning, elemental, leech]
     );
     // A desecrated line too, and not `Adds 24 to 51 Physical Damage`, a tier 3 the physical
     // DPS counts; neither a rune nor its enchantment.
     assert_eq!(
-        lines_checked(&crossbow, CheckedTiers::Tiers1To3),
+        checked_lines_on(&crossbow, CheckedTiers::Tiers1To3),
         [lightning, elemental, leech, "Gain 21 Mana per enemy killed"]
     );
 }
@@ -628,12 +628,26 @@ fn the_setting_checks_no_line_of_a_jewel_nor_of_an_item_with_an_unrevealed_modif
     ] {
         for tiers in CheckedTiers::ALL {
             assert_eq!(
-                lines_checked(&file(name), tiers),
+                checked_lines_on(&file(name), tiers),
                 NO_LINE,
                 "{name} {tiers:?}"
             );
         }
     }
+
+    // The focus of the owner has no tier the setting checks: with a tier 2, its unrevealed
+    // modifier alone keeps the line unchecked.
+    let focus = crate::item::test_items::text("en-owner-rare-focus-unrevealed.txt")
+        .replace("\"Radiating\" (Tier: 6)", "\"Radiating\" (Tier: 2)");
+    let unrevealed = parse(&focus);
+    for tiers in CheckedTiers::ALL {
+        assert_eq!(checked_lines_on(&unrevealed, tiers), NO_LINE, "{tiers:?}");
+    }
+    let revealed = parse(&focus.replace("{ Prefix Modifier \"Veiled\" }\nDesecrated Prefix", ""));
+    assert_eq!(
+        checked_lines_on(&revealed, CheckedTiers::Tiers1And2),
+        ["+36 to maximum Energy Shield"]
+    );
 }
 
 #[test]
@@ -658,12 +672,12 @@ fn a_tier_1_no_table_holds_is_never_checked_and_a_tier_beyond_it_is() {
         texts(&first)
     );
     for tiers in CheckedTiers::ALL {
-        assert_eq!(lines_checked(&first, tiers), NO_LINE, "{tiers:?}");
+        assert_eq!(checked_lines_on(&first, tiers), NO_LINE, "{tiers:?}");
     }
     // A tier 2 tells that its modifier has several: checked as any other.
     let second = ring(2);
-    assert_eq!(lines_checked(&second, CheckedTiers::Tier1), NO_LINE);
-    assert_eq!(lines_checked(&second, CheckedTiers::Tiers1And2), [speed]);
+    assert_eq!(checked_lines_on(&second, CheckedTiers::Tier1), NO_LINE);
+    assert_eq!(checked_lines_on(&second, CheckedTiers::Tiers1And2), [speed]);
 }
 
 #[test]
@@ -685,9 +699,24 @@ fn the_setting_changes_nothing_of_a_magic_item_a_unique_nor_a_waystone() {
             );
         }
     }
+    // Each modifier of the waystone is of one tier only; with a tier 2 drawn under it, its line
+    // still starts unchecked, as those of any waystone.
+    let waystone = parse(
+        &crate::item::test_items::text("en-owner-rare-waystone.txt")
+            .replace("\"Painful\" (Tier: 1)", "\"Painful\" (Tier: 2)"),
+    );
+    assert!(
+        texts(&waystone).contains(&"□ 18% increased Monster Damage ≥16 [0.75 T2 15–19]".to_owned()),
+        "{:?}",
+        texts(&waystone)
+    );
+    assert_eq!(
+        checked_lines_on(&waystone, CheckedTiers::Tiers1To3),
+        NO_LINE
+    );
     // The lines of the magic charm start checked, as ever, whatever their tier.
     assert_eq!(
-        lines_checked(&file("en-owner-1-0-magic-charm.txt"), CheckedTiers::Tier1),
+        checked_lines_on(&file("en-owner-1-0-magic-charm.txt"), CheckedTiers::Tier1),
         [
             "Used when you become Stunned",
             "23% increased Duration",
@@ -702,7 +731,7 @@ fn a_line_of_the_in_game_trade_is_checked_by_the_tier_found_from_its_values() {
         "../../../item/test-items/en-owner-trade-rare-bow-mirrored.txt"
     )));
 
-    assert_eq!(lines_checked(&bow, CheckedTiers::None), NO_LINE);
+    assert_eq!(checked_lines_on(&bow, CheckedTiers::None), NO_LINE);
     // Its tiers 1 found, but the two lines its physical DPS counts; never `+5% to Critical
     // Hit Chance`, whose tier isn't found.
     for tiers in [
@@ -711,7 +740,7 @@ fn a_line_of_the_in_game_trade_is_checked_by_the_tier_found_from_its_values() {
         CheckedTiers::Tiers1To3,
     ] {
         assert_eq!(
-            lines_checked(&bow, tiers),
+            checked_lines_on(&bow, tiers),
             [
                 "+195 to Accuracy Rating",
                 "+25% to Critical Damage Bonus",
@@ -729,14 +758,17 @@ fn a_line_in_doubt_and_a_line_of_a_sanctified_item_are_never_checked_by_the_sett
     let armour = read_again(parse(include_str!(
         "../../../item/test-items/fr-trade-rare-body-armour.txt"
     )));
-    assert_eq!(lines_checked(&armour, CheckedTiers::Tiers1To3), NO_LINE);
+    assert_eq!(checked_lines_on(&armour, CheckedTiers::Tiers1To3), NO_LINE);
 
     // The tiers of a sanctified item copied from the in-game trade aren't searched.
     let tiara = include_str!("../../../item/test-items/en-owner-trade-rare-helmet-fractured.txt");
     let sanctified = read_again(parse(&format!("{tiara}\n--------\nSanctified\n")));
-    assert_eq!(lines_checked(&sanctified, CheckedTiers::Tiers1To3), NO_LINE);
+    assert_eq!(
+        checked_lines_on(&sanctified, CheckedTiers::Tiers1To3),
+        NO_LINE
+    );
     assert_ne!(
-        lines_checked(&read_again(parse(tiara)), CheckedTiers::Tiers1To3),
+        checked_lines_on(&read_again(parse(tiara)), CheckedTiers::Tiers1To3),
         NO_LINE
     );
 }
@@ -757,7 +789,7 @@ fn a_line_that_can_be_a_prefix_or_a_suffix_is_checked_by_the_worse_of_its_two_ti
         ))
     };
     let is_checked = |item: &Item, tiers| {
-        lines_checked(item, tiers)
+        checked_lines_on(item, tiers)
             .iter()
             .any(|line| line.ends_with("% increased Rarity of Items found"))
     };
@@ -804,7 +836,7 @@ fn a_line_that_adds_up_two_modifiers_is_checked_by_the_worse_of_their_tiers() {
         CheckedTiers::Tiers1To3,
     ] {
         assert_eq!(
-            lines_checked(&armour, tiers),
+            checked_lines_on(&armour, tiers),
             ["+50 to Armour", "+41 to Evasion Rating"],
             "{tiers:?}"
         );
@@ -828,7 +860,7 @@ fn a_part_in_two_neighbouring_tiers_counts_as_the_worse_of_them() {
         &"□ +600 to Accuracy Rating ≥540 [T1/T2 451–650 AffixPrefix / T1 41–60 HybridSuffix (with 15% increased Light Radius)]"
             .to_owned()
     ));
-    let is_checked = |line: &str, tiers| lines_checked(&bow, tiers).contains(&line.to_owned());
+    let is_checked = |line: &str, tiers| checked_lines_on(&bow, tiers).contains(&line.to_owned());
 
     // The other line of the hybrid, a tier 1; the summed line once the tier 2 is chosen.
     assert!(is_checked(
