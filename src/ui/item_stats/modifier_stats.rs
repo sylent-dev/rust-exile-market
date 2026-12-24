@@ -9,7 +9,7 @@ use crate::filters::{FilterKey, Half, StatKey};
 use crate::item::{Item, Modifier, ModifierKind, Range, StatLine, TierFromValues};
 use crate::roll_difference::CopiedLines;
 use crate::settings::{CheckedTiers, FilterStart};
-use crate::tier_rolls::{TierNumber, TierRolls};
+use crate::tier_rolls::{TierNumberState, TierRolls};
 use crate::trade::stat_filters::LineStats;
 
 /// How the stats read the modifier lines of the item, beyond their text.
@@ -75,9 +75,9 @@ impl LineContext<'_> {
     /// the one its copy writes, with a table that vouches for it or without; none when it
     /// isn't shown.
     pub(super) fn written_tier(&self, index: usize, modifier: &Modifier) -> Option<u32> {
-        match self.tier_rolls.number(index) {
-            TierNumber::Shown | TierNumber::Unvouched => modifier.tier,
-            TierNumber::Hidden => None,
+        match self.tier_rolls.number_state(index) {
+            TierNumberState::Shown | TierNumberState::Unvouched => modifier.tier,
+            TierNumberState::Hidden => None,
         }
     }
 
@@ -99,10 +99,10 @@ impl LineContext<'_> {
     /// no longer rolls; in doubt, as a line without tier.
     fn tier_telling_roll(&self, index: usize, modifier: &Modifier) -> Option<u32> {
         let tier = modifier.tier?;
-        match self.tier_rolls.number(index) {
-            TierNumber::Shown => Some(tier),
-            TierNumber::Unvouched => (tier > 1).then_some(tier),
-            TierNumber::Hidden => None,
+        match self.tier_rolls.number_state(index) {
+            TierNumberState::Shown => Some(tier),
+            TierNumberState::Unvouched => (tier > 1).then_some(tier),
+            TierNumberState::Hidden => None,
         }
     }
 
