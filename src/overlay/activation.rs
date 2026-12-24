@@ -66,7 +66,8 @@ pub trait Screen {
     /// `game`: the window Wine holds the pointer in. Read without touching the pointer.
     fn pointer_window_above(&mut self, game: Window) -> Result<bool>;
     /// The window over the game, once it is shown: the window of this application that the
-    /// window manager doesn't manage.
+    /// window manager doesn't manage, but the veil under it
+    /// ([`crate::x11::Session::overlay`]).
     fn overlay(&mut self) -> Result<Option<Window>>;
     /// The active window of the desktop.
     fn active(&mut self) -> Result<Option<Window>>;

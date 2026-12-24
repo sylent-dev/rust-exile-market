@@ -21,6 +21,8 @@ mod keep_zone;
 mod keyboard;
 #[cfg(not(target_os = "linux"))]
 mod unsupported;
+#[cfg(target_os = "linux")]
+mod veil;
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "linux")]

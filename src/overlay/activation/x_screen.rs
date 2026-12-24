@@ -4,9 +4,8 @@
 use x11rb::connection::Connection as _;
 use x11rb::properties::{WmSizeHints, WmSizeHintsSpecification};
 use x11rb::protocol::xproto::{
-    AtomEnum, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux, EventMask,
-    GetWindowAttributesReply, GrabMode, GrabStatus, KeyButMask, MapState, PropMode, Window,
-    WindowClass,
+    AtomEnum, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux, EventMask, GrabMode,
+    GrabStatus, KeyButMask, MapState, PropMode, Window, WindowClass,
 };
 use x11rb::wrapper::ConnectionExt as _;
 
@@ -148,28 +147,6 @@ impl XScreen {
         Ok(())
     }
 
-    /// The children of the root window from the bottom, with their attributes, asked for all at
-    /// once; a window gone meanwhile is left out.
-    fn children(&self) -> Result<Vec<(Window, GetWindowAttributesReply)>> {
-        self.session.drop_events();
-        let connection = self.session.connection();
-        let children = connection
-            .query_tree(self.session.root())?
-            .reply()?
-            .children;
-        let cookies = children
-            .into_iter()
-            .map(|window| Ok((window, connection.get_window_attributes(window)?)))
-            .collect::<Result<Vec<_>>>()?;
-        let mut attributes = Vec::with_capacity(cookies.len());
-        for (window, cookie) in cookies {
-            if let Some(reply) = unless_gone(cookie.reply())? {
-                attributes.push((window, reply));
-            }
-        }
-        Ok(attributes)
-    }
-
     /// The child of the root window that holds `window`, which is its frame under a window
     /// manager that frames the windows (an X11 session); none once it is gone.
     fn top_level(&self, mut window: Window) -> Result<Option<Window>> {
@@ -225,7 +202,8 @@ impl Screen for XScreen {
         let Some(game) = self.top_level(game)? else {
             return Ok(false);
         };
-        let children = self.children()?;
+        self.session.drop_events();
+        let children = self.session.root_children()?;
         // The size of the screen of X11, which the window Wine holds the pointer in covers: read
         // each time, since the size kept from the connection was wrong after a change of
         // resolution or a screen unplugged, and the pointer held never seen again on a
@@ -263,16 +241,8 @@ impl Screen for XScreen {
     }
 
     fn overlay(&mut self) -> Result<Option<Window>> {
-        // From the top: the window over the game is above the others.
-        for (window, attributes) in self.children()?.into_iter().rev() {
-            if attributes.override_redirect
-                && attributes.map_state == MapState::VIEWABLE
-                && self.session.is_ours(window)?
-            {
-                return Ok(Some(window));
-            }
-        }
-        Ok(None)
+        self.session.drop_events();
+        self.session.overlay()
     }
 
     fn active(&mut self) -> Result<Option<Window>> {
