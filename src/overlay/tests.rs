@@ -684,11 +684,152 @@ fn a_turn_of_the_wheel_changes_nothing_closed_or_with_the_setting_off() {
 }
 
 #[test]
-fn pinned_it_closes_on_a_click_outside_it() {
+fn while_it_is_pinned_the_veil_covers_the_game() {
+    let now = Instant::now();
+    assert_eq!(pinned(now).0.veil(), Some(GAME));
+    // Pinned by a turn of the wheel as by a click.
+    let (mut overlay, _) = entered(now);
+    overlay.scrolled();
+    assert_eq!(overlay.veil(), Some(GAME));
+
+    assert_eq!(Overlay::default().veil(), None);
+    assert_eq!(opened_by_the_hotkey(now).0.veil(), None);
+    assert_eq!(entered(now).0.veil(), None);
+    // Its setting off, a click in it pins nothing: the click outside it reaches the game.
+    let mut overlay = Overlay::default();
+    overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
+    overlay.copied(Some(now), Closing::OnClick);
+    overlay.clicked(IN_THE_WINDOW, Some(target(ITEM.x, ITEM.y).place(420, 300)));
+    assert!(overlay.shown().is_some());
+    assert_eq!(overlay.veil(), None);
+}
+
+#[test]
+fn the_veil_goes_once_the_window_is_no_longer_pinned() {
+    let now = Instant::now();
+
+    let (mut overlay, window) = pinned(now);
+    overlay.clicked(AWAY, window);
+    assert_eq!(overlay.veil(), None);
+
+    let (mut overlay, _) = pinned(now);
+    overlay.escaped();
+    assert_eq!(overlay.veil(), None);
+
+    let (mut overlay, _) = pinned(now);
+    overlay.game_left();
+    assert_eq!(overlay.veil(), None);
+}
+
+#[test]
+fn pinned_a_click_on_the_veil_closes_it_and_gives_the_active_window_back_to_the_game() {
+    // A click outside it, in the game: the veil takes it, so that the desktop sees none and
+    // activates nothing.
     let (mut overlay, window) = pinned(Instant::now());
 
     overlay.clicked(AWAY, window);
 
+    assert_eq!(overlay.shown(), None);
+    assert!(overlay.take_back_to_game());
+}
+
+#[test]
+fn pinned_a_click_out_of_the_game_leaves_the_active_window_to_the_desktop() {
+    // On the first screen, left of the game, which the veil doesn't cover: the main window, or
+    // another application, which the desktop activates.
+    let on_the_other_screen = Point { x: 1300, y: 700 };
+    let (mut overlay, window) = pinned(Instant::now());
+
+    overlay.clicked(on_the_other_screen, window);
+
+    assert_eq!(overlay.shown(), None);
+    assert!(!overlay.take_back_to_game());
+}
+
+#[test]
+fn pinned_the_hotkey_closes_it_at_once_then_its_item_opens_it_there() {
+    // On another item, on the left half of the game: right of the stash.
+    let other = target(2860, 500);
+    let now = Instant::now();
+    let later = now + ms(5000);
+    let (mut overlay, _) = pinned(now);
+
+    // At the press, before any item: the veil gone, the game sees the pointer again.
+    overlay.hotkey(Some(other), Some(later), later);
+    assert_eq!(overlay.shown(), None);
+    assert_eq!(overlay.veil(), None);
+    // Closed by a key, with the game the active window for its copy: nothing to give back.
+    assert!(!overlay.take_back_to_game());
+
+    assert!(overlay.copied(Some(later), Closing::ByMovingAway));
+    assert_eq!(overlay.shown(), Some(other));
+    // Opened, not pinned: it closes again once the pointer moves away.
+    assert_eq!(overlay.veil(), None);
+    assert!(overlay.moving_away_closes());
+}
+
+#[test]
+fn before_it_is_pinned_the_hotkey_keeps_it_until_its_item() {
+    // No veil hides the pointer from the game: the window moves without closing.
+    let now = Instant::now();
+    let later = now + ms(5000);
+    let (mut overlay, _) = entered(now);
+
+    overlay.hotkey(Some(target(2860, 500)), Some(later), later);
+
+    assert_eq!(overlay.shown(), Some(target(ITEM.x, ITEM.y)));
+}
+
+#[test]
+fn pinned_the_hotkey_on_an_empty_cell_leaves_it_closed() {
+    let now = Instant::now();
+    let later = now + ms(5000);
+    let (mut overlay, _) = pinned(now);
+
+    overlay.hotkey(Some(target(2860, 500)), Some(later), later);
+    assert_eq!(overlay.expire(later + FORGOTTEN_AFTER + ms(1)), None);
+
+    assert_eq!(overlay.shown(), None);
+}
+
+#[test]
+fn pinned_a_hotkey_that_couldnt_prepare_the_clipboard_closes_it_too() {
+    // Its keys leave all the same: the game must see the pointer.
+    let now = Instant::now();
+    let (mut overlay, _) = pinned(now);
+
+    overlay.hotkey(Some(target(2860, 500)), None, now + ms(5000));
+
+    assert_eq!(overlay.shown(), None);
+}
+
+#[test]
+fn pinned_esc_taken_from_the_game_closes_it_and_its_veil() {
+    let now = Instant::now();
+    let (mut overlay, _) = pinned(now);
+
+    // Not a press of the hotkey.
+    assert!(!overlay.told(GameEvent::Esc, now + ms(5000)));
+
+    assert_eq!(overlay.shown(), None);
+    assert_eq!(overlay.veil(), None);
+    // As Esc on a single screen: the game is the active window again where it wasn't.
+    assert!(overlay.take_back_to_game());
+}
+
+#[test]
+fn before_it_is_pinned_esc_taken_from_the_game_closes_nothing() {
+    // Taken while the window was pinned, told once another item opened it again.
+    let now = Instant::now();
+    for (mut overlay, _) in [opened_by_the_hotkey(now), entered(now)] {
+        assert!(!overlay.told(GameEvent::Esc, now + ms(100)));
+
+        assert!(overlay.shown().is_some());
+        assert!(!overlay.take_back_to_game());
+    }
+    // And with no window open.
+    let mut overlay = Overlay::default();
+    overlay.told(GameEvent::Esc, now);
     assert_eq!(overlay.shown(), None);
 }
 

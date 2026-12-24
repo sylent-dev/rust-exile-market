@@ -13,7 +13,7 @@ use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{
-    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target,
+    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target, Veil,
 };
 use crate::ui::{self, KeyboardOwner};
 
@@ -34,6 +34,9 @@ pub(super) struct OverlayWindow {
     /// It is made the active window while the game holds the pointer (a single screen, on
     /// Linux).
     activation: Activation,
+    /// The veil over the game while it is pinned, which takes the click that closes it (on
+    /// Linux).
+    veil: Veil,
 }
 
 impl OverlayWindow {
@@ -47,6 +50,7 @@ impl OverlayWindow {
             item_height: None,
             keyboard: KeyboardFocus::new(),
             activation: Activation::new(),
+            veil: Veil::new(),
         }
     }
 
@@ -94,10 +98,11 @@ impl OverlayWindow {
 
     /// Follows the window once the items are taken in, at `now`: forgets a hotkey that copied
     /// nothing, closes the window the pointer left, makes the window the active one while the
-    /// game holds the pointer and the game once the player left the window without a click,
-    /// watches the pointer while it is open, and asks for the frames it waits for and for
-    /// those drawn while the main window is hidden.
-    pub(super) fn follow(&mut self, ctx: &Context, hotkey: &PriceCheckHotkey, now: Instant) {
+    /// game holds the pointer and the game once the player left the window without a click
+    /// that the desktop sees, shows the veil over the game while it is pinned and takes Esc
+    /// from the game then, watches the pointer while it is open, and asks for the frames it
+    /// waits for and for those drawn while the main window is hidden.
+    pub(super) fn follow(&mut self, ctx: &Context, hotkey: &mut PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
             ctx.request_repaint_after(left);
         }
@@ -108,18 +113,25 @@ impl OverlayWindow {
         // the game to hold the pointer. A press on its way, not received yet, is pending too: its
         // copy makes the game the active window before it is told.
         let waiting = self.overlay.waiting();
-        // Left without a click, where the desktop would choose the active window (Esc, the
-        // pointer moved away): the game becomes it again.
-        if self.overlay.take_back_to_game() {
-            self.activation.back_to_game();
-        }
-        if let Some(after) = self.activation.follow(
-            self.overlay.opened(),
+        if let Some(after) = self.activation.follow_overlay(
+            &mut self.overlay,
             || waiting || hotkey.on_its_way(),
             now,
         ) {
             ctx.request_repaint_after(after);
         }
+        // Asked again soon while the veil waits for the buttons of the click that closed the
+        // window to be released: eframe takes these frames in while the main window is hidden
+        // too, without drawing.
+        if let Some(after) = self.veil.follow(self.overlay.veil(), now) {
+            ctx.request_repaint_after(after);
+        }
+        // After the veil, which the copy of a press on a pinned window waits for.
+        hotkey.follow_escape(takes_escape(
+            self.overlay.is_pinned(),
+            self.keyboard.held(),
+            self.activation.holds(),
+        ));
         let shown = self.overlay.shown().is_some();
         self.pointer.watch(self.overlay.watched());
         let main_visible = ctx.input(|input| input.viewport().visible());
@@ -175,9 +187,11 @@ impl OverlayWindow {
             if self.activation.escape_closes() {
                 keep_only_esc(ui);
             }
-            // The thread of the pointer tells its presses and its moves, not its wheel.
+            // The thread of the pointer tells its presses and its moves, not its wheel. The
+            // veil of a window it pins shows at the next frame, asked for.
             if wheel_turned(ui) {
                 self.overlay.scrolled();
+                ui.ctx().request_repaint();
             }
             let keyboard = KeyboardOwner {
                 window_holds_it: self.keyboard.held(),
@@ -294,6 +308,15 @@ fn viewport_builder(place: Option<ScreenRect>, is_laid_out: bool, scale: f32) ->
             .with_inner_size(vec2(overlay::WIDTH, to_points(place.height, scale)));
     }
     builder
+}
+
+/// Whether Esc is taken from the game: while the window is `pinned` and the keyboard is the
+/// game's (two screens). Not while a field of the window is edited (`field_edited`), nor while
+/// the window is the active one (`window_active`, a single screen): Esc then comes to the
+/// window itself, where it leaves the field, closes the tooltip of an offer or closes the
+/// window (`specs.md`, Closing by moving away).
+fn takes_escape(pinned: bool, field_edited: bool, window_active: bool) -> bool {
+    pinned && !field_edited && !window_active
 }
 
 /// Whether the interface must run while the main window is hidden: while the window over the

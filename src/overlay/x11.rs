@@ -21,6 +21,12 @@ const BUTTONS: [KeyButMask; 3] = [
     KeyButMask::BUTTON3,
 ];
 
+/// Whether a button that counts as a click is held, by the buttons and modifiers the pointer
+/// tells (`mask`).
+pub(super) fn is_button_held(mask: KeyButMask) -> bool {
+    BUTTONS.into_iter().any(|button| mask.contains(button))
+}
+
 /// The pointer of the X server.
 struct SystemPointer {
     session: Session,
@@ -43,9 +49,6 @@ impl PolledPointer for SystemPointer {
             x: i32::from(reply.root_x),
             y: i32::from(reply.root_y),
         };
-        let down = BUTTONS
-            .into_iter()
-            .any(|button| reply.mask.contains(button));
-        Ok((point, down))
+        Ok((point, is_button_held(reply.mask)))
     }
 }

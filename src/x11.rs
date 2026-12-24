@@ -9,8 +9,8 @@ use x11rb::connection::Connection;
 use x11rb::errors::ReplyError;
 use x11rb::protocol::ErrorKind;
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, InputFocus,
-    QueryPointerReply, Window,
+    Atom, AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, GetWindowAttributesReply,
+    InputFocus, MapState, QueryPointerReply, Screen, Window,
 };
 use x11rb::rust_connection::RustConnection;
 
@@ -41,6 +41,8 @@ pub struct Atoms {
 /// another.
 pub struct Session {
     connection: RustConnection,
+    /// The number of its screen.
+    screen: usize,
     root: Window,
     atoms: Atoms,
 }
@@ -65,6 +67,7 @@ impl Session {
         };
         Ok(Self {
             connection,
+            screen,
             root,
             atoms,
         })
@@ -74,6 +77,19 @@ impl Session {
     #[must_use]
     pub fn connection(&self) -> &RustConnection {
         &self.connection
+    }
+
+    /// The number of the screen, which names what a desktop keeps for each screen (the
+    /// selection of its compositor, `_NET_WM_CM_S0` for the first).
+    #[must_use]
+    pub fn screen_number(&self) -> usize {
+        self.screen
+    }
+
+    /// The screen as the X server told it when the connection was made: its visuals.
+    #[must_use]
+    pub fn screen(&self) -> &Screen {
+        &self.connection.setup().roots[self.screen]
     }
 
     /// The root window of the screen.
@@ -162,6 +178,13 @@ impl Session {
         Ok(self.connection.query_pointer(self.root)?.reply()?)
     }
 
+    /// Whether the veil over the game is the window under the pointer: the game doesn't see the
+    /// pointer through it.
+    pub fn pointer_on_veil(&self) -> Result<bool> {
+        let window = self.pointer()?.child;
+        Ok(window != x11rb::NONE && self.is_ours(window)? && self.is_veil(window)? == Some(true))
+    }
+
     /// The window that has the keyboard.
     pub fn focused(&self) -> Result<Window> {
         Ok(self.connection.get_input_focus()?.reply()?.focus)
@@ -215,13 +238,67 @@ impl Session {
     }
 
     /// Whether `window` is the window over the game: a window of this application that the
-    /// window manager doesn't manage (override-redirect). A window gone isn't.
+    /// window manager doesn't manage (override-redirect), but the veil under it. A window gone
+    /// isn't.
     pub fn is_overlay(&self, window: Window) -> Result<bool> {
-        if !self.is_ours(window)? {
-            return Ok(false);
-        }
         let attributes = unless_gone(self.connection.get_window_attributes(window)?.reply())?;
-        Ok(attributes.is_some_and(|attributes| attributes.override_redirect))
+        match attributes {
+            Some(attributes) => self.is_overlay_with(window, &attributes),
+            None => Ok(false),
+        }
+    }
+
+    /// The window over the game, once it is shown, looked for from the top of the stack: winit
+    /// raises a window each time it shows it (`set_visible` of winit 0.30.13).
+    pub fn overlay(&self) -> Result<Option<Window>> {
+        for (window, attributes) in self.root_children()?.into_iter().rev() {
+            if attributes.map_state == MapState::VIEWABLE
+                && self.is_overlay_with(window, &attributes)?
+            {
+                return Ok(Some(window));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether `window`, with these `attributes`, is the window over the game
+    /// ([`Self::is_overlay`]): the one rule of both ways to find it.
+    fn is_overlay_with(
+        &self,
+        window: Window,
+        attributes: &GetWindowAttributesReply,
+    ) -> Result<bool> {
+        Ok(attributes.override_redirect
+            && self.is_ours(window)?
+            && is_overlay_among_ours(self.is_veil(window)?))
+    }
+
+    /// Whether `window` is the veil over the game, which its class tells ([`VEIL_CLASS`]); none
+    /// when the window is gone meanwhile.
+    fn is_veil(&self, window: Window) -> Result<Option<bool>> {
+        let class = unless_gone(
+            self.connection
+                .get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)?
+                .reply(),
+        )?;
+        Ok(class.map(|class| class.value == VEIL_CLASS))
+    }
+
+    /// The children of the root window from the bottom of the stack to its top, with their
+    /// attributes, asked for all at once; a window gone meanwhile is left out.
+    pub fn root_children(&self) -> Result<Vec<(Window, GetWindowAttributesReply)>> {
+        let children = self.connection.query_tree(self.root)?.reply()?.children;
+        let cookies = children
+            .into_iter()
+            .map(|window| Ok((window, self.connection.get_window_attributes(window)?)))
+            .collect::<Result<Vec<_>>>()?;
+        let mut attributes = Vec::with_capacity(cookies.len());
+        for (window, cookie) in cookies {
+            if let Some(reply) = unless_gone(cookie.reply())? {
+                attributes.push((window, reply));
+            }
+        }
+        Ok(attributes)
     }
 
     /// Asks the desktop to make `window` the active window (`_NET_ACTIVE_WINDOW`), as a pager
@@ -348,8 +425,20 @@ pub fn unless_gone<T>(reply: std::result::Result<T, ReplyError>) -> Result<Optio
     }
 }
 
+/// Whether a window of this application that the window manager doesn't manage is the window
+/// over the game, by whether it is the `veil`, none when the window is gone since it was told
+/// of this application: neither the veil nor a window gone is.
+fn is_overlay_among_ours(veil: Option<bool>) -> bool {
+    veil == Some(false)
+}
+
 /// The class of the helper of the window over the game (`WM_CLASS`: its instance, then its class).
 pub const HELPER_CLASS: &[u8] = b"exile-market-helper\0exile-market\0";
+
+/// The class of the veil over the game (`WM_CLASS`: its instance, then its class), which tells
+/// it from the window over the game: both are windows of this application that the window
+/// manager doesn't manage ([`Session::is_overlay`]).
+pub const VEIL_CLASS: &[u8] = b"exile-market-veil\0exile-market\0";
 
 /// Whether the keyboard, at `focused`, is in no window: the root window (which gets it when the
 /// window that had it hides), or no window. Not the window under the pointer (`PointerRoot`), a
@@ -365,6 +454,14 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     const ROOT: Window = 0x410;
+
+    #[test]
+    fn among_ours_the_window_over_the_game_is_neither_the_veil_nor_a_window_gone() {
+        assert!(is_overlay_among_ours(Some(false)));
+        assert!(!is_overlay_among_ours(Some(true)));
+        // The veil destroyed between the two readings of it.
+        assert!(!is_overlay_among_ours(None));
+    }
 
     /// A connection that counts itself in `connections`, the static of its test, which the
     /// function given to a [`LazyConnection`] can't capture.

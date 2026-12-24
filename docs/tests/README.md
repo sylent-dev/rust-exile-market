@@ -13,6 +13,7 @@ They may be written in French, the language of the testers (an exception to the 
 - [Keyboard in the window over the game](linux/overlay-keyboard.md) (14b2)
 - [Window over the game closed when the game is left](linux/overlay-game-left.md) (22ab2)
 - [Window over the game closed when the cursor moves away](linux/overlay-moving-away.md) (20c4)
+- [Veil over the game while the window is pinned](linux/overlay-veil.md) (20c5b, 20c5c)
 - [Filters of the last items remembered](linux/remembered-filters.md) (#155)
 - [Prices in other currencies](linux/prices-other-currencies.md) (#156)
 - [Ctrl+D in the game only](linux/hotkey-game-only.md) (14c1)

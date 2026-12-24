@@ -4,6 +4,7 @@
 
 mod active_window;
 mod copy;
+mod escape;
 mod in_game;
 
 pub use copy::{CopySender, SENT_AT};

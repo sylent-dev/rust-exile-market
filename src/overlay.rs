@@ -7,7 +7,8 @@
 //! moves of the pointer from a thread that reads them from each system ([`PointerWatch`]), and
 //! the application draws the window. The keyboard goes to the window while one of its fields is edited ([`KeyboardFocus`]);
 //! on Windows, the game gets it back after each other click in the window. On Linux, while the
-//! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]).
+//! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]),
+//! and while the window is pinned, a veil over the game takes the click that closes it ([`Veil`]).
 
 #[cfg(target_os = "linux")]
 mod activation;
@@ -21,6 +22,8 @@ mod keep_zone;
 mod keyboard;
 #[cfg(not(target_os = "linux"))]
 mod unsupported;
+#[cfg(target_os = "linux")]
+mod veil;
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "linux")]
@@ -42,9 +45,11 @@ pub use self::keyboard::KeyboardFocus;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub use self::pointer::PointerWatch;
 #[cfg(not(target_os = "linux"))]
-pub use self::unsupported::Activation;
+pub use self::unsupported::{Activation, Veil};
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub use self::unsupported::{KeyboardFocus, PointerWatch};
+#[cfg(target_os = "linux")]
+pub use self::veil::Veil;
 #[cfg(target_os = "windows")]
 pub use self::windows::{KeyboardFocus, give_keyboard_back, is_ours};
 
@@ -213,7 +218,8 @@ enum State {
         /// Since when the pointer is out of it, while it is.
         left: Option<Instant>,
     },
-    /// Pinned by a click or a turn of the wheel in it: a click outside it.
+    /// Pinned by a click or a turn of the wheel in it: a click outside it, which the veil over
+    /// the game takes ([`Overlay::veil`]).
     Pinned,
 }
 
@@ -239,14 +245,15 @@ pub struct Overlay {
     leave_field: bool,
     /// How many times the window opened, or opened again on another item.
     openings: u64,
-    /// The player left the window without a click (Esc, the pointer moved away) since
-    /// [`Self::take_back_to_game`] was last asked.
+    /// The player left the window without a click that the desktop sees (Esc, the pointer
+    /// moved away, a click on the veil) since [`Self::take_back_to_game`] was last asked.
     back_to_game: bool,
 }
 
 impl Overlay {
-    /// Takes in what the hotkey tells of the game, at `now`: a press, or the game left for
-    /// another window ([`Self::game_left`]). Whether it is a press.
+    /// Takes in what the hotkey tells of the game, at `now`: a press, the game left for another
+    /// window ([`Self::game_left`]), or Esc taken from the game ([`Self::escaped_in_game`]).
+    /// Whether it is a press of the hotkey.
     pub fn told(&mut self, event: GameEvent, now: Instant) -> bool {
         match event {
             GameEvent::Press(press) => {
@@ -257,6 +264,10 @@ impl Overlay {
                 self.game_left();
                 false
             }
+            GameEvent::Esc => {
+                self.escaped_in_game();
+                false
+            }
         }
     }
 
@@ -264,9 +275,16 @@ impl Overlay {
     /// opens at `target` when its item arrives. Without target (the pointer or the game couldn't
     /// be read) or without copy (the clipboard couldn't be prepared), its item only shows in
     /// the main window; it replaces the hotkey before it all the same, whose item would
-    /// otherwise open the window at the wrong place.
+    /// otherwise open the window at the wrong place. A pinned window closes at the press, and
+    /// its veil with it, which hides the pointer from the game: the game sees the pointer again
+    /// before the keys of the copy, which wait for it ([`crate::hotkey`]), and the window opens
+    /// on the item it copies, if any (`specs.md`, Closing by moving away).
     fn hotkey(&mut self, target: Option<Target>, copy: Option<Instant>, now: Instant) {
         self.leave_field = true;
+        if self.is_pinned() {
+            self.shown = None;
+            log::info!("The price-check hotkey closes the pinned window over the game");
+        }
         self.pending = copy.map(|copy| Pending {
             target,
             copy,
@@ -342,13 +360,18 @@ impl Overlay {
 
     /// A button of the mouse pressed at `point`: outside the `window` (in the game), it closes
     /// it; in it, the window takes the click, which pins a window that the pointer moving away
-    /// would close.
+    /// would close. On the veil of a pinned window, the click never reaches the game, so that
+    /// the desktop activates nothing: the game is made the active window again, as when the
+    /// player leaves the window without a click.
     fn clicked(&mut self, point: Point, window: Option<ScreenRect>) {
         let Some(shown) = &mut self.shown else {
             return;
         };
         if window.is_some_and(|window| window.contains(point)) {
             shown.pin("A click");
+        } else if self.veil().is_some_and(|veil| veil.contains(point)) {
+            self.close_and_give_back();
+            log::info!("A click in the game closes the pinned window over the game");
         } else {
             self.shown = None;
         }
@@ -404,19 +427,21 @@ impl Overlay {
         time_left
     }
 
-    /// Closes the window the player leaves without a click: the active window of the desktop
-    /// stays where it was, so the game is made it again ([`Self::take_back_to_game`]).
+    /// Closes the window the player leaves without a click that the desktop sees (Esc, the
+    /// pointer moved away, a click on the veil): the active window of the desktop stays where
+    /// it was, so the game is made it again ([`Self::take_back_to_game`]).
     fn close_and_give_back(&mut self) {
         if self.shown.take().is_some() {
             self.back_to_game = true;
         }
     }
 
-    /// Whether the player left the window without a click since the last call (Esc, the
-    /// pointer moved away): where the window was the active one (a single screen), the game
-    /// becomes it again. Not after a click, where the desktop activates the window clicked,
-    /// nor once the game is left.
-    pub fn take_back_to_game(&mut self) -> bool {
+    /// Whether the player left the window since the last call without a click that the desktop
+    /// sees (Esc, the pointer moved away, a click on the veil): where the window was the active
+    /// one (a single screen), the game becomes it again. Not after any other click, where the
+    /// desktop activates the window clicked, nor once the game is left. Asked by the activation
+    /// alone ([`Activation::follow_overlay`]).
+    fn take_back_to_game(&mut self) -> bool {
         std::mem::take(&mut self.back_to_game)
     }
 
@@ -437,6 +462,25 @@ impl Overlay {
     pub fn moving_away_closes(&self) -> bool {
         self.shown
             .is_some_and(|shown| shown.state.closes_by_moving_away())
+    }
+
+    /// The open window, while it is pinned.
+    fn pinned(&self) -> Option<Shown> {
+        self.shown.filter(|shown| shown.state == State::Pinned)
+    }
+
+    /// Whether the window is pinned, by a click or a turn of the wheel in it: it stays until a
+    /// click outside it, the hotkey or Esc, with a veil over the game ([`Self::veil`]).
+    #[must_use]
+    pub fn is_pinned(&self) -> bool {
+        self.pinned().is_some()
+    }
+
+    /// Where the veil shows, while the window is pinned: over the window of the game, under the
+    /// window, where it takes the click that closes it (`specs.md`, Closing by moving away).
+    #[must_use]
+    pub fn veil(&self) -> Option<ScreenRect> {
+        self.pinned().map(|shown| shown.target.game)
     }
 
     /// The game is left: its windows are gone, or another window became the active window of the
@@ -467,8 +511,14 @@ impl Overlay {
 
     /// While the window is open, a number that changes each time it opens, or opens again on the
     /// item of another hotkey.
-    #[must_use]
-    pub fn opened(&self) -> Option<u64> {
+    #[cfg_attr(
+        not(any(test, target_os = "linux")),
+        expect(
+            dead_code,
+            reason = "only the activation of Linux follows the openings"
+        )
+    )]
+    fn opened(&self) -> Option<u64> {
         self.shown.map(|_| self.openings)
     }
 
@@ -476,6 +526,20 @@ impl Overlay {
     /// and the game becomes the active window again.
     pub fn escaped(&mut self) {
         self.close_and_give_back();
+    }
+
+    /// Esc pressed in the game and taken from it, which the application asks for while the
+    /// window is pinned and the keyboard is the game's (two screens): the pinned window
+    /// closes, and its veil with it. Taken just before the window was no longer pinned and
+    /// told after, it closes nothing: opened or entered, Esc is the game's, and the window
+    /// closes once the pointer moves away.
+    fn escaped_in_game(&mut self) {
+        if self.is_pinned() {
+            self.close_and_give_back();
+            log::info!("Esc closes the pinned window over the game");
+        } else {
+            log::info!("Esc was taken from the game for a window that is no longer pinned");
+        }
     }
 }
 

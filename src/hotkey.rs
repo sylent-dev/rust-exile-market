@@ -15,6 +15,9 @@
 //! Linux, and on Windows by the thread of the window, which takes in the foreground window a
 //! thread of its own reads.
 //!
+//! While the window over the game is pinned, the application takes Esc from the game too, on
+//! Linux so far, and tells the window of its press the same way (`escape`).
+//!
 //! A press becomes a copy in `copier`; each system follows the game in its `in_game` (`x11`,
 //! `windows`), and the rules of the grab are written without the system in `grab`.
 
@@ -32,9 +35,12 @@ mod shortcut;
 
 pub use shortcut::Shortcut;
 
-/// How long the game may take to copy the item after the hotkey: past it, the hotkey copied
-/// nothing (an empty cell of the inventory). The clipboard watching takes an item read within it
-/// for the copy of the hotkey, and tells it with [`Press::copy`].
+/// How long the item may take to reach the clipboard after the hotkey prepared it for its copy:
+/// past it, the hotkey copied nothing (an empty cell of the inventory). It counts from the
+/// marker written to the clipboard, so it holds what the copy waits for before its keys (under
+/// X11, the veil over the game gone from under the pointer, the game made the active window
+/// again), the keys, the game, and the next reading of the clipboard. The clipboard watching
+/// takes an item read within it for the copy of the hotkey, and tells it with [`Press::copy`].
 pub const COPY_WAIT: Duration = Duration::from_secs(1);
 
 /// A press of the hotkey, told just before its keys, so that its item never comes first.
@@ -48,10 +54,11 @@ pub struct Press {
     pub copy: Option<Instant>,
 }
 
-/// What happened in the game, as the hotkey tells the window: a press of its key and the game
-/// left, told through one channel, in the order they were told, by two threads on Linux (the one
-/// that hears the key, the one that follows the active window) and by the thread of the window
-/// on Windows: a press right before its keys are sent, so a moment after it was heard.
+/// What happened in the game, as the hotkey tells the window: a press of its key, a press of
+/// Esc and the game left, told through one channel, in the order they were told, by two threads
+/// on Linux (the one that hears the keys, the one that follows the active window) and by the
+/// thread of the window on Windows: a press of the hotkey right before its keys are sent, so a
+/// moment after it was heard.
 #[cfg_attr(
     all(not(any(target_os = "linux", target_os = "windows")), not(test)),
     expect(dead_code, reason = "no hotkey on this system")
@@ -63,10 +70,16 @@ pub enum GameEvent {
     /// The game was left: another window became the active window of the desktop, which closes
     /// the window over the game (`specs.md`, Closing).
     GameLeft,
+    /// Esc was pressed in the game while the application takes it from the game
+    /// ([`PriceCheckHotkey::follow_escape`]): it closes the pinned window over the game
+    /// (`specs.md`, Closing by moving away).
+    Esc,
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod copier;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod escape;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod grab;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -114,8 +127,8 @@ pub struct PriceCheckHotkey {
     /// none when it couldn't start.
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     in_game: Option<InGame>,
-    /// Each press of the hotkey and each time the game was left, in their order; none when it
-    /// couldn't start.
+    /// Each press of the hotkey, each press of Esc taken from the game and each time the game
+    /// was left, in their order; none when it couldn't start.
     events: Option<Receiver<GameEvent>>,
     /// The presses on their way: counted by the handler of the hotkey events before it touches
     /// the active window (on a single screen, it makes the game active again), and until the
@@ -173,7 +186,8 @@ impl PriceCheckHotkey {
     /// turned on when it starts `on` off (the settings). A key taken by another application, such
     /// as Exiled Exchange 2, is written to the log and told by [`Self::state`]: the player can
     /// still copy with Ctrl+C.
-    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey and
+    /// `marker` prepares the clipboard before each copy; `wake` is called after each hotkey,
+    /// after each press of Esc taken from the game ([`Self::follow_escape`]) and
     /// each time the game is left for another window, on Linux when the key becomes taken or
     /// free, and on Windows at each change of the foreground window, which [`Self::follow_game`]
     /// then takes in.
@@ -311,8 +325,26 @@ impl PriceCheckHotkey {
         let _ = main_focused;
     }
 
+    /// Takes Esc from the game while `wanted`, and gives it back otherwise, without waiting
+    /// for it: asked at each frame by the window over the game, while it is pinned and the
+    /// keyboard is the game's. Each press of Esc taken is told with the presses of the hotkey
+    /// ([`GameEvent::Esc`]). On Linux; on Windows in step 20c5d of `roadmap.md`.
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(clippy::unused_self, reason = "the same call on every system")
+    )]
+    pub fn follow_escape(&mut self, wanted: bool) {
+        #[cfg(target_os = "linux")]
+        if let Some(in_game) = &mut self.in_game {
+            in_game.follow_escape(wanted);
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = wanted;
+    }
+
     /// Gives what happened in the game since the last call to `handle`, in its order, without
-    /// waiting: each press of the hotkey, and each time the game was left.
+    /// waiting: each press of the hotkey, each press of Esc taken from the game, and each time
+    /// the game was left.
     pub fn receive(&mut self, mut handle: impl FnMut(GameEvent)) {
         if let Some(events) = &self.events {
             // Never disconnected: a sender lives in the handler of the hotkey events, which
@@ -323,7 +355,7 @@ impl PriceCheckHotkey {
                     GameEvent::Press(_) => {
                         self.on_their_way.fetch_sub(1, Ordering::SeqCst);
                     }
-                    GameEvent::GameLeft => {}
+                    GameEvent::GameLeft | GameEvent::Esc => {}
                 }
                 handle(event);
             }
@@ -406,6 +438,19 @@ mod tests {
         // Only a press was on its way: the game left gives no count back.
         assert!(!hotkey.on_its_way());
         assert_eq!(wakes.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn a_press_of_esc_is_read_in_its_order_and_isnt_a_press_on_its_way() {
+        let (mut hotkey, events, _) = hotkey_told();
+
+        events.send(GameEvent::Esc);
+        events.send(GameEvent::GameLeft);
+        let mut received = Vec::new();
+        hotkey.receive(|event| received.push(event));
+
+        assert_eq!(received, [GameEvent::Esc, GameEvent::GameLeft]);
+        assert!(!hotkey.on_its_way());
     }
 
     #[test]
