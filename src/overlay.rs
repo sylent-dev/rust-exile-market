@@ -20,6 +20,9 @@ mod game_focus;
 mod keep_zone;
 #[cfg(target_os = "linux")]
 mod keyboard;
+// The rule of the veil of Windows, tested on every system; its window comes with step 20c5d1.
+#[cfg(test)]
+mod layered_veil;
 #[cfg(not(target_os = "linux"))]
 mod unsupported;
 #[cfg(target_os = "linux")]
