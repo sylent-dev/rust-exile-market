@@ -40,8 +40,8 @@ pub struct Asked {
 }
 
 impl Asked {
-    /// Whether `wanted` changes what was asked last, which it replaces.
-    pub fn changes(&mut self, wanted: bool) -> bool {
+    /// Sets what is asked to `wanted`; whether that changes what was asked last.
+    pub fn set(&mut self, wanted: bool) -> bool {
         std::mem::replace(&mut self.wanted, wanted) != wanted
     }
 }
@@ -131,7 +131,7 @@ mod tests {
         // Not pinned, pinned for three frames, closed for two, pinned again.
         let told: Vec<_> = [false, true, true, true, false, false, true]
             .into_iter()
-            .filter(|&wanted| asked.changes(wanted))
+            .filter(|&wanted| asked.set(wanted))
             .collect();
 
         assert_eq!(told, [true, false, true]);
@@ -146,7 +146,7 @@ mod tests {
         let calls = RefCell::default();
 
         for wanted in [true, true, true, false, false, true, true] {
-            if asked.changes(wanted) {
+            if asked.set(wanted) {
                 followed(&mut grab, wanted, true, &calls);
             }
         }

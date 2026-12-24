@@ -95,7 +95,7 @@ impl InGame {
     /// registers it on this thread, as the hotkey, for every window, so only while the window
     /// over the game asks for it. Asked at each frame, carried out at each change.
     pub fn follow_escape(&mut self, wanted: bool) {
-        if !self.escape_asked.changes(wanted) {
+        if !self.escape_asked.set(wanted) {
             return;
         }
         let manager = &self.manager;

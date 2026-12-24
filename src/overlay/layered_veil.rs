@@ -3,11 +3,11 @@
 //! translucent as a whole (a layered window), drawn by the application over the window of the
 //! game, under the window over the game, while that window is pinned.
 //!
-//! One judge: [`Overlay`](super::Overlay) says where the veil shows, while the window is pinned
-//! ([`super::Overlay::veil`]). This module only follows, at each frame, before the application
-//! draws the veil: it has its window made translucent each time the veil starts to show, and
-//! gives the veil up until the next pin when it can't be. An opaque veil would hide the game: it
-//! never shows.
+//! One judge: [`Overlay`](super::Overlay) says when the veil shows, while the window is pinned
+//! ([`super::Overlay::is_pinned`]), and where the application draws it, over the window of the
+//! game. This module only follows, at each frame, before the application draws the veil: it has
+//! its window made translucent each time the veil starts to show, and gives the veil up until
+//! the next pin when it can't be. An opaque veil would hide the game: it never shows.
 //!
 //! Without the system, so that the rule is tested on Linux too: the window comes from a
 //! [`VeilWindow`].
@@ -28,13 +28,13 @@ pub trait VeilWindow {
     fn prepare(&mut self, overlay: Option<ScreenRect>) -> Result<(), Box<dyn Error>>;
 }
 
-/// Where the veil is.
+/// Whether the veil shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {
     /// Hidden: the window over the game isn't pinned.
     Hidden,
-    /// Shown over the window of the game, which is there.
-    Shown(ScreenRect),
+    /// Shown, its window translucent.
+    Shown,
     /// It couldn't be made translucent: given up until the window is no longer pinned.
     GivenUp,
 }
@@ -56,37 +56,36 @@ impl<W: VeilWindow> Veil<W> {
     }
 
     /// Follows the window over the game at each frame, before the veil is drawn: the veil shows
-    /// over `game`, the window of the game, while the window over the game, last drawn at
-    /// `overlay`, is pinned (none otherwise), once its window is translucent, and hides as soon
-    /// as it no longer is.
-    pub fn follow(&mut self, game: Option<ScreenRect>, overlay: Option<ScreenRect>) {
-        self.state = match (self.state, game) {
-            (State::Hidden | State::GivenUp, None) => State::Hidden,
-            (State::Shown(_), None) => {
+    /// while that window, last drawn at `overlay`, is pinned (`is_pinned`), once its own window
+    /// is translucent, and hides as soon as it no longer is.
+    pub fn follow(&mut self, is_pinned: bool, overlay: Option<ScreenRect>) {
+        self.state = match (self.state, is_pinned) {
+            (State::Hidden | State::GivenUp, false) => State::Hidden,
+            (State::Shown, false) => {
                 log::info!("The veil over the game hides");
                 State::Hidden
             }
-            (State::Hidden, Some(game)) => match self.window.prepare(overlay) {
+            (State::Hidden, true) => match self.window.prepare(overlay) {
                 Ok(()) => {
                     log::info!("The veil shows over the game");
-                    State::Shown(game)
+                    State::Shown
                 }
                 Err(error) => {
                     log::warn!("No veil over the game while the window is pinned: {error}");
                     State::GivenUp
                 }
             },
-            // Translucent since it showed: it only follows the window of the game.
-            (State::Shown(_), Some(game)) => State::Shown(game),
-            (State::GivenUp, Some(_)) => State::GivenUp,
+            // Translucent since it showed, and given up until the next pin.
+            (State::Shown | State::GivenUp, true) => self.state,
         };
     }
 
-    /// The window of the game the veil shows over; none while it is hidden.
-    pub fn shown(&self) -> Option<ScreenRect> {
+    /// Whether the veil shows: the application then draws its window over the window of the
+    /// game.
+    pub fn is_shown(&self) -> bool {
         match self.state {
-            State::Shown(game) => Some(game),
-            State::Hidden | State::GivenUp => None,
+            State::Shown => true,
+            State::Hidden | State::GivenUp => false,
         }
     }
 }
@@ -114,12 +113,6 @@ mod tests {
         }
     }
 
-    const GAME: ScreenRect = ScreenRect {
-        x: 0,
-        y: 0,
-        width: 1920,
-        height: 1080,
-    };
     const OVERLAY: ScreenRect = ScreenRect {
         x: 600,
         y: 200,
@@ -132,13 +125,13 @@ mod tests {
     }
 
     #[test]
-    fn the_veil_shows_over_the_game_once_its_window_is_translucent() {
+    fn the_veil_shows_once_its_window_is_translucent() {
         let mut veil = veil();
-        assert_eq!(veil.shown(), None);
+        assert!(!veil.is_shown());
 
-        veil.follow(Some(GAME), Some(OVERLAY));
+        veil.follow(true, Some(OVERLAY));
 
-        assert_eq!(veil.shown(), Some(GAME));
+        assert!(veil.is_shown());
         assert_eq!(veil.window.prepared, [Some(OVERLAY)]);
     }
 
@@ -146,24 +139,25 @@ mod tests {
     fn the_veil_is_prepared_once_per_pin() {
         let mut veil = veil();
 
-        veil.follow(Some(GAME), Some(OVERLAY));
-        veil.follow(Some(GAME), Some(OVERLAY));
+        veil.follow(true, Some(OVERLAY));
+        veil.follow(true, Some(OVERLAY));
+        assert!(veil.is_shown());
         assert_eq!(veil.window.prepared, [Some(OVERLAY)]);
 
-        veil.follow(None, None);
+        veil.follow(false, None);
         let pinned_again = ScreenRect { y: 300, ..OVERLAY };
-        veil.follow(Some(GAME), Some(pinned_again));
+        veil.follow(true, Some(pinned_again));
         assert_eq!(veil.window.prepared, [Some(OVERLAY), Some(pinned_again)]);
     }
 
     #[test]
     fn the_veil_hides_as_soon_as_the_window_is_no_longer_pinned() {
         let mut veil = veil();
-        veil.follow(Some(GAME), Some(OVERLAY));
+        veil.follow(true, Some(OVERLAY));
 
-        veil.follow(None, Some(OVERLAY));
+        veil.follow(false, Some(OVERLAY));
 
-        assert_eq!(veil.shown(), None);
+        assert!(!veil.is_shown());
     }
 
     #[test]
@@ -171,30 +165,18 @@ mod tests {
         let mut veil = veil();
         veil.window.fails = true;
 
-        veil.follow(Some(GAME), Some(OVERLAY));
-        assert_eq!(veil.shown(), None);
+        veil.follow(true, Some(OVERLAY));
+        assert!(!veil.is_shown());
 
         // Not tried again while the window stays pinned, even once it would work.
         veil.window.fails = false;
-        veil.follow(Some(GAME), Some(OVERLAY));
-        assert_eq!(veil.shown(), None);
+        veil.follow(true, Some(OVERLAY));
+        assert!(!veil.is_shown());
         assert_eq!(veil.window.prepared, [Some(OVERLAY)]);
 
-        veil.follow(None, None);
-        veil.follow(Some(GAME), Some(OVERLAY));
-        assert_eq!(veil.shown(), Some(GAME));
+        veil.follow(false, None);
+        veil.follow(true, Some(OVERLAY));
+        assert!(veil.is_shown());
         assert_eq!(veil.window.prepared, [Some(OVERLAY), Some(OVERLAY)]);
-    }
-
-    #[test]
-    fn a_shown_veil_follows_the_window_of_the_game_without_being_prepared_again() {
-        let mut veil = veil();
-        veil.follow(Some(GAME), Some(OVERLAY));
-
-        let moved = ScreenRect { x: 1920, ..GAME };
-        veil.follow(Some(moved), Some(OVERLAY));
-
-        assert_eq!(veil.shown(), Some(moved));
-        assert_eq!(veil.window.prepared, [Some(OVERLAY)]);
     }
 }

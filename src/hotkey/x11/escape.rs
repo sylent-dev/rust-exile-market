@@ -49,7 +49,7 @@ impl EscapeKey {
     /// about 100 ms once the game is left, the hotkey being released first; or once the copy
     /// under way is sent.
     pub fn follow(&mut self, wanted: bool) {
-        if !self.asked.changes(wanted) {
+        if !self.asked.set(wanted) {
             return;
         }
         if let Some(orders) = &self.orders {

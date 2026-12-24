@@ -138,7 +138,7 @@ impl OverlayWindow {
         // On Windows, before the application draws the veil ([`Self::show`]): made translucent
         // while it is still hidden, under the window over the game where it was last drawn.
         #[cfg(target_os = "windows")]
-        self.veil.follow(self.overlay.veil(), self.place);
+        self.veil.follow(self.overlay.is_pinned(), self.place);
         // After the veil, which the copy of a press on a pinned window waits for.
         hotkey.follow_escape(takes_escape(
             self.overlay.is_pinned(),
@@ -181,11 +181,16 @@ impl OverlayWindow {
         veil_viewport::draw(
             ctx,
             self.overlay.shown().map(|target| target.game),
-            self.veil.shown().is_some(),
+            self.veil.is_shown(),
         );
         let id = ViewportId::from_hash_of("window-over-the-game");
         let scale = viewport_scale(ctx, id);
         let place = place(self.overlay.shown(), self.item_height, scale);
+        // The thread of the pointer is told where the window is by the next frame
+        // ([`Self::follow`]), which nothing else may ask for.
+        if self.place != place {
+            ctx.request_repaint();
+        }
         self.place = place;
         let builder = viewport_builder(place, self.item_height.is_some(), scale);
         let held = self.keyboard.held();
