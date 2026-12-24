@@ -28,6 +28,10 @@ mod layered_veil;
 mod unsupported;
 #[cfg(target_os = "linux")]
 mod veil;
+// The rule of the clicks the hook of the mouse takes on Windows, tested on every system; the
+// hook reads it from step 20c5d2 on.
+#[cfg(test)]
+mod veil_clicks;
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "linux")]
@@ -108,6 +112,9 @@ pub enum Watched {
     Presses,
     /// The presses and the moves: the window closes when the pointer moves away.
     PressesAndMoves,
+    /// The presses of the buttons, with where the veil is: the window is pinned, and stays
+    /// until a click outside it, which never reaches the game on the veil.
+    PressesWithVeil(VeilZone),
 }
 
 /// What closes the window that opens, besides the game left: its setting (`specs.md`, Closing
@@ -144,6 +151,25 @@ impl ScreenRect {
     #[must_use]
     pub fn contains(&self, point: Point) -> bool {
         (self.x..self.right()).contains(&point.x) && (self.y..self.bottom()).contains(&point.y)
+    }
+}
+
+/// Where the veil is while the window is pinned: over the window of the game, but for the window
+/// over the game, which keeps its clicks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VeilZone {
+    /// The window of the game, which the veil covers.
+    pub game: ScreenRect,
+    /// The window over the game, where it was last drawn.
+    pub window: Option<ScreenRect>,
+}
+
+impl VeilZone {
+    /// Whether `point` is on the veil: a click there closes the window, and never reaches the
+    /// game.
+    #[must_use]
+    pub fn contains(&self, point: Point) -> bool {
+        self.game.contains(point) && !self.window.is_some_and(|window| window.contains(point))
     }
 }
 
@@ -375,7 +401,10 @@ impl Overlay {
         };
         if window.is_some_and(|window| window.contains(point)) {
             shown.pin("A click");
-        } else if self.veil().is_some_and(|veil| veil.contains(point)) {
+        } else if self
+            .veil_zone(window)
+            .is_some_and(|veil| veil.contains(point))
+        {
             self.close_and_give_back();
             log::info!("A click in the game closes the pinned window over the game");
         } else {
@@ -451,10 +480,14 @@ impl Overlay {
         std::mem::take(&mut self.back_to_game)
     }
 
-    /// What the thread of the pointer watches while the window is open: its presses, and its
-    /// moves while one of them can close the window.
+    /// What the thread of the pointer watches while the window, last drawn at `window`, is
+    /// open: its presses, with its moves while one of them can close the window, and with where
+    /// the veil is while the window is pinned.
     #[must_use]
-    pub fn watched(&self) -> Option<Watched> {
+    pub fn watched(&self, window: Option<ScreenRect>) -> Option<Watched> {
+        if let Some(veil) = self.veil_zone(window) {
+            return Some(Watched::PressesWithVeil(veil));
+        }
         Some(if self.shown?.state.closes_by_moving_away() {
             Watched::PressesAndMoves
         } else {
@@ -487,6 +520,12 @@ impl Overlay {
     #[must_use]
     pub fn veil(&self) -> Option<ScreenRect> {
         self.pinned().map(|shown| shown.target.game)
+    }
+
+    /// Where the veil is, while the window, last drawn at `window`, is pinned: where a click
+    /// closes the window without reaching the game.
+    fn veil_zone(&self, window: Option<ScreenRect>) -> Option<VeilZone> {
+        self.veil().map(|game| VeilZone { game, window })
     }
 
     /// The game is left: its windows are gone, or another window became the active window of the

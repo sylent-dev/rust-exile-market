@@ -1,4 +1,5 @@
 use super::*;
+use crate::overlay::{ScreenRect, VeilZone};
 use std::collections::VecDeque;
 use std::sync::mpsc;
 
@@ -249,13 +250,25 @@ fn a_pointer_that_cant_be_read_is_no_move() {
 #[test]
 fn no_move_is_told_while_only_the_presses_are_watched() {
     // Each move told wakes the interface up, for nothing while the window stays until a click.
-    let mut told = None;
+    // Nor while it is pinned, with its veil.
+    let with_veil = Watched::PressesWithVeil(VeilZone {
+        game: ScreenRect {
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        },
+        window: None,
+    });
+    for watched in [Watched::Presses, with_veil] {
+        let mut told = None;
 
-    assert_eq!(
-        events(tick(&[AT], OTHER), Watched::Presses, &mut told),
-        [PointerEvent::Press(AT)]
-    );
-    assert_eq!(told, None);
+        assert_eq!(
+            events(tick(&[AT], OTHER), watched, &mut told),
+            [PointerEvent::Press(AT)]
+        );
+        assert_eq!(told, None);
+    }
 }
 
 /// A source whose ticks come from the test, one at a time.

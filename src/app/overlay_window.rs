@@ -142,7 +142,7 @@ impl OverlayWindow {
             self.activation.holds(),
         ));
         let shown = self.overlay.shown().is_some();
-        self.pointer.watch(self.overlay.watched());
+        self.pointer.watch(self.overlay.watched(self.place));
         let main_visible = ctx.input(|input| input.viewport().visible());
         if paint_while_hidden(shown, main_visible) {
             ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);

@@ -199,7 +199,7 @@ fn switch(
 fn events(tick: Tick, watched: Watched, told: &mut Option<Point>) -> Vec<PointerEvent> {
     let mut events: Vec<_> = tick.presses.into_iter().map(PointerEvent::Press).collect();
     let moved = match watched {
-        Watched::Presses => None,
+        Watched::Presses | Watched::PressesWithVeil(_) => None,
         Watched::PressesAndMoves => tick.pointer.filter(|pointer| *told != Some(*pointer)),
     };
     if let Some(pointer) = moved {
