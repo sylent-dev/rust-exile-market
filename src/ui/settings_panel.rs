@@ -337,15 +337,7 @@ impl<'a> SettingsPanel<'a> {
     fn checked_tiers_pills(&self, ui: &mut Ui) -> Option<CheckedTiers> {
         let chosen = self.settings.filter_settings().checked_tiers;
         let none = self.i18n.text(Message::SettingsCheckedTiersNone);
-        let spoken = CheckedTiers::ALL.map(|tiers| {
-            let words = match tiers {
-                CheckedTiers::None => none.clone(),
-                CheckedTiers::Tier1 => TIER_1.to_owned(),
-                CheckedTiers::Tiers1And2 => self.i18n.text(Message::SettingsCheckedTiers1And2),
-                CheckedTiers::Tiers1To3 => self.i18n.text(Message::SettingsCheckedTiers1To3),
-            };
-            self.i18n.checked_tiers_spoken(&words)
-        });
+        let spoken = CheckedTiers::ALL.map(|tiers| checked_tiers_spoken(tiers, self.i18n));
         let pills: [Pill<'_>; 4] = std::array::from_fn(|index| Pill {
             label: checked_tiers_label(CheckedTiers::ALL[index], &none),
             spoken: &spoken[index],
@@ -522,6 +514,18 @@ fn checked_tiers_label(tiers: CheckedTiers, none: &str) -> PillLabel<'_> {
             to: "T3",
         },
     }
+}
+
+/// What a screen reader says of the pill of `tiers`: the setting, then the pill in words, an
+/// arrow drawn saying nothing.
+fn checked_tiers_spoken(tiers: CheckedTiers, i18n: &Translator) -> String {
+    let words = match tiers {
+        CheckedTiers::None => i18n.text(Message::SettingsCheckedTiersNone),
+        CheckedTiers::Tier1 => TIER_1.to_owned(),
+        CheckedTiers::Tiers1And2 => i18n.text(Message::SettingsCheckedTiers1And2),
+        CheckedTiers::Tiers1To3 => i18n.text(Message::SettingsCheckedTiers1To3),
+    };
+    i18n.checked_tiers_spoken(&words)
 }
 
 /// The line under the pills of the tiers of a rare checked at first, `tiers`: what the choice

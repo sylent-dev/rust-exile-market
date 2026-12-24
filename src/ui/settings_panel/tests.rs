@@ -261,9 +261,44 @@ fn a_pill_of_several_tiers_joins_its_two_tiers_with_an_arrow_drawn() {
         let gaps = [shaft.left() - from.right(), to.x - shaft.right()];
         assert!(gaps.iter().all(|gap| (gap - 4.0).abs() < 0.01), "{gaps:?}");
         assert!((shaft.width() - 9.0).abs() < 0.01, "{shaft:?}");
+        // The ink is bounded by whole pixels: the middle of the capitals is within half a
+        // pixel of the middle of that box, and under the middle of the row, where an arrow
+        // centred on the row would be.
         let off_middle = shaft.center().y - capitals.center().y;
-        assert!(off_middle.abs() < 0.75, "{off_middle} px off the capitals");
+        assert!(off_middle.abs() < 0.5, "{off_middle} px off the capitals");
+        let under_row_middle = shaft.center().y - from.center().y;
+        assert!(
+            under_row_middle > 0.5,
+            "{under_row_middle} px under the row"
+        );
     }
+}
+
+#[test]
+fn a_screen_reader_says_the_setting_then_the_pill_in_words() {
+    let spoken = |language| {
+        let i18n = Translator::new(language);
+        CheckedTiers::ALL.map(|tiers| checked_tiers_spoken(tiers, &i18n))
+    };
+
+    assert_eq!(
+        spoken(Language::English),
+        [
+            "Check the modifiers of a rare item: None",
+            "Check the modifiers of a rare item: T1",
+            "Check the modifiers of a rare item: T1 and T2",
+            "Check the modifiers of a rare item: T1 to T3",
+        ]
+    );
+    assert_eq!(
+        spoken(Language::French),
+        [
+            "Cocher les modificateurs d'un objet rare\u{a0}: Aucun",
+            "Cocher les modificateurs d'un objet rare\u{a0}: T1",
+            "Cocher les modificateurs d'un objet rare\u{a0}: T1 et T2",
+            "Cocher les modificateurs d'un objet rare\u{a0}: T1 à T3",
+        ]
+    );
 }
 
 #[test]
