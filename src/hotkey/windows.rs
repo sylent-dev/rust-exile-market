@@ -23,7 +23,7 @@ use crate::overlay::{KeyboardBack, Point, ScreenRect, Target};
 
 mod in_game;
 
-pub use in_game::InGame;
+pub use in_game::{InGame, escape};
 
 /// How often the foreground window is read. Windows tells its changes only to a hook
 /// (`SetWinEventHook`), whose callback can't be written without `unsafe`: read 20 times a second
@@ -87,6 +87,7 @@ impl CopySender {
         prepare: impl FnOnce() -> P,
         tell: impl FnOnce(Option<Target>, P),
     ) {
+        crate::overlay::veil_probe::before_copy();
         // While a field of the window over the game is edited, the keys of the copy would go to
         // it: the game gets the focus back first. Refused, the copy would copy nothing, and the
         // marker would take the place of the item of the player in the clipboard.

@@ -34,6 +34,8 @@ pub(super) struct OverlayWindow {
     /// It is made the active window while the game holds the pointer (a single screen, on
     /// Linux).
     activation: Activation,
+    #[cfg(target_os = "windows")]
+    veil: overlay::veil_probe::Veil,
 }
 
 impl OverlayWindow {
@@ -47,6 +49,8 @@ impl OverlayWindow {
             item_height: None,
             keyboard: KeyboardFocus::new(),
             activation: Activation::new(),
+            #[cfg(target_os = "windows")]
+            veil: overlay::veil_probe::Veil::default(),
         }
     }
 
@@ -60,6 +64,11 @@ impl OverlayWindow {
         hotkey.receive(|event| pressed |= self.overlay.told(event, now));
         if pressed {
             self.activation.hotkey();
+        }
+        #[cfg(target_os = "windows")]
+        if overlay::veil_probe::ESCAPED.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            log::info!("PROBE: Esc taken from the game");
+            self.overlay.escaped();
         }
         let place = self.place;
         let clicks_read = self
@@ -120,6 +129,8 @@ impl OverlayWindow {
         ) {
             ctx.request_repaint_after(after);
         }
+        #[cfg(target_os = "windows")]
+        hotkey.take_escape(self.overlay.pinned().is_some() && !self.keyboard.held());
         let shown = self.overlay.shown().is_some();
         self.pointer.watch(self.overlay.watched());
         let main_visible = ctx.input(|input| input.viewport().visible());
@@ -162,6 +173,8 @@ impl OverlayWindow {
         let scale = native.unwrap_or(1.0) * ctx.zoom_factor();
         let place = place(self.overlay.shown(), self.item_height, scale);
         self.place = place;
+        #[cfg(target_os = "windows")]
+        self.veil.show(ctx, self.overlay.pinned(), place, scale);
         let builder = viewport_builder(place, self.item_height.is_some(), scale);
         let held = self.keyboard.held();
         // Drawn at every frame, hidden while it is closed (see above).
@@ -287,6 +300,10 @@ fn viewport_builder(place: Option<ScreenRect>, is_laid_out: bool, scale: f32) ->
     // Windows has no override-redirect: the window stays above the game by its level.
     if cfg!(target_os = "windows") {
         builder = builder.with_window_level(WindowLevel::AlwaysOnTop);
+        #[cfg(target_os = "windows")]
+        {
+            builder = builder.with_title(overlay::veil_probe::OVERLAY_TITLE);
+        }
     }
     if let Some(place) = place {
         builder = builder

@@ -99,6 +99,18 @@ impl Copier {
     pub fn listen(self, on: Arc<AtomicBool>, keys: SharedShortcut) {
         let copier = Mutex::new(self);
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+            #[cfg(target_os = "windows")]
+            if event.id == system::escape().id() {
+                if event.state == global_hotkey::HotKeyState::Pressed {
+                    crate::overlay::veil_probe::ESCAPED.store(true, Ordering::SeqCst);
+                    copier
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .events
+                        .wake();
+                }
+                return;
+            }
             let shortcut = *keys.lock().unwrap_or_else(PoisonError::into_inner);
             if copies_at(event, shortcut, on.load(Ordering::Relaxed)) {
                 copier

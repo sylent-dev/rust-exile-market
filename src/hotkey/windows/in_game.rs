@@ -8,6 +8,11 @@ use global_hotkey::GlobalHotKeyManager;
 use super::follow_foreground;
 use crate::hotkey::{EventSender, GameEvent, Shortcut, grab};
 
+/// PROBE: Esc alone.
+pub fn escape() -> global_hotkey::hotkey::HotKey {
+    global_hotkey::hotkey::HotKey::new(None, global_hotkey::hotkey::Code::Escape)
+}
+
 /// The hotkey registered only while the game is the foreground window, on the thread of the
 /// window (Windows registers it only for a window of the thread that calls it), followed by
 /// [`crate::hotkey::PriceCheckHotkey::follow_game`], which tells the window when the game is left
@@ -20,6 +25,8 @@ pub struct InGame {
     follow: grab::ForegroundFollow,
     /// Tells the window when the game is left for another window.
     events: EventSender,
+    /// PROBE: Esc is registered.
+    escape: std::cell::Cell<bool>,
 }
 
 impl InGame {
@@ -47,6 +54,7 @@ impl InGame {
             foreground,
             follow,
             events,
+            escape: std::cell::Cell::new(false),
         };
         // At once when the key falls back to every window; otherwise the first window told
         // follows.
@@ -103,6 +111,20 @@ impl InGame {
             || manager.unregister(previous),
         );
         self.follow.keys()
+    }
+
+    /// PROBE: registers Esc while `wanted`.
+    pub fn take_escape(&self, wanted: bool) {
+        if self.escape.replace(wanted) == wanted {
+            return;
+        }
+        let escape = escape();
+        let done = if wanted {
+            self.manager.register(escape)
+        } else {
+            self.manager.unregister(escape)
+        };
+        log::info!("PROBE: Esc taken from the game: {wanted}, {done:?}");
     }
 
     /// Whether its key couldn't be grabbed the last time it was tried.

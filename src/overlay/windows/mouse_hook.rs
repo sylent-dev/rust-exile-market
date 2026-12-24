@@ -65,6 +65,7 @@ impl PointerSource for MouseHook {
             // pointer was then. None is noted before the next `GetMessage`, within which Windows
             // calls the hook.
             NOTED.with_borrow_mut(Vec::clear);
+            super::veil_probe::forget_taken();
         }
         Ok(())
     }
@@ -74,6 +75,7 @@ impl PointerSource for MouseHook {
             return Err("the hook of the mouse isn't installed".into());
         }
         wait_for_tick()?;
+        super::veil_probe::log_said();
         let noted = NOTED.with_borrow_mut(std::mem::take);
         let presses = noted
             .into_iter()
@@ -93,6 +95,14 @@ impl PointerSource for MouseHook {
     }
 
     fn stop(&mut self) {
+        // PROBE: the hook stays until the release of the press it took.
+        let since = std::time::Instant::now();
+        while self.listening.is_some()
+            && super::veil_probe::waits_for_release()
+            && since.elapsed() < std::time::Duration::from_secs(5)
+            && wait_for_tick().is_ok()
+        {}
+        super::veil_probe::log_said();
         self.listening = None;
     }
 }
@@ -160,8 +170,14 @@ fn wait_for_tick() -> Result<(), Box<dyn Error>> {
 /// the hook wasn't measured: a tap in the game right after a tap in the window, read in the
 /// window, would leave it open (`docs/tests/windows/overlay-window.md`, step 23).
 extern "system" fn on_mouse(code: i32, wparam: usize, lparam: isize) -> isize {
-    if code == HC_ACTION && is_press(wparam) {
-        NOTED.with_borrow_mut(|noted| noted.push(pointer()));
+    if code == HC_ACTION {
+        let point = pointer();
+        if is_press(wparam) {
+            NOTED.with_borrow_mut(|noted| noted.push(point));
+        }
+        if super::veil_probe::takes(wparam, point) {
+            return 1;
+        }
     }
     winsafe::CallNextHookEx(code, wparam, lparam)
 }

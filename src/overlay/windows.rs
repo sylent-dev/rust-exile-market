@@ -10,6 +10,7 @@ use winsafe::HWND;
 use super::game_focus::{self, Desktop, Frame, GameFocus, KeyboardBack};
 
 mod mouse_hook;
+pub mod veil_probe;
 
 pub(super) use self::mouse_hook::pointer_source;
 

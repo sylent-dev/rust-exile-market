@@ -46,7 +46,7 @@ pub use self::unsupported::Activation;
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub use self::unsupported::{KeyboardFocus, PointerWatch};
 #[cfg(target_os = "windows")]
-pub use self::windows::{KeyboardFocus, give_keyboard_back, is_ours};
+pub use self::windows::{KeyboardFocus, give_keyboard_back, is_ours, veil_probe};
 
 use std::time::{Duration, Instant};
 
@@ -437,6 +437,14 @@ impl Overlay {
     pub fn moving_away_closes(&self) -> bool {
         self.shown
             .is_some_and(|shown| shown.state.closes_by_moving_away())
+    }
+
+    /// PROBE: the game while the window is pinned.
+    #[cfg(target_os = "windows")]
+    pub fn pinned(&self) -> Option<ScreenRect> {
+        self.shown
+            .filter(|shown| shown.state == State::Pinned)
+            .map(|shown| shown.target.game)
     }
 
     /// The game is left: its windows are gone, or another window became the active window of the

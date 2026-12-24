@@ -117,19 +117,6 @@ jobs:
         # (exile-market-windows-x64.zip and exile-market-linux-x64.tar.gz), so a
         # rename breaks them. NAME is the binary target of Cargo.toml ([[bin]]).
         include:
-          # glibc rather than musl: the executable loads the graphics
-          # libraries of the system (OpenGL, X11), which a static musl
-          # executable can't. It runs on distributions with the glibc of
-          # the runner or a newer one, hence the oldest Ubuntu runner.
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-22.04
-            system: linux-x64
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            system: macos-x64
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            system: macos-arm64
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             system: windows-x64

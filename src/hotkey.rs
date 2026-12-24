@@ -311,6 +311,14 @@ impl PriceCheckHotkey {
         let _ = main_focused;
     }
 
+    /// PROBE: takes Esc from the game while `wanted`.
+    #[cfg(target_os = "windows")]
+    pub fn take_escape(&self, wanted: bool) {
+        if let Some(in_game) = &self.in_game {
+            in_game.take_escape(wanted);
+        }
+    }
+
     /// Gives what happened in the game since the last call to `handle`, in its order, without
     /// waiting: each press of the hotkey, and each time the game was left.
     pub fn receive(&mut self, mut handle: impl FnMut(GameEvent)) {
