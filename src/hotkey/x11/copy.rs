@@ -22,6 +22,9 @@ const ACTIVATION_WAIT: Duration = Duration::from_millis(500);
 
 /// How long the copy of the hotkey waits for the veil over the game to be gone from under the
 /// pointer, once the window is told of the press, which closes a pinned window and its veil.
+/// Taken, with [`POINTER_SETTLE`], from the second the item has to reach the clipboard, which
+/// counts from the marker, written before these waits ([`crate::hotkey::COPY_WAIT`]): a test
+/// keeps what they leave to the keys, to the game and to the reading of the clipboard.
 const VEIL_WAIT: Duration = Duration::from_millis(500);
 /// How often the veil is looked for meanwhile.
 const VEIL_POLL: Duration = Duration::from_millis(5);
@@ -524,6 +527,9 @@ fn send_copy<P>(
 /// stays, or that can no longer be read, is written to the log and stops nothing: the marker is
 /// in the clipboard, and the keys leave.
 fn pointer_back_in_game(server: &impl Server) {
+    // The time it really took, for the log, which the hand tests read; the bound counts the
+    // pauses, so that a test replays it without a clock.
+    let started = Instant::now();
     let mut waited = Duration::ZERO;
     loop {
         match server.pointer_on_veil() {
@@ -547,7 +553,7 @@ fn pointer_back_in_game(server: &impl Server) {
     log::info!(
         "The veil over the game is gone from under the pointer after {} ms: the keys of the \
          copy leave {} ms later",
-        waited.as_millis(),
+        started.elapsed().as_millis(),
         POINTER_SETTLE.as_millis()
     );
     server.pause(POINTER_SETTLE);

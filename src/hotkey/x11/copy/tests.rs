@@ -409,6 +409,27 @@ fn a_veil_that_can_no_longer_be_read_stops_no_key() {
     assert!(sent.is_ok());
 }
 
+/// The second the item of the hotkey has to reach the clipboard counts from the marker
+/// (`COPY_WAIT`), written before the copy waits for the veil. A wait tuned past what is left
+/// would turn the item of a Ctrl+D into a plain copy: the window never opens, and the log
+/// blames an empty cell. The game made the active window again isn't counted: on a single
+/// screen, it is before the marker (`aim_keys`), and again after it only when the desktop
+/// activated the window over the game meanwhile.
+#[test]
+fn the_waits_before_the_keys_leave_the_game_and_the_clipboard_their_time() {
+    // A Shift released and Ctrl pressed before C.
+    let keys = Duration::from_millis(u64::from(3 * KEY_DELAY_MS));
+    // What the game is left to copy the item: six frames at 60 a second.
+    let game = Duration::from_millis(100);
+    let before_the_item =
+        VEIL_WAIT + POINTER_SETTLE + keys + game + crate::clipboard::POLL_INTERVAL;
+
+    assert!(
+        before_the_item <= crate::hotkey::COPY_WAIT,
+        "{before_the_item:?}"
+    );
+}
+
 #[test]
 fn without_a_veil_under_the_pointer_the_keys_wait_for_nothing() {
     let server = FakeServer::new([true; 3], [false; 2]);

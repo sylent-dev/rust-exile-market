@@ -15,8 +15,10 @@ use crate::item::CopiedItem;
 use crate::logging;
 use crate::worker::{OnDrop, Outbox, Worker};
 
-/// Fast enough to react before the player looks at the window.
-const POLL_INTERVAL: Duration = Duration::from_millis(250);
+/// How often the clipboard is read: fast enough to react before the player looks at the
+/// window. The copy of the hotkey counts it in the second its item has to arrive
+/// ([`COPY_WAIT`]).
+pub const POLL_INTERVAL: Duration = Duration::from_millis(250);
 /// Failed or busy readings in a row before the clipboard counts as unreadable: about one
 /// second, so that a single failure doesn't make the warning blink.
 const FAILURES_BEFORE_UNREADABLE: u32 = 4;

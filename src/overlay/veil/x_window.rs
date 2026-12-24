@@ -278,6 +278,7 @@ impl Screen for XVeil {
             return Ok(());
         };
         self.session.connection().destroy_window(veil)?.check()?;
+        log::info!("The veil over the game hides");
         Ok(())
     }
 }

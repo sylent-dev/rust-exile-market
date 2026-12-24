@@ -35,9 +35,12 @@ mod shortcut;
 
 pub use shortcut::Shortcut;
 
-/// How long the game may take to copy the item after the hotkey: past it, the hotkey copied
-/// nothing (an empty cell of the inventory). The clipboard watching takes an item read within it
-/// for the copy of the hotkey, and tells it with [`Press::copy`].
+/// How long the item may take to reach the clipboard after the hotkey prepared it for its copy:
+/// past it, the hotkey copied nothing (an empty cell of the inventory). It counts from the
+/// marker written to the clipboard, so it holds what the copy waits for before its keys (under
+/// X11, the veil over the game gone from under the pointer, the game made the active window
+/// again), the keys, the game, and the next reading of the clipboard. The clipboard watching
+/// takes an item read within it for the copy of the hotkey, and tells it with [`Press::copy`].
 pub const COPY_WAIT: Duration = Duration::from_secs(1);
 
 /// A press of the hotkey, told just before its keys, so that its item never comes first.
