@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-La sonde a montré que le clavier peut aller à la fenêtre et revenir au jeu. Voici maintenant la vraie version, avec la ligne de la barre d'état (option B) et Ctrl+D qui fait quitter le champ. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
+La sonde a montré que le clavier peut aller à la fenêtre et revenir au jeu. Voici maintenant la vraie version, avec la ligne de la barre d'état (option B) et Ctrl+D qui fait quitter le champ. Depuis l'étape 20c, la fenêtre se ferme toute seule quand le curseur s'éloigne de l'objet ou sort d'elle ; un clic dedans l'**épingle**, et un voile assombrit alors le jeu jusqu'à ce qu'elle se ferme (guides [overlay-moving-away](overlay-moving-away.md) et [overlay-veil](overlay-veil.md)). Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
 
 ## Avant
 
@@ -32,18 +32,18 @@ La sonde a montré que le clavier peut aller à la fenêtre et revenir au jeu. V
    ✅ La ligne disparaît et `1` boit le flacon.
 
 5. **Clic dans le jeu** : clique dans un champ, puis clique **dans le jeu**, puis appuie sur `I`.
-   ✅ La fenêtre se ferme et `I` marche.
+   ✅ La fenêtre et le voile se ferment, le personnage ne bouge pas, et `I` marche.
 
 6. **Ctrl+D pendant la saisie** : rouvre la fenêtre, clique dans un champ, tape `6`, puis **Ctrl+D sur un autre objet**, puis appuie sur `I`.
-   ✅ La fenêtre montre l'autre objet, la ligne a disparu, aucun champ n'est en cours de saisie, et `I` marche.
+   ✅ La fenêtre se ferme, puis se rouvre sur l'autre objet ; la ligne a disparu, aucun champ n'est en cours de saisie, et `I` marche.
 
-7. **Ctrl+D sur une case vide pendant la saisie** : clique dans un champ, puis **Ctrl+D sur une case vide**, puis appuie sur `I`.
-   ✅ La fenêtre reste ouverte, la ligne disparaît, et `I` marche.
+7. **Ctrl+D sur une case vide pendant la saisie** : la fenêtre ouverte, clique dans un champ, puis **Ctrl+D sur une case vide**, puis appuie sur `I`.
+   ✅ La fenêtre et le voile se ferment, rien ne se rouvre, et `I` marche.
 
-8. **Rouvrir après une saisie** : clique dans un champ, clique dans le jeu (la fenêtre se ferme), puis **Ctrl+D** sur le même objet.
+8. **Rouvrir après une saisie** : **Ctrl+D** sur un objet, clique dans un champ, clique dans le jeu (la fenêtre se ferme), puis **Ctrl+D** sur le même objet.
    ✅ La fenêtre se rouvre **sans** la ligne, et `1` boit le flacon : elle n'a pas repris le clavier toute seule.
 
-9. **Clic dans la fenêtre principale** : clique dans un champ de la fenêtre par-dessus le jeu, puis clique dans la **fenêtre principale** d'Exile Market (sur un autre écran, ou par-dessus le jeu si elle y est).
+9. **Clic dans la fenêtre principale** : clique dans un champ de la fenêtre par-dessus le jeu, puis clique dans la **fenêtre principale** d'Exile Market (sur l'autre écran : par-dessus le jeu, le voile la couvrirait).
    ✅ La fenêtre par-dessus le jeu se ferme, et la fenêtre principale garde le clavier (par exemple, tu peux taper dans l'un de ses champs).
 
 10. **Alt+Tab pendant la saisie** (22ab2) : rouvre la fenêtre, clique dans un champ, tape `7`, fais **Alt+Tab** vers une autre fenêtre, puis reviens au jeu (Alt+Tab ou un clic), appuie sur `1`, puis fais **Ctrl+D** sur le même objet.

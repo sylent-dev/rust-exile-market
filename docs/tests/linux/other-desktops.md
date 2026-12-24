@@ -6,7 +6,7 @@ Pas pour le propriétaire, qui est sur KDE : pour un testeur ou un joueur sur un
 
 ## Pourquoi
 
-Le raccourci et la fenêtre par-dessus le jeu n'ont été essayés que sur KDE (KWin). Leur code repose sur des comportements que chaque bureau applique à sa façon (revue du bureau du 2026-11-10, hypothèses 1 à 9). Ce guide essaie les quatre qui comptent le plus (le clavier, puis la souris sur un seul écran) sur un autre bureau, GNOME (Mutter) d'abord, en session **X11 ou XWayland** ; les autres sont dans `backlog.md`, à essayer si un joueur signale un souci. Un ✅ suffit quand ça marche ; quand ça cloche, copie les lignes du journal autour du test : c'est lui qui dit dans quel cas on est.
+Le raccourci et la fenêtre par-dessus le jeu n'ont été essayés que sur KDE (KWin). Leur code repose sur des comportements que chaque bureau applique à sa façon (revue du bureau du 2026-11-10, hypothèses 1 à 9). Ce guide essaie les quatre qui comptent le plus (le clavier, puis la souris sur un seul écran) sur un autre bureau, GNOME (Mutter) d'abord, en session **X11 ou XWayland** ; les autres sont dans `backlog.md`, à essayer si un joueur signale un souci. Depuis l'étape 20c, la fenêtre se ferme toute seule quand le curseur s'éloigne de l'objet ou sort d'elle ; un clic dedans l'**épingle**, et un voile assombrit alors le jeu jusqu'à ce qu'elle se ferme (guides [overlay-moving-away](overlay-moving-away.md) et [overlay-veil](overlay-veil.md)). Ce voile n'a jamais été essayé hors de KDE. Un ✅ suffit quand ça marche ; quand ça cloche, copie les lignes du journal autour du test : c'est lui qui dit dans quel cas on est.
 
 ## Avant
 
@@ -26,12 +26,12 @@ Le raccourci et la fenêtre par-dessus le jeu n'ont été essayés que sur KDE (
    ✅ Une ligne **« Window manager: … »** nomme le bureau (par exemple `Mutter` ou `GNOME Shell`), pas `unknown`.
 
 2. **Le jeu reste la fenêtre active pendant la saisie** (hypothèse 1) : **Ctrl+D** sur un objet rare, **« Show N stats »**, clique dans un champ **min**, tape `12`, puis **Ctrl+D sur un autre objet**.
-   ✅ La fenêtre reste ouverte quand tu cliques dans le champ et pendant que tu tapes (22ab2), puis montre l'autre objet. Si le journal dit « The desktop names the window over the game the active window: the hotkey and the window stay as they are », note-le : c'est prévu sur un bureau qui nomme la fenêtre qui a le clavier. Le journal dit **« The price-check hotkey gave the keyboard back to the game »**, puis **« Copy sent by the price-check hotkey to the window of class … »**. ❌ Si rien ne s'ouvre, ou si le journal dit « The copy can't be sent: … ».
+   ✅ La fenêtre reste ouverte quand tu cliques dans le champ et pendant que tu tapes (22ab2) ; le clic l'épingle, et le jeu s'assombrit un peu, sans devenir noir. Au Ctrl+D, elle se ferme, puis se rouvre sur l'autre objet. Si le journal dit « The desktop names the window over the game the active window: the hotkey and the window stay as they are », note-le : c'est prévu sur un bureau qui nomme la fenêtre qui a le clavier. Le journal dit **« The price-check hotkey closes the pinned window over the game »**, puis **« Copy sent by the price-check hotkey to the window of class … »**. ❌ Si le jeu devient noir ou ne s'assombrit pas, si rien ne s'ouvre, ou si le journal dit « The copy can't be sent: … ».
 
 3. **Le clavier reste dans la fenêtre** (hypothèse 2) : clique dans un champ **min**, tape `1`, attends cinq secondes, tape `2`.
    ✅ Le champ montre `12` et aucun flacon n'est bu : le bureau n'a pas repris le clavier.
 
-4. **Le clavier revient au jeu** (hypothèse 3) : appuie sur **Échap**, puis sur `1`, puis sur `I`.
+4. **Le clavier revient au jeu** (hypothèse 3) : appuie deux fois sur **Échap** (la première quitte le champ, la seconde ferme la fenêtre), puis sur `1`, puis sur `I`.
    ✅ Le flacon est bu et l'inventaire réagit, sans délai d'une demi-seconde. ❌ Si le journal dit « The keyboard can't be given back to the game: refused ».
 
 5. **La fenêtre reçoit la souris sur un seul écran** (hypothèses 3 et 6) : bouge la souris dans le jeu deux secondes, **Ctrl+D** sur un objet, puis survole la fenêtre et clique sur **« Show N stats »**.
