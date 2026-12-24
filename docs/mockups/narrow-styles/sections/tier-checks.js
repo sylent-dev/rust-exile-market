@@ -3,20 +3,17 @@
 // the hotkey starts above all (22aa), already holds the lines that matter. The owner's choice of 2026-11-10 (17e3f:
 // every modifier of a rare unchecked, the tiers 1 or 2 checked turned down as the rule) stays the default: a tier
 // measures a roll within the game, not what the market pays for; a player who asks for it chooses it.
-// Chosen by the owner on 2026-12-24, each one Claude Code's advice:
+// Chosen by the owner on 2026-12-24, the first four Claude Code's advice:
 //   1. one row of pills under its title, as « Filters start at », « None » first: one click a value;
 //   3. the tiers offered: T1, T1 and T2, T1 to T3;
 //   6. a line that a total or a DPS checked at first already counts stays unchecked, the rule of a magic item
 //      (specs.md, Rare and magic items);
 //   8. a modifier of one tier only on its base, written without tier (every modifier of a jewel, of the Breach, of
-//      a lord of the Abyss), is never checked: nothing tells whether it is good.
+//      a lord of the Abyss), is never checked: nothing tells whether it is good;
+//   11. a pill of several tiers joins its two tiers with a small arrow drawn between them, the owner's idea:
+//      « T1–T3 » may read as T1 and T3, without T2.
 // The line under the pills says one thing on one line (owner, 2026-12-24): what the choice does, not what it costs.
-// Set aside: 2, 4, 5, 7 and 9, in the card of the section.
-// Open, one choice: how a pill of several tiers is written (owner, 2026-12-24: « T1–T3 » may read as T1 and T3,
-// without T2):
-//   10. a dash, as the ranges of the rolls (« 15–18 ») and the tiers of a field's tooltip (« T13–T1 »);
-//   11. a small arrow drawn between the two, the owner's idea;
-//   12. the arrow of the font, « → », which the Manrope of the application holds: the same idea, as text.
+// Set aside: 2, 4, 5, 7, 9, 10 and 12, in the card of the section.
 // Measured on 2026-12-24: what each tier checks on the 30 rare items and jewels of the test items (a throwaway
 // prototype of the rule), and the offers four searches found on the trade site (docs/trade-site-usage.md): the
 // card of the section.
@@ -39,30 +36,17 @@ const TC_TEXT = {
 
 // The worst tier the setting offers (3).
 const TC_WORST = 3;
-// The choice left of the page, kept in the address with the choices of the header: what joins the two tiers of a
-// pill. The arrow of 11 is drawn as the icons, in the color of the text of its pill.
-const TC_SPANS = {
-  10: ["a dash, T1–T3", "–"],
-  11: ["an arrow drawn", `<svg class="tc-arrow" width="11" height="9" viewBox="0 0 11 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4.5h9M6.8 1.3 10 4.5 6.8 7.7"/></svg>`],
-  12: ["the arrow of the font, T1 → T3", " → "],
-};
-chosen.tcSpan = params.get("tcSpan") in TC_SPANS ? params.get("tcSpan") : "10";
-// The worst tier checked at first, 0 for none.
+// The arrow between the two tiers of a pill, drawn as the icons, in the color of the text of its pill.
+const TC_ARROW = `<svg class="tc-arrow" width="11" height="9" viewBox="0 0 11 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4.5h9M6.8 1.3 10 4.5 6.8 7.7"/></svg>`;
+// The worst tier checked at first, 0 for none, kept in the address with the choices of the header.
 chosen.tcFrom = String(Math.min(Math.max(Math.trunc(Number(params.get("tcFrom"))) || 0, 0), TC_WORST));
 const tcFrom = () => Number(chosen.tcFrom);
-
-// The choice left, of the page and not of the application: a number chooses a lead.
-const tcBoard = () => `<div class="tc-board"><div class="tc-decision"><span>A pill of several tiers</span>${Object.entries(TC_SPANS).map(([value, [text]]) =>
-  `<button type="button" data-tc="tcSpan" data-value="${value}" aria-pressed="${chosen.tcSpan === value}"><b>${value}</b> ${text}</button>`).join("")}</div>
-  <p>Claude Code's advice: <b>12</b>. An arrow says « from T1 to T3 » where a dash may read as « T1 and T3 »; the one of the font is text,
-  as every other pill of the settings, so the application draws it as it is here, where <b>11</b> takes a pill of its own kind
-  (about 40 lines: a row of pills draws one text per pill today).</p></div>`;
 
 // The row of the setting: its title, the pills, « None » first, and a line that follows the pill.
 const tcField = fr => {
   const t = TC_TEXT[fr ? "fr" : "en"];
   const from = tcFrom();
-  const pill = tier => `<span class="${tier === from ? "on" : ""}" data-from="${tier}">${tier === 0 ? t.none : tier === 1 ? "T1" : `T1${TC_SPANS[chosen.tcSpan][1]}T${tier}`}</span>`;
+  const pill = tier => `<span class="${tier === from ? "on" : ""}" data-from="${tier}">${tier === 0 ? t.none : tier === 1 ? "T1" : `T1${TC_ARROW}T${tier}`}</span>`;
   return `<div class="field tc-field"><span class="app-seller-label">${t.label}</span>
     <div class="tc-pills">${Array.from({ length: TC_WORST + 1 }, (_, tier) => pill(tier)).join("")}</div>
     <span class="app-hotkey-note">${from === 0 ? t.off : t.on(t.tiers(from))}</span></div>`;
@@ -128,7 +112,6 @@ const tcTiaraRows = caMark(caWithRarity(ruled([...tcTiaraStats.slice(0, tcTiaraA
 
 // What each slot of the section draws, from the choices of the moment.
 const TC_SLOTS = {
-  board: tcBoard,
   settings: () => tcSettings(false),
   settingsFr: () => tcSettings(true),
   ring: () => caWin({ it: RULE_RING, rows: tcRows(tcRingRows) }),
@@ -155,23 +138,18 @@ function tcRedraw() {
       `The setting checks ${tcPlural(lines, "line")} · ${tcPlural(stats, "stat filter")} checked at first in all.`;
   });
 }
-const tcChoose = (key, value) => {
-  chosen[key] = value;
+document.addEventListener("click", event => {
+  const pill = event.target.closest(".tc-pills span");
+  if (!pill) return;
+  chosen.tcFrom = pill.dataset.from;
   saveAddress();
   tcRedraw();
-};
-document.addEventListener("click", event => {
-  const lead = event.target.closest(".tc-board button");
-  const pill = event.target.closest(".tc-pills span");
-  if (lead) tcChoose(lead.dataset.tc, lead.dataset.value);
-  else if (pill) tcChoose("tcFrom", pill.dataset.from);
 });
 // The sheet is drawn again at each tab of the page: the slots are filled again from the choices.
 new MutationObserver(tcRedraw).observe(document.getElementById("sheet"), { childList: true });
 
-SECTIONS.unshift(["Rare lines checked from a tier (20d): chosen 1, 3, 6 and 8 (owner, 2026-12-24); one choice left, a pill of several tiers, 10 to 12", [
-  ["The choice left: click a number, the pills of both settings follow; the address keeps it", tcSlot("board")],
-  ["The setting, under Search, before « Filters start at »; « None » at first, the rule of today. Click a pill: the items on the right follow", tcSlot("settings")],
+SECTIONS.unshift(["Rare lines checked from a tier (20d): chosen 1, 3, 6, 8 and 11 (owner, 2026-12-24)", [
+  ["The setting, under Search, before « Filters start at »; « None » at first, the rule of today. Click a pill: the items on the right follow, and the address keeps it", tcSlot("settings")],
   [tcLabel("Your ring: three of its lines are tiers 1."), tcSlot("ring")],
   [tcLabel("Your Breach ring: its life per kill is a tier 2; its chaos resistance, a tier 3, is counted by a checked total, so left unchecked; the life of its minions has one tier only, never checked."), tcSlot("breach")],
   [tcLabel("A bow: a tier 1; its physical damage and its attack speed, tiers 2, are counted by its checked DPS, so left unchecked."), tcSlot("bow")],
@@ -194,7 +172,8 @@ SECTIONS.unshift(["Rare lines checked from a tier (20d): chosen 1, 3, 6 and 8 (o
     "<b>4</b>, the tiers up to T5: half of the test items then start with four stat filters or more. <b>5</b>, T1 and T2 alone.",
     "<b>7</b>, a line a checked total or DPS counts checked too: the search then filters twice on it.",
     "<b>9</b>, a modifier of one tier only checked as a tier 1, the best it can be: every line of a jewel then starts checked.",
-    "<b>A second sentence under the pills</b> (« Each line checked finds fewer offers. », « you check what matters to you »): one line says the thing (owner, 2026-12-24). « T1 to T3 » in words in a pill (owner).",
+    "<b>10</b>, a dash in a pill of several tiers: « T1–T3 » may read as T1 and T3, without T2 (owner). <b>12</b>, the arrow of the font, « T1 → T3 », which the Manrope of the application holds and would cost no code: the owner chose the arrow drawn. « T1 to T3 » in words (owner).",
+    "<b>A second sentence under the pills</b> (« Each line checked finds fewer offers. », « you check what matters to you »): one line says the thing (owner, 2026-12-24).",
     "<b>A cap on the lines checked</b> (two at most, turned down on 2026-11-10); a number that starts at the lowest roll of its tier rather than at the share: on the three tiers 1 of the ring, 30.5, 15 and 60 against 30, 14 and 60 at 90 %, a second rule for the same offers.",
   ])],
   ["Measured on 2026-12-24: the test items, with a prototype thrown away; then four searches of the trade site", ssCard("What each tier checks, and the offers it leaves", [
