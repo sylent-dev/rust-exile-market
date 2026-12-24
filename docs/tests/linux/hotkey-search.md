@@ -1,8 +1,8 @@
-# La première recherche lancée par le raccourci : les tests (22aa2)
+# La première recherche lancée par le raccourci : les tests (22aa2, 20d2)
 
 ## Pourquoi
 
-Ctrl+D lance maintenant tout seul la première recherche d'un objet à estimer (un rare, un magique, un normal, un joyau, une gemme), dans les limites du site d'échange ; le réglage **Search the offers on the hotkey** (« Chercher les offres au raccourci ») le coupe. Les tests vérifient qu'elle part là où il faut, et surtout qu'elle ne part nulle part ailleurs : pendant une attente, à un Ctrl+C, pour un objet déjà cherché, le réglage décoché. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
+Ctrl+D lance maintenant tout seul la première recherche d'un objet à estimer (un rare, un magique, un normal, un joyau, une gemme), dans les limites du site d'échange ; le réglage **Search the offers on the hotkey** (« Chercher les offres au raccourci ») le coupe. Les tests vérifient qu'elle part là où il faut, et surtout qu'elle ne part nulle part ailleurs : pendant une attente, à un Ctrl+C, pour un objet déjà cherché, le réglage décoché. Depuis l'étape 20d2, le réglage **Check the modifiers of a rare item** (« Cocher les modificateurs d'un objet rare ») coche au départ les lignes d'un rare dont le palier est parmi les meilleurs : le test 5 vérifie que la recherche du raccourci part avec elles. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
 
 ## Avant
 
@@ -16,7 +16,7 @@ Ctrl+D lance maintenant tout seul la première recherche d'un objet à estimer (
    puis lance l'application avec `target/release/exile-market`.
 
 3. Ouvre les réglages (l'engrenage) : sous **Search** (« Recherche »), la première case, **Search the offers on the hotkey**, est cochée. Referme-les.
-4. Lance le jeu en **plein écran fenêtré**, dans ton repaire, avec dans l'inventaire trois objets rares jamais cherchés (A, B et C, des armes ou des armures), un unique et un **joyau rare**.
+4. Lance le jeu en **plein écran fenêtré**, dans ton repaire, avec dans l'inventaire quatre objets rares jamais cherchés (A, B, C et D, des armes ou des armures), un unique et un **joyau rare**.
 5. Le journal est dans `~/.local/state/exile-market/exile-market.log`. Pour le lire pendant les tests, dans un second onglet de Konsole :
 
    ```
@@ -45,7 +45,12 @@ Si une recherche échoue ou est refusée pendant les tests (le réseau, le site 
 4. **Le réglage décoché** : dans les réglages, décoche **Search the offers on the hotkey**, puis **Ctrl+D** sur C. Clique ensuite sur la loupe. Recoche le réglage à la fin.
    ✅ C s'affiche comme avant l'étape 22aa : la ligne « One search per click, within the limits of the trade site. », la loupe qui bat deux fois, et rien ne part avant ton clic. Au clic, les offres arrivent.
 
-5. **Test libre** : trie ton butin au raccourci pendant quelques minutes, comme en jeu, le réglage coché.
+5. **Les lignes d'un rare cochées par leur palier** : dans les réglages, sous **Search**, à la ligne **Check the modifiers of a rare item** (« Cocher les modificateurs d'un objet rare »), clique la pastille **T1 → T3**. Attends 10 secondes après la recherche du test 4, puis **Ctrl+D** sur D. Ensuite, D encore affiché, rouvre les réglages et clique la pastille **None** (« Aucun »). Si aucune ligne de D n'a un palier T1, T2 ou T3 écrit dessous, refais le test avec un autre rare jamais cherché.
+   ✅ Dans les réglages, la pastille **T1 → T3** devient blanche, sa flèche sombre, et la ligne sous les pastilles dit « The modifiers of tiers 1 to 3 of a rare item start checked. » (« Les modificateurs de paliers 1 à 3 d'un objet rare partent cochés. »), sur une seule ligne.
+   ✅ La recherche de D part toute seule, comme au test 1. Sous **Prefixes** et **Suffixes** (« Préfixes », « Suffixes »), chaque ligne dont le palier écrit dessous est T1, T2 ou T3 est cochée (les lignes d'un modificateur hybride suivent le palier écrit sous sa dernière ligne), sauf celles que compte déjà un total coché du groupe **Pseudo** (résistances, vie, mana, attributs) ou un DPS coché du groupe **Weapon** (« Arme » : dégâts et vitesse d'attaque). Les lignes de palier 4 et au-delà, celles sans numéro de palier, les implicites, les runes et les enchantements restent décochés.
+   ✅ Sur **None**, la ligne sous les pastilles dit « Every modifier of a rare item starts unchecked. » (« Tous les modificateurs d'un objet rare partent décochés. »), et les lignes de D que le réglage avait cochées se décochent aussitôt, sans nouvelle recherche : ses offres restent affichées.
+
+6. **Test libre** : trie ton butin au raccourci pendant quelques minutes, comme en jeu, le réglage coché.
    ✅ Jamais plus d'une recherche toutes les 10 secondes ; note toute recherche que tu n'attendais pas, et toute attente longue (« Trade site limit: next search in … »).
 
 ## Résultats
@@ -56,4 +61,5 @@ Si une recherche échoue ou est refusée pendant les tests (le réseau, le site 
 | 2. Une attente la retient | | |
 | 3. Ce qui ne part jamais tout seul | | |
 | 4. Le réglage décoché | | |
-| 5. Test libre | | |
+| 5. Les lignes d'un rare cochées par leur palier | | |
+| 6. Test libre | | |
