@@ -875,7 +875,7 @@ fn a_part_in_two_neighbouring_tiers_counts_as_the_worse_of_them() {
 }
 
 #[test]
-fn the_worst_tier_found_from_values_is_none_once_one_of_them_is_written_without_number() {
+fn the_worst_tier_found_from_values_is_the_worse_of_them_and_none_once_one_has_no_number() {
     let affix_tier = |affix, tier, hides_number| AffixTier {
         affix,
         tier,
@@ -916,6 +916,10 @@ fn the_worst_tier_found_from_values_is_none_once_one_of_them_is_written_without_
     let summed = split(part_of(&[1, 2], false), part_of(&[3], false));
     assert_eq!(worst_tier_found(&summed, 1), Some(3));
     assert_eq!(worst_tier_found(&summed, 0), Some(2));
+    // The hybrid worse than the pure part: the summed line by the hybrid.
+    let worse_hybrid = split(part_of(&[3], false), part_of(&[1], false));
+    assert_eq!(worst_tier_found(&worse_hybrid, 1), Some(3));
+    assert_eq!(worst_tier_found(&worse_hybrid, 0), Some(3));
     let pure_of_one_tier = split(part_of(&[1], false), part_of(&[1], true));
     assert_eq!(worst_tier_found(&pure_of_one_tier, 1), None);
     assert_eq!(worst_tier_found(&pure_of_one_tier, 0), Some(1));
