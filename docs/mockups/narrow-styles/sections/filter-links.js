@@ -13,9 +13,11 @@
 //   8. one pill in two halves;
 //   9. a cross in the count, "5 filters ×", and the arrow back beside it;
 //   10. the tags of 5, one with nothing to do not drawn (the owner's idea, for less noise): only what can be clicked
-//      shows, "Reset" coming when a filter changed, which is when it is of use.
-// Claude Code's advice: 10. Each keeps its place, "Uncheck all" at the edge and "Reset" on its left: if one took the
-// place of the other, a double click on "Uncheck all" would put everything back. The rule then holds in the whole
+//      shows, "Reset" coming when a filter changed, which is when it is of use; each keeps its place;
+//   11. as 10, what shows always at the edge (the owner: in 10, "Reset" alone isn't aligned with anything): "Reset"
+//      takes the place of "Uncheck all" once everything is unchecked, and back; neither hears the second click of a
+//      double click, which would undo the first.
+// Claude Code's advice: 11. After "Uncheck all", its place holds what undoes it. The rule then holds in the whole
 // block: "Hide stats", the state tags and "1 open" have a background and are clicked, "5 filters" has none and isn't.
 // In 9, the cross promises to take every filter away, where the base and the rarity stay; in 7, nothing says what the
 // icons do before the tooltip.
@@ -38,11 +40,21 @@ const flWin = (lead, html) => {
 };
 const flUnique = () => caWin({ it: CA_UNIQUE, rows: caUniqueRows, fixed: HH_PRICE });
 
-SECTIONS.unshift(["The links of the filters (22ae): « Uncheck all » and « Reset », 4 to 10, to choose", [
+// 11: neither action hears the second click of a double click, the other one being under the pointer by then (300 ms,
+// the delay of egui).
+let flClicked = -Infinity;
+document.addEventListener("click", event => {
+  if (!event.target.closest('[data-fl="11"] .app-ca-action')) return;
+  if (event.timeStamp - flClicked < 300) event.stopPropagation();
+  flClicked = event.timeStamp;
+}, true);
+
+SECTIONS.unshift(["The links of the filters (22ae): « Uncheck all » and « Reset », 4 to 11, to choose", [
   [oaLabel("Today · two grays: « Uncheck all » acts, « Reset » has nothing to do yet"), flWin("today", flUnique())],
-  [oaLabel("4 · The words alone, white or faint; they grow a little under the pointer"), flWin("4", flUnique())],
   [oaLabel("5 · A tag, as « 1 open »: a background when it can be clicked, none when it can't"), flWin("5", flUnique())],
-  [oaLabel("10 · As 5, what can't be clicked not drawn: change a filter, « Reset » comes (my advice)"), flWin("10", flUnique())],
+  [oaLabel("10 · As 5, what can't be clicked not drawn: change a filter, « Reset » comes; each keeps its place"), flWin("10", flUnique())],
+  [oaLabel("11 · As 10, what shows always at the edge: « Reset » takes the place of « Uncheck all » (my advice)"), flWin("11", flUnique())],
+  [oaLabel("4 · The words alone, white or faint; they grow a little under the pointer"), flWin("4", flUnique())],
   [oaLabel("6 · An icon before the word, which plays the action under the pointer"), flWin("6", flUnique())],
   [oaLabel("7 · The icons alone, their names in their tooltips"), flWin("7", flUnique())],
   [oaLabel("8 · One pill in two halves"), flWin("8", flUnique())],
