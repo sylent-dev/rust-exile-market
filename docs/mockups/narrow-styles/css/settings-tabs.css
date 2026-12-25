@@ -1,0 +1,22 @@
+/* Section Settings in tabs (20e): the window at its first size, the tabs over the settings, which scroll under them
+   in a window too low. */
+.sb-win { height: 720px; display: flex; flex-direction: column; }
+.sb-win.is-low { width: 360px; height: 420px; }
+.sb-win > * { flex: none; }
+.sb-win > .sb-body, .sb-win > .empty { flex: 1 1 auto; min-height: 0; }
+.sb-win > .sb-body { overflow-y: auto; padding-top: 0; }
+.sb-head { padding-bottom: 0; }
+/* The first group of a tab: under the tabs, without the line of the groups after another. */
+.sb-win .sb-body.settings > .field:first-child:has(> .label) { margin-top: 16px; border-top: 0; padding-top: 0; }
+.sb-body > .field:first-child { margin-top: 16px; }
+.sb-tabs { display: flex; }
+.sb-tabs span { color: var(--weak); white-space: nowrap; cursor: pointer; }
+.sb-tabs span:hover { color: var(--text); }
+.sb-tabs span.on { color: var(--text); cursor: default; }
+
+.sb-win .sb-head { padding: 0; }
+/* The names on a band darker than the title bar (the style chosen, Slate; the other two keep its color). */
+.sb-tabs { position: relative; gap: 20px; padding: 0 14px; background: var(--bg-tabs, var(--bg-a)); font-weight: 600; }
+.sb-tabs span { padding: 7px 0 9px; }
+/* The mark of the tab shown, 2 px in the accent on the edge of the settings, placed by the script. */
+.sb-mark { position: absolute; bottom: 0; height: 2px; background: var(--accent); }

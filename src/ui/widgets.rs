@@ -15,6 +15,7 @@ use egui::{
 
 use self::pill_label::LaidLabel;
 pub use self::pill_label::PillLabel;
+pub use self::tabs::tabs;
 use super::icons;
 use super::images;
 use super::relief::{self, Pressed};
@@ -22,6 +23,8 @@ use super::theme::{color, size, text};
 use crate::i18n::CutSentence;
 
 mod pill_label;
+mod slide;
+mod tabs;
 
 /// Paints the cyan bolt of an offer of instant buyout in the `square` it fills, at `opacity`
 /// (1 in the list of the offers, faint behind the words of the tooltip).
@@ -509,65 +512,6 @@ mod pill_row {
     pub const GAP: f32 = 2.0;
 }
 
-/// The slide of the white pill of two pills joined, kept from one frame to the next.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Slide {
-    /// Where it started: 0 under the first pill, 1 under the second, or between.
-    from: f32,
-    /// Whether it goes to the second pill.
-    to_second: bool,
-    /// When it started, in seconds of `egui::InputState::time`; minus infinity for a pill placed
-    /// at once.
-    start: f64,
-}
-
-impl Slide {
-    /// The white pill placed at once under the second pill, or the first.
-    fn placed(second: bool) -> Self {
-        Self {
-            from: f32::from(u8::from(second)),
-            to_second: second,
-            start: f64::NEG_INFINITY,
-        }
-    }
-
-    /// The slide toward the second pill, or the first, at `now`: the same one when it already
-    /// goes there, else a new one from where the pill stands.
-    fn toward(self, to_second: bool, now: f64) -> Self {
-        if self.to_second == to_second {
-            self
-        } else {
-            Self {
-                from: self.at(now),
-                to_second,
-                start: now,
-            }
-        }
-    }
-
-    /// Where the white pill stands at `now`.
-    fn at(self, now: f64) -> f32 {
-        // Any duration, infinite for a pill placed at once: clamped after, so no precision
-        // lost that matters.
-        #[expect(clippy::cast_possible_truncation)]
-        let elapsed = (now - self.start) as f32;
-        let to = f32::from(u8::from(self.to_second));
-        slide_at(self.from, to, elapsed / super::theme::motion::SLIDE)
-    }
-
-    /// Whether it is still on its way at `now`, told by the time: never for a pill placed at
-    /// once.
-    fn sliding(self, now: f64) -> bool {
-        now - self.start < f64::from(super::theme::motion::SLIDE)
-    }
-}
-
-/// Where a slide from `from` to `to` stands after `progress` of its time (0 to 1, clamped), slowing
-/// down at its end.
-fn slide_at(from: f32, to: f32, progress: f32) -> f32 {
-    from + (to - from) * super::theme::motion::slowing(progress.clamp(0.0, 1.0))
-}
-
 /// A pill of [`segmented()`] or of [`pill_row()`]: its label, and what a screen reader says of
 /// it ("Log: This session").
 pub struct Pill<'a> {
@@ -677,18 +621,8 @@ pub fn segmented(ui: &mut Ui, id: egui::Id, pills: &[Pill; 2], chosen: usize) ->
         response
     });
 
-    let to_second = chosen == 1;
-    let now = ui.input(|input| input.time);
-    let slide = ui.data_mut(|data| {
-        let slide = data.get_temp_mut_or_insert_with(id, || Slide::placed(to_second));
-        *slide = slide.toward(to_second, now);
-        *slide
-    });
-    if slide.sliding(now) {
-        ui.ctx().request_repaint();
-    }
     // 0 under the first pill, 1 under the second.
-    let t = slide.at(now);
+    let t = slide::mark_place(ui, id, chosen.min(1));
 
     let painter = ui.painter();
     let radius = CornerRadius::same(size::RADIUS);
@@ -736,44 +670,5 @@ mod tests {
             })
             .collect();
         assert_eq!(sections, [("Join a: ", false), ("a", true), (".", false)]);
-    }
-
-    #[test]
-    fn the_white_pill_is_placed_at_once_the_first_time() {
-        let placed = Slide::placed(true);
-
-        assert!((placed.at(0.0) - 1.0).abs() < f32::EPSILON);
-        assert!(!placed.sliding(0.0));
-    }
-
-    #[test]
-    fn the_same_target_keeps_the_slide() {
-        let going = Slide::placed(false).toward(true, 10.0);
-
-        assert_eq!(going.toward(true, 10.1), going, "a frame drawn again");
-        assert!(going.sliding(10.1));
-        assert!(!going.sliding(10.3), "over after its time");
-    }
-
-    #[test]
-    fn a_slide_turned_back_starts_from_where_the_pill_stands() {
-        let going = Slide::placed(false).toward(true, 10.0);
-        let midway = going.at(10.066);
-        let back = going.toward(false, 10.066);
-
-        assert!(midway > 0.5 && midway < 1.0, "{midway}");
-        assert!((back.at(10.066) - midway).abs() < f32::EPSILON, "no jump");
-        assert!(back.at(10.1) < midway, "on its way back");
-        assert!(back.at(11.0).abs() < f32::EPSILON, "arrived");
-    }
-
-    #[test]
-    fn a_slide_ends_on_its_target() {
-        assert!((slide_at(0.3, 1.0, 1.0) - 1.0).abs() < f32::EPSILON);
-        assert!(
-            (slide_at(0.3, 1.0, 7.0) - 1.0).abs() < f32::EPSILON,
-            "past its time"
-        );
-        assert!((slide_at(0.3, 1.0, 0.0) - 0.3).abs() < f32::EPSILON);
     }
 }

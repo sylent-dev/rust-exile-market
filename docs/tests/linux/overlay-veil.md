@@ -19,7 +19,7 @@ Une fois épinglée par un clic ou un tour de molette, la fenêtre par-dessus le
    tail -F ~/.local/state/exile-market/exile-market.log
    ```
 
-4. Dans les réglages (l'engrenage), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
+4. Dans les réglages (l'engrenage), onglet **General** (« Général »), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
 5. Lance le jeu en **plein écran fenêtré**, dans ton repaire, avec un flacon sur la touche `1`, l'inventaire ouvert.
 
 ## Les tests

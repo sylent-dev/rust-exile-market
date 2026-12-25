@@ -70,6 +70,7 @@
 [data-theme="slate"] {
   --bg-a: #0f1216;
   --bg-b: #151a20;
+  --bg-tabs: #090b0d;     /* the band of the tabs of the settings: the title bar, 40 % darker (20e) */
   --row-alt: #1a2028;
   --banner: #8a6a10;        /* dark yellow: warnings stand apart from the league colors */
   --banner-text: #f8edc2;

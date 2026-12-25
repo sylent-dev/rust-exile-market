@@ -1,9 +1,10 @@
-//! The settings, in place of the content of the window: the language; under Game, always on top
-//! and close with the game; the price-check hotkey; under Search, the search of the offers on
-//! the hotkey, the pseudo totals, the sellers searched, the tiers of the modifiers of a rare
-//! item that start checked and the share of the values of an item its filters start at; and at
-//! the bottom the disclaimer. Close with the game, the hotkey and
-//! its search show only where the application works with the game
+//! The settings, in place of the content of the window, in two tabs by topic. General: the
+//! language; under Game, always on top and close with the game; the price-check hotkey. Search:
+//! under Offers, their search on the hotkey and the sellers searched; under Filters, the pseudo
+//! totals, the tiers of the modifiers of a rare item that start checked and the share of the
+//! values of an item its filters start at. A setting goes to General only when it has no topic of
+//! its own (`specs.md`, Settings). At the bottom of each tab, the disclaimer. Close with the game,
+//! the hotkey and its search show only where the application works with the game
 //! ([`crate::WORKS_WITH_THE_GAME`]).
 
 use egui::text::{LayoutJob, TextFormat};
@@ -12,7 +13,7 @@ use egui::{
     vec2,
 };
 
-use super::hotkey_list::{self, HotkeyList, HotkeyListAction, KeysButton};
+use super::hotkey_list::{self, HotkeyList, HotkeyListAction, KEYS_BUTTON_HEIGHT, KeysButton};
 use super::keys::{self, Emphasis};
 use super::scroll;
 use super::theme::{color, size, text};
@@ -24,28 +25,38 @@ use crate::settings::{
 };
 use crate::trade::query::Sellers;
 
-/// The space above and under the settings.
+/// The space above and under the settings of a tab.
 const PADDING_Y: f32 = 12.0;
-/// The space above the first group of choices, under the title.
-const FIRST_GROUP_GAP: f32 = 16.0;
+/// The space above the first group of a tab, besides [`PADDING_Y`].
+const FIRST_GROUP_GAP: f32 = 4.0;
+// The spaces below give each row the place it has in the mock-up, whose lines of text aren't as
+// high as those of egui: the places measured there on 2026-12-25 are in the tests.
 /// The space above the title of a setting whose choices are under it (the sellers, the tiers
 /// checked, the share the filters start at), under the line of the setting before it (mock-up
 /// section "Seller status (22s)", S1).
-const TITLED_SETTING_GAP: f32 = 16.0;
+const TITLED_SETTING_GAP: f32 = 17.0;
 /// The space above the line over each group but the first (mock-up section "Seller status
 /// (22s)", the labels D).
-const GROUP_LINE_GAP: f32 = 6.0;
+const GROUP_LINE_GAP: f32 = 7.0;
 /// The space between the line over a group and its label (the same mock-up section).
 const LINE_TO_LABEL: f32 = 14.0;
 /// The thickness of the line over each group but the first.
 const GROUP_LINE_THICKNESS: f32 = 1.0;
-/// The space between the choices of a group, and under its label.
+/// The height of the label of a group: that of its font, without the room egui keeps above and
+/// under the letters.
+const GROUP_LABEL_HEIGHT: f32 = 12.0;
+/// The space under the label of a group, and between the title of a setting, its choices and the
+/// line under them.
 const CHOICE_GAP: f32 = 6.0;
+/// The space between two radios.
+const RADIO_GAP: f32 = 7.0;
 /// The space above the second row of a checkbox of a group, closer than the groups (mock-up
 /// section "Close with the game (20a1)").
-const CHECK_ROW_GAP: f32 = 12.0;
+const CHECK_ROW_GAP: f32 = 13.0;
 /// The space between the title of a checkbox and its line under it (the same mock-up section).
 const LINE_GAP: f32 = 1.0;
+/// The height of each line of the text under the title of a checkbox (the same mock-up section).
+const LINE_HEIGHT: f32 = 15.0;
 /// The space above the disclaimer, at the bottom of the settings (the mock-up, `.disclaimer`).
 const DISCLAIMER_GAP: f32 = 22.0;
 
@@ -80,9 +91,42 @@ const PSEUDO_TOTALS: CheckRow = CheckRow {
     line: Message::SettingsPseudoTotalsHelp,
 };
 
+/// A tab of the settings.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsTab {
+    /// The language, the game and the hotkey, which have no topic of their own.
+    #[default]
+    General,
+    /// The offers searched and the filters an item starts with.
+    Search,
+}
+
+impl SettingsTab {
+    /// The tabs, in their order.
+    const ALL: [Self; 2] = [Self::General, Self::Search];
+
+    /// Its place in [`Self::ALL`], from 0.
+    fn index(self) -> usize {
+        Self::ALL
+            .iter()
+            .position(|&tab| tab == self)
+            .expect("every tab is in `ALL`")
+    }
+
+    /// The name of the tab.
+    fn name(self) -> Message {
+        match self {
+            Self::General => Message::SettingsGeneral,
+            Self::Search => Message::SettingsSearch,
+        }
+    }
+}
+
 /// What the player did in the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingsAction {
+    /// Clicked another tab.
+    Show(SettingsTab),
     Change(SettingChange),
     /// Opened or closed the list of the keys of the hotkey, with its button.
     ToggleKeys,
@@ -90,9 +134,10 @@ pub enum SettingsAction {
     CloseKeys,
 }
 
-/// The settings, in place of the item: each group of settings, and the disclaimer.
+/// The settings, in place of the item: their tabs, and the groups of the one shown.
 pub struct SettingsPanel<'a> {
     settings: &'a Settings,
+    tab: SettingsTab,
     i18n: &'a Translator,
     hotkey: HotkeyState,
     /// The keys the hotkey holds, which the line of the key taken names: those of the settings,
@@ -103,18 +148,26 @@ pub struct SettingsPanel<'a> {
 }
 
 impl<'a> SettingsPanel<'a> {
-    /// The settings, with what the price-check `hotkey` does now; its group, Close with the
-    /// game and the search on the hotkey are drawn only on a system where the application works
-    /// with the game.
+    /// The settings, on their first tab, with what the price-check `hotkey` does now; its group,
+    /// Close with the game and the search on the hotkey are drawn only on a system where the
+    /// application works with the game.
     #[must_use]
     pub fn new(settings: &'a Settings, i18n: &'a Translator, hotkey: HotkeyState) -> Self {
         Self {
             settings,
+            tab: SettingsTab::default(),
             i18n,
             hotkey,
             held: settings.hotkey().keys,
             keys_open: false,
         }
+    }
+
+    /// The tab shown.
+    #[must_use]
+    pub fn tab(mut self, tab: SettingsTab) -> Self {
+        self.tab = tab;
+        self
     }
 
     /// The keys the hotkey holds, when they aren't those of the settings.
@@ -131,61 +184,94 @@ impl<'a> SettingsPanel<'a> {
         self
     }
 
-    /// The settings no longer drawn: the list of the keys forgets its animation, so that it
-    /// doesn't fade out when they open again, and they open again at the top.
+    /// The settings no longer drawn: they open again as a tab just clicked, at its top.
     pub fn forget(ctx: &egui::Context) {
-        hotkey_list::forget(ctx);
-        ctx.data_mut(|data| data.insert_temp(closed_id(), true));
+        ctx.data_mut(|data| data.remove::<SettingsTab>(drawn_tab_id()));
     }
 
-    /// Draws the settings; what the player did, if anything. They scroll in a window too low for
-    /// them, like the bug report, from the top at each opening.
+    /// Draws the tabs, then the settings of the one shown; what the player did, if anything. In
+    /// a window too low for them, the settings scroll under their tabs, like the bug report,
+    /// from the top at each opening and at each change of tab.
     pub fn show(self, ui: &mut Ui) -> Option<SettingsAction> {
-        let opening = ui.data_mut(|data| data.remove_temp::<bool>(closed_id()).is_some());
+        let is_new = ui.data_mut(|data| {
+            let drawn_before = data.get_temp(drawn_tab_id());
+            data.insert_temp(drawn_tab_id(), self.tab);
+            drawn_before != Some(self.tab)
+        });
+        if is_new {
+            // Left while its list was open or closing: it doesn't fade out when it is drawn again.
+            hotkey_list::forget(ui.ctx());
+        }
         CentralPanel::no_frame()
             .frame(Frame::NONE.fill(color::BAND_B))
             .show(ui, |ui| {
+                ui.spacing_mut().item_spacing = Vec2::ZERO;
+                let tab = self.tabs(ui).map(SettingsAction::Show);
                 let mut area = ScrollArea::vertical()
                     .id_salt("settings")
                     .auto_shrink(false);
-                if opening {
+                if is_new {
                     area = area.vertical_scroll_offset(0.0);
                 }
-                scroll(ui, area, |ui| {
+                let action = scroll(ui, area, |ui| {
                     Frame::NONE
                         .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
-                        .show(ui, |ui| self.content(ui))
+                        .show(ui, |ui| {
+                            // The ids of a tab are its own: the focus of the keyboard on a row
+                            // doesn't go to the row of the same rank in the other tab.
+                            ui.push_id(self.tab, |ui| self.content(ui)).inner
+                        })
                         .inner
                 })
-                .inner
+                .inner;
+                // The click on a tab wins over the click outside the list of the keys, which it
+                // closes too.
+                tab.or(action)
             })
             .inner
     }
 
-    /// The settings, under their title; what the player did, if anything.
+    /// The tabs, by name; the one clicked, if another one.
+    fn tabs(&self, ui: &mut Ui) -> Option<SettingsTab> {
+        let names = SettingsTab::ALL.map(|tab| self.i18n.text(tab.name()));
+        widgets::tabs(
+            ui,
+            ui.make_persistent_id("settings-tabs"),
+            &names.each_ref().map(String::as_str),
+            self.tab.index(),
+        )
+        .map(|index| SettingsTab::ALL[index])
+    }
+
+    /// The settings of the tab shown, over the disclaimer; what the player did, if anything.
     fn content(&self, ui: &mut Ui) -> Option<SettingsAction> {
-        ui.spacing_mut().item_spacing = Vec2::ZERO;
-        ui.label(
-            RichText::new(self.i18n.text(Message::SettingsTitle))
-                .font(text::title())
-                .color(color::TEXT),
-        );
+        let action = match self.tab {
+            SettingsTab::General => self.general(ui),
+            SettingsTab::Search => self.search(ui).map(SettingsAction::Change),
+        };
+        self.disclaimer(ui);
+        action
+    }
+
+    /// The tab General: the language, then what the application does with the game.
+    fn general(&self, ui: &mut Ui) -> Option<SettingsAction> {
         let language = self.language(ui);
         let game = self.game(ui);
         let hotkey = crate::WORKS_WITH_THE_GAME
             .then(|| self.hotkey(ui))
             .flatten();
-        let search = self.search(ui);
-        self.disclaimer(ui);
         // A change wins over the click outside the list of the keys, which it closes too.
-        language
-            .or(game)
-            .or(search)
-            .map(SettingsAction::Change)
-            .or(hotkey)
+        language.or(game).map(SettingsAction::Change).or(hotkey)
     }
 
-    /// The label of the first group, under the title of the settings.
+    /// The tab Search: the offers searched, then the filters an item starts with.
+    fn search(&self, ui: &mut Ui) -> Option<SettingChange> {
+        let offers = self.offers(ui);
+        let filters = self.filters(ui);
+        offers.or(filters)
+    }
+
+    /// The label of the first group of a tab.
     fn first_group_label(&self, ui: &mut Ui, message: Message) {
         ui.add_space(FIRST_GROUP_GAP);
         self.group_title(ui, message);
@@ -204,7 +290,7 @@ impl<'a> SettingsPanel<'a> {
     }
 
     /// The label of a group, in capitals in the color of the text, so that the groups stand
-    /// out.
+    /// out, and the space under it.
     fn group_title(&self, ui: &mut Ui, message: Message) {
         let galley = widgets::spaced_line(
             ui,
@@ -212,7 +298,11 @@ impl<'a> SettingsPanel<'a> {
             text::group_label(),
             text::LABEL_LETTER_SPACING,
         );
-        widgets::galley_label(ui, galley, color::TEXT);
+        let size = vec2(galley.size().x, GROUP_LABEL_HEIGHT);
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+        let top_left = rect.center() - galley.size() / 2.0;
+        ui.painter().galley(top_left, galley, color::TEXT);
+        ui.add_space(CHOICE_GAP);
     }
 
     /// The group of the language, a radio for each language; the one clicked, if any.
@@ -228,8 +318,8 @@ impl<'a> SettingsPanel<'a> {
             .map(SettingChange::Language)
     }
 
-    /// A radio for each of the `choices`, with its name, the one `chosen` selected, each after
-    /// the space between the choices; the choice clicked, if any.
+    /// A radio for each of the `choices`, with its name, the one `chosen` selected; the choice
+    /// clicked, if any.
     fn radios<T: Copy + PartialEq>(
         &self,
         ui: &mut Ui,
@@ -237,8 +327,10 @@ impl<'a> SettingsPanel<'a> {
         chosen: T,
     ) -> Option<T> {
         let mut clicked = None;
-        for (choice, name) in choices {
-            ui.add_space(CHOICE_GAP);
+        for (index, (choice, name)) in choices.into_iter().enumerate() {
+            if index > 0 {
+                ui.add_space(RADIO_GAP);
+            }
             let mark = Mark::Radio {
                 selected: choice == chosen,
             };
@@ -253,7 +345,6 @@ impl<'a> SettingsPanel<'a> {
     /// works with the game.
     fn game(&self, ui: &mut Ui) -> Option<SettingChange> {
         self.group_label(ui, Message::SettingsGame);
-        ui.add_space(CHOICE_GAP);
         let on_top = self.settings.always_on_top();
         let always_on_top = self
             .check_row(ui, on_top, &ALWAYS_ON_TOP)
@@ -269,21 +360,26 @@ impl<'a> SettingsPanel<'a> {
         always_on_top.or(close_with_game)
     }
 
-    /// The group Search: the search on the hotkey on a system where the application works with
-    /// the game, the pseudo totals shown or hidden, the sellers searched, then the two settings
-    /// that shape the filters an item starts with, the tiers of a rare checked and the share
-    /// the filters start at.
-    fn search(&self, ui: &mut Ui) -> Option<SettingChange> {
-        self.group_label(ui, Message::SettingsSearch);
-        ui.add_space(CHOICE_GAP);
+    /// The group Offers: their search on the hotkey, on a system where the application works
+    /// with the game, then the sellers searched.
+    fn offers(&self, ui: &mut Ui) -> Option<SettingChange> {
+        self.first_group_label(ui, Message::SettingsOffers);
         let on_hotkey = crate::WORKS_WITH_THE_GAME
             .then(|| {
                 let searches = self.settings.hotkey().searches;
                 let clicked = self.check_row(ui, searches, &SEARCH_ON_HOTKEY);
-                ui.add_space(CHECK_ROW_GAP);
+                ui.add_space(TITLED_SETTING_GAP);
                 clicked.then_some(SettingChange::HotkeySearches(!searches))
             })
             .flatten();
+        let sellers = self.sellers(ui).map(SettingChange::Sellers);
+        on_hotkey.or(sellers)
+    }
+
+    /// The group Filters, those an item starts with: the pseudo totals shown or hidden, the
+    /// tiers of a rare checked, then the share the filters start at.
+    fn filters(&self, ui: &mut Ui) -> Option<SettingChange> {
+        self.group_label(ui, Message::SettingsFilters);
         let shown = self.settings.pseudo_totals() == PseudoTotals::Shown;
         let toggled = if shown {
             PseudoTotals::Hidden
@@ -293,24 +389,21 @@ impl<'a> SettingsPanel<'a> {
         let pseudo_totals = self
             .check_row(ui, shown, &PSEUDO_TOTALS)
             .then_some(SettingChange::PseudoTotals(toggled));
-        let sellers = self.sellers(ui).map(SettingChange::Sellers);
+        ui.add_space(TITLED_SETTING_GAP);
         let checked_tiers = self.checked_tiers(ui).map(SettingChange::CheckedTiers);
+        ui.add_space(TITLED_SETTING_GAP);
         let filter_start = self.filter_start(ui).map(SettingChange::FilterStart);
-        on_hotkey
-            .or(pseudo_totals)
-            .or(sellers)
-            .or(checked_tiers)
-            .or(filter_start)
+        pseudo_totals.or(checked_tiers).or(filter_start)
     }
 
-    /// The title of a setting whose choices are under it, after the space above it.
+    /// The title of a setting whose choices are under it, and the space under it.
     fn setting_title(&self, ui: &mut Ui, title: Message) {
-        ui.add_space(TITLED_SETTING_GAP);
         ui.label(
             RichText::new(self.i18n.text(title))
                 .font(text::body())
                 .color(color::TEXT),
         );
+        ui.add_space(CHOICE_GAP);
     }
 
     /// The line under the choices of a setting, `line`, in faint text.
@@ -325,7 +418,6 @@ impl<'a> SettingsPanel<'a> {
     /// another one.
     fn checked_tiers(&self, ui: &mut Ui) -> Option<CheckedTiers> {
         self.setting_title(ui, Message::SettingsCheckedTiers);
-        ui.add_space(CHOICE_GAP);
         let clicked = self.checked_tiers_pills(ui);
         let chosen = self.settings.filter_settings().checked_tiers;
         self.line_under_choices(ui, checked_tiers_help(chosen));
@@ -356,7 +448,6 @@ impl<'a> SettingsPanel<'a> {
     /// (mock-up section "Filter start values (22y)", F2); the share clicked, if another one.
     fn filter_start(&self, ui: &mut Ui) -> Option<FilterStart> {
         self.setting_title(ui, Message::SettingsFilterStart);
-        ui.add_space(CHOICE_GAP);
         let clicked = self.filter_start_pills(ui);
         let chosen = self.settings.filter_settings().start;
         self.line_under_choices(ui, filter_start_help(chosen));
@@ -417,13 +508,14 @@ impl<'a> SettingsPanel<'a> {
     /// moves away.
     fn hotkey(&self, ui: &mut Ui) -> Option<SettingsAction> {
         self.group_label(ui, Message::SettingsHotkey);
-        ui.add_space(CHOICE_GAP);
         let on = self.settings.hotkey().on;
         let shortcut = self.settings.hotkey().keys;
         let hotkey = keys::joined(&keys::named(&shortcut.keys(), self.i18n));
         let label = self.i18n.text(Message::SettingsHotkeyPriceCheck);
         let (checked, button) = ui
             .horizontal(|ui| {
+                // The checkbox and the button, higher, on one middle.
+                ui.set_min_height(KEYS_BUTTON_HEIGHT);
                 let checked = widgets::choice(ui, Mark::Check { checked: on }, &label).clicked();
                 let button = ui
                     .with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -482,7 +574,10 @@ impl<'a> SettingsPanel<'a> {
 
 /// The line under the title of a checkbox, from the start of the title to the right edge of the
 /// settings, under the keys of the hotkey too.
-fn line_under_title(ui: &mut Ui, line: LayoutJob) {
+fn line_under_title(ui: &mut Ui, mut line: LayoutJob) {
+    for section in &mut line.sections {
+        section.format.line_height = Some(LINE_HEIGHT);
+    }
     ui.add_space(LINE_GAP);
     let mut rect = ui.available_rect_before_wrap();
     rect.min.x += widgets::CHOICE_TEXT_LEFT;
@@ -491,9 +586,10 @@ fn line_under_title(ui: &mut Ui, line: LayoutJob) {
     });
 }
 
-/// Where the settings remember that they were closed, to open again at the top.
-fn closed_id() -> egui::Id {
-    egui::Id::NULL.with("settings-closed")
+/// Where the settings remember the tab of the last frame, none once they are closed: a tab drawn
+/// anew starts at its top.
+fn drawn_tab_id() -> egui::Id {
+    egui::Id::NULL.with("settings-drawn-tab")
 }
 
 /// The best tier as the interface writes it under a line, the same in every language.

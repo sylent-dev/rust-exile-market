@@ -2,12 +2,6 @@
 
 What each step of the [roadmap](../roadmap.md) that isn't started yet must cover, in its order: its reasons, the owner's choices, what is left to decide or to measure. Read the section of a step when the step starts (`grep -n '^## ' docs/roadmap-details.md`), not at every session. Its text then leaves this file for its line in the roadmap, where its commits are listed, and goes from there to the [archive](roadmap-archive.md) once merged. The numbers are those the steps got when they were written down, not their order.
 
-## 20e, the settings in tabs
-
-Model: Opus 5.6; owner, 2026-12-19; after 20c and 20d, which bring the settings to ten.
-
-The owner's first idea is two tabs, normal and advanced. Claude Code's advice, that day: tabs by topic rather, so that the settings of the first search (on the hotkey, the pseudo totals, the sellers, the values the filters start at, the tier checked) stay side by side, an advanced tab parting the search on the hotkey from the settings that tune it. An Excalidraw drawing of the structure first (the settings of today and two leads, `excalidraw-structures` skill), then the mock-up. Related: the settings taller than their mock-up ([backlog.md](../backlog.md), Polish). About two or three sub-steps (the drawing, the mock-up and `specs.md`, the code).
-
 ## 22ae, a filter of the open affixes
 
 Model: Opus 5.6 for the measure and the mock-up, Fable 5.2 for the code: the affixes read and what is sent to the trade site; a player, 2026-12-19.

@@ -14,7 +14,7 @@ use crate::hotkey::Shortcut;
 use crate::i18n::{Message, Translator};
 
 /// The height of the button, the side of the square of its chevron: the height of a pill.
-const BUTTON_HEIGHT: f32 = 22.0;
+pub const KEYS_BUTTON_HEIGHT: f32 = 22.0;
 /// Left and right of the keys, in the button.
 const BUTTON_PADDING: f32 = 10.0;
 const CHEVRON_WIDTH: f32 = 8.0;
@@ -57,9 +57,9 @@ struct Seen {
     row_focused: bool,
 }
 
-/// The list no longer drawn, the settings left while it was open or closing: it forgets its
-/// animation and that of the chevron, so that it doesn't fade out when the settings open again,
-/// and that it was open, so that the keyboard starts on the chosen keys again.
+/// The list no longer drawn, the settings or their tab left while it was open or closing: it
+/// forgets its animation and that of the chevron, so that it doesn't fade out when they are shown
+/// again, and that it was open, so that the keyboard starts on the chosen keys again.
 pub fn forget(ctx: &Context) {
     // No time: egui goes straight to the end.
     ctx.animate_bool_with_time(shown_id(), false, 0.0);
@@ -91,7 +91,7 @@ impl KeysButton<'_> {
         let galley = widgets::text_line(ui, keys, text::pill());
         let keys_width = galley.size().x + 2.0 * BUTTON_PADDING;
         let (rect, response) = ui.allocate_exact_size(
-            vec2(keys_width + BUTTON_HEIGHT, BUTTON_HEIGHT),
+            vec2(keys_width + KEYS_BUTTON_HEIGHT, KEYS_BUTTON_HEIGHT),
             Sense::click(),
         );
         response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, keys));

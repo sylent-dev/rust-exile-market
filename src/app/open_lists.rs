@@ -49,8 +49,8 @@ impl OpenLists {
     }
 
     /// Takes in what the player did in the settings: the button of the keys opens or closes their
-    /// list; a click outside it closes it, a change of any setting too, since it is a click
-    /// outside the list (the mock-up), and the change is given back to apply.
+    /// list; a click outside it closes it, a change of any setting and a click on another tab too,
+    /// since they are clicks outside the list (the mock-up), and the change is given back to apply.
     pub fn settings(&mut self, action: SettingsAction) -> Option<SettingChange> {
         match action {
             SettingsAction::Change(change) => {
@@ -61,7 +61,7 @@ impl OpenLists {
                 self.toggle(OpenList::Keys);
                 None
             }
-            SettingsAction::CloseKeys => {
+            SettingsAction::Show(_) | SettingsAction::CloseKeys => {
                 self.close(OpenList::Keys);
                 None
             }
@@ -80,6 +80,7 @@ mod tests {
     use super::*;
     use crate::hotkey::Shortcut;
     use crate::settings::LanguageSetting;
+    use crate::ui::SettingsTab;
 
     /// The lists with `list` open.
     fn open(list: OpenList) -> OpenLists {
@@ -143,6 +144,16 @@ mod tests {
             assert_eq!(lists.settings(SettingsAction::Change(change)), Some(change));
             assert_eq!(lists, OpenLists::default());
         }
+    }
+
+    #[test]
+    fn a_click_on_another_tab_closes_the_list() {
+        let mut lists = open(OpenList::Keys);
+
+        let change = lists.settings(SettingsAction::Show(SettingsTab::Search));
+
+        assert_eq!(change, None);
+        assert_eq!(lists, OpenLists::default());
     }
 
     #[test]

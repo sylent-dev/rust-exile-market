@@ -1,6 +1,6 @@
 # Le raccourci activé ou coupé, et sa touche prise, sous Windows : les tests (14c3a)
 
-Pour le testeur Windows. Les réglages ont maintenant un groupe **Hotkey** : la case « Price check in the game » active ou coupe Ctrl+D. Et quand une autre application a déjà pris Ctrl+D (Exiled Exchange 2), Exile Market le dit dans sa fenêtre vide et dans ses réglages, au lieu de l'écrire seulement dans le log. Fais les tests d'affilée. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche (une capture d'écran aide). Renvoie ensuite le tableau et le fichier de log.
+Pour le testeur Windows. Les réglages ont, dans leur onglet **General**, un groupe **Hotkey** : la case « Price check in the game » active ou coupe Ctrl+D. Et quand une autre application a déjà pris Ctrl+D (Exiled Exchange 2), Exile Market le dit dans sa fenêtre vide et dans ses réglages, au lieu de l'écrire seulement dans le log. Fais les tests d'affilée. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche (une capture d'écran aide). Renvoie ensuite le tableau et le fichier de log.
 
 ## Avant
 

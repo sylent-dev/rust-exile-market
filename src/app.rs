@@ -33,8 +33,8 @@ use crate::trade::names_watch::ItemNamesWatch;
 use crate::trade::query::SearchKind;
 use crate::trade::search::OfferSearch;
 use crate::ui::{
-    self, BugReportAction, BugReportPanel, EmptyState, PriceDownload, ResizeEdges, SettingsPanel,
-    StatusBar, TitleBar, TitleBarAction, TradeStatus, WarningBand,
+    self, BugReportAction, BugReportPanel, EmptyState, PriceDownload, ResizeEdges, SettingsAction,
+    SettingsPanel, SettingsTab, StatusBar, TitleBar, TitleBarAction, TradeStatus, WarningBand,
 };
 use crate::update::{Release, UpdateCheck};
 
@@ -74,6 +74,8 @@ pub struct ExileMarketApp {
     settings: Settings,
     settings_file: SettingsFile,
     view: View,
+    /// The tab of the settings, kept while they are closed until the next launch.
+    settings_tab: SettingsTab,
     /// The list open over the view, if any.
     lists: OpenLists,
     clipboard: ClipboardWatch,
@@ -136,6 +138,7 @@ impl ExileMarketApp {
             settings,
             settings_file,
             view: View::Item,
+            settings_tab: SettingsTab::default(),
             lists: OpenLists::default(),
             clipboard,
             hotkey,
@@ -354,9 +357,13 @@ impl ExileMarketApp {
             }
             View::Settings => {
                 let action = SettingsPanel::new(&self.settings, &self.i18n, self.hotkey.state())
+                    .tab(self.settings_tab)
                     .held_keys(self.hotkey.shortcut())
                     .keys_open(self.lists.is_open(OpenList::Keys))
                     .show(ui);
+                if let Some(SettingsAction::Show(tab)) = action {
+                    self.settings_tab = tab;
+                }
                 if let Some(change) = action.and_then(|action| self.lists.settings(action)) {
                     self.change_setting(ui.ctx(), change);
                 }
@@ -374,7 +381,7 @@ impl ExileMarketApp {
     }
 
     /// Lets go of what the views no longer shown kept: the bug report, the list of the keys and
-    /// the animation of the settings, and the number of a field of the main window no longer
+    /// the scroll of the settings, and the number of a field of the main window no longer
     /// edited, settled.
     fn forget_hidden_views(&mut self, ctx: &Context) {
         if self.view != View::BugReport {
