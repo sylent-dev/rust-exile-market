@@ -214,9 +214,21 @@ mod tests {
             height: 300,
         }),
     };
+    /// The same once the content of the window grew.
+    const GROWN: VeilZone = VeilZone {
+        window: Some(ScreenRect {
+            x: 600,
+            y: 200,
+            width: 420,
+            height: 600,
+        }),
+        ..VEIL
+    };
     const ON_THE_VEIL: Option<Point> = Some(Point { x: 1500, y: 700 });
     const IN_THE_WINDOW: Option<Point> = Some(Point { x: 700, y: 300 });
     const ON_ANOTHER_SCREEN: Option<Point> = Some(Point { x: 2500, y: 700 });
+    /// Under the window, on the veil, until the window grew over it.
+    const UNDER_THE_GROWN_WINDOW: Option<Point> = Some(Point { x: 700, y: 650 });
 
     /// The clicks heard while the window over the game is pinned.
     fn pinned() -> VeilClicks {
@@ -368,23 +380,29 @@ mod tests {
     fn the_veil_follows_the_window_over_the_game() {
         // Its content grew, no press taken meanwhile: a click where the veil was is now in the
         // window.
-        let grown = VeilZone {
-            window: Some(ScreenRect {
-                x: 600,
-                y: 200,
-                width: 420,
-                height: 600,
-            }),
-            ..VEIL
-        };
-        let under_the_window = Some(Point { x: 700, y: 650 });
-        assert!(pinned().pressed(Button::Left, under_the_window));
+        assert!(pinned().pressed(Button::Left, UNDER_THE_GROWN_WINDOW));
         let mut clicks = pinned();
 
-        clicks.cover(Some(grown));
+        clicks.cover(Some(GROWN));
 
-        assert!(!clicks.pressed(Button::Left, under_the_window));
+        assert!(!clicks.pressed(Button::Left, UNDER_THE_GROWN_WINDOW));
         assert!(clicks.pressed(Button::Left, ON_THE_VEIL));
+    }
+
+    #[test]
+    fn the_veil_told_replaces_the_one_before_while_a_release_is_owed() {
+        // A press taken, its button held: the application answers it, and the veil is known
+        // again while the release is owed. The window then grows, and closes (Esc).
+        let mut clicks = pinned();
+        clicks.pressed(Button::Left, ON_THE_VEIL);
+        clicks.cover(Some(VEIL));
+
+        clicks.cover(Some(GROWN));
+        assert!(!clicks.pressed(Button::Right, UNDER_THE_GROWN_WINDOW));
+
+        clicks.cover(None);
+        assert!(!clicks.pressed(Button::Right, ON_THE_VEIL));
+        assert!(clicks.released(Button::Left));
     }
 
     /// What the hook hears while the window over the game is pinned.
