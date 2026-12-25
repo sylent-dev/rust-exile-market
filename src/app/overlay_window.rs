@@ -17,6 +17,10 @@ use crate::overlay::{
 };
 use crate::ui::{self, KeyboardOwner};
 
+// The window of the veil of Windows; its builder is tested on Linux too.
+#[cfg(any(target_os = "windows", test))]
+mod veil_viewport;
+
 /// The window over the game: when it shows and where, the clicks in the game that close it, and
 /// the keyboard it takes from the game.
 pub(super) struct OverlayWindow {
@@ -34,8 +38,8 @@ pub(super) struct OverlayWindow {
     /// It is made the active window while the game holds the pointer (a single screen, on
     /// Linux).
     activation: Activation,
-    /// The veil over the game while it is pinned, which takes the click that closes it (on
-    /// Linux).
+    /// The veil over the game while it is pinned: on Linux, a window of its own that takes the
+    /// click that closes it; on Windows, a window the application draws (`veil_viewport`).
     veil: Veil,
 }
 
@@ -100,8 +104,8 @@ impl OverlayWindow {
     /// nothing, closes the window the pointer left, makes the window the active one while the
     /// game holds the pointer and the game once the player left the window without a click
     /// that the desktop sees, shows the veil over the game while it is pinned and takes Esc
-    /// from the game then, watches the pointer while it is open, and asks for the frames it
-    /// waits for and for those drawn while the main window is hidden.
+    /// from the game then, watches the pointer while it is open, with where the veil is, and
+    /// asks for the frames it waits for and for those drawn while the main window is hidden.
     pub(super) fn follow(&mut self, ctx: &Context, hotkey: &mut PriceCheckHotkey, now: Instant) {
         if let Some(left) = self.overlay.expire(now) {
             ctx.request_repaint_after(left);
@@ -109,6 +113,10 @@ impl OverlayWindow {
         if let Some(left) = self.overlay.close_once_left(now) {
             ctx.request_repaint_after(left);
         }
+        // On Windows, a click on the veil never reaches the game, which nothing brings to the
+        // front then: the window gives the foreground back when it has it (a field edited).
+        #[cfg(target_os = "windows")]
+        self.keyboard.follow_overlay(&mut self.overlay);
         // Asked again soon while it waits for the window to show, the desktop to activate it, or
         // the game to hold the pointer. A press on its way, not received yet, is pending too: its
         // copy makes the game the active window before it is told.
@@ -123,9 +131,14 @@ impl OverlayWindow {
         // Asked again soon while the veil waits for the buttons of the click that closed the
         // window to be released: eframe takes these frames in while the main window is hidden
         // too, without drawing.
+        #[cfg(not(target_os = "windows"))]
         if let Some(after) = self.veil.follow(self.overlay.veil(), now) {
             ctx.request_repaint_after(after);
         }
+        // On Windows, before the application draws the veil ([`Self::show`]): made translucent
+        // while it is still hidden, under the window over the game where it was last drawn.
+        #[cfg(target_os = "windows")]
+        self.veil.follow(self.overlay.is_pinned(), self.place);
         // After the veil, which the copy of a press on a pinned window waits for.
         hotkey.follow_escape(takes_escape(
             self.overlay.is_pinned(),
@@ -133,7 +146,7 @@ impl OverlayWindow {
             self.activation.holds(),
         ));
         let shown = self.overlay.shown().is_some();
-        self.pointer.watch(self.overlay.watched());
+        self.pointer.watch(self.overlay.watched(self.place));
         let main_visible = ctx.input(|input| input.viewport().visible());
         if paint_while_hidden(shown, main_visible) {
             ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
@@ -163,16 +176,21 @@ impl OverlayWindow {
         if !crate::WORKS_WITH_THE_GAME {
             return None;
         }
+        // Before the window over the game, so that its window, made first, is under it.
+        #[cfg(target_os = "windows")]
+        veil_viewport::draw(
+            ctx,
+            self.overlay.shown().map(|target| target.game),
+            self.veil.is_shown(),
+        );
         let id = ViewportId::from_hash_of("window-over-the-game");
-        // The pointer and the game come in the physical pixels of the screen; the points of the
-        // window are scaled by its own screen, which egui-winit converts them back with (on
-        // Windows, each screen has its own scale), the main window's until it exists, and by
-        // the zoom of the player (Ctrl + plus).
-        let native = ctx
-            .input_for(id, |input| input.viewport().native_pixels_per_point)
-            .or_else(|| ctx.input(|input| input.viewport().native_pixels_per_point));
-        let scale = native.unwrap_or(1.0) * ctx.zoom_factor();
+        let scale = viewport_scale(ctx, id);
         let place = place(self.overlay.shown(), self.item_height, scale);
+        // The thread of the pointer is told where the window is by the next frame
+        // ([`Self::follow`]), which nothing else may ask for.
+        if self.place != place {
+            ctx.request_repaint();
+        }
         self.place = place;
         let builder = viewport_builder(place, self.item_height.is_some(), scale);
         let held = self.keyboard.held();
@@ -269,6 +287,17 @@ impl OverlayWindow {
     }
 }
 
+/// The pixels per point of the window `id` of the application. The pointer and the game come in
+/// the physical pixels of the screen; the points of a window are scaled by its own screen, which
+/// egui-winit converts them back with (on Windows, each screen has its own scale), the main
+/// window's until it exists, and by the zoom of the player (Ctrl + plus).
+fn viewport_scale(ctx: &Context, id: ViewportId) -> f32 {
+    let native = ctx
+        .input_for(id, |input| input.viewport().native_pixels_per_point)
+        .or_else(|| ctx.input(|input| input.viewport().native_pixels_per_point));
+    native.unwrap_or(1.0) * ctx.zoom_factor()
+}
+
 /// The place of the window over the game opened by `target`, in the physical pixels of a screen
 /// of `scale` pixels per point: as high as its content once it is laid out, the item
 /// `item_height` points high and the status bar under it, and as high as the game until then;
@@ -311,10 +340,10 @@ fn viewport_builder(place: Option<ScreenRect>, is_laid_out: bool, scale: f32) ->
 }
 
 /// Whether Esc is taken from the game: while the window is `pinned` and the keyboard is the
-/// game's (two screens). Not while a field of the window is edited (`field_edited`), nor while
-/// the window is the active one (`window_active`, a single screen): Esc then comes to the
-/// window itself, where it leaves the field, closes the tooltip of an offer or closes the
-/// window (`specs.md`, Closing by moving away).
+/// game's (two screens on Linux, and on Windows). Not while a field of the window is edited
+/// (`field_edited`), nor while the window is the active one (`window_active`, a single screen
+/// on Linux): Esc then comes to the window itself, where it leaves the field, closes the
+/// tooltip of an offer or closes the window (`specs.md`, Closing by moving away).
 fn takes_escape(pinned: bool, field_edited: bool, window_active: bool) -> bool {
     pinned && !field_edited && !window_active
 }

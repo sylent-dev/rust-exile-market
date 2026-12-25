@@ -11,13 +11,13 @@ use std::sync::{Arc, Weak};
 
 use global_hotkey::GlobalHotKeyManager;
 
-use crate::hotkey::escape::{self, EscapeGrab};
+use crate::hotkey::escape::{self, Asked, EscapeGrab};
 
 /// Takes Esc from the game while the window over the game asks for it, on a thread of its own
 /// until it is dropped.
 pub struct EscapeKey {
     /// What the window asked last: the thread is told of each change only.
-    wanted: bool,
+    asked: Asked,
     /// Tells the thread; none when it couldn't start.
     orders: Option<Sender<bool>>,
 }
@@ -39,15 +39,17 @@ impl EscapeKey {
             }
         };
         Self {
-            wanted: false,
+            asked: Asked::default(),
             orders,
         }
     }
 
     /// Takes Esc from the game while `wanted`, and gives it back otherwise, without waiting for
-    /// it: within 50 ms, or once the copy under way is sent.
+    /// it: `global-hotkey` carries out one order at each look, every 50 ms, so within 50 ms;
+    /// about 100 ms once the game is left, the hotkey being released first; or once the copy
+    /// under way is sent.
     pub fn follow(&mut self, wanted: bool) {
-        if std::mem::replace(&mut self.wanted, wanted) == wanted {
+        if !self.asked.set(wanted) {
             return;
         }
         if let Some(orders) = &self.orders {
@@ -90,7 +92,7 @@ mod tests {
     fn escape_key() -> (EscapeKey, Receiver<bool>) {
         let (orders, received) = std::sync::mpsc::channel();
         let escape = EscapeKey {
-            wanted: false,
+            asked: Asked::default(),
             orders: Some(orders),
         };
         (escape, received)
@@ -127,7 +129,7 @@ mod tests {
     #[test]
     fn without_its_thread_esc_stays_the_games_and_nothing_fails() {
         let mut escape = EscapeKey {
-            wanted: false,
+            asked: Asked::default(),
             orders: None,
         };
         escape.follow(true);

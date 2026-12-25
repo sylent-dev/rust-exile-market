@@ -11,6 +11,11 @@
 //! leaves the foreground to the browser: Windows lets the browser come to the front only while
 //! this application has the foreground.
 //!
+//! A click on the veil of a pinned window closes the window and never reaches the game (the hook
+//! of the mouse takes it, [`super::veil_clicks`]): nothing brings the game to the foreground
+//! then, so the window gives it back when it has it, as a field of it is edited
+//! ([`GameFocus::back_to_game`]).
+//!
 //! Without the system, so that the rules are tested on Linux too: the windows come from a
 //! [`Desktop`].
 
@@ -25,11 +30,13 @@ pub trait Desktop {
     fn activate_game(&mut self) -> bool;
 }
 
-/// What a frame of the window over the game did with the focus, for the tests.
+/// What the window over the game did with the focus, at one of its frames or once it is left,
+/// for the tests.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gave {
     /// Nothing to give back: the window doesn't have the focus, or gave it back already, or a
-    /// button is still held in it, or one of its fields is edited.
+    /// button is still held in it, or one of its fields is edited; left, no window of this
+    /// application has it.
     Nothing,
     /// Given back to the game.
     Given,
@@ -153,6 +160,26 @@ impl<D: Desktop> GameFocus<D> {
                     Gave::Failed
                 }
             }
+        }
+    }
+
+    /// The player left the window over the game without a click that the desktop sees (a click
+    /// on the veil, which the hook of the mouse takes from the game): nothing brings the game to
+    /// the foreground then, so it gets it back from a window of this application that has it,
+    /// the window over the game while one of its fields is edited. Any other window keeps it.
+    pub fn back_to_game(&mut self) -> Gave {
+        if !self.desktop.foreground_is_ours() {
+            return Gave::Nothing;
+        }
+        if self.desktop.activate_game() {
+            log::info!("The window over the game, left, gave the focus back to the game");
+            Gave::Given
+        } else {
+            log::warn!(
+                "The window over the game, left, can't give the focus back to the game: a click \
+                 in the game takes it back"
+            );
+            Gave::Failed
         }
     }
 }

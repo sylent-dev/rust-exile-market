@@ -455,6 +455,11 @@ fn pinned(now: Instant) -> (Overlay, Option<ScreenRect>) {
     (overlay, window)
 }
 
+/// The presses watched with the veil over [`GAME`], the window over the game drawn at `window`.
+fn with_veil(window: Option<ScreenRect>) -> Watched {
+    Watched::PressesWithVeil(VeilZone { game: GAME, window })
+}
+
 #[test]
 fn opened_by_the_hotkey_it_stays_while_the_pointer_stays_by_the_item() {
     let now = Instant::now();
@@ -647,7 +652,7 @@ fn a_turn_of_the_wheel_in_it_pins_it_as_a_click_does() {
     for (mut overlay, window) in [opened_by_the_hotkey(now), entered(now)] {
         overlay.scrolled();
 
-        assert_eq!(overlay.watched(), Some(Watched::Presses));
+        assert_eq!(overlay.watched(window), Some(with_veil(window)));
         overlay.moved(AWAY, window, now + ms(100));
         assert_eq!(overlay.close_once_left(now + ms(100 + 2 * GRACE_MS)), None);
         assert!(overlay.shown().is_some());
@@ -679,7 +684,7 @@ fn a_turn_of_the_wheel_changes_nothing_closed_or_with_the_setting_off() {
     overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
     overlay.copied(Some(now), Closing::OnClick);
     overlay.scrolled();
-    assert_eq!(overlay.watched(), Some(Watched::Presses));
+    assert_eq!(overlay.watched(None), Some(Watched::Presses));
     assert!(overlay.shown().is_some());
 }
 
@@ -996,23 +1001,81 @@ fn each_opening_closes_as_its_setting_says_then() {
 fn the_moves_of_the_pointer_are_watched_only_while_one_can_close_it() {
     let now = Instant::now();
     let closed = Overlay::default();
-    assert_eq!(closed.watched(), None);
+    assert_eq!(closed.watched(None), None);
 
-    let (overlay, _) = opened_by_the_hotkey(now);
-    assert_eq!(overlay.watched(), Some(Watched::PressesAndMoves));
+    let (overlay, window) = opened_by_the_hotkey(now);
+    assert_eq!(overlay.watched(window), Some(Watched::PressesAndMoves));
     let (mut overlay, window) = entered(now);
-    assert_eq!(overlay.watched(), Some(Watched::PressesAndMoves));
+    assert_eq!(overlay.watched(window), Some(Watched::PressesAndMoves));
     overlay.moved(AWAY, window, now + ms(100));
-    assert_eq!(overlay.watched(), Some(Watched::PressesAndMoves));
+    assert_eq!(overlay.watched(window), Some(Watched::PressesAndMoves));
     overlay.close_once_left(now + ms(100 + GRACE_MS));
-    assert_eq!(overlay.watched(), None);
-
-    let (overlay, _) = pinned(now);
-    assert_eq!(overlay.watched(), Some(Watched::Presses));
+    assert_eq!(overlay.watched(window), None);
 
     // Its setting off.
     let mut overlay = Overlay::default();
     overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
     overlay.copied(Some(now), Closing::OnClick);
-    assert_eq!(overlay.watched(), Some(Watched::Presses));
+    assert_eq!(overlay.watched(window), Some(Watched::Presses));
+}
+
+#[test]
+fn pinned_its_presses_are_watched_with_where_the_veil_is() {
+    let now = Instant::now();
+    let (mut overlay, window) = pinned(now);
+    assert_eq!(overlay.watched(window), Some(with_veil(window)));
+
+    // Where the window is drawn now: its content grew.
+    let grown = Some(target(ITEM.x, ITEM.y).place(420, 500));
+    assert_ne!(grown, window);
+    assert_eq!(overlay.watched(grown), Some(with_veil(grown)));
+
+    // No veil once it is no longer pinned: closed by a click on it.
+    overlay.clicked(AWAY, grown);
+    assert_eq!(overlay.watched(grown), None);
+}
+
+#[test]
+fn the_veil_is_the_game_but_for_the_window_over_it() {
+    let window = target(ITEM.x, ITEM.y).place(420, 300);
+    let veil = VeilZone {
+        game: GAME,
+        window: Some(window),
+    };
+
+    assert!(veil.contains(AWAY));
+    assert!(!veil.contains(IN_THE_WINDOW));
+    // Its corners, and the first pixels out of it.
+    let last = Point {
+        x: window.x + window.width - 1,
+        y: window.y + window.height - 1,
+    };
+    assert!(!veil.contains(last));
+    assert!(veil.contains(Point {
+        x: last.x + 1,
+        ..last
+    }));
+    assert!(veil.contains(Point {
+        y: last.y + 1,
+        ..last
+    }));
+    // On the first screen, left of the game.
+    assert!(!veil.contains(Point { x: 1300, y: 700 }));
+    assert!(veil.contains(Point { x: GAME.x, y: 0 }));
+    assert!(!veil.contains(Point {
+        x: GAME.x - 1,
+        y: 0
+    }));
+}
+
+#[test]
+fn before_the_window_is_drawn_the_veil_is_the_whole_game() {
+    let veil = VeilZone {
+        game: GAME,
+        window: None,
+    };
+
+    assert!(veil.contains(IN_THE_WINDOW));
+    assert!(veil.contains(AWAY));
+    assert!(!veil.contains(Point { x: 1300, y: 700 }));
 }

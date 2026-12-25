@@ -36,6 +36,7 @@ They may be written in French, the language of the testers (an exception to the 
 - [Keyboard in the window over the game](windows/overlay-keyboard.md) (14b3b)
 - [Window over the game closed when the game is left](windows/overlay-game-left.md) (22ab3)
 - [Window over the game closed when the cursor moves away](windows/overlay-moving-away.md) (20c4)
+- [Veil over the game while the window is pinned](windows/overlay-veil.md) (20c5d)
 - [Window over the game on a second screen](windows/second-screen.md) (left to step 22)
 - [Ctrl+D in the game only](windows/hotkey-game-only.md) (14c2)
 - [Hotkey turned on or off, its key taken](windows/hotkey-setting.md) (14c3a)

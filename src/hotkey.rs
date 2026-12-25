@@ -15,8 +15,8 @@
 //! Linux, and on Windows by the thread of the window, which takes in the foreground window a
 //! thread of its own reads.
 //!
-//! While the window over the game is pinned, the application takes Esc from the game too, on
-//! Linux so far, and tells the window of its press the same way (`escape`).
+//! While the window over the game is pinned, the application takes Esc from the game too, and
+//! tells the window of its press the same way (`escape`).
 //!
 //! A press becomes a copy in `copier`; each system follows the game in its `in_game` (`x11`,
 //! `windows`), and the rules of the grab are written without the system in `grab`.
@@ -328,17 +328,17 @@ impl PriceCheckHotkey {
     /// Takes Esc from the game while `wanted`, and gives it back otherwise, without waiting
     /// for it: asked at each frame by the window over the game, while it is pinned and the
     /// keyboard is the game's. Each press of Esc taken is told with the presses of the hotkey
-    /// ([`GameEvent::Esc`]). On Linux; on Windows in step 20c5d of `roadmap.md`.
+    /// ([`GameEvent::Esc`]). Nothing where there is no hotkey (macOS).
     #[cfg_attr(
-        not(target_os = "linux"),
+        not(any(target_os = "linux", target_os = "windows")),
         expect(clippy::unused_self, reason = "the same call on every system")
     )]
     pub fn follow_escape(&mut self, wanted: bool) {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         if let Some(in_game) = &mut self.in_game {
             in_game.follow_escape(wanted);
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let _ = wanted;
     }
 
