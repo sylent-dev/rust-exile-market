@@ -6,7 +6,7 @@
 // - one with nothing to do isn't drawn (the owner's idea, for less noise): what shows can be clicked. "Reset" comes when
 //   a filter changed, which is when it is of use;
 // - what shows is always at the right edge: "Uncheck all", "Reset" on its left when both act; "Reset" takes its place
-//   once everything is unchecked, so that what undoes a click comes under the pointer;
+//   once everything is unchecked, the way back to the start under the pointer;
 // - neither hears the second click of a double click, which would undo the first;
 // - the count of the filters isn't drawn when the row has no room for it, in French in a window under 390 px or so.
 // Set aside: the look of the tabs of the settings (the owner's first idea), whose white over a mark says where the player
