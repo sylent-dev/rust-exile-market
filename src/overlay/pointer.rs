@@ -12,7 +12,9 @@
 //! reaches the game. On X11, the veil is a window that takes it. On Windows, the clicks go
 //! through the veil, and the source takes them ([`PointerSource::take_presses_on`]): it then
 //! owes the game the release of each press it took, which comes once the window is closed, so
-//! the thread keeps reading it until then ([`RELEASE_WAIT`]).
+//! the thread keeps reading it until then ([`RELEASE_WAIT`]). It takes one press per answer of
+//! the application ([`PointerWatch::watch`]): its interface frozen, one click is lost, two at
+//! most, and the next ones go to the game again.
 
 use std::error::Error;
 use std::time::{Duration, Instant};
@@ -56,9 +58,11 @@ pub(super) trait PointerSource {
     fn tick(&mut self) -> Result<Tick, Box<dyn Error>>;
     /// Stops hearing them, the window closed.
     fn stop(&mut self);
-    /// Takes from the game, from now on, each press on `veil` and its release, while the window
-    /// is pinned; none otherwise. Nothing by default: on X11, the veil is a window, which takes
-    /// them itself.
+    /// Takes from the game the next press on `veil` and its release, while the window is
+    /// pinned; none otherwise. One press a call: the application calls again after each press
+    /// it is told ([`PointerWatch::watch`]), and a source that took them all would take them
+    /// from every program for as long as the interface no longer runs. Nothing by default: on
+    /// X11, the veil is a window, which takes them itself.
     fn take_presses_on(&mut self, _veil: Option<VeilZone>) {}
     /// Whether a press it took still waits for its release, which it must take too: asked while
     /// it hears the presses, it is then kept until that release, the window closed. Never by
@@ -84,6 +88,8 @@ pub struct PointerWatch {
     worker: Worker<Read, Option<Watched>>,
     /// What the thread was last asked to watch; nothing while the window is closed.
     watched: Option<Watched>,
+    /// A press was told since the last order: the next one answers it ([`Self::watch`]).
+    press_unanswered: bool,
     /// The thread stopped: the clicks can no longer be read.
     stopped: bool,
 }
@@ -120,15 +126,20 @@ impl PointerWatch {
         Self {
             worker,
             watched: None,
+            press_unanswered: false,
             stopped: false,
         }
     }
 
     /// Reads what is `watched` of the pointer while the window is open; nothing while it is
-    /// closed.
-    /// Each time its moves are asked for, the thread first tells where the pointer is.
+    /// closed. Asked at each frame, once what the pointer did is taken in ([`Self::receive`]):
+    /// the thread is told when what is watched changed, and after each press it told, changed
+    /// or not, which answers that press. An interface that no longer runs never answers.
+    /// Each time it is told that the moves are asked for, the thread first tells where the
+    /// pointer is.
     pub fn watch(&mut self, watched: Option<Watched>) {
-        if self.watched != watched {
+        let answers = std::mem::take(&mut self.press_unanswered);
+        if answers || self.watched != watched {
             self.watched = watched;
             self.worker.order(watched);
         }
@@ -140,14 +151,29 @@ impl PointerWatch {
     /// or the worker wrote to the log.
     pub fn receive(&mut self, mut handle: impl FnMut(PointerEvent)) -> bool {
         let mut unreadable = false;
+        let mut pressed = false;
         let lost = self.worker.receive(|read| match read {
-            Read::Pointer(event) => handle(event),
+            Read::Pointer(event) => {
+                pressed |= is_answered(event);
+                handle(event);
+            }
             Read::Unreadable => unreadable = true,
         });
+        self.press_unanswered |= pressed;
         if lost || unreadable {
             self.stopped = true;
         }
         !self.stopped
+    }
+}
+
+/// Whether the application answers `event` with an order: a press, which the source may have
+/// taken. Not a move: the thread tells where the pointer is at each order that asks for the
+/// moves, and would be answered for ever.
+fn is_answered(event: PointerEvent) -> bool {
+    match event {
+        PointerEvent::Press(_) => true,
+        PointerEvent::Move(_) => false,
     }
 }
 
@@ -220,10 +246,11 @@ fn watch(
 }
 
 /// What the thread does once the application asks for `order`, at `now`: `source` starts when
-/// the application starts watching, is told where the veil is each time what is watched changes,
-/// and stops once nothing is watched and it owes no release ([`once_released`]). What is
-/// watched changing meanwhile leaves it running, a button held still no press; so does the
-/// window opening again while a release is owed.
+/// the application starts watching, is told where the veil is at each order that watches
+/// something, changed or not, and that the veil is gone at the order that ends the watching; it
+/// stops then, once it owes no release ([`once_released`]). What is watched changing meanwhile
+/// leaves it running, a button held still no press; so does the window opening again while a
+/// release is owed.
 fn switch(
     source: &mut impl PointerSource,
     was: Mode,
