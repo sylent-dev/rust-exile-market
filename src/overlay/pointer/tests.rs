@@ -728,25 +728,71 @@ impl PointerSource for SentCalls {
     }
 }
 
+/// A watch whose source sends the test what it is asked and takes its ticks from it
+/// ([`SentCalls`]): the thread is driven one call at a time.
+struct Driven {
+    watch: PointerWatch,
+    calls: mpsc::Receiver<Call>,
+    ticks: mpsc::Sender<Tick>,
+    wakes: mpsc::Receiver<()>,
+}
+
+impl Driven {
+    /// The thread started, idle until the test asks it to watch.
+    fn start() -> Self {
+        let (calls, told) = mpsc::channel();
+        let (ticks, source) = mpsc::channel();
+        let (woken, wakes) = mpsc::channel();
+        let source = SentCalls {
+            calls,
+            ticks: source,
+        };
+        let watch = PointerWatch::spawn(
+            move || Ok(source),
+            move || {
+                let _ = woken.send(());
+            },
+        );
+        Self {
+            watch,
+            calls: told,
+            ticks,
+            wakes,
+        }
+    }
+
+    /// The next thing the source was asked.
+    fn next_call(&self) -> Call {
+        self.calls
+            .recv_timeout(Duration::from_secs(5))
+            .expect("a call of the source")
+    }
+
+    /// Gives the source the `tick` the thread waits for.
+    fn tell(&self, tick: Tick) {
+        self.ticks.send(tick).expect("a source that takes its tick");
+    }
+
+    /// What the thread told the application, once it woke it up.
+    fn told(&mut self) -> Vec<PointerEvent> {
+        self.wakes
+            .recv_timeout(Duration::from_secs(5))
+            .expect("woken up by what the pointer did");
+        let mut events = Vec::new();
+        assert!(self.watch.receive(|event| events.push(event)));
+        events
+    }
+}
+
 #[test]
 fn every_order_sent_during_a_tick_is_carried_out_before_the_next_one() {
     // A pinned window whose content grows tells where it is at each frame, faster than the
     // ticks come: read one a tick, the orders would pile up, and the source would still take
     // the clicks on the veil several ticks after the window closed.
-    let (calls, told) = mpsc::channel();
-    let (ticks, source) = mpsc::channel();
-    let source = SentCalls {
-        calls,
-        ticks: source,
-    };
-    let mut watch = PointerWatch::spawn(move || Ok(source), || {});
-    let next = || {
-        told.recv_timeout(Duration::from_secs(5))
-            .expect("a call of the source")
-    };
-    watch.watch(Some(Watched::PressesWithVeil(VEIL)));
+    let mut driven = Driven::start();
+    driven.watch.watch(Some(Watched::PressesWithVeil(VEIL)));
     assert_eq!(
-        [next(), next(), next()],
+        [driven.next_call(), driven.next_call(), driven.next_call()],
         [Call::Start, Call::Veil(Some(VEIL)), Call::Tick]
     );
 
@@ -758,13 +804,18 @@ fn every_order_sent_during_a_tick_is_carried_out_before_the_next_one() {
         }),
         ..VEIL
     };
-    watch.watch(Some(Watched::PressesWithVeil(grown)));
-    watch.watch(Some(Watched::PressesWithVeil(VEIL)));
-    watch.watch(None);
-    ticks.send(tick(&[], AT)).unwrap();
+    driven.watch.watch(Some(Watched::PressesWithVeil(grown)));
+    driven.watch.watch(Some(Watched::PressesWithVeil(VEIL)));
+    driven.watch.watch(None);
+    driven.tell(tick(&[], AT));
 
     assert_eq!(
-        [next(), next(), next(), next()],
+        [
+            driven.next_call(),
+            driven.next_call(),
+            driven.next_call(),
+            driven.next_call()
+        ],
         [
             Call::Veil(Some(grown)),
             Call::Veil(Some(VEIL)),
@@ -772,6 +823,57 @@ fn every_order_sent_during_a_tick_is_carried_out_before_the_next_one() {
             Call::Stop
         ]
     );
+}
+
+#[test]
+fn a_press_told_is_answered_even_when_what_is_watched_stays_the_same() {
+    // A click that leaves the window pinned (read in the window, which grew since the thread
+    // was last told where it is) changes nothing of what is watched: the thread is told again
+    // all the same, the answer a source that took the press waits for.
+    let mut driven = Driven::start();
+    let pinned = Some(Watched::PressesWithVeil(VEIL));
+    driven.watch.watch(pinned);
+    assert_eq!(
+        [driven.next_call(), driven.next_call(), driven.next_call()],
+        [Call::Start, Call::Veil(Some(VEIL)), Call::Tick]
+    );
+
+    // A press, which the application takes in, the window still pinned after it.
+    driven.tell(tick(&[AT], AT));
+    assert_eq!(driven.told(), [PointerEvent::Press(AT)]);
+    assert_eq!(driven.next_call(), Call::Tick);
+    driven.watch.watch(pinned);
+    driven.tell(tick(&[], AT));
+    assert_eq!(
+        [driven.next_call(), driven.next_call()],
+        [Call::Veil(Some(VEIL)), Call::Tick]
+    );
+
+    // Answered once: asked the same again, the thread is told nothing.
+    driven.watch.watch(pinned);
+    driven.tell(tick(&[], AT));
+    assert_eq!(driven.next_call(), Call::Tick);
+}
+
+#[test]
+fn a_move_told_is_no_press_to_answer() {
+    // Answered, a move would be told again, the thread telling where the pointer is at each
+    // order that asks for the moves, and that one answered in its turn: an order a tick.
+    let mut driven = Driven::start();
+    let moves = Some(Watched::PressesAndMoves);
+    driven.watch.watch(moves);
+    assert_eq!(
+        [driven.next_call(), driven.next_call(), driven.next_call()],
+        [Call::Start, Call::Veil(None), Call::Tick]
+    );
+
+    driven.tell(tick(&[], AT));
+    assert_eq!(driven.told(), [PointerEvent::Move(AT)]);
+    assert_eq!(driven.next_call(), Call::Tick);
+    driven.watch.watch(moves);
+    driven.tell(tick(&[], AT));
+
+    assert_eq!(driven.next_call(), Call::Tick);
 }
 
 /// Gives `tick` to a source that takes its ticks through a channel without room, once the thread

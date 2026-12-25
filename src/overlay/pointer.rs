@@ -84,6 +84,8 @@ pub struct PointerWatch {
     worker: Worker<Read, Option<Watched>>,
     /// What the thread was last asked to watch; nothing while the window is closed.
     watched: Option<Watched>,
+    /// A press was told since the last order: the next one answers it ([`Self::watch`]).
+    press_unanswered: bool,
     /// The thread stopped: the clicks can no longer be read.
     stopped: bool,
 }
@@ -120,15 +122,20 @@ impl PointerWatch {
         Self {
             worker,
             watched: None,
+            press_unanswered: false,
             stopped: false,
         }
     }
 
     /// Reads what is `watched` of the pointer while the window is open; nothing while it is
-    /// closed.
-    /// Each time its moves are asked for, the thread first tells where the pointer is.
+    /// closed. Asked at each frame, once what the pointer did is taken in ([`Self::receive`]):
+    /// the thread is told when what is watched changed, and after each press it told, changed
+    /// or not, which answers that press. An interface that no longer runs never answers.
+    /// Each time it is told that the moves are asked for, the thread first tells where the
+    /// pointer is.
     pub fn watch(&mut self, watched: Option<Watched>) {
-        if self.watched != watched {
+        let answers = std::mem::take(&mut self.press_unanswered);
+        if answers || self.watched != watched {
             self.watched = watched;
             self.worker.order(watched);
         }
@@ -140,10 +147,15 @@ impl PointerWatch {
     /// or the worker wrote to the log.
     pub fn receive(&mut self, mut handle: impl FnMut(PointerEvent)) -> bool {
         let mut unreadable = false;
+        let mut pressed = false;
         let lost = self.worker.receive(|read| match read {
-            Read::Pointer(event) => handle(event),
+            Read::Pointer(event) => {
+                pressed |= matches!(event, PointerEvent::Press(_));
+                handle(event);
+            }
             Read::Unreadable => unreadable = true,
         });
+        self.press_unanswered |= pressed;
         if lost || unreadable {
             self.stopped = true;
         }
