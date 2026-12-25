@@ -7,6 +7,8 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
+  // The open decision of the section The links of the filters (22ae).
+  flLead: { label: "Uncheck all, Reset (22ae)", options: { 1: "1 · White, mark under the pointer", 2: "2 · White, mark always", 3: "3 · Hidden" }, fallback: "1" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.

@@ -1,0 +1,13 @@
+/* Section The links of the filters, "Uncheck all" and "Reset", easier to tell apart (22ae). */
+/* Every lead: a link that acts in the color of the text, white under the pointer; one with nothing to do faint. */
+.fl-lead .app-ca-action { position: relative; color: var(--text); }
+.fl-lead .app-ca-action:hover { color: var(--accent); }
+.fl-lead .app-ca-action:is(.is-off, .is-off:hover) { color: var(--faint); }
+/* The mark of the tabs of the settings (20e), as wide as the word: under the pointer (1), always (2). */
+.fl-lead .app-ca-action::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform .15s ease-out; }
+.fl-lead .app-ca-action:not(.is-off):hover::after { transform: scaleX(1); }
+.fl-lead[data-fl="2"] .app-ca-action:not(.is-off)::after { transform: scaleX(1); }
+/* 3: nothing to do, not drawn; "Reset" on the left, so that "Uncheck all" stays at the edge without a hole. */
+.fl-lead[data-fl="3"] .app-ca-action.is-off { visibility: hidden; }
+.fl-lead[data-fl="3"] .app-ca-action[data-ca="reset"] { order: -1; }
+@media (prefers-reduced-motion: reduce) { .fl-lead .app-ca-action::after { transition: none; } }
