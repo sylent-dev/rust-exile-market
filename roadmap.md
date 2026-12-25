@@ -6,12 +6,6 @@ What comes next, in the order it is done, one version after the other, then what
 - The steps of the version under way are detailed here. The later ones have one line here and their section in [Details of the steps to come](docs/roadmap-details.md), read when the step starts: its text then moves to its line here, with its commits, and to the [archive](docs/roadmap-archive.md) once merged.
 - A new idea goes to [backlog.md](backlog.md). The v0.5.0 planned on 2026-12-19 had taken in the volume of the currencies, then the market, while the data of 1.0 were ready: split in three versions on 2026-12-24 (owner).
 
-## v0.5.0, the data of 1.0 and the window that closes by itself
-
-Ready on `main`: the data and the currencies of Path of Exile 2 1.0 (1.0d, 1.0e), the window over the game closed when the pointer moves away (20c1 to 20c4), the veil and the keys while it is pinned, on Linux (20c5b, 20c5c) and on Windows (20c5d and 20c5f, tried by the owner on 2026-12-25), the lines of a rare checked from a tier (20d). Left:
-
-- [x] **Release v0.5.0** (#366; model: Opus 5.6 by the rule of the releases, its audit and its notes in a session on Fable 5.2; no refactoring pass before it and not before 20d2: owner, 2026-12-24; after 20c5f: owner, 2026-12-25; unsigned, as the ones before): the data and the currencies of Path of Exile 2 1.0 (1.0d, 1.0e), the window over the game closed when the pointer moves away and pinned by a click or a turn of the wheel in it (20c1 to 20c4), the veil over the game while it is pinned, with Ctrl+D and Esc then, on Linux and on Windows (20c5), the modifiers of a rare checked from a tier (20d), and egui 0.38.1 (#351), following [Releases](docs/releases.md). The security audit of the whole repository at `6b286fd2` (Fable 5.2, the model of the session, 19 minutes 30, about 180,000 tokens; notes in `outputs/2026-12-25-security-audit-v0.5.0.md`): no critical nor high finding; one medium, fixed by 20c5f before the tag (owner, 2026-12-25); the cost of an item copied at worst, a high finding past a second, timed that day by a test thrown away, with the data of 1.0 and the 9,190 English stats of the trade site loaded: 534 ms. One pull request, no code review (the version and its notes alone). Commits: (1) the archive of 20c5f; (2) the notes of the version for GitHub and its patch notes in both languages, approved by the owner on 2026-12-25, and the line of `README.md` on how the window closes; (3) the version 0.5.0; (4) what the audit leaves in `backlog.md`. Three hand tests before the tag, no more (owner, 2026-12-25), on a single screen: test 5 of `docs/tests/linux/overlay-moving-away.md`, test 4 of `docs/tests/linux/overlay-veil.md` and test 5 of `docs/tests/linux/hotkey-search.md`. Released without a fix of the crash at the wake of the computer on Windows (`backlog.md`, Edge cases; owner, 2026-12-25). Then the Release workflow run by hand on `main`, and the tag on the owner's word.
-
 ## v0.6.0, the search
 
 - [ ] **20e, the settings in tabs** (Opus 5.6)
@@ -52,7 +46,7 @@ The detail of each step is in the [archive](docs/roadmap-archive.md) (`grep -n '
 - **v0.3.0** (2026-11-29): the Discord, 22q to 22t (#283 to #290).
 - **v0.3.1** (2026-11-30): 21a1, 22u, R1 to R4 (#291 to #296).
 - **v0.4.0** (2026-12-19): the refactoring passes before 1.0 (R5 to R16, #302 to #313) and before v0.4.0 (P1 to P7, #340 to #347), 21a2, 22v, 22w, 22y to 22ad, 1.0a, 1.0b1 and 1.0c (#314 to #349).
-- **On `main` for v0.5.0**: 20c1 to 20c4 (#352, #353), 1.0d and 1.0e (#354 to #357), 20c5b and 20c5c (#358), 20c5e1 (#359), 20d1 and 20d2 (#360, #361), 20c5d and 20c5e2 (#362), 20c5f (#365).
+- **v0.5.0** (2026-12-25): 20c1 to 20c4 (#352, #353), 1.0d and 1.0e (#354 to #357), 20c5b and 20c5c (#358), 20c5e1 (#359), 20d1 and 20d2 (#360, #361), 20c5d and 20c5e2 (#362), 20c5f (#365).
 
 ## Models
 
