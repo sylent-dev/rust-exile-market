@@ -247,7 +247,7 @@ fn watch(
 
 /// What the thread does once the application asks for `order`, at `now`: `source` starts when
 /// the application starts watching, is told where the veil is at each order that watches
-/// something, changed or not, and that the veil is gone at the order that watches nothing; it
+/// something, changed or not, and that the veil is gone at the order that ends the watching; it
 /// stops then, once it owes no release ([`once_released`]). What is watched changing meanwhile
 /// leaves it running, a button held still no press; so does the window opening again while a
 /// release is owed.
