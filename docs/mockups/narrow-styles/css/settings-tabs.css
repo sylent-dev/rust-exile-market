@@ -2,6 +2,7 @@
    in a window too low. */
 .sb-win { height: 720px; display: flex; flex-direction: column; }
 .sb-win.is-low { width: 360px; height: 420px; }
+.sb-win.is-short { height: 330px; }
 .sb-win > * { flex: none; }
 .sb-win > .sb-body, .sb-win > .empty { flex: 1 1 auto; min-height: 0; }
 .sb-win > .sb-body { overflow-y: auto; padding-top: 0; }
@@ -14,25 +15,29 @@
 .sb-tabs span:hover { color: var(--text); }
 .sb-tabs span.on { color: var(--text); cursor: default; }
 
-/* 1: the pills of the settings, the tab shown white. */
-.is-look-1 .sb-tabs { gap: 2px; padding: 2px; width: max-content; border-radius: var(--radius); background: var(--control); font-size: 12.5px; font-weight: 600; }
-.is-look-1.has-title .sb-tabs { margin-top: 10px; }
-.is-look-1 .sb-tabs span { padding: 4px 12px; border-radius: var(--radius); }
-.is-look-1 .sb-tabs span.on { background: var(--accent); color: var(--on-accent, var(--bg-a)); }
+.sb-win .sb-head { padding: 0; }
+.sb-tabs { position: relative; font-weight: 600; }
+/* The mark of the tab shown, 2 px in the accent, placed by the script; the looks without one hide it. */
+.sb-mark { position: absolute; bottom: 0; height: 2px; background: var(--accent); }
+:is(.is-look-2, .is-look-13, .is-look-14) .sb-mark { display: none; }
 
-/* 2: a band glued under the title bar, on its background, the tab shown on the one of the settings. */
-.is-look-2 .sb-head { padding: 0; }
-.is-look-2 .sb-tabs { background: var(--bg-a); font-weight: 600; }
-.is-look-2 .sb-tabs span { flex: 1; padding: 7px 0 8px; text-align: center; }
-.is-look-2 .sb-tabs span.on { background: var(--bg-b); }
-.is-look-2 h3 { margin: 12px 14px 0; }
+/* 4: the names over a line, the mark on it. 9: the same without the line. */
+:is(.is-look-4, .is-look-9) .sb-tabs { gap: 20px; margin-top: 8px; padding: 0 14px; }
+:is(.is-look-4, .is-look-9) .sb-tabs span { padding: 4px 0 8px; }
+.is-look-4 .sb-tabs { border-bottom: 1px solid var(--control-line); }
+.is-look-4 .sb-mark { bottom: -1px; }
 
-/* 3: the names in the place and the font of the title. */
-.is-look-3 .sb-tabs { gap: 18px; font: var(--display-weight) 18px/1.2 var(--font-display); }
+/* 10: the names on the dark of the title bar, the mark on the edge of the settings. */
+.is-look-10 .sb-tabs { gap: 20px; padding: 0 14px; background: var(--bg-a); }
+.is-look-10 .sb-tabs span { padding: 6px 0 9px; }
 
-/* 4: the names over a line, a mark in the accent under the tab shown. */
-.is-look-4 .sb-head { padding: 8px 0 0; }
-.is-look-4 .sb-tabs { gap: 20px; padding: 0 14px; border-bottom: 1px solid var(--control-line); font-weight: 600; }
-.is-look-4 .sb-tabs span { padding: 4px 0 7px; margin-bottom: -1px; border-bottom: 2px solid transparent; }
-.is-look-4 .sb-tabs span.on { border-bottom-color: var(--accent); }
-.is-look-4 h3 { margin: 4px 14px 6px; }
+/* 2, 11, 12, 14: two halves (three thirds). */
+:is(.is-look-2, .is-look-11, .is-look-12, .is-look-14) .sb-tabs span { flex: 1; padding: 7px 0 8px; text-align: center; }
+/* 2, 12, 13: the dark of the title bar, the tab shown in the color of the settings. 11: dark for both. */
+:is(.is-look-2, .is-look-11, .is-look-12, .is-look-13) .sb-tabs { background: var(--bg-a); }
+:is(.is-look-2, .is-look-12, .is-look-13) .sb-tabs span.on { background: var(--bg-b); }
+.is-look-12 .sb-mark { top: 0; bottom: auto; }
+/* 13: tabs as wide as their names, the first one on the left edge of the settings. */
+.is-look-13 .sb-tabs span { padding: 7px 14px 8px; }
+/* 14: on the settings, the tab shown on the background of a hover. */
+.is-look-14 .sb-tabs span.on { background: var(--control); }

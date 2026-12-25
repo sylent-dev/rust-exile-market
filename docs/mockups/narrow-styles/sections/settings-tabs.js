@@ -5,14 +5,17 @@
 // to General only when it has no topic of its own, so the market of v0.7.0 will take its own tab.
 // Search is parted in two groups: Offers (the search on the hotkey, the sellers) and Filters (the pseudo totals, the
 // modifiers of a rare checked, the values the filters start at).
-// Open, each with its control in the header: the look of the tabs (1 to 4), the title « Settings » above them (5, 6),
-// the tab shown when the settings open again (7, 8).
+// Chosen by the owner on 2026-12-25: 6, no title « Settings », which the gear lit in the title bar says already; 7,
+// the settings open again on the tab left, on General at a new launch. The owner's first two looks are 4, the
+// underline, then 2, the band; 9 to 14 explore from them.
+// Open, each with its control in the header: the look of the tabs, and the mark of the tab shown, placed at once or
+// slid to the tab clicked (15, 16).
 // The windows are live: a click on a tab shows it, the gear closes the settings and opens them again. The tabs stay
 // in place while a window too low scrolls.
 
 const SB_TEXT = {
-  en: { title: "Settings", tabs: ["General", "Search", "Market"], offers: "Offers", filters: "Filters", market: "Drawn with v0.7.0." },
-  fr: { title: "Réglages", tabs: ["Général", "Recherche", "Marché"], offers: "Offres", filters: "Filtres", market: "Dessiné avec la v0.7.0." },
+  en: { tabs: ["General", "Search", "Market"], offers: "Offers", filters: "Filters", market: "Drawn with v0.7.0." },
+  fr: { tabs: ["Général", "Recherche", "Marché"], offers: "Offres", filters: "Filtres", market: "Dessiné avec la v0.7.0." },
 };
 
 // The fields of the settings of today (20d), sorted in the two tabs: General keeps its three groups as they are;
@@ -35,33 +38,51 @@ const sbPanels = fr => {
   ];
 };
 
-// A window of the settings: `look` of its tabs, the title kept or not, the `tab` shown, `tabs` how many of them, its
-// size (`low`, the lowest and narrowest window), the settings closed (`open` false: what the window shows then).
-const sbWin = ({ fr = false, look = "1", title = true, tab = 0, tabs = 2, low = false, open = true }) => {
+// A window of the settings: the `look` of its tabs, the `tab` shown, `tabs` how many of them, its size (`low`, the
+// lowest and narrowest window; `short`, cut under its first rows to compare the looks), the settings closed (`open`
+// false: what the window shows then).
+const sbWin = ({ fr = false, look, tab = 0, tabs = 2, low = false, short = false, open = true }) => {
   const t = SB_TEXT[fr ? "fr" : "en"];
   const names = t.tabs.slice(0, tabs).map((name, index) => `<span class="${index === tab ? "on" : ""}" data-sb-tab="${index}">${name}</span>`).join("");
-  // The names of 3 are the title; the band of 2 is glued to the title bar, the title under it.
-  const heading = title && look !== "3" ? `<h3>${t.title}</h3>` : "";
-  const bar = `<div class="sb-tabs">${names}</div>`;
-  const head = `<div class="band b settings sb-head">${look === "2" ? bar + heading : heading + bar}</div>`;
+  const head = `<div class="band b settings sb-head"><div class="sb-tabs">${names}<i class="sb-mark"></i></div></div>`;
   const source = document.createElement("template");
   source.innerHTML = tcSettings(fr);
   const statusBar = source.content.querySelector(".foot").outerHTML;
   const shown = open
     ? `${head}<div class="band b settings sb-body app-scroller">${sbPanels(fr)[tab]}</div>${statusBar}<span class="app-scroll-bar"></span>`
     : `${empty}${foot()}`;
-  return `<div class="win sb-win is-look-${look} ${heading ? "has-title" : ""} ${low ? "is-low" : ""}">${topBar(open)}${shown}</div>`;
+  return `<div class="win sb-win is-look-${look} ${low ? "is-low" : ""} ${short ? "is-short" : ""}">${topBar(open)}${shown}</div>`;
 };
 
 // The state of each live window, kept while the page draws it again: its tab, and the settings open or not.
 const SB_WINDOWS = {
   main: {}, fr: { fr: true, tab: 1 }, low: { fr: true, low: true, tab: 1 }, market: { fr: true, low: true, tabs: 3, tab: 1 },
-  look1: { look: "1", tab: 1 }, look2: { look: "2", tab: 1 }, look3: { look: "3", tab: 1 }, look4: { look: "4", tab: 1 },
 };
+// The looks compared side by side, on Search.
+const SB_UNDERLINES = ["4", "9", "10", "11"];
+const SB_BANDS = ["2", "12", "13", "14"];
+for (const look of [...SB_UNDERLINES, ...SB_BANDS]) SB_WINDOWS[`look${look}`] = { look, tab: 1, short: true };
 const sbSlot = key => `<div data-sb-slot="${key}"></div>`;
 const sbRedraw = () => document.querySelectorAll("[data-sb-slot]").forEach(slot => {
-  slot.innerHTML = sbWin({ look: chosen.sbLook, title: chosen.sbTitle === "5", ...SB_WINDOWS[slot.dataset.sbSlot] });
+  slot.innerHTML = sbWin({ look: chosen.sbLook, ...SB_WINDOWS[slot.dataset.sbSlot] });
+  sbPlaceMark(slot);
 });
+// The mark of a look that has one, under or over the tab shown: as wide as it, at its place.
+const sbPlaceMark = slot => {
+  const [on, mark] = [".sb-tabs .on", ".sb-mark"].map(name => slot.querySelector(name));
+  if (!on) return null;
+  mark.style.left = `${on.offsetLeft}px`;
+  mark.style.width = `${on.offsetWidth}px`;
+  return mark;
+};
+// The names are measured again once the font of the application is there.
+window.addEventListener("load", () => document.fonts.ready.then(() => document.querySelectorAll("[data-sb-slot]").forEach(sbPlaceMark)));
+// The mark slides from where it was to the tab clicked (16), as the white pill of the log of the bug report.
+const sbSlideMark = (slot, from) => {
+  if (chosen.sbMark !== "16" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const { left, width } = slot.querySelector(".sb-mark").style;
+  slot.querySelector(".sb-mark").animate([from, { left, width }], { duration: 220, easing: "cubic-bezier(.22, 1, .36, 1)" });
+};
 document.addEventListener("click", event => {
   const slot = event.target.closest("[data-sb-slot]");
   // A pill of the settings is drawn again by its own section: the tiers of a rare checked (20d).
@@ -70,35 +91,47 @@ document.addEventListener("click", event => {
   const state = SB_WINDOWS[slot.dataset.sbSlot];
   const tab = event.target.closest("[data-sb-tab]");
   if (tab) {
+    const { left, width } = slot.querySelector(".sb-mark").style;
     state.tab = Number(tab.dataset.sbTab);
+    sbRedraw();
+    sbSlideMark(slot, { left, width });
   } else if (event.target.closest('.app-icon-button[title="Settings"]')) {
     state.open = state.open === false;
-    // Opened again: the tab left (7), or always the first one (8).
-    if (state.open && chosen.sbReopen === "8") state.tab = 0;
-  } else {
-    return;
+    sbRedraw();
   }
-  sbRedraw();
 });
 // The sheet is drawn again at each choice of the header: the slots are filled again.
 new MutationObserver(sbRedraw).observe(document.getElementById("sheet"), { childList: true });
 
-SECTIONS.unshift(["Settings in tabs (20e): to decide, the look of the tabs, the title, the tab shown again", [
-  ["Live · the first size of the window (420 × 720). Click the tabs, then the gear twice: the settings close, then open again", sbSlot("main")],
+SECTIONS.unshift(["Settings in tabs (20e): to decide, the look of the tabs and their mark", [
+  ["Live · the first size of the window (420 × 720). Click the tabs; the gear closes the settings, then opens them again on the tab left", sbSlot("main")],
   ["Live · en français, sur Recherche", sbSlot("fr")],
   ["Live · the lowest and narrowest window (360 × 420): the tabs stay, the settings scroll under them", sbSlot("low")],
   ["Live · the same with the tab of the market (v0.7.0), to see that three hold", sbSlot("market")],
-  ["To decide, in the header of the page", ssCard("What each choice changes", [
-    "<b>1 · Pills</b>: the control of the log of the bug report, no new drawing. But a white pill is a value chosen in these settings (« Filters start at » 90 %): the tabs then read as one more setting.",
-    "<b>2 · Band</b>: two halves glued under the title bar, the one shown in the color of the settings.",
-    "<b>3 · Names as titles</b> (Claude Code's advice): the names of the tabs take the place and the font of the title « Settings ». Nothing is added to the window, no line, no block; the choices 5 and 6 don't change it.",
-    "<b>4 · Underline</b>: the names in the size of the text over a line, a white mark under the one shown.",
-    "<b>5 · 6 · The title « Settings »</b>, kept or not: the gear lit in the title bar says it already (advice: 6).",
-    "<b>7 · 8 · Opened again</b>: on the tab left, or always on General. Tuning the filters goes back and forth between an item and the settings, so the tab left (advice: 7); a new launch starts on General.",
+  ["To decide, in the header of the page", ssCard("What each look changes", [
+    "<b>4 · Underline</b> (the owner's first): the names over a line, a white mark under the one shown.",
+    "<b>9 · Mark alone</b>: 4 without its line across the window.",
+    "<b>10 · Mark on the dark</b> (Claude Code's advice): the names go on the dark of the title bar; the edge between the two bands takes the place of the line, and the mark stands on it.",
+    "<b>11 · Halves, mark</b>: 10 in two halves, the mark as wide as its half: the band and the underline in one.",
+    "<b>2 · Band</b> (the owner's second): two halves on the dark of the title bar, the one shown in the color of the settings.",
+    "<b>12 · Band, mark on top</b>: 2 with the white mark, on the top edge of the tab shown.",
+    "<b>13 · Band, narrow tabs</b>: 2 with tabs as wide as their names, from the left, like the block of the league.",
+    "<b>14 · Band, lighter</b>: no dark; the tab shown keeps the lighter background of a hover.",
+    "<b>15 · 16 · The mark</b> (4, 9, 10, 11 and 12): placed at once, or slid to the tab clicked in 0.22 s, the motion of the white pill of the log (advice: 16).",
   ])],
-]], ["Settings in tabs, side by side (20e): the four looks, on Search", [
-  ["1 · Pills", sbSlot("look1")],
-  ["2 · Band", sbSlot("look2")],
-  ["3 · Names as titles", sbSlot("look3")],
-  ["4 · Underline", sbSlot("look4")],
+  ["Decided and set aside (owner, 2026-12-25)", ssCard("What is no longer to choose", [
+    "<b>6</b>, no title « Settings »: the gear lit in the title bar says it. Set aside: 5, the title kept.",
+    "<b>7</b>, opened again on the tab left; a new launch starts on General. Set aside: 8, always on General.",
+    "Set aside: <b>1</b>, the pills, which read as one more setting (« Filters start at » has the same); <b>3</b>, the names of the tabs in the place and the font of the title (Claude Code's first advice).",
+  ])],
+]], ["Settings in tabs, from the underline (20e): 4 and three variants, on Search", [
+  ["4 · Underline, your first", sbSlot("look4")],
+  ["9 · The mark alone, no line", sbSlot("look9")],
+  ["10 · The mark on the dark of the title bar", sbSlot("look10")],
+  ["11 · Two halves, the mark as wide as its half", sbSlot("look11")],
+]], ["Settings in tabs, from the band (20e): 2 and three variants, on Search", [
+  ["2 · Band, your second", sbSlot("look2")],
+  ["12 · The band, a mark on top", sbSlot("look12")],
+  ["13 · The band, tabs as wide as their names", sbSlot("look13")],
+  ["14 · No dark, the tab shown lighter", sbSlot("look14")],
 ]]);
