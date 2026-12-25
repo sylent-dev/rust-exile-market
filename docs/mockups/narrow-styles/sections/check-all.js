@@ -13,7 +13,8 @@
 // So the pair that serves a player isn't "all" and "none" but "none" and "back to the start": on a unique and a magic
 // item the start is everything checked, on a rare it is its totals and DPS, the start that the rule of 17e3f chose.
 // Chosen (owner, 2026-12-17): 1, 4 and 7, Claude Code's advice.
-// The whole item, two links at the right end of the row of the stats pill, with the stats unfolded:
+// The whole item, two links at the right end of the row of the stats pill, with the stats unfolded (pills since 22ae,
+// section The links of the filters):
 //   1. chosen: "Uncheck all" and "Reset" (the filters as the item started, its numbers and its state tags too);
 //   2. rejected: "Check all" and "Uncheck all", the owner's first words: every modifier of a rare checked finds
 //      almost no offer and filters twice the lines a checked total or DPS counts, and nothing gives the start back;
@@ -81,18 +82,18 @@ const caWithRarity = (rows, rarity) => [...rows.slice(0, 2), rbCheckRow(true, { 
 // estimate, whose line follows the boxes) and the search block. `links`: those drawn, the chosen ones or the pair
 // rejected; `boxes`: a box in the title of each group, rejected.
 const CA_HTML = [];
-const caWin = ({ it, rows, lang = "en", fixed, links: keys = ["none", "reset"], boxes = false }) => {
+const caWin = ({ it, rows, lang = "en", fixed, links: keys = ["reset", "none"], boxes = false, narrow = false }) => {
   const fr = lang === "fr";
   const t = CA_TEXT[lang];
   const links = `<span class="app-ca-actions">${keys.map(key =>
-    `<span class="app-ca-action" data-ca="${key}">${t[key]}</span>`).join("")}</span>`;
+    `<span class="pill app-ca-action" data-ca="${key}">${t[key]}</span>`).join("")}</span>`;
   const shown = item({ ...it, filters: t.count(0), stats: rows }, true)
     .replace(`</div><div class="stats">`, `${links}</div><div class="stats">`)
     .replace(/<div class="stats-group"><span>([^<]+)/g, (_, title) =>
       `<div class="stats-group" data-ca-title="${title.trim()}"><span class="app-ca-title">${boxes ? `<span class="check app-ca-box"></span>` : ""}${title}`);
   const block = fixed ? price(fixed, lang) : ecPrice(lang).replace(`class="line muted"`, `class="line muted app-ca-line"`);
   const html = win(topBar(), shown, block, offers({ state: "idle" }, lang), foot(fr ? SS_FOOT_FR : undefined))
-    .replace(`class="win"`, `class="win app-ca-win${boxes ? " app-ca-boxes" : ""}" data-lang="${lang}" data-ca-index="${CA_HTML.length}"`);
+    .replace(`class="win"`, `class="win app-ca-win${boxes ? " app-ca-boxes" : ""}${narrow ? " app-ca-narrow" : ""}" data-lang="${lang}" data-ca-index="${CA_HTML.length}"`);
   CA_HTML.push(html);
   return html;
 };
@@ -215,7 +216,12 @@ function caSync(w) {
   }
   // No count when nothing is checked, as the application.
   const active = filters.filter(caIsOn).length + tags.length;
-  w.querySelector(".stats-toggle .filters").textContent = active > 0 ? t.count(active) : "";
+  const count = w.querySelector(".stats-toggle .filters");
+  count.textContent = active > 0 ? t.count(active) : "";
+  // Left out when the row has no room for it beside both buttons (French, the narrowest window): the boxes tell it.
+  count.classList.remove("app-ca-no-room");
+  const row = count.parentElement;
+  count.classList.toggle("app-ca-no-room", row.scrollWidth > row.clientWidth);
   const line = w.querySelector(".app-ca-line");
   if (line) {
     const compares = filters.some(filter => caIsOn(filter) && !/^(Item|Objet)$/.test(filter.group.dataset.caTitle)
@@ -247,6 +253,9 @@ const caApply = (w, key) => {
   filters.filter(caReached).forEach(filter => caSet(filter.check, key === "all"));
 };
 
+// When a button of the whole item was last clicked: the second click of a double click does nothing (22ae), the other
+// button being under the pointer by then, which would undo the first (300 ms, the delay of egui).
+let caLastLink = -Infinity;
 document.addEventListener("click", event => {
   const again = event.target.closest(".app-ca-again");
   if (again) {
@@ -264,7 +273,9 @@ document.addEventListener("click", event => {
   const text = event.target.closest(".stats .mod2 > .text, .stats .mod2 > .roll2");
   const check = event.target.closest(".stats .mod2 > .check") || text?.parentElement.querySelector(":scope > .check");
   if (link) {
-    if (link.classList.contains("is-off")) return;
+    const isDouble = event.timeStamp - caLastLink < 300;
+    caLastLink = event.timeStamp;
+    if (isDouble) return;
     caApply(w, link.dataset.ca);
   } else if (box) {
     const own = caFilters(w).filter(filter => filter.group === box.closest(".stats-group"));
