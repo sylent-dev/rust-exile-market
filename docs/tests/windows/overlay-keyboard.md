@@ -10,7 +10,7 @@ Depuis l'étape 20c, la fenêtre se ferme toute seule quand le curseur s'éloign
 2. Télécharge la nouvelle archive Windows `exile-market-windows-x64.zip` (lien donné par le propriétaire ; il faut être connecté à un compte GitHub pour la télécharger), décompresse-la, puis lance `exile-market.exe`. Si Windows SmartScreen bloque : « Informations complémentaires », puis « Exécuter quand même ».
 3. Lance Path of Exile 2 en **plein écran fenêtré** (pas en plein écran exclusif), **sans** le lancer en administrateur, et va dans ton repaire.
 4. Le log est dans `%LOCALAPPDATA%\exile-market\data\exile-market.log` (colle ce chemin dans la barre d'adresse de l'Explorateur).
-5. Dans les réglages (l'engrenage), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
+5. Dans les réglages (l'engrenage), onglet **General** (« Général »), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
 
 Pour chaque test : ouvre l'inventaire, **Ctrl+D** sur un objet **rare**, puis clique sur **« Show N stats »** dans la fenêtre qui s'ouvre. Les champs **min** et **max** sont les petites cases à droite de chaque stat.
 

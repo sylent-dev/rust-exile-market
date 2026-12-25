@@ -8,7 +8,7 @@ Une fois épinglée par un clic ou un tour de molette, la fenêtre par-dessus le
 
 1. Ferme Exile Market, et Exiled Exchange 2 s'il tourne : il prend aussi Ctrl+D.
 2. Télécharge la nouvelle archive Windows `exile-market-windows-x64.zip` (lien donné par le propriétaire ; il faut être connecté à un compte GitHub pour la télécharger), décompresse-la, puis lance `exile-market.exe`. Si Windows SmartScreen bloque : « Informations complémentaires », puis « Exécuter quand même ».
-3. Dans les réglages (l'engrenage), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
+3. Dans les réglages (l'engrenage), onglet **General** (« Général »), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
 4. Lance Path of Exile 2 en **plein écran fenêtré** (pas en plein écran exclusif), **sans** le lancer en administrateur, et va dans ton repaire, avec un flacon sur la touche `1`, l'inventaire ouvert.
 5. Le log est dans `%LOCALAPPDATA%\exile-market\data\exile-market.log` (colle ce chemin dans la barre d'adresse de l'Explorateur). Il est écrit au fur et à mesure, et remplacé à chaque lancement d'Exile Market (le précédent devient `exile-market.previous.log`).
 

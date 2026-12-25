@@ -7,7 +7,7 @@ Le bas du tooltip d'une offre est maintenant une bande jusqu'aux bords, en deux 
 ## Avant
 
 1. Ferme Exile Market et Exiled Exchange 2.
-2. Dans **Settings**, garde **Sellers** sur **Instant buyout and in person** (le choix par défaut).
+2. Dans **Settings**, onglet **Search**, garde **Sellers** sur **Instant buyout and in person** (le choix par défaut).
 3. Lance, dans Konsole (pas dans le terminal de VS Code : son bac à sable Flatpak n'a pas X11, la fenêtre ne s'ouvre pas) :
 
    ```
@@ -32,7 +32,7 @@ Le bas du tooltip d'une offre est maintenant une bande jusqu'aux bords, en deux 
    ✅ « Copied » et une coche pendant 2 secondes ; colle dans le chat du jeu sans l'envoyer : le whisper du vendeur (« @… Hi, I would like to buy your… »).
    Clique sur **Check on trade** de ce tooltip.
    ✅ Le site d'échange s'ouvre sur ce seul vendeur, comme plus haut.
-   Dans **Settings**, passe **Sellers** sur **In person**, sans relancer la recherche, puis clique sur **Check on trade** du tooltip d'une offre à l'**éclair**.
+   Dans **Settings**, onglet **Search**, passe **Sellers** sur **In person**, sans relancer la recherche, puis clique sur **Check on trade** du tooltip d'une offre à l'**éclair**.
    ✅ Le site d'échange montre encore l'offre de ce vendeur : le lien garde la recherche qui l'a trouvée. Remets **Sellers** sur **Instant buyout and in person**.
 
 2. **Test libre** : d'autres items, l'interface en français (« Achat immédiat », « 1.6K or », « Voir sur l'échange »), la fenêtre par-dessus le jeu, un tooltip épinglé par un clic.

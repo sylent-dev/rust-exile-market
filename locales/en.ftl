@@ -527,7 +527,10 @@ whisper-copy-failed = Not copied, try again
 
 ## Settings
 
-settings-title = Settings
+# The first tab of the settings: the language, the game and the hotkey.
+settings-general = General
+# The second tab: the offers searched and the filters an item starts with.
+settings-search = Search
 # Label above the choices of the language.
 settings-language = Language
 # The language of the system, when the interface has it.
@@ -543,17 +546,13 @@ settings-game = Game
 settings-close-with-game = Close with the game
 # The line under Close with the game, what it does.
 settings-close-with-game-help = Exile Market quits when Path of Exile 2 closes.
-# Label above the search on the hotkey, the pseudo totals, the sellers and the share the filters start at, after the hotkey.
-settings-search = Search
+# Label above the search of the offers on the hotkey and the sellers, first in the tab Search.
+settings-offers = Offers
 # The price-check hotkey starts the first search of an item to estimate, or leaves every search to a click.
 settings-search-on-hotkey = Search the offers on the hotkey
 # The line under Search the offers on the hotkey, what it does.
 settings-search-on-hotkey-help = With the hotkey, an item to estimate is searched at once, within the limits of the trade site.
-# The pseudo totals of a rare or magic item shown among its filters, or neither shown nor searched.
-settings-pseudo-totals = Show the pseudo totals
-# The line under Show the pseudo totals, what it does.
-settings-pseudo-totals-help = Resistances, life, mana and attributes added up, among the filters.
-# Title above the three choices of the sellers whose offers are searched, under the pseudo totals.
+# Title above the three choices of the sellers whose offers are searched, under the search on the hotkey.
 settings-sellers = Sellers
 # The offers of instant buyout, bought at once on the trade site even while their seller is offline, and those in person of a seller online or away.
 settings-sellers-both = Instant buyout and in person
@@ -562,7 +561,13 @@ settings-sellers-instant-buyout = Instant buyout
 settings-sellers-in-person = In person
 # The line under the choices of the sellers.
 settings-sellers-help = An offer of instant buyout is a real price, even with its seller offline.
-# Title above the four pills of the tiers of the modifiers of a rare item that start checked, under the sellers.
+# Label above the pseudo totals, the tiers checked and the share the filters start at, in the tab Search.
+settings-filters = Filters
+# The pseudo totals of a rare or magic item shown among its filters, or neither shown nor searched.
+settings-pseudo-totals = Show the pseudo totals
+# The line under Show the pseudo totals, what it does.
+settings-pseudo-totals-help = Resistances, life, mana and attributes added up, among the filters.
+# Title above the four pills of the tiers of the modifiers of a rare item that start checked, under the pseudo totals.
 settings-checked-tiers = Check the modifiers of a rare item
 # The first pill: no tier, every modifier of a rare item starts unchecked.
 settings-checked-tiers-none = None

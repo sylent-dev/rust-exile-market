@@ -1,6 +1,6 @@
 use super::*;
 use crate::language::Language;
-use crate::ui::fixtures::{click_frames, drawn_text, wheel};
+use crate::ui::fixtures::{click_frames, drawn_text, drawn_texts, wheel};
 
 #[test]
 fn the_lines_of_the_group_game_hold_on_one_line_in_the_narrow_window() {
@@ -27,9 +27,9 @@ fn the_lines_of_the_group_game_hold_on_one_line_in_the_narrow_window() {
     }
 }
 
-/// The group Search of `settings`, drawn in English in `ctx` with `events`: the change they
-/// make, and what the frame drew.
-fn search_group(
+/// The tab Search of `settings`, drawn in English in `ctx` with `events`: the change they make,
+/// and what the frame drew.
+fn search_tab(
     ctx: &egui::Context,
     settings: &Settings,
     events: Vec<egui::Event>,
@@ -48,35 +48,33 @@ fn search_group(
 }
 
 #[test]
-fn the_search_on_the_hotkey_comes_first_under_search_where_it_works_with_the_game() {
+fn the_search_on_the_hotkey_comes_first_under_offers_where_it_works_with_the_game() {
     const ON_HOTKEY: &str = "Search the offers on the hotkey";
-    const PSEUDO_TOTALS: &str = "Show the pseudo totals";
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);
     let mut settings = Settings::default();
 
-    let (_, output) = search_group(&ctx, &settings, vec![]);
+    let (_, output) = search_tab(&ctx, &settings, vec![]);
 
-    let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
-    let checkboxes: Vec<&str> = texts
-        .iter()
-        .map(String::as_str)
-        .filter(|text| [ON_HOTKEY, PSEUDO_TOTALS].contains(text))
-        .collect();
     let title = drawn_text(&output.shapes, |text| text == ON_HOTKEY).map(|text| text.pos);
-    let expected: &[&str] = if crate::WORKS_WITH_THE_GAME {
-        &[ON_HOTKEY, PSEUDO_TOTALS]
+    assert_eq!(title.is_some(), crate::WORKS_WITH_THE_GAME);
+    let under_offers = drawn_texts(&output.shapes)
+        .into_iter()
+        .skip_while(|text| text != "OFFERS")
+        .nth(1);
+    let first = if crate::WORKS_WITH_THE_GAME {
+        ON_HOTKEY
     } else {
-        &[PSEUDO_TOTALS]
+        "Sellers"
     };
-    assert_eq!(checkboxes, expected);
+    assert_eq!(under_offers.as_deref(), Some(first));
     let Some(title) = title else {
         // No hotkey on this system: nothing to turn off.
         return;
     };
     let click = |settings: &Settings| {
         let [_, _, (change, _)] =
-            click_frames(title + vec2(4.0, 4.0)).map(|events| search_group(&ctx, settings, events));
+            click_frames(title + vec2(4.0, 4.0)).map(|events| search_tab(&ctx, settings, events));
         change
     };
     // Checked at first.
@@ -335,64 +333,178 @@ fn the_line_under_the_pills_of_the_tiers_says_what_the_pill_chosen_does_on_one_l
     }
 }
 
-/// The bottom of the disclaimer in the window of the lowest height, drawn at `time` with
-/// `events`; none while it is below the window, where egui doesn't draw a label.
-fn disclaimer_bottom(
+/// The settings drawn by `panel` in `ctx` at `time` with `events`, in a window of `size` less its
+/// title bar and its status bar: what the player did, and what the frame drew.
+fn shown(
     ctx: &egui::Context,
     panel: SettingsPanel<'_>,
-    time: f64,
-    events: Vec<egui::Event>,
-) -> Option<f32> {
-    let [width, height] = crate::MIN_WINDOW_SIZE;
+    size: [f32; 2],
+    (time, events): (f64, Vec<egui::Event>),
+) -> (Option<SettingsAction>, egui::FullOutput) {
     let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            vec2(width, height),
-        )),
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, room(size))),
         time: Some(time),
         events,
         ..Default::default()
     };
-    let mut panel = Some(panel);
+    let (mut panel, mut action) = (Some(panel), None);
     let output = crate::ui::fixtures::run_frame(ctx, input, |ui| {
         if let Some(panel) = panel.take() {
-            panel.show(ui);
+            action = panel.show(ui);
         }
     });
-    drawn_text(&output.shapes, |text| text.contains("isn't affiliated"))
+    (action, output)
+}
+
+/// The room of the settings in a window of `size`, between its title bar and its status bar.
+fn room([width, height]: [f32; 2]) -> Vec2 {
+    vec2(
+        width,
+        height - size::TITLE_BAR_HEIGHT - size::STATUS_BAR_HEIGHT,
+    )
+}
+
+/// The bottom of the disclaimer drawn in `output`, in either language; none while it is below
+/// the window, where egui doesn't draw a label.
+fn disclaimer_bottom(output: &egui::FullOutput) -> Option<f32> {
+    drawn_text(&output.shapes, |text| text.contains("Grinding Gear Games"))
         .map(|text| text.pos.y + text.galley.size().y)
 }
 
 #[test]
-fn the_settings_scroll_to_their_disclaimer_and_open_again_at_the_top() {
+fn each_tab_fits_in_the_window_at_its_first_size_in_both_languages() {
+    let settings = Settings::default();
+    let height = room(crate::WINDOW_SIZE).y;
+    for language in Language::ALL {
+        let i18n = Translator::new(language);
+        for tab in SettingsTab::ALL {
+            let ctx = egui::Context::default();
+            crate::ui::install(&ctx);
+            let panel = SettingsPanel::new(&settings, &i18n, HotkeyState::Off).tab(tab);
+
+            let (_, output) = shown(&ctx, panel, crate::WINDOW_SIZE, (0.0, vec![]));
+
+            let bottom = disclaimer_bottom(&output).map(|bottom| bottom + PADDING_Y);
+            assert!(
+                bottom.is_some_and(|bottom| bottom <= height),
+                "{bottom:?} of {height}: {tab:?} in {language:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_tab_shows_its_groups_and_not_those_of_the_other() {
+    let (settings, i18n) = (Settings::default(), Translator::new(Language::English));
+    let groups = |tab| {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let panel = SettingsPanel::new(&settings, &i18n, HotkeyState::Off).tab(tab);
+        let (_, output) = shown(&ctx, panel, crate::WINDOW_SIZE, (0.0, vec![]));
+        let mut texts = drawn_texts(&output.shapes);
+        texts.retain(|text| {
+            ["LANGUAGE", "GAME", "HOTKEY", "OFFERS", "FILTERS"].contains(&text.as_str())
+        });
+        texts
+    };
+
+    let general: &[&str] = if crate::WORKS_WITH_THE_GAME {
+        &["LANGUAGE", "GAME", "HOTKEY"]
+    } else {
+        &["LANGUAGE", "GAME"]
+    };
+    assert_eq!(groups(SettingsTab::default()), general);
+    assert_eq!(groups(SettingsTab::Search), ["OFFERS", "FILTERS"]);
+}
+
+#[test]
+fn a_click_on_the_other_tab_asks_for_it_even_with_the_list_of_the_keys_open() {
     let ctx = egui::Context::default();
     crate::ui::install(&ctx);
     let (settings, i18n) = (Settings::default(), Translator::new(Language::English));
-    let panel = || SettingsPanel::new(&settings, &i18n, HotkeyState::Off);
-    let height = crate::MIN_WINDOW_SIZE[1];
+    let panel =
+        |keys_open| SettingsPanel::new(&settings, &i18n, HotkeyState::Off).keys_open(keys_open);
+    let (_, output) = shown(&ctx, panel(false), crate::WINDOW_SIZE, (0.0, vec![]));
+    let name = |name| {
+        drawn_text(&output.shapes, |text| text == name)
+            .map(|text| text.pos + text.galley.size() / 2.0)
+            .expect("the name of the tab")
+    };
+
+    for (keys_open, time) in [(false, 1.0), (true, 2.0)] {
+        // The list has the time to open before the click.
+        let draw =
+            |time, events| shown(&ctx, panel(keys_open), crate::WINDOW_SIZE, (time, events)).0;
+        draw(time, vec![]);
+        let click = |at| {
+            let [_, _, action] = click_frames(at).map(|events| draw(time + 0.5, events));
+            action
+        };
+        assert_eq!(
+            click(name("Search")),
+            Some(SettingsAction::Show(SettingsTab::Search)),
+            "the list open: {keys_open}"
+        );
+        // The tab shown: a click outside the list, which exists only where the hotkey does.
+        let closes = keys_open && crate::WORKS_WITH_THE_GAME;
+        assert_eq!(
+            click(name("General")),
+            closes.then_some(SettingsAction::CloseKeys)
+        );
+    }
+}
+
+#[test]
+fn a_tab_scrolls_to_its_disclaimer_under_the_tabs_and_starts_at_its_top_when_drawn_anew() {
+    let size = crate::MIN_WINDOW_SIZE;
+    let height = room(size).y;
+    let (settings, i18n) = (Settings::default(), Translator::new(Language::English));
     let wheel = wheel(egui::MouseWheelUnit::Point, vec2(0.0, -400.0));
     let over = egui::Event::PointerMoved(egui::pos2(100.0, 200.0));
 
-    assert_eq!(
-        disclaimer_bottom(&ctx, panel(), 0.0, vec![over.clone()]),
-        None
-    );
-    let mut bottom = None;
-    for frame in 1..=40 {
-        let events = if frame <= 4 {
-            vec![over.clone(), wheel.clone()]
-        } else {
-            vec![]
+    for (tab, other) in [
+        (SettingsTab::General, SettingsTab::Search),
+        (SettingsTab::Search, SettingsTab::General),
+    ] {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let draw = |tab, time, events| {
+            let panel = SettingsPanel::new(&settings, &i18n, HotkeyState::Off).tab(tab);
+            shown(&ctx, panel, size, (time, events)).1
         };
-        bottom = disclaimer_bottom(&ctx, panel(), f64::from(frame) * 0.05, events);
-    }
-    assert!(
-        bottom.is_some_and(|bottom| bottom <= height),
-        "{bottom:?} of {height}"
-    );
+        let name_top = |output: &egui::FullOutput| {
+            drawn_text(&output.shapes, |text| text == "General").map(|text| text.pos.y)
+        };
+        // Down to the bottom of the tab, from `start`; what the last frame drew.
+        let scrolled = |start: f64| {
+            for frame in 0..4 {
+                let events = vec![over.clone(), wheel.clone()];
+                draw(tab, start + f64::from(frame) * 0.05, events);
+            }
+            for frame in 4..40 {
+                draw(tab, start + f64::from(frame) * 0.05, vec![]);
+            }
+            draw(tab, start + 2.0, vec![])
+        };
 
-    SettingsPanel::forget(&ctx);
-    assert_eq!(disclaimer_bottom(&ctx, panel(), 3.0, vec![]), None);
+        let first = draw(tab, 0.0, vec![over.clone()]);
+        assert_eq!(disclaimer_bottom(&first), None, "{tab:?}");
+        let last = scrolled(1.0);
+        let bottom = disclaimer_bottom(&last);
+        assert!(
+            bottom.is_some_and(|bottom| bottom <= height),
+            "{bottom:?} of {height}: {tab:?}"
+        );
+        assert_eq!(name_top(&last), name_top(&first), "the tabs stay in place");
+
+        // The other tab, then this one again.
+        assert_eq!(disclaimer_bottom(&draw(other, 4.0, vec![])), None);
+        assert_eq!(disclaimer_bottom(&draw(tab, 4.1, vec![])), None);
+        // The settings closed, then opened again.
+        assert!(disclaimer_bottom(&scrolled(5.0)).is_some());
+        SettingsPanel::forget(&ctx);
+        assert_eq!(disclaimer_bottom(&draw(tab, 8.0, vec![])), None);
+    }
 }
 
 /// The group Hotkey of `settings`, drawn in English in `ctx` with `events`, the list of its keys
@@ -426,7 +538,7 @@ fn closing_when_the_pointer_moves_away_comes_under_the_hotkey_checked_at_first()
 
     let (_, output) = hotkey_group(&ctx, &settings, false, vec![]);
 
-    let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+    let texts = drawn_texts(&output.shapes);
     let checkboxes: Vec<&str> = texts
         .iter()
         .map(String::as_str)

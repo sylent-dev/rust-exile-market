@@ -538,7 +538,10 @@ whisper-copy-failed = Non copié, réessayer
 
 ## Réglages
 
-settings-title = Réglages
+# Le premier onglet des réglages : la langue, le jeu et le raccourci.
+settings-general = Général
+# Le second onglet : les offres cherchées et les filtres dont part un objet.
+settings-search = Recherche
 # Libellé au-dessus des choix de la langue.
 settings-language = Langue
 # La langue du système, quand l'interface l'a.
@@ -554,17 +557,13 @@ settings-game = Jeu
 settings-close-with-game = Fermer avec le jeu
 # La ligne sous Fermer avec le jeu, ce qu'elle fait.
 settings-close-with-game-help = Exile Market se ferme quand Path of Exile 2 se ferme.
-# Libellé au-dessus de la recherche au raccourci, des totaux pseudo, des vendeurs et de la part dont partent les filtres, après le raccourci.
-settings-search = Recherche
+# Libellé au-dessus de la recherche des offres au raccourci et des vendeurs, premier dans l'onglet Recherche.
+settings-offers = Offres
 # Le raccourci d'estimation du prix lance la première recherche d'un objet à estimer, ou laisse chaque recherche à un clic.
 settings-search-on-hotkey = Chercher les offres au raccourci
 # La ligne sous Chercher les offres au raccourci, ce qu'elle fait.
 settings-search-on-hotkey-help = Au raccourci, un objet à estimer est cherché tout de suite, dans les limites du site d'échange.
-# Les totaux pseudo d'un objet rare ou magique affichés parmi ses filtres, ou ni affichés ni cherchés.
-settings-pseudo-totals = Afficher les totaux pseudo
-# La ligne sous Afficher les totaux pseudo, ce qu'elle fait.
-settings-pseudo-totals-help = Résistances, vie, mana et attributs additionnés, parmi les filtres.
-# Titre au-dessus des trois choix des vendeurs dont les offres sont cherchées, sous les totaux pseudo.
+# Titre au-dessus des trois choix des vendeurs dont les offres sont cherchées, sous la recherche au raccourci.
 settings-sellers = Vendeurs
 # Les offres à achat immédiat, achetées tout de suite sur le site d'échange même quand leur vendeur est hors ligne, et celles en personne d'un vendeur en ligne ou absent.
 settings-sellers-both = Achat immédiat et en personne
@@ -573,7 +572,13 @@ settings-sellers-instant-buyout = Achat immédiat
 settings-sellers-in-person = En personne
 # La ligne sous les choix des vendeurs.
 settings-sellers-help = Une offre à achat immédiat est un vrai prix, même vendeur hors ligne.
-# Titre au-dessus des quatre pilules des paliers des modificateurs d'un objet rare qui partent cochés, sous les vendeurs.
+# Libellé au-dessus des totaux pseudo, des paliers cochés et de la part dont partent les filtres, dans l'onglet Recherche.
+settings-filters = Filtres
+# Les totaux pseudo d'un objet rare ou magique affichés parmi ses filtres, ou ni affichés ni cherchés.
+settings-pseudo-totals = Afficher les totaux pseudo
+# La ligne sous Afficher les totaux pseudo, ce qu'elle fait.
+settings-pseudo-totals-help = Résistances, vie, mana et attributs additionnés, parmi les filtres.
+# Titre au-dessus des quatre pilules des paliers des modificateurs d'un objet rare qui partent cochés, sous les totaux pseudo.
 settings-checked-tiers = Cocher les modificateurs d'un objet rare
 # La première pilule : aucun palier, tous les modificateurs d'un objet rare partent décochés.
 settings-checked-tiers-none = Aucun

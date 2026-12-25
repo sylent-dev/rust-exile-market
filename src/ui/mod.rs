@@ -43,7 +43,7 @@ pub use league_list::{LeagueList, LeagueListAction};
 pub use offers_block::{OffersAction, OffersBlock};
 pub use price_block::{PriceBlock, ShownLeague, StatChecks};
 pub use resize_edges::ResizeEdges;
-pub use settings_panel::{SettingsAction, SettingsPanel};
+pub use settings_panel::{SettingsAction, SettingsPanel, SettingsTab};
 pub use status_bar::{KeyboardOwner, StatusBar, TradeStatus};
 pub use title_bar::{TitleBar, TitleBarAction};
 pub use unreadable_item::UnreadableItem;

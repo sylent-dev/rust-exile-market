@@ -15,6 +15,7 @@ use egui::{
 
 use self::pill_label::LaidLabel;
 pub use self::pill_label::PillLabel;
+pub use self::tabs::tabs;
 use super::icons;
 use super::images;
 use super::relief::{self, Pressed};
@@ -23,6 +24,7 @@ use crate::i18n::CutSentence;
 
 mod pill_label;
 mod slide;
+mod tabs;
 
 /// Paints the cyan bolt of an offer of instant buyout in the `square` it fills, at `opacity`
 /// (1 in the list of the offers, faint behind the words of the tooltip).

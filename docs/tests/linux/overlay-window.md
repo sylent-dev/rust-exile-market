@@ -19,7 +19,7 @@ L'Alt+Tab et le clic sur le voile, sur un seul écran, sont dans [overlay-game-l
 
 3. Lance le jeu en **plein écran fenêtré**, dans ton repaire.
 
-4. Dans les réglages (l'engrenage), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
+4. Dans les réglages (l'engrenage), onglet **General** (« Général »), sous **Hotkey** (« Raccourci »), laisse **Close when the cursor moves away** (« Fermer quand le curseur s'éloigne ») coché.
 
 ## Les tests
 

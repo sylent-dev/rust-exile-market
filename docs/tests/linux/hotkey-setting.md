@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-Les réglages ont maintenant un groupe **Hotkey** : la case « Price check in the game » active ou coupe Ctrl+D, et quand une autre application a déjà pris Ctrl+D (Exiled Exchange 2), Exile Market le dit dans la fenêtre vide et dans les réglages au lieu de l'écrire seulement dans le journal. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
+Les réglages ont, dans leur onglet **General**, un groupe **Hotkey** : la case « Price check in the game » active ou coupe Ctrl+D, et quand une autre application a déjà pris Ctrl+D (Exiled Exchange 2), Exile Market le dit dans la fenêtre vide et dans les réglages au lieu de l'écrire seulement dans le journal. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
 
 Pour lire le journal, garde un second terminal ouvert :
 

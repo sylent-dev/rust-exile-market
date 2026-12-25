@@ -14,6 +14,9 @@ pub mod color {
 
     /// Title bar, price block, status bar.
     pub const BAND_A: Color32 = Color32::from_rgb(0x0f, 0x12, 0x16);
+    /// The tabs of the settings, under the title bar: 40 % darker than it, or the two bands would
+    /// run into each other (the mock-up, section "Settings in tabs (20e)").
+    pub const BAND_TABS: Color32 = Color32::from_rgb(0x09, 0x0b, 0x0d);
     /// Item block, offers block, settings.
     pub const BAND_B: Color32 = Color32::from_rgb(0x15, 0x1a, 0x20);
     /// Pills, inputs, check boxes, key caps.
@@ -123,6 +126,12 @@ pub mod text {
     #[must_use]
     pub fn body() -> FontId {
         fonts::text(13.5, Weight::Regular)
+    }
+
+    /// The name of a tab of the settings.
+    #[must_use]
+    pub fn tab() -> FontId {
+        fonts::text(13.5, Weight::SemiBold)
     }
 
     /// A message in place of the content, e.g. an item that can't be read.
@@ -390,8 +399,9 @@ pub mod motion {
     pub const OPEN: f32 = 0.15;
     /// The bar of a download, from one step to the next.
     pub const PROGRESS: f32 = 0.3;
-    /// The white pill of two pills joined, sliding to the other one at a click: slower and
-    /// calmer than a list (the owner's choice on 2026-11-04, in step 16b2), with [`slowing`].
+    /// The white pill of two pills joined, sliding to the other one at a click, and the line under
+    /// the tab shown: slower and calmer than a list (the owner's choice on 2026-11-04, in step
+    /// 16b2), with [`slowing`].
     pub const SLIDE: f32 = 0.22;
 
     /// A motion that starts fast and slows down at its end, without overshooting: the
