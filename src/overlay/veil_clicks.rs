@@ -364,7 +364,8 @@ mod tests {
 
     #[test]
     fn the_veil_follows_the_window_over_the_game() {
-        // Its content grew: a click where the veil was is now in the window.
+        // Its content grew, no press taken meanwhile: a click where the veil was is now in the
+        // window.
         let grown = VeilZone {
             window: Some(ScreenRect {
                 x: 600,
@@ -375,13 +376,13 @@ mod tests {
             ..VEIL
         };
         let under_the_window = Some(Point { x: 700, y: 650 });
+        assert!(pinned().pressed(Button::Left, under_the_window));
         let mut clicks = pinned();
-        assert!(clicks.pressed(Button::Left, under_the_window));
-        assert!(clicks.released(Button::Left));
 
         clicks.cover(Some(grown));
 
         assert!(!clicks.pressed(Button::Left, under_the_window));
+        assert!(clicks.pressed(Button::Left, ON_THE_VEIL));
     }
 
     /// What the hook hears while the window over the game is pinned.
