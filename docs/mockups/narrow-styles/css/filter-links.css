@@ -1,13 +1,41 @@
 /* Section The links of the filters, "Uncheck all" and "Reset", easier to tell apart (22ae). */
-/* Every lead: a link that acts in the color of the text, white under the pointer; one with nothing to do faint. */
-.fl-lead .app-ca-action { position: relative; color: var(--text); }
-.fl-lead .app-ca-action:hover { color: var(--accent); }
-.fl-lead .app-ca-action:is(.is-off, .is-off:hover) { color: var(--faint); }
-/* The mark of the tabs of the settings (20e), as wide as the word: under the pointer (1), always (2). */
-.fl-lead .app-ca-action::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform .15s ease-out; }
-.fl-lead .app-ca-action:not(.is-off):hover::after { transform: scaleX(1); }
-.fl-lead[data-fl="2"] .app-ca-action:not(.is-off)::after { transform: scaleX(1); }
-/* 3: nothing to do, not drawn; "Reset" on the left, so that "Uncheck all" stays at the edge without a hole. */
-.fl-lead[data-fl="3"] .app-ca-action.is-off { visibility: hidden; }
-.fl-lead[data-fl="3"] .app-ca-action[data-ca="reset"] { order: -1; }
-@media (prefers-reduced-motion: reduce) { .fl-lead .app-ca-action::after { transition: none; } }
+/* The item block alone: the rest of the window doesn't change. */
+.fl-lead .win > :not(:has(.stats-toggle)) { display: none; }
+/* The leads on as many lines as the page needs, to compare them without scrolling across. */
+.row:has(.fl-lead) { flex-wrap: wrap; align-items: flex-end; gap: 32px 24px; max-width: calc(100vw - 48px); }
+/* Every lead: an action that does something in the color of the text, one with nothing to do faint. */
+.fl-lead:not([data-fl="today"]) .app-ca-action { color: var(--text); }
+.fl-lead:not([data-fl="today"]) .app-ca-action:hover { color: var(--accent); }
+.fl-lead:not([data-fl="today"]) .app-ca-action:is(.is-off, .is-off:hover) { color: var(--faint); }
+.fl-lead .app-ca-action .ico { flex: none; }
+/* 4: the word grows under the pointer, as the buttons at the bottom of the tooltip of an offer (22s). */
+[data-fl="4"] .app-ca-action { display: inline-block; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+[data-fl="4"] .app-ca-action:not(.is-off):hover { transform: scale(1.06); }
+/* 5: a tag, as "1 open" in the title of a group (22ae): a background says that it can be clicked. */
+[data-fl="5"] .app-ca-actions { gap: 4px; }
+[data-fl="5"] .app-ca-action { padding: 1px 6px; border-radius: var(--radius); font-size: 11px; line-height: 17px; transition: background .15s; }
+[data-fl="5"] .app-ca-action:not(.is-off) { background: var(--control); }
+[data-fl="5"] .app-ca-action:not(.is-off):hover { background: var(--control-line); }
+/* 6 and 7: an icon that plays the action under the pointer: the box loses its check, the arrow turns back. */
+:is([data-fl="6"], [data-fl="7"]) .app-ca-action { display: inline-flex; align-items: center; gap: 5px; }
+:is([data-fl="6"], [data-fl="7"]) .app-ca-action .ico { transition: transform .22s cubic-bezier(.2, .8, .3, 1.2); }
+:is([data-fl="6"], [data-fl="7"]) .fl-check { transition: opacity .15s; }
+:is([data-fl="6"], [data-fl="7"]) .app-ca-action:not(.is-off):hover .fl-check { opacity: 0; }
+:is([data-fl="6"], [data-fl="7"], [data-fl="9"]) .app-ca-action[data-ca="reset"]:not(.is-off):hover .ico { transform: rotate(-90deg); }
+[data-fl="7"] .app-ca-actions { gap: 2px; margin-right: -5px; }
+[data-fl="7"] .app-ca-action { padding: 4px; border-radius: var(--radius); }
+[data-fl="7"] .app-ca-action:not(.is-off):hover { background: var(--control); }
+/* 8: one pill in two halves, the one with nothing to do faint. */
+[data-fl="8"] .app-ca-actions { gap: 1px; border-radius: var(--radius); overflow: hidden; }
+[data-fl="8"] .app-ca-action { padding: 2px 9px; background: var(--control); font-size: 11.5px; line-height: 17px; transition: background .15s; }
+[data-fl="8"] .app-ca-action:not(.is-off):hover { background: var(--control-line); }
+/* 9: the count holds a cross that unchecks, the arrow back beside it; nothing at the right end. */
+[data-fl="9"] .app-ca-actions { margin-left: -10px; gap: 6px; align-items: center; }
+[data-fl="9"] .filters:not(:empty) { padding: 1px 4px 1px 8px; border-radius: var(--radius) 0 0 var(--radius); background: var(--control); line-height: 18px; }
+[data-fl="9"] .app-ca-action { display: inline-flex; align-items: center; height: 20px; padding: 0 5px; }
+[data-fl="9"] .app-ca-action[data-ca="none"] { border-radius: 0 var(--radius) var(--radius) 0; background: var(--control); }
+[data-fl="9"] .app-ca-action[data-ca="none"]:not(.is-off):hover { background: var(--control-line); }
+[data-fl="9"] .filters:empty + .app-ca-actions .app-ca-action[data-ca="none"] { display: none; }
+[data-fl="9"] .app-ca-action[data-ca="reset"] { transition: opacity .15s; }
+[data-fl="9"] .app-ca-action[data-ca="reset"] .ico { transition: transform .22s cubic-bezier(.2, .8, .3, 1.2); }
+@media (prefers-reduced-motion: reduce) { .fl-lead .app-ca-action, .fl-lead .app-ca-action :is(.ico, .fl-check) { transition: none; } }
