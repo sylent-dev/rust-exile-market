@@ -57,9 +57,9 @@ struct Seen {
     row_focused: bool,
 }
 
-/// The list no longer drawn, the settings left while it was open or closing: it forgets its
-/// animation and that of the chevron, so that it doesn't fade out when the settings open again,
-/// and that it was open, so that the keyboard starts on the chosen keys again.
+/// The list no longer drawn, the settings or their tab left while it was open or closing: it
+/// forgets its animation and that of the chevron, so that it doesn't fade out when they are shown
+/// again, and that it was open, so that the keyboard starts on the chosen keys again.
 pub fn forget(ctx: &Context) {
     // No time: egui goes straight to the end.
     ctx.animate_bool_with_time(shown_id(), false, 0.0);

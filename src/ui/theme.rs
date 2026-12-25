@@ -399,7 +399,7 @@ pub mod motion {
     pub const OPEN: f32 = 0.15;
     /// The bar of a download, from one step to the next.
     pub const PROGRESS: f32 = 0.3;
-    /// The white pill of two pills joined, sliding to the other one at a click, and the line under
+    /// The white pill of two pills joined, sliding to the other one at a click, and the mark under
     /// the tab shown: slower and calmer than a list (the owner's choice on 2026-11-04, in step
     /// 16b2), with [`slowing`].
     pub const SLIDE: f32 = 0.22;

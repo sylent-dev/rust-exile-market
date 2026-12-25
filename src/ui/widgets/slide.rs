@@ -1,5 +1,5 @@
 //! The slide of the mark of the choice shown among several side by side, at a click on another
-//! one: the white pill of two pills joined ([`super::segmented()`]), the line under a tab
+//! one: the white pill of two pills joined ([`super::segmented()`]), the mark under a tab
 //! ([`super::tabs()`]).
 
 use egui::{Id, Ui};

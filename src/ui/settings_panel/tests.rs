@@ -393,6 +393,95 @@ fn each_tab_fits_in_the_window_at_its_first_size_in_both_languages() {
     }
 }
 
+/// The middle of the rows of General in the mock-up, under the top of the tabs, measured on
+/// 2026-12-25 in its section "Settings in tabs (20e)" with the browser.
+const GENERAL_IN_THE_MOCK_UP: [(&str, f32); 10] = [
+    ("LANGUAGE", 56.4),
+    ("System", 77.9),
+    ("Français", 127.7),
+    ("GAME", 164.1),
+    ("Always on top", 185.6),
+    ("Close with the game", 232.4),
+    ("HOTKEY", 284.7),
+    ("Price check in the game", 307.8),
+    ("Close when the cursor moves away", 356.2),
+    ("This product isn't affiliated", 426.4),
+];
+
+/// Those of Search, measured the same way.
+const SEARCH_IN_THE_MOCK_UP: [(&str, f32); 9] = [
+    ("OFFERS", 56.4),
+    ("Search the offers on the hotkey", 77.9),
+    ("Sellers", 143.7),
+    ("In person", 218.3),
+    ("FILTERS", 276.8),
+    ("Show the pseudo totals", 298.3),
+    ("Check the modifiers of a rare item", 349.1),
+    ("Filters start at", 438.2),
+    ("This product isn't affiliated", 547.9),
+];
+
+#[test]
+fn each_row_is_within_2_px_of_its_place_in_the_mock_up() {
+    // The mock-up draws the settings of a system where the application works with the game.
+    if !crate::WORKS_WITH_THE_GAME {
+        return;
+    }
+    let (settings, i18n) = (Settings::default(), Translator::new(Language::English));
+    for (tab, rows) in [
+        (SettingsTab::General, GENERAL_IN_THE_MOCK_UP.as_slice()),
+        (SettingsTab::Search, SEARCH_IN_THE_MOCK_UP.as_slice()),
+    ] {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let panel = SettingsPanel::new(&settings, &i18n, HotkeyState::Off).tab(tab);
+        let (_, output) = shown(&ctx, panel, crate::WINDOW_SIZE, (0.0, vec![]));
+        for (name, place) in rows {
+            let text = drawn_text(&output.shapes, |text| text.starts_with(name)).expect(name);
+            // The first line of a text on several.
+            let middle = text.pos.y + text.galley.rows[0].rect().center().y;
+            assert!(
+                (middle - place).abs() <= 2.0,
+                "{name}: {middle}, {place} in the mock-up"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_focus_of_the_keyboard_on_a_row_doesnt_go_to_the_other_tab() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let (settings, i18n) = (Settings::default(), Translator::new(Language::English));
+    let draw = |tab, time, events| {
+        let panel = SettingsPanel::new(&settings, &i18n, HotkeyState::Off).tab(tab);
+        shown(&ctx, panel, crate::WINDOW_SIZE, (time, events))
+    };
+    let tab_key = egui::Event::Key {
+        key: egui::Key::Tab,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    // The two tabs, then the first radio of the languages.
+    draw(SettingsTab::General, 0.0, vec![]);
+    for press in 1..=3 {
+        draw(
+            SettingsTab::General,
+            f64::from(press),
+            vec![tab_key.clone()],
+        );
+        draw(SettingsTab::General, f64::from(press) + 0.5, vec![]);
+    }
+    assert!(ctx.memory(egui::Memory::focused).is_some());
+
+    draw(SettingsTab::Search, 5.0, vec![]);
+    draw(SettingsTab::Search, 6.0, vec![]);
+
+    assert_eq!(ctx.memory(egui::Memory::focused), None);
+}
+
 #[test]
 fn a_tab_shows_its_groups_and_not_those_of_the_other() {
     let (settings, i18n) = (Settings::default(), Translator::new(Language::English));
@@ -466,6 +555,10 @@ fn a_tab_scrolls_to_its_disclaimer_under_the_tabs_and_starts_at_its_top_when_dra
         (SettingsTab::General, SettingsTab::Search),
         (SettingsTab::Search, SettingsTab::General),
     ] {
+        // Without the hotkey nor the game, General fits in the lowest window: nothing to scroll.
+        if tab == SettingsTab::General && !crate::WORKS_WITH_THE_GAME {
+            continue;
+        }
         let ctx = egui::Context::default();
         crate::ui::install(&ctx);
         let draw = |tab, time, events| {
@@ -498,7 +591,7 @@ fn a_tab_scrolls_to_its_disclaimer_under_the_tabs_and_starts_at_its_top_when_dra
         assert_eq!(name_top(&last), name_top(&first), "the tabs stay in place");
 
         // The other tab, then this one again.
-        assert_eq!(disclaimer_bottom(&draw(other, 4.0, vec![])), None);
+        draw(other, 4.0, vec![]);
         assert_eq!(disclaimer_bottom(&draw(tab, 4.1, vec![])), None);
         // The settings closed, then opened again.
         assert!(disclaimer_bottom(&scrolled(5.0)).is_some());

@@ -30,7 +30,7 @@ const PADDING_Y: f32 = 12.0;
 /// The space above the first group of a tab, besides [`PADDING_Y`].
 const FIRST_GROUP_GAP: f32 = 4.0;
 // The spaces below give each row the place it has in the mock-up, whose lines of text aren't as
-// high as those of egui: measured row by row (step 20e).
+// high as those of egui: the places measured there on 2026-12-25 are in the tests.
 /// The space above the title of a setting whose choices are under it (the sellers, the tiers
 /// checked, the share the filters start at), under the line of the setting before it (mock-up
 /// section "Seller status (22s)", S1).
@@ -92,7 +92,7 @@ const PSEUDO_TOTALS: CheckRow = CheckRow {
 };
 
 /// A tab of the settings.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsTab {
     /// The language, the game and the hotkey, which have no topic of their own.
     #[default]
@@ -104,6 +104,14 @@ pub enum SettingsTab {
 impl SettingsTab {
     /// The tabs, in their order.
     const ALL: [Self; 2] = [Self::General, Self::Search];
+
+    /// Its place in [`Self::ALL`], from 0.
+    fn index(self) -> usize {
+        Self::ALL
+            .iter()
+            .position(|&tab| tab == self)
+            .expect("every tab is in `ALL`")
+    }
 
     /// The name of the tab.
     fn name(self) -> Message {
@@ -208,7 +216,11 @@ impl<'a> SettingsPanel<'a> {
                 let action = scroll(ui, area, |ui| {
                     Frame::NONE
                         .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
-                        .show(ui, |ui| self.content(ui))
+                        .show(ui, |ui| {
+                            // The ids of a tab are its own: the focus of the keyboard on a row
+                            // doesn't go to the row of the same rank in the other tab.
+                            ui.push_id(self.tab, |ui| self.content(ui)).inner
+                        })
                         .inner
                 })
                 .inner;
@@ -222,19 +234,17 @@ impl<'a> SettingsPanel<'a> {
     /// The tabs, by name; the one clicked, if another one.
     fn tabs(&self, ui: &mut Ui) -> Option<SettingsTab> {
         let names = SettingsTab::ALL.map(|tab| self.i18n.text(tab.name()));
-        let shown = SettingsTab::ALL.iter().position(|tab| *tab == self.tab);
         widgets::tabs(
             ui,
             ui.make_persistent_id("settings-tabs"),
             &names.each_ref().map(String::as_str),
-            shown.unwrap_or_default(),
+            self.tab.index(),
         )
         .map(|index| SettingsTab::ALL[index])
     }
 
     /// The settings of the tab shown, over the disclaimer; what the player did, if anything.
     fn content(&self, ui: &mut Ui) -> Option<SettingsAction> {
-        ui.spacing_mut().item_spacing = Vec2::ZERO;
         let action = match self.tab {
             SettingsTab::General => self.general(ui),
             SettingsTab::Search => self.search(ui).map(SettingsAction::Change),
