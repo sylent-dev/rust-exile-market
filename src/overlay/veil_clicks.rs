@@ -359,6 +359,8 @@ mod tests {
     fn two_buttons_pressed_on_the_veil_are_owed_until_the_last_release() {
         let mut clicks = answered_while_held();
         clicks.pressed(Button::Middle, ON_THE_VEIL);
+        // The last one taken, as a first press is, the release of the left button still owed.
+        assert!(!clicks.pressed(Button::Right, ON_THE_VEIL));
 
         assert!(clicks.released(Button::Left));
         assert!(clicks.owes_release());
