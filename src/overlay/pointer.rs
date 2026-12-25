@@ -13,8 +13,8 @@
 //! through the veil, and the source takes them ([`PointerSource::take_presses_on`]): it then
 //! owes the game the release of each press it took, which comes once the window is closed, so
 //! the thread keeps reading it until then ([`RELEASE_WAIT`]). It takes one press per answer of
-//! the application ([`PointerWatch::watch`]): its interface frozen, the clicks after the first
-//! go to the game again.
+//! the application ([`PointerWatch::watch`]): its interface frozen, one click is lost, two at
+//! most, and the next ones go to the game again.
 
 use std::error::Error;
 use std::time::{Duration, Instant};
@@ -247,9 +247,10 @@ fn watch(
 
 /// What the thread does once the application asks for `order`, at `now`: `source` starts when
 /// the application starts watching, is told where the veil is at each order that watches
-/// something, changed or not, and stops once nothing is watched and it owes no release
-/// ([`once_released`]). What is watched changing meanwhile leaves it running, a button held
-/// still no press; so does the window opening again while a release is owed.
+/// something, changed or not, and that the veil is gone at the order that watches nothing; it
+/// stops then, once it owes no release ([`once_released`]). What is watched changing meanwhile
+/// leaves it running, a button held still no press; so does the window opening again while a
+/// release is owed.
 fn switch(
     source: &mut impl PointerSource,
     was: Mode,

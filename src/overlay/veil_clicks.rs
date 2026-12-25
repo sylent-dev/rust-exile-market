@@ -19,8 +19,8 @@
 //! would otherwise have every click on the window of the game taken, from every program, for as
 //! long. So a press taken is the last, until the application says again where the veil is, as
 //! it does after each press it is told ([`crate::overlay::PointerWatch::watch`]): frozen, it
-//! costs the player one click, and the next ones go where they were made (security audit of
-//! 2026-12-25).
+//! costs the player one click, two at most (an order sent just before, read after the first),
+//! and the next ones go where they were made (security audit of 2026-12-25).
 //!
 //! Without the system, so that the rules are tested on Linux too: the hook only gives the
 //! events of the buttons, and the thread takes what was noted at each of its ticks.
