@@ -37,7 +37,7 @@ Put the game in **windowed fullscreen** or in a **window**. Exclusive fullscreen
 
 Exile Market reads the clipboard while it runs, and keeps only what looks like a Path of Exile 2 item. It doesn't need the focus.
 
-- **Ctrl+D**, with the pointer over an item in the game (Windows and Linux): the item is copied and its price shows in a small window beside the panel of the game. A click outside it closes it, and so does Esc when the game fills your only screen. If another application already uses Ctrl+D, the window says so: choose another key in the settings.
+- **Ctrl+D**, with the pointer over an item in the game (Windows and Linux): the item is copied and its price shows in a small window beside the panel of the game. It closes once the cursor moves away; a click in it keeps it open, the game slightly darkened behind it, until a click outside it or Esc (uncheck **Close when the cursor moves away** in the settings to keep it until a click outside it, as before). If another application already uses Ctrl+D, the window says so: choose another key in the settings.
 - **Ctrl+C**, the copy of the game: the price shows in the main window of Exile Market.
 
 A search on the trade site runs when you click it, and by itself the first time Ctrl+D shows a rare, magic or normal item, a jewel or a skill gem, within the limits of the trade site: uncheck **Search the offers on the hotkey** in the settings to search on a click only.
