@@ -1,0 +1,14 @@
+/* Section Open affixes searched (22ae). */
+/* The fill of a group with an open place, lighter, as the application draws it. */
+.stats-group em .oa-open { color: var(--accent); }
+/* 3 and 4: the open places are no modifier, so their row isn't in the color of the modifiers. */
+.mod2.oa-row { color: var(--text); }
+/* 2: the words of the open places as a tag, lit in white, the color of what is chosen. */
+.stats-group .app-state-open { --state: var(--on-accent); --state-bg: var(--accent); --state-bg-hover: #fff; padding: 0 6px; margin: -2px 0; font-size: 11px; line-height: 17px; }
+/* 1: a box before them, without background. */
+.stats-group .app-state-open.oa-boxed { gap: 6px; padding: 0; margin-left: 4px; background: none; color: var(--accent); }
+.stats-group .oa-boxed .check { width: 13px; height: 13px; }
+.stats-group .oa-boxed .check svg { visibility: hidden; }
+.stats-group .oa-boxed.is-on .check { background: var(--accent); border-color: var(--accent); }
+.stats-group .oa-boxed.is-on .check svg { visibility: visible; }
+.stats-group .app-state-open .app-tip { font-weight: 400; }
