@@ -570,6 +570,22 @@ fn closing_when_the_pointer_moves_away_comes_under_the_hotkey_checked_at_first()
 }
 
 #[test]
+fn the_checkbox_of_the_hotkey_and_its_keys_are_on_one_middle() {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+
+    let (_, output) = hotkey_group(&ctx, &Settings::default(), false, vec![]);
+
+    let middle = |name| {
+        drawn_text(&output.shapes, |text| text == name)
+            .map(|text| text.pos.y + text.galley.size().y / 2.0)
+            .expect("its text")
+    };
+    let (title, keys) = (middle("Price check in the game"), middle("Ctrl+D"));
+    assert!((title - keys).abs() < 0.1, "{title} and {keys}");
+}
+
+#[test]
 fn keys_chosen_in_the_list_change_the_setting() {
     let keys = Shortcut::CHOICES[1];
     assert_eq!(
