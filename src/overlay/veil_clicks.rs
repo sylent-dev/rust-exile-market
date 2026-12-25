@@ -88,7 +88,8 @@ impl VeilClicks {
     }
 
     /// The veil is at `veil` from now on, none once the window over the game is no longer
-    /// pinned: a press taken before keeps its release owed.
+    /// pinned: the next press on it is taken, again after one that was ([`Self::pressed`]). A
+    /// press taken before keeps its release owed.
     fn cover(&mut self, veil: Option<VeilZone>) {
         self.veil = veil;
     }
@@ -99,12 +100,12 @@ impl VeilClicks {
     /// is the last, the veil forgotten with it, until the application says where the veil is
     /// again ([`Self::cover`]).
     fn pressed(&mut self, button: Button, pointer: Option<Point>) -> bool {
-        let on_veil = self
+        let is_taken = self
             .veil
             .take_if(|veil| pointer.is_some_and(|pointer| veil.contains(pointer)))
             .is_some();
-        *self.taken.of(button) = on_veil;
-        on_veil
+        *self.taken.of(button) = is_taken;
+        is_taken
     }
 
     /// `button` was released: whether the release is taken from the game, as its press was.
@@ -152,7 +153,8 @@ impl Heard {
     }
 
     /// The veil is at `veil` from now on, none once the window over the game is no longer
-    /// pinned: a press taken before keeps its release owed.
+    /// pinned: the next press on it is taken, again after one that was. A press taken before
+    /// keeps its release owed.
     pub fn cover(&mut self, veil: Option<VeilZone>) {
         self.veil_clicks.cover(veil);
     }

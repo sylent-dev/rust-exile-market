@@ -740,7 +740,7 @@ struct Driven {
 impl Driven {
     /// The thread started, idle until the test asks it to watch.
     fn start() -> Self {
-        let (calls, told) = mpsc::channel();
+        let (calls, asked) = mpsc::channel();
         let (ticks, source) = mpsc::channel();
         let (woken, wakes) = mpsc::channel();
         let source = SentCalls {
@@ -755,7 +755,7 @@ impl Driven {
         );
         Self {
             watch,
-            calls: told,
+            calls: asked,
             ticks,
             wakes,
         }
@@ -827,9 +827,9 @@ fn every_order_sent_during_a_tick_is_carried_out_before_the_next_one() {
 
 #[test]
 fn a_press_told_is_answered_even_when_what_is_watched_stays_the_same() {
-    // A click that leaves the window pinned (read in the window, which grew since the thread
-    // was last told where it is) changes nothing of what is watched: the thread is told again
-    // all the same, the answer a source that took the press waits for.
+    // A press may leave what is watched as it was last told (a click in the pinned window): the
+    // thread is told again all the same, so that a source that took a press takes again whatever
+    // that press did to the window.
     let mut driven = Driven::start();
     let pinned = Some(Watched::PressesWithVeil(VEIL));
     driven.watch.watch(pinned);

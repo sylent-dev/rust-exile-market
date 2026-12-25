@@ -154,7 +154,7 @@ impl PointerWatch {
         let mut pressed = false;
         let lost = self.worker.receive(|read| match read {
             Read::Pointer(event) => {
-                pressed |= matches!(event, PointerEvent::Press(_));
+                pressed |= is_answered(event);
                 handle(event);
             }
             Read::Unreadable => unreadable = true,
@@ -164,6 +164,16 @@ impl PointerWatch {
             self.stopped = true;
         }
         !self.stopped
+    }
+}
+
+/// Whether the application answers `event` with an order: a press, which the source may have
+/// taken. Not a move: the thread tells where the pointer is at each order that asks for the
+/// moves, and would be answered for ever.
+fn is_answered(event: PointerEvent) -> bool {
+    match event {
+        PointerEvent::Press(_) => true,
+        PointerEvent::Move(_) => false,
     }
 }
 
@@ -236,10 +246,10 @@ fn watch(
 }
 
 /// What the thread does once the application asks for `order`, at `now`: `source` starts when
-/// the application starts watching, is told where the veil is each time what is watched changes,
-/// and stops once nothing is watched and it owes no release ([`once_released`]). What is
-/// watched changing meanwhile leaves it running, a button held still no press; so does the
-/// window opening again while a release is owed.
+/// the application starts watching, is told where the veil is at each order that watches
+/// something, changed or not, and stops once nothing is watched and it owes no release
+/// ([`once_released`]). What is watched changing meanwhile leaves it running, a button held
+/// still no press; so does the window opening again while a release is owed.
 fn switch(
     source: &mut impl PointerSource,
     was: Mode,
