@@ -8,14 +8,19 @@
 .fl-lead:not([data-fl="today"]) .app-ca-action:hover { color: var(--accent); }
 .fl-lead:not([data-fl="today"]) .app-ca-action:is(.is-off, .is-off:hover) { color: var(--faint); }
 .fl-lead .app-ca-action .ico { flex: none; }
+.fl-lead .app-ca-action { user-select: none; }
 /* 4: the word grows under the pointer, as the buttons at the bottom of the tooltip of an offer (22s). */
 [data-fl="4"] .app-ca-action { display: inline-block; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
 [data-fl="4"] .app-ca-action:not(.is-off):hover { transform: scale(1.06); }
 /* 5: a tag, as "1 open" in the title of a group (22ae): a background says that it can be clicked. */
-[data-fl="5"] .app-ca-actions { gap: 4px; }
-[data-fl="5"] .app-ca-action { padding: 1px 6px; border-radius: var(--radius); font-size: 11px; line-height: 17px; transition: background .15s; }
-[data-fl="5"] .app-ca-action:not(.is-off) { background: var(--control); }
-[data-fl="5"] .app-ca-action:not(.is-off):hover { background: var(--control-line); }
+:is([data-fl="5"], [data-fl="10"]) .app-ca-actions { gap: 4px; }
+:is([data-fl="5"], [data-fl="10"]) .app-ca-action { padding: 1px 6px; border-radius: var(--radius); font-size: 11px; line-height: 17px; transition: background .15s; }
+:is([data-fl="5"], [data-fl="10"]) .app-ca-action:not(.is-off) { background: var(--control); }
+:is([data-fl="5"], [data-fl="10"]) .app-ca-action:not(.is-off):hover { background: var(--control-line); }
+/* 10: the same tags, one with nothing to do not drawn, its place kept, so that a second click on "Uncheck all" never
+   falls on "Reset"; "Uncheck all" at the edge, "Reset" on its left. */
+[data-fl="10"] .app-ca-action.is-off { visibility: hidden; }
+[data-fl="10"] .app-ca-action[data-ca="reset"] { order: -1; }
 /* 6 and 7: an icon that plays the action under the pointer: the box loses its check, the arrow turns back. */
 :is([data-fl="6"], [data-fl="7"]) .app-ca-action { display: inline-flex; align-items: center; gap: 5px; }
 :is([data-fl="6"], [data-fl="7"]) .app-ca-action .ico { transition: transform .22s cubic-bezier(.2, .8, .3, 1.2); }

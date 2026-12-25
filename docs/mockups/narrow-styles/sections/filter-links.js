@@ -4,18 +4,21 @@
 // Set aside:
 //   1. the mark of the tabs under the word while the pointer is on it, and 2. always there: the owner doesn't like the
 //      underline;
-//   3. an action with nothing to do not drawn: nobody knows "Reset" exists before changing a filter, and a skill gem
-//      starts without either.
+//   3. an action with nothing to do not drawn, with the mark of 1; the owner came back to hiding it (10).
 // To choose, side by side; each one that acts in the color of the text, the other faint:
 //   4. the words alone, which grow a little under the pointer, as the buttons of the tooltip of an offer (22s);
 //   5. a tag, as "1 open" in the title of a group: a background says it can be clicked, none that it can't;
 //   6. an icon before the word, which plays the action under the pointer;
 //   7. the icons alone, their names in their tooltips;
 //   8. one pill in two halves;
-//   9. a cross in the count, "5 filters ×", and the arrow back beside it.
-// Claude Code's advice: 5. The rule then holds in the whole block: "Hide stats", the state tags and "1 open" have a
-// background and are clicked, "5 filters" has none and isn't. In 9, the cross promises to take every filter away, where
-// the base and the rarity stay; in 7, nothing says what the icons do before the tooltip.
+//   9. a cross in the count, "5 filters ×", and the arrow back beside it;
+//   10. the tags of 5, one with nothing to do not drawn (the owner's idea, for less noise): only what can be clicked
+//      shows, "Reset" coming when a filter changed, which is when it is of use.
+// Claude Code's advice: 10. Each keeps its place, "Uncheck all" at the edge and "Reset" on its left: if one took the
+// place of the other, a double click on "Uncheck all" would put everything back. The rule then holds in the whole
+// block: "Hide stats", the state tags and "1 open" have a background and are clicked, "5 filters" has none and isn't.
+// In 9, the cross promises to take every filter away, where the base and the rarity stay; in 7, nothing says what the
+// icons do before the tooltip.
 // What the actions do, their words and their tooltips stay those of 22z. The windows are live, their item block alone.
 
 const FL_ICON = {
@@ -35,10 +38,11 @@ const flWin = (lead, html) => {
 };
 const flUnique = () => caWin({ it: CA_UNIQUE, rows: caUniqueRows, fixed: HH_PRICE });
 
-SECTIONS.unshift(["The links of the filters (22ae): « Uncheck all » and « Reset », 4 to 9, to choose", [
+SECTIONS.unshift(["The links of the filters (22ae): « Uncheck all » and « Reset », 4 to 10, to choose", [
   [oaLabel("Today · two grays: « Uncheck all » acts, « Reset » has nothing to do yet"), flWin("today", flUnique())],
   [oaLabel("4 · The words alone, white or faint; they grow a little under the pointer"), flWin("4", flUnique())],
-  [oaLabel("5 · A tag, as « 1 open »: a background when it can be clicked, none when it can't (my advice)"), flWin("5", flUnique())],
+  [oaLabel("5 · A tag, as « 1 open »: a background when it can be clicked, none when it can't"), flWin("5", flUnique())],
+  [oaLabel("10 · As 5, what can't be clicked not drawn: change a filter, « Reset » comes (my advice)"), flWin("10", flUnique())],
   [oaLabel("6 · An icon before the word, which plays the action under the pointer"), flWin("6", flUnique())],
   [oaLabel("7 · The icons alone, their names in their tooltips"), flWin("7", flUnique())],
   [oaLabel("8 · One pill in two halves"), flWin("8", flUnique())],
