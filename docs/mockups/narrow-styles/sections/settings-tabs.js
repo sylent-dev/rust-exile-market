@@ -6,10 +6,9 @@
 // Search is parted in two groups: Offers (the search on the hotkey, the sellers) and Filters (the pseudo totals, the
 // modifiers of a rare checked, the values the filters start at).
 // Chosen by the owner on 2026-12-25: 10, the names on a dark band under the title bar, a white mark on its edge under
-// the one shown; 6, no title « Settings », which the gear lit in the title bar says already; 7, the settings open
-// again on the tab left, on General at a new launch. Taken as advised, the owner not having answered: 16, the mark
-// slides to the tab clicked.
-// Open, with its slider in the header: the shade of the band, which ran into the title bar in the same color (owner).
+// the one shown, the band 40 % darker than the title bar, which it ran into in the same color; 6, no title
+// « Settings », which the gear lit in the title bar says already; 7, the settings open again on the tab left, on
+// General at a new launch. 16, the mark slides to the tab clicked, is Claude Code's advice, told to the owner.
 // The windows are live: a click on a tab shows it, the gear closes the settings and opens them again. The tabs stay
 // in place while a window too low scrolls.
 
@@ -38,10 +37,9 @@ const sbPanels = fr => {
   ];
 };
 
-// A window of the settings: the `tab` shown, `tabs` how many of them, its size (`low`, the lowest and narrowest window;
-// `short`, cut under its first rows to compare the shades), the `shade` of its band when it isn't the one of the
-// slider, the settings closed (`open` false: what the window shows then).
-const sbWin = ({ fr = false, tab = 0, tabs = 2, low = false, short = false, shade = null, open = true }) => {
+// A window of the settings: the `tab` shown, `tabs` how many of them, its size (`low`, the lowest and narrowest
+// window), the settings closed (`open` false: what the window shows then).
+const sbWin = ({ fr = false, tab = 0, tabs = 2, low = false, open = true }) => {
   const t = SB_TEXT[fr ? "fr" : "en"];
   const names = t.tabs.slice(0, tabs).map((name, index) => `<span class="${index === tab ? "on" : ""}" data-sb-tab="${index}">${name}</span>`).join("");
   const head = `<div class="band b settings sb-head"><div class="sb-tabs">${names}<i class="sb-mark"></i></div></div>`;
@@ -51,17 +49,13 @@ const sbWin = ({ fr = false, tab = 0, tabs = 2, low = false, short = false, shad
   const shown = open
     ? `${head}<div class="band b settings sb-body app-scroller">${sbPanels(fr)[tab]}</div>${statusBar}<span class="app-scroll-bar"></span>`
     : `${empty}${foot()}`;
-  const own = shade === null ? "" : ` style="--sb-shade: ${shade}%"`;
-  return `<div class="win sb-win ${low ? "is-low" : ""} ${short ? "is-short" : ""}"${own}>${topBar(open)}${shown}</div>`;
+  return `<div class="win sb-win ${low ? "is-low" : ""}">${topBar(open)}${shown}</div>`;
 };
 
 // The state of each live window, kept while the page draws it again: its tab, and the settings open or not.
 const SB_WINDOWS = {
   main: {}, fr: { fr: true, tab: 1 }, low: { fr: true, low: true, tab: 1 }, market: { fr: true, low: true, tabs: 3, tab: 1 },
 };
-// The shades compared side by side, on Search: how much darker than the title bar, in percent.
-const SB_SHADES = [0, 30, 65, 100];
-for (const shade of SB_SHADES) SB_WINDOWS[`shade${shade}`] = { shade, tab: 1, short: true };
 const sbSlot = key => `<div data-sb-slot="${key}"></div>`;
 const sbRedraw = () => document.querySelectorAll("[data-sb-slot]").forEach(slot => {
   slot.innerHTML = sbWin(SB_WINDOWS[slot.dataset.sbSlot]);
@@ -102,25 +96,17 @@ document.addEventListener("click", event => {
 // The sheet is drawn again at each choice of the header: the slots are filled again.
 new MutationObserver(sbRedraw).observe(document.getElementById("sheet"), { childList: true });
 
-// The color of the band at each shade, written beside the slider's windows.
-const SB_TITLE_BAR = [0x0f, 0x12, 0x16];
-const sbHex = shade => `#${SB_TITLE_BAR.map(part => Math.round(part * (1 - shade / 100)).toString(16).padStart(2, "0")).join("")}`;
-const sbTellShade = () => document.querySelectorAll(".sb-hex").forEach(place => { place.textContent = `${chosen.sbShade} % · ${sbHex(chosen.sbShade)}`; });
-// On the document, so after the header has kept the value of its slider.
-document.addEventListener("input", sbTellShade);
-new MutationObserver(sbTellShade).observe(document.getElementById("sheet"), { childList: true });
-
-SECTIONS.unshift(["Settings in tabs (20e): to decide, the shade of the band of the tabs", [
-  [`Live · the band follows the slider of the header: <b class="sb-hex"></b> (title bar #0f1216, settings #151a20)`, sbSlot("main")],
+SECTIONS.unshift(["Settings in tabs (20e): 6, 7, 10 and 16 chosen (owner, 2026-12-25)", [
+  ["Live · the first size of the window (420 × 720). Click the tabs; the gear closes the settings, then opens them again on the tab left", sbSlot("main")],
   ["Live · en français, sur Recherche", sbSlot("fr")],
   ["Live · the lowest and narrowest window (360 × 420): the tabs stay, the settings scroll under them", sbSlot("low")],
   ["Live · the same with the tab of the market (v0.7.0), to see that three hold", sbSlot("market")],
   ["Decided and set aside (owner, 2026-12-25)", ssCard("The tabs of the settings", [
-    "<b>10</b>, the names on a dark band under the title bar, a white mark on its edge under the one shown.",
+    "<b>Two tabs by topic</b>, General and Search; a setting goes to General only when it has no topic of its own. Set aside: Normal and Advanced.",
+    "<b>10</b>, the names on a dark band under the title bar, a white mark on its edge under the one shown. The band is <b>40 % darker than the title bar</b> (#090b0d), chosen with a slider from its color to black.",
     "<b>6</b>, no title « Settings »: the gear lit in the title bar says it. Set aside: 5, the title kept.",
     "<b>7</b>, opened again on the tab left; a new launch starts on General. Set aside: 8, always on General.",
     "<b>16</b>, the mark slides to the tab clicked in 0.22 s, the motion of the white pill of the log (Claude Code's advice). Set aside: 15, placed at once.",
     "Set aside: <b>1</b>, pills, which read as one more setting; <b>2</b>, two halves, the one shown in the color of the settings (the owner's second); <b>3</b>, the names in the place and the font of the title; <b>4</b>, an underline over a line across the window; <b>9</b>, the underline alone; <b>11</b>, 10 in two halves; <b>12</b>, 2 with a mark on top, which touches the block of the league with three tabs; <b>13</b>, 2 with tabs as wide as their names; <b>14</b>, the tab shown lighter.",
   ])],
-]], ["Settings in tabs, four shades of the band side by side (20e)", SB_SHADES.map(shade => [
-  `${shade} % · ${sbHex(shade)}${{ 0: " · the color of the title bar, what you saw", 65: " · the step between the title bar and the settings", 100: " · black" }[shade] || ""}`, sbSlot(`shade${shade}`)])]);
+]]);

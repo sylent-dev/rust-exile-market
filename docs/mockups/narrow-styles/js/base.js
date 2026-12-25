@@ -11,10 +11,7 @@ const VARIANTS = {
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.
 const SLIDERS = {
-  // Open, how much darker than the title bar the band of the tabs of the settings is (20e, sections/settings-tabs.js):
-  // 0 its color, 100 black; at 65, the step is the one between the title bar and the settings.
-  sbShade: { label: "Band of the tabs, darker by", variable: "--sb-shade", min: 0, max: 100, step: 5, unit: "%", fallback: 65 },
-  // Settled: the depth, the softness and the opacities of the relief of the controls were settled by the owner
+  // None open: the depth, the softness and the opacities of the relief of the controls were settled by the owner
   // on 2026-11-19 (css/soft-relief.css).
 };
 const params = new URLSearchParams(location.search);

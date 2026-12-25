@@ -2,7 +2,6 @@
    in a window too low. */
 .sb-win { height: 720px; display: flex; flex-direction: column; }
 .sb-win.is-low { width: 360px; height: 420px; }
-.sb-win.is-short { height: 330px; }
 .sb-win > * { flex: none; }
 .sb-win > .sb-body, .sb-win > .empty { flex: 1 1 auto; min-height: 0; }
 .sb-win > .sb-body { overflow-y: auto; padding-top: 0; }
@@ -16,10 +15,8 @@
 .sb-tabs span.on { color: var(--text); cursor: default; }
 
 .sb-win .sb-head { padding: 0; }
-/* The names on a band darker than the title bar by --sb-shade (the slider of the header). */
-.sb-tabs { position: relative; gap: 20px; padding: 0 14px; background: color-mix(in srgb, #000 var(--sb-shade), var(--bg-a)); font-weight: 600; }
+/* The names on a band darker than the title bar (the style chosen, Slate; the other two keep its color). */
+.sb-tabs { position: relative; gap: 20px; padding: 0 14px; background: var(--bg-tabs, var(--bg-a)); font-weight: 600; }
 .sb-tabs span { padding: 7px 0 9px; }
 /* The mark of the tab shown, 2 px in the accent on the edge of the settings, placed by the script. */
 .sb-mark { position: absolute; bottom: 0; height: 2px; background: var(--accent); }
-/* Of the page, not of the application. */
-.sb-hex { color: #e8e8e8; font-variant-numeric: tabular-nums; }
