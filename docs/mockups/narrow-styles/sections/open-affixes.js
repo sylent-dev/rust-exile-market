@@ -1,120 +1,95 @@
 // Section Open affixes searched (22ae, a player, 2026-12-19): the offers that still have a prefix or a suffix to fill,
 // for a player who crafts. The groups Prefixes and Suffixes count these places already ("2 of 3 · 1 open"); the trade
 // site searches them, and counts them as the application does (measured on 2026-12-25, docs/trade-site-usage.md).
-// Unchecked at first, on an item that can still be crafted only (neither corrupted, sanctified nor mirrored).
-// Settled by the owner on 2026-12-25:
-//   2. the words "1 open" are a tag that lights, like the states of the item (Corrupted…): it reads well and takes no
-//      height, against a box in the title (1) and a row of its own, the last of its group (3, or 4 with a title
-//      without "1 open");
-//   5. in doubt, while a line of the item has no affix known ("up to 1 open"), the filter all the same, from 1,
-//      against none (6);
-//   7. a group without a modifier drawn with its open places alone ("0 of 1 · 1 open"), against not drawn (8).
-// To decide, with the tab at the top of the page: how the player asks for one open place on an item with two.
-//   9. one tag, each click the next step: "2 open", then "1+ open", then off;
-//   10. one tag per number, one lit at a time: "2 open", then "1+" beside it;
-//   11. the places drawn as slots, the empty ones to click: the first asks for one, the second for two;
-//   12. one tag, and once lit the range field of every filter at the right of the title, in the column "min – max";
-//   13. as 10, but "1+" comes beside "2 open" only once a tag of the group is lit.
-// Claude Code's advice: 13, nothing more on screen until the player asks, then clicks alone. The field of 12 sits on
-// the one of the first modifier, and needs the keyboard for a choice between three numbers at most; the slots of 11
-// read as a gauge, not as something to click.
+// Settled by the owner on 2026-12-25, for no height taken and words still readable:
+// - the words "1 open" are a tag that lights, like the states of the item (Corrupted…): off at first, on an item that
+//   can still be crafted only (neither corrupted, sanctified nor mirrored);
+// - with two open places or more, "1 or more" comes beside "2 open" once a tag of the group is lit, one lit at a time;
+//   a number or more, never that number alone: an offer with more room suits the player too;
+// - in doubt, while a line of the item has no affix known ("up to 1 open"), the filter all the same, from 1;
+// - a group without a modifier is drawn with its open places alone ("0 of 1 · 1 open").
+// Set aside: a box in the title; a row of its own, the last of its group, with its range field (a line more per group);
+// one tag whose words change at each click (nothing tells the next step); a tag per number always there; the places
+// drawn as slots to click (a good idea, not understood at once, owner); the range field at the right of the title (it
+// sits on the one of the first modifier, and needs the keyboard for a choice between three numbers at most).
 
 const OA_TEXT = {
   en: {
     fill: (filled, max) => `${filled} of ${max}`,
     open: (n, doubt) => `${doubt ? "up to " : ""}${n} open`,
-    least: n => `${n}+ open`,
+    least: n => `${n} or more`,
     word: { Prefixes: ["prefix", "prefixes"], Suffixes: ["suffix", "suffixes"] },
     tips: (min, [one, many]) => [`${min} open ${min === 1 ? one : many} or more`, `With an open ${one} or not`],
   },
   fr: {
     fill: (filled, max) => `${filled} sur ${max}`,
     open: (n, doubt) => `${doubt ? "jusqu'à " : ""}${n} libre${n > 1 ? "s" : ""}`,
-    least: n => `${n}+ libre${n > 1 ? "s" : ""}`,
+    least: n => `${n} ou plus`,
     word: { Préfixes: ["préfixe", "préfixes"], Suffixes: ["suffixe", "suffixes"] },
     tips: (min, [one, many]) => [`${min} ${min === 1 ? one : many} libre${min === 1 ? "" : "s"} ou plus`, `Avec un ${one} libre ou non`],
   },
 };
 
-// `rows` with the title of each group that has `oa` (`filled` of `max`, `open` places, `doubt`: at most) followed by
-// the place of its tags, which `oaDraw` fills in the lead `lead`.
-const oaRows = (rows, { lead = chosen.oaCount, lang = "en" } = {}) => rows.map(row => {
+// `rows` with the title of each group that has `oa` (`filled` of `max`, `open` places, `doubt`: at most, `lit`: the
+// player lit its tag) followed by the place of its tags, which `oaDraw` fills; `plain`, the words of today on an item
+// that can't be crafted any more.
+const oaRows = (rows, { lang = "en", plain = false } = {}) => rows.map(row => {
   if (!row.oa) return row;
-  const { filled, max, open, doubt = false } = row.oa;
-  const data = { lead, lang, group: row.group, filled, max, open, doubt };
-  return { group: row.group, min: row.min, fill: `<span class="oa-fill" data-oa="${JSON.stringify(data).replace(/"/g, "&quot;")}"></span>` };
+  const { filled, max, open, doubt = false, lit = false } = row.oa;
+  const t = OA_TEXT[lang];
+  const data = { lang, group: row.group, filled, max, open, doubt, lit };
+  return { group: row.group, min: row.min, fill: plain ? `<span class="oa-open">${t.fill(filled, max)} · ${t.open(open, doubt)}</span>`
+    : `<span data-oa="${JSON.stringify(data).replace(/"/g, "&quot;")}"></span>` };
 });
 
-// What a click on a tag does: the least number of open places searched from then on, 0 for none.
-const oaTag = ({ label, on, next, tips, cls = "" }) =>
-  `<span class="tag oa-tag${cls}${on ? " is-on" : ""}" data-oa-next="${next}">${label}<span class="app-tip">${tips[on ? 0 : 1]}</span></span>`;
-
-// The title of a group from its filter: a checkbox and a range field the title holds, so that the count of the
-// filters, "Uncheck all" and "Reset" (22z) reach it as any other; the checkbox hidden, the field shown by 12 alone.
+// The title of a group from its filter, a checkbox and a minimum it holds without showing them, so that the count of
+// the filters, "Uncheck all" and "Reset" (22z) reach it as any other.
 const oaDraw = group => {
   const fill = group.querySelector("[data-oa]");
-  const { lead, lang, group: title, filled, max, open, doubt } = JSON.parse(fill.dataset.oa);
+  const { lang, group: title, filled, max, open, doubt } = JSON.parse(fill.dataset.oa);
   const t = OA_TEXT[lang];
   const on = group.querySelector(":scope > .check").classList.contains("on");
-  const min = Number(group.querySelector(":scope > .app-range input").value) || 1;
+  const min = Number(group.querySelector(":scope > input").value);
   // In doubt, from one place: the application can't tell more.
   const from = doubt ? 1 : open;
-  const words = t.open(open, doubt);
-  const tips = number => t.tips(number, t.word[title]);
-  const searched = number => on && min === number;
-  const count = `${t.fill(filled, max)} · `;
-  group.classList.toggle("oa-on", on && lead === "12");
-  if (lead === "9") {
-    const next = !on ? from : min > 1 ? min - 1 : 0;
-    fill.innerHTML = count + oaTag({ label: on && min < from ? t.least(min) : words, on, next, tips: tips(on ? min : from) });
-  } else if (lead === "10" || lead === "13") {
-    const shown = lead === "10" || on ? from : 1;
-    fill.innerHTML = count + Array.from({ length: shown }, (_, index) => from - index).map(number => oaTag({
-      label: number === from ? words : `${number}+`, on: searched(number), next: searched(number) ? 0 : number,
-      // Off, each says what it would search: two tags that say the same would tell nothing.
-      tips: shown > 1 ? [tips(number)[0], tips(number)[0]] : tips(number),
-    })).join("");
-  } else if (lead === "11") {
-    const slots = Array.from({ length: max }, (_, index) => {
-      const number = index - filled + 1;
-      if (number < 1 || number > open) return `<i class="oa-slot is-filled"></i>`;
-      const lit = on && number <= min;
-      return `<span class="oa-slot${lit ? " is-on" : ""}" data-oa-next="${searched(number) ? 0 : number}"><span class="app-tip">${tips(number)[0]}</span></span>`;
-    }).join("");
-    fill.innerHTML = `<span class="oa-slots">${slots}</span><span class="oa-open">${words}</span>`;
-  } else {
-    fill.innerHTML = count + oaTag({ label: words, on, next: on ? 0 : from, tips: tips(on ? min : from) });
-  }
+  const tags = Array.from({ length: on ? from : 1 }, (_, index) => from - index).map(number => {
+    const lit = on && min === number;
+    const [searched, any] = t.tips(number, t.word[title]);
+    // `data-oa-next`: the least number of open places searched after a click, 0 for none.
+    return `<span class="tag oa-tag${lit ? " is-on" : ""}" data-oa-next="${lit ? 0 : number}">${number === from ? t.open(open, doubt) : t.least(number)}`
+      + `<span class="app-tip">${on ? searched : any}</span></span>`;
+  });
+  fill.innerHTML = `${t.fill(filled, max)} · ${tags.join("")}`;
+};
+const oaSet = (group, min) => {
+  const field = group.querySelector(":scope > input");
+  caSet(group.querySelector(":scope > .check"), min > 0);
+  field.value = min > 0 ? min : field.dataset.caStart;
 };
 const oaInit = w => {
-  for (const fill of w.querySelectorAll("[data-oa]")) {
-    const group = fill.closest(".stats-group");
-    const { open, doubt } = JSON.parse(fill.dataset.oa);
+  const groups = [...w.querySelectorAll("[data-oa]")].map(fill => [fill.closest(".stats-group"), JSON.parse(fill.dataset.oa)]);
+  for (const [group, { open, doubt }] of groups) {
     // It compares nothing: any item of the base may have an open place (`app-ca-reached`).
     group.classList.add("oa-group", "app-ca-reached");
-    group.insertAdjacentHTML("beforeend", `<span class="check"></span><span class="input app-range"><input value="${doubt ? 1 : open}" inputmode="decimal" aria-label="Minimum"><i>–</i><input value="" inputmode="decimal" aria-label="Maximum"></span>`);
-    oaDraw(group);
+    group.insertAdjacentHTML("beforeend", `<span class="check"></span><input value="${doubt ? 1 : open}" tabindex="-1" aria-hidden="true">`);
   }
   caInit(w);
+  for (const [group, { open, lit }] of groups) {
+    if (lit) oaSet(group, open);
+    oaDraw(group);
+  }
+  caSync(w);
 };
 document.addEventListener("click", event => {
   const w = event.target.closest("[data-oa-slot] .app-ca-win");
   if (!w) return;
   const next = event.target.closest("[data-oa-next]");
   if (next) {
-    const group = next.closest(".stats-group");
-    const min = Number(next.dataset.oaNext);
-    const field = group.querySelector(":scope > .app-range input");
-    caSet(group.querySelector(":scope > .check"), min > 0);
-    field.value = min > 0 ? min : field.dataset.caStart;
+    oaSet(next.closest(".stats-group"), Number(next.dataset.oaNext));
     caSync(w);
   }
   // After "Uncheck all" and "Reset" too, whose own script ran before this one.
   w.querySelectorAll(".oa-group").forEach(oaDraw);
-});
-document.addEventListener("input", event => {
-  const group = event.target.closest(".oa-group");
-  if (group) oaDraw(group);
 });
 
 // A rare amulet with two open prefixes and an open suffix, as the application starts it: its totals checked.
@@ -159,35 +134,39 @@ const oaMagicRows = [
 const oaTiaraRowsFr = ruled(tlTiaraStatsFr(...TL_CHOSEN_FR.slice(0, 2)), true)
   .map(row => row.group === "Préfixes" ? { group: "Préfixes", oa: { filled: 1, max: 3, open: 1, doubt: true } } : row);
 
+// The amulet once its tag is lit, and the one that can't be crafted any more.
+const oaLitRows = oaAmuletRows.map(row => row.group === "Prefixes" ? { ...row, oa: { ...row.oa, lit: true } } : row);
+const OA_CORRUPTED = { ...OA_AMULET, tags: [state("Corrupted", "corrupted", false), ...OA_AMULET.tags] };
+
 const OA_SLOTS = {
-  ...Object.fromEntries(["9", "10", "11", "12", "13"].map(lead => [`lead${lead}`, () => caWin({ it: OA_AMULET, rows: oaRows(oaAmuletRows, { lead }) })])),
+  amulet: () => caWin({ it: OA_AMULET, rows: oaRows(oaAmuletRows) }),
+  lit: () => caWin({ it: OA_AMULET, rows: oaRows(oaLitRows) }),
   bare: () => caWin({ it: OA_BARE, rows: oaRows(oaBareRows) }),
   magic: () => caWin({ it: OA_MAGIC, rows: oaRows(oaMagicRows) }),
   tiaraFr: () => caWin({ it: TL_TIARA_FR, rows: oaRows(oaTiaraRowsFr, { lang: "fr" }), lang: "fr" }),
+  corrupted: () => caWin({ it: OA_CORRUPTED, rows: oaRows(oaAmuletRows, { plain: true }) }),
 };
 const oaSlot = key => `<div data-oa-slot="${key}"></div>`;
 // What the live windows of 22z write in a label, of no use here.
 const oaLabel = text => `${text}<span class="app-ca-clicks" hidden></span><span class="app-ca-twice" hidden></span>`;
-// The sheet is drawn again at each tab of the page: the slots are filled again from the choice.
+// The sheet is drawn again at each tab of the page: its windows start again.
 new MutationObserver(() => document.querySelectorAll("[data-oa-slot]").forEach(slot => {
   slot.innerHTML = OA_SLOTS[slot.dataset.oaSlot]();
   oaInit(slot.querySelector(".app-ca-win"));
 })).observe(document.getElementById("sheet"), { childList: true });
 
-SECTIONS.unshift(["Open affixes searched (22ae): the tag in the title chosen; 9 to 13, to choose, for an item with two open places", [
-  [oaLabel("9 · One tag, each click the next step: « 2 open », « 1+ open », off"), oaSlot("lead9")],
-  [oaLabel("10 · One tag per number: « 2 open », « 1+ »"), oaSlot("lead10")],
-  [oaLabel("11 · The places as slots: click the first empty one for one, the second for two"), oaSlot("lead11")],
-  [oaLabel("12 · One tag; once lit, the range field at the right of the title"), oaSlot("lead12")],
-  [oaLabel("13 · As 10, « 1+ » coming only once « 2 open » is lit (my advice)"), oaSlot("lead13")],
-  [oaLabel("Follows the tab · three open prefixes, the most a title has to hold"), oaSlot("bare")],
-  [oaLabel("Follows the tab · a magic ring with a suffix alone, its open prefix drawn"), oaSlot("magic")],
-  [oaLabel("Suit l'onglet · en français, dans le doute (« jusqu'à 1 libre »)"), oaSlot("tiaraFr")],
-  ["The rules that come with it, whatever the lead", ssCard("When the filter is there, and what it does", [
-    "<b>Unchecked at first</b>, on every item; « Uncheck all » and « Reset » reach it as any stat.",
-    "<b>Lit</b>, it searches the offers with at least as many open places as the item; 9 to 13 are the ways to ask for fewer.",
+SECTIONS.unshift(["Open affixes searched (22ae): « 1 open » as a tag in the title of its group", [
+  [oaLabel("Chosen · a rare amulet as it starts, two open prefixes and an open suffix"), oaSlot("amulet")],
+  [oaLabel("Chosen · the same once « 2 open » is lit: « 1 or more » comes beside it"), oaSlot("lit")],
+  [oaLabel("Chosen · three open prefixes, the most a title has to hold; the group drawn without a modifier"), oaSlot("bare")],
+  [oaLabel("Chosen · a magic ring with a suffix alone, its open prefix drawn"), oaSlot("magic")],
+  [oaLabel("Chosen · en français, dans le doute (« jusqu'à 1 libre »)"), oaSlot("tiaraFr")],
+  [oaLabel("Chosen · a corrupted item can't be crafted any more: the words of today, without tag"), oaSlot("corrupted")],
+  ["The rules that come with it", ssCard("When the filter is there, and what it does", [
+    "<b>Off at first</b>, on every item; « Uncheck all » and « Reset » reach it as any stat.",
+    "<b>Lit</b>, it searches the offers with at least as many open places as the item; « 1 or more » widens it, one tag lit at a time. A click on the tag lit turns the filter off.",
     "<b>In doubt</b> (« up to 1 open »), it searches from one open place.",
-    "<b>Only on an item that can still be crafted</b>: a corrupted, sanctified or mirrored item keeps the words of today (« 2 of 3 · 1 open »), without filter. A clean item is already searched among the clean offers alone.",
+    "<b>Only on an item that can still be crafted</b>: a corrupted, sanctified or mirrored item keeps the words of today (« 2 of 3 · 1 open »), without tag. A clean item is already searched among the clean offers alone.",
     "<b>Not on a waystone</b>, searched by its tier and its properties; nor on a unique, a normal item or an unidentified one, which have no prefixes nor suffixes to count.",
     "<b>It doesn't estimate an item by itself</b>: any item of the base may have an open place, so the price block still asks for a stat that sets the item apart.",
     "<b>Measured on 2026-12-25</b>, 13 searches of the trade site: it counts the open places as the application does, with a rune or an implicit that adds or takes one away, on a jewel, on a magic item and with an unrevealed modifier.",

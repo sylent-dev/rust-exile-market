@@ -7,8 +7,6 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
-  // The open decisions of the section Open affixes searched (22ae).
-  oaCount: { label: "Two open places (22ae)", options: { 9: "9 · Click by click", 10: "10 · A tag per number", 11: "11 · Slots", 12: "12 · Tag and range field", 13: "13 · « 1+ » once lit" }, fallback: "13" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.

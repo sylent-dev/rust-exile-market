@@ -1,22 +1,13 @@
 /* Section Open affixes searched (22ae). */
-/* The filter the title of a group holds: its checkbox is never drawn, its field by 12 alone, once lit. */
-.oa-group > .check, .oa-group:not(.oa-on) > .app-range { display: none; }
-/* The field in the column of the others, without making the title taller. */
-.oa-group { position: relative; }
-.oa-group > .app-range { position: absolute; top: 50%; right: 0; transform: translateY(calc(-50% - 3px)); letter-spacing: 0; text-transform: none; font-weight: 400; }
-/* The words of the open places as a tag, lit in white, the color of what is chosen. */
+/* The filter the title of a group holds, drawn as its tags alone. */
+.oa-group > :is(.check, input) { display: none; }
+/* The words of the open places, lighter than the count; a tag on an item that can be crafted, lit in white, the color
+   of what is chosen. */
+.oa-open { color: var(--accent); }
 .oa-tag { position: relative; display: inline-flex; align-items: center; padding: 0 6px; margin: -2px 0 -2px 3px; color: var(--accent); font-size: 11px; line-height: 17px; cursor: pointer; transition: background .15s, color .15s; }
 .oa-tag + .oa-tag { margin-left: 4px; }
 .oa-tag:hover { background: var(--control-line); }
 .oa-tag.is-on { background: var(--accent); color: var(--on-accent); }
 .oa-tag.is-on:hover { background: #fff; }
-/* 11: the places as slots, a bar for a modifier, an outline for an open place. */
-.oa-open { color: var(--accent); }
-.oa-slots { display: inline-flex; gap: 3px; margin: -3px 8px -3px 2px; vertical-align: middle; }
-.oa-slot { position: relative; width: 16px; height: 12px; border: 1px solid transparent; border-radius: 3px; }
-.oa-slot.is-filled { background: var(--control-line); }
-.oa-slot:not(.is-filled) { border: 1px dashed var(--weak); cursor: pointer; }
-.oa-slot:not(.is-filled):hover { border-color: var(--accent); }
-.oa-slot.is-on:not(.is-filled) { border: 1px solid var(--accent); background: var(--accent); }
-:is(.oa-tag, .oa-slot) .app-tip { top: calc(100% + 6px); left: 0; right: auto; font-weight: 400; }
-:is(.oa-tag, .oa-slot):hover .app-tip { display: block; }
+.oa-tag .app-tip { top: calc(100% + 6px); left: 0; right: auto; font-weight: 400; }
+.oa-tag:hover .app-tip { display: block; }
