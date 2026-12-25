@@ -7,14 +7,14 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
-  // Open, the settings in tabs (20e): sections/settings-tabs.js.
-  sbLook: { label: "Tabs", options: { 4: "4 · Underline", 9: "9 · Mark alone", 10: "10 · Mark on the dark", 11: "11 · Halves, mark", 2: "2 · Band", 12: "12 · Band, mark on top", 13: "13 · Band, narrow tabs", 14: "14 · Band, lighter" }, fallback: "4" },
-  sbMark: { label: "Mark", options: { 15: "15 · At once", 16: "16 · Slides" }, fallback: "16" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.
 const SLIDERS = {
-  // None open: the depth, the softness and the opacities of the relief of the controls were settled by the owner
+  // Open, how much darker than the title bar the band of the tabs of the settings is (20e, sections/settings-tabs.js):
+  // 0 its color, 100 black; at 65, the step is the one between the title bar and the settings.
+  sbShade: { label: "Band of the tabs, darker by", variable: "--sb-shade", min: 0, max: 100, step: 5, unit: "%", fallback: 65 },
+  // Settled: the depth, the softness and the opacities of the relief of the controls were settled by the owner
   // on 2026-11-19 (css/soft-relief.css).
 };
 const params = new URLSearchParams(location.search);
