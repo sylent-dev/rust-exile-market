@@ -237,6 +237,15 @@ mod tests {
         clicks
     }
 
+    /// The clicks heard once the application answered a press taken whose button is still held,
+    /// the window still pinned: the veil known again, the release of the left button owed.
+    fn answered_while_held() -> VeilClicks {
+        let mut clicks = pinned();
+        clicks.pressed(Button::Left, ON_THE_VEIL);
+        clicks.cover(Some(VEIL));
+        clicks
+    }
+
     #[test]
     fn a_press_on_the_veil_is_taken_with_its_release() {
         let mut clicks = pinned();
@@ -307,6 +316,12 @@ mod tests {
         assert!(!clicks.released(Button::Middle));
         assert!(clicks.owes_release());
         assert!(clicks.released(Button::Left));
+
+        // The middle button and the right one are told apart too.
+        let mut clicks = pinned();
+        clicks.pressed(Button::Middle, ON_THE_VEIL);
+        assert!(!clicks.released(Button::Right));
+        assert!(clicks.released(Button::Middle));
     }
 
     #[test]
@@ -315,6 +330,8 @@ mod tests {
         // the next clicks are left to the game, and to the other programs.
         let mut clicks = pinned();
         assert!(clicks.pressed(Button::Left, ON_THE_VEIL));
+        // Its button still held, the next press is already left to the game.
+        assert!(!clicks.pressed(Button::Right, ON_THE_VEIL));
         assert!(clicks.released(Button::Left));
 
         assert!(!clicks.pressed(Button::Left, ON_THE_VEIL));
@@ -340,11 +357,7 @@ mod tests {
 
     #[test]
     fn two_buttons_pressed_on_the_veil_are_owed_until_the_last_release() {
-        // The application answers the first press while its button is held, the window still
-        // pinned.
-        let mut clicks = pinned();
-        clicks.pressed(Button::Left, ON_THE_VEIL);
-        clicks.cover(Some(VEIL));
+        let mut clicks = answered_while_held();
         clicks.pressed(Button::Middle, ON_THE_VEIL);
 
         assert!(clicks.released(Button::Left));
@@ -391,15 +404,16 @@ mod tests {
 
     #[test]
     fn the_veil_told_replaces_the_one_before_while_a_release_is_owed() {
-        // A press taken, its button held: the application answers it, and the veil is known
-        // again while the release is owed. The window then grows, and closes (Esc).
-        let mut clicks = pinned();
-        clicks.pressed(Button::Left, ON_THE_VEIL);
-        clicks.cover(Some(VEIL));
-
+        // The window grows, the button still held: a click where the veil was is now in the
+        // window, and one on the veil is taken once the button is released.
+        let mut clicks = answered_while_held();
         clicks.cover(Some(GROWN));
         assert!(!clicks.pressed(Button::Right, UNDER_THE_GROWN_WINDOW));
+        assert!(clicks.released(Button::Left));
+        assert!(clicks.pressed(Button::Right, ON_THE_VEIL));
 
+        // Or the window closes (Esc), the button still held.
+        let mut clicks = answered_while_held();
         clicks.cover(None);
         assert!(!clicks.pressed(Button::Right, ON_THE_VEIL));
         assert!(clicks.released(Button::Left));
