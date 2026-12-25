@@ -1,0 +1,38 @@
+/* Section Settings in tabs (20e): the window at its first size, the tabs over the settings, which scroll under them
+   in a window too low. */
+.sb-win { height: 720px; display: flex; flex-direction: column; }
+.sb-win.is-low { width: 360px; height: 420px; }
+.sb-win > * { flex: none; }
+.sb-win > .sb-body, .sb-win > .empty { flex: 1 1 auto; min-height: 0; }
+.sb-win > .sb-body { overflow-y: auto; padding-top: 0; }
+.sb-head { padding-bottom: 0; }
+/* The first group of a tab: under the tabs, without the line of the groups after another. */
+.sb-win .sb-body.settings > .field:first-child:has(> .label) { margin-top: 16px; border-top: 0; padding-top: 0; }
+.sb-body > .field:first-child { margin-top: 16px; }
+.sb-tabs { display: flex; }
+.sb-tabs span { color: var(--weak); white-space: nowrap; cursor: pointer; }
+.sb-tabs span:hover { color: var(--text); }
+.sb-tabs span.on { color: var(--text); cursor: default; }
+
+/* 1: the pills of the settings, the tab shown white. */
+.is-look-1 .sb-tabs { gap: 2px; padding: 2px; width: max-content; border-radius: var(--radius); background: var(--control); font-size: 12.5px; font-weight: 600; }
+.is-look-1.has-title .sb-tabs { margin-top: 10px; }
+.is-look-1 .sb-tabs span { padding: 4px 12px; border-radius: var(--radius); }
+.is-look-1 .sb-tabs span.on { background: var(--accent); color: var(--on-accent, var(--bg-a)); }
+
+/* 2: a band glued under the title bar, on its background, the tab shown on the one of the settings. */
+.is-look-2 .sb-head { padding: 0; }
+.is-look-2 .sb-tabs { background: var(--bg-a); font-weight: 600; }
+.is-look-2 .sb-tabs span { flex: 1; padding: 7px 0 8px; text-align: center; }
+.is-look-2 .sb-tabs span.on { background: var(--bg-b); }
+.is-look-2 h3 { margin: 12px 14px 0; }
+
+/* 3: the names in the place and the font of the title. */
+.is-look-3 .sb-tabs { gap: 18px; font: var(--display-weight) 18px/1.2 var(--font-display); }
+
+/* 4: the names over a line, a mark in the accent under the tab shown. */
+.is-look-4 .sb-head { padding: 8px 0 0; }
+.is-look-4 .sb-tabs { gap: 20px; padding: 0 14px; border-bottom: 1px solid var(--control-line); font-weight: 600; }
+.is-look-4 .sb-tabs span { padding: 4px 0 7px; margin-bottom: -1px; border-bottom: 2px solid transparent; }
+.is-look-4 .sb-tabs span.on { border-bottom-color: var(--accent); }
+.is-look-4 h3 { margin: 4px 14px 6px; }

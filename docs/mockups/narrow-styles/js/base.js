@@ -7,6 +7,10 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
+  // Open, the settings in tabs (20e): sections/settings-tabs.js.
+  sbLook: { label: "Tabs", options: { 1: "1 · Pills", 2: "2 · Band", 3: "3 · Names as titles", 4: "4 · Underline" }, fallback: "3" },
+  sbTitle: { label: "Title", options: { 5: "5 · Kept", 6: "6 · Gone" }, fallback: "6" },
+  sbReopen: { label: "Opened again", options: { 7: "7 · Tab left", 8: "8 · General" }, fallback: "7" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.
