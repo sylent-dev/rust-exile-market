@@ -12,7 +12,9 @@
 //! reaches the game. On X11, the veil is a window that takes it. On Windows, the clicks go
 //! through the veil, and the source takes them ([`PointerSource::take_presses_on`]): it then
 //! owes the game the release of each press it took, which comes once the window is closed, so
-//! the thread keeps reading it until then ([`RELEASE_WAIT`]).
+//! the thread keeps reading it until then ([`RELEASE_WAIT`]). It takes one press per answer of
+//! the application ([`PointerWatch::watch`]): its interface frozen, the clicks after the first
+//! go to the game again.
 
 use std::error::Error;
 use std::time::{Duration, Instant};
@@ -56,9 +58,11 @@ pub(super) trait PointerSource {
     fn tick(&mut self) -> Result<Tick, Box<dyn Error>>;
     /// Stops hearing them, the window closed.
     fn stop(&mut self);
-    /// Takes from the game, from now on, each press on `veil` and its release, while the window
-    /// is pinned; none otherwise. Nothing by default: on X11, the veil is a window, which takes
-    /// them itself.
+    /// Takes from the game the next press on `veil` and its release, while the window is
+    /// pinned; none otherwise. One press a call: the application calls again after each press
+    /// it is told ([`PointerWatch::watch`]), and a source that took them all would take them
+    /// from every program for as long as the interface no longer runs. Nothing by default: on
+    /// X11, the veil is a window, which takes them itself.
     fn take_presses_on(&mut self, _veil: Option<VeilZone>) {}
     /// Whether a press it took still waits for its release, which it must take too: asked while
     /// it hears the presses, it is then kept until that release, the window closed. Never by

@@ -14,6 +14,14 @@
 //! veil: what the hook notes at each event is here too ([`Heard`]), so that a click is never
 //! taken without being told.
 //!
+//! One press is taken per answer of the application: the hook answers Windows by itself, on its
+//! own thread, and an application whose interface no longer runs (frozen, the window pinned)
+//! would otherwise have every click on the window of the game taken, from every program, for as
+//! long. So a press taken is the last, until the application says again where the veil is, as
+//! it does after each press it is told ([`crate::overlay::PointerWatch::watch`]): frozen, it
+//! costs the player one click, and the next ones go where they were made (security audit of
+//! 2026-12-25).
+//!
 //! Without the system, so that the rules are tested on Linux too: the hook only gives the
 //! events of the buttons, and the thread takes what was noted at each of its ticks.
 
@@ -63,7 +71,8 @@ impl Taken {
 /// The clicks on the veil taken from the game, as the hook of the mouse hears them.
 #[derive(Debug)]
 struct VeilClicks {
-    /// Where the veil is, while the window over the game is pinned.
+    /// Where the veil is, while the window over the game is pinned; none once a press on it
+    /// was taken, until the application says where it is again.
     veil: Option<VeilZone>,
     /// The buttons whose press was taken: their release is owed.
     taken: Taken,
@@ -86,12 +95,14 @@ impl VeilClicks {
 
     /// `button` was pressed at `pointer`, none when the system couldn't tell where: whether the
     /// press is taken from the game, as it is on the veil. Its release then goes the same way
-    /// ([`Self::released`]), whatever an earlier press of the button left owed.
+    /// ([`Self::released`]), whatever an earlier press of the button left owed. A press taken
+    /// is the last, the veil forgotten with it, until the application says where the veil is
+    /// again ([`Self::cover`]).
     fn pressed(&mut self, button: Button, pointer: Option<Point>) -> bool {
         let on_veil = self
             .veil
-            .zip(pointer)
-            .is_some_and(|(veil, pointer)| veil.contains(pointer));
+            .take_if(|veil| pointer.is_some_and(|pointer| veil.contains(pointer)))
+            .is_some();
         *self.taken.of(button) = on_veil;
         on_veil
     }
@@ -285,9 +296,41 @@ mod tests {
     }
 
     #[test]
+    fn a_press_taken_is_the_last_until_the_application_says_where_the_veil_is() {
+        // An application whose interface no longer runs is told the press and never answers:
+        // the next clicks are left to the game, and to the other programs.
+        let mut clicks = pinned();
+        assert!(clicks.pressed(Button::Left, ON_THE_VEIL));
+        assert!(clicks.released(Button::Left));
+
+        assert!(!clicks.pressed(Button::Left, ON_THE_VEIL));
+        assert!(!clicks.released(Button::Left));
+        assert!(!clicks.pressed(Button::Right, ON_THE_VEIL));
+        assert!(!clicks.owes_release());
+
+        // Its answer, the window still pinned.
+        clicks.cover(Some(VEIL));
+        assert!(clicks.pressed(Button::Left, ON_THE_VEIL));
+    }
+
+    #[test]
+    fn a_press_left_to_the_game_leaves_the_veil_where_it_is() {
+        // Only a press taken waits for the answer of the application.
+        let mut clicks = pinned();
+        for elsewhere in [IN_THE_WINDOW, ON_ANOTHER_SCREEN, None] {
+            assert!(!clicks.pressed(Button::Left, elsewhere));
+        }
+
+        assert!(clicks.pressed(Button::Left, ON_THE_VEIL));
+    }
+
+    #[test]
     fn two_buttons_pressed_on_the_veil_are_owed_until_the_last_release() {
+        // The application answers the first press while its button is held, the window still
+        // pinned.
         let mut clicks = pinned();
         clicks.pressed(Button::Left, ON_THE_VEIL);
+        clicks.cover(Some(VEIL));
         clicks.pressed(Button::Middle, ON_THE_VEIL);
 
         assert!(clicks.released(Button::Left));

@@ -19,7 +19,8 @@
 //! While the window over the game is pinned, the hook also takes from the game the click on the
 //! veil, which the clicks go through: it answers Windows that it handled the press, and its
 //! release, so that neither reaches the game ([`Heard`], its rule, with what it notes for the
-//! application). The thread keeps reading it once the window is closed, until that release
+//! application: one press taken per answer of the application, whose interface may no longer
+//! run). The thread keeps reading it once the window is closed, until that release
 //! ([`crate::overlay::pointer`]): Windows calls the hook only while its thread waits in
 //! `GetMessage`.
 
