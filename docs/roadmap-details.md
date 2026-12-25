@@ -2,12 +2,6 @@
 
 What each step of the [roadmap](../roadmap.md) that isn't started yet must cover, in its order: its reasons, the owner's choices, what is left to decide or to measure. Read the section of a step when the step starts (`grep -n '^## ' docs/roadmap-details.md`), not at every session. Its text then leaves this file for its line in the roadmap, where its commits are listed, and goes from there to the [archive](roadmap-archive.md) once merged. The numbers are those the steps got when they were written down, not their order.
 
-## 22ae, a filter of the open affixes
-
-Model: Opus 5.6 for the measure and the mock-up, Fable 5.2 for the code: the affixes read and what is sent to the trade site; a player, 2026-12-19.
-
-The open prefixes and suffixes, which the groups **Prefixes** and **Suffixes** count already ("2 of 3 · 1 open"), searched by the pseudo stats `pseudo.pseudo_number_of_empty_prefix_mods` and `pseudo.pseudo_number_of_empty_suffix_mods` (in the stats of Exiled Exchange 2 the application embeds, `assets/game-data/stats-en.ndjson`, and in French "# de Mods de préfixe libres", read on 2026-12-19), for a player who crafts. To decide on the mock-up: where (the title of the group), unchecked at first, and the count while a line is in doubt ("up to 1 open"). To measure first, a search on the owner's go: whether the trade site counts them as the application does (a rune's `+1 Suffix Modifier allowed`, a corrupted waystone). About two sub-steps (the measure, the mock-up and `specs.md`, then the code).
-
 ## 22ag, a wait kept from the last launch shown at once
 
 Model: Fable 5.2, a guardrail of the trade site; Claude Code's advice, accepted on 2026-12-19.
