@@ -1103,6 +1103,14 @@ fn an_armour_piece_reaches_the_defences_of_its_base_with_its_runes() {
     // Without the rune, the prefix alone.
     let plain = crown(333, "69% increased Armour");
     assert_eq!(defence_reach(&plain), [(Defence::Armour, 236.45)]);
+    // A French robe of 567 at 20 % of quality, a rune of 36 %, a prefix of 76 % and one that
+    // adds 70: 153 at its base, with its rune and its quality then.
+    assert_eq!(
+        defence_reach(include_str!(
+            "../../item/test-items/fr-rare-body-armour.txt"
+        )),
+        [(Defence::EnergyShield, 249.496)]
+    );
 }
 
 #[test]

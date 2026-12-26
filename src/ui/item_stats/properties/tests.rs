@@ -1728,3 +1728,172 @@ fn the_filter_of_a_defence_is_named_as_the_item_block_names_it() {
         }
     }
 }
+
+/// A number of the group of the defences was brought to 20 % of quality.
+const RAISED: Option<u32> = Some(20);
+/// Every number of the group as the item shows it.
+const AS_SHOWN: Option<u32> = None;
+
+/// What the defences of every test item that has some start with, recorded with the rules as
+/// they are written (step 22x4): whether a number of the group was brought to the usual quality,
+/// then each filter.
+const DEFENCES_AT_FIRST: [(&str, Option<u32>, &[&str]); 20] = [
+    (
+        "en-normal-helmet.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 191 ≥171",
+            "■ Defence(EnergyShield): 65 ≥58",
+        ],
+    ),
+    (
+        "en-owner-rare-focus-kurgal.txt",
+        RAISED,
+        &["■ Defence(EnergyShield): 199 ≥179"],
+    ),
+    (
+        "en-owner-rare-focus-unrevealed.txt",
+        RAISED,
+        &["□ Defence(EnergyShield): 85 ≥76"],
+    ),
+    (
+        "en-owner-rare-helmet-amanamu.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 399 ≥359",
+            "■ Defence(EnergyShield): 111 ≥99",
+        ],
+    ),
+    (
+        "en-owner-rare-helmet-runeforged.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 376 ≥338",
+            "■ Defence(EnergyShield): 105 ≥94",
+            "□ Defence(RunicWard): 66 ≥59",
+        ],
+    ),
+    (
+        "en-owner-rare-helmet-ulaman.txt",
+        RAISED,
+        &["■ Defence(Evasion): 555 ≥499"],
+    ),
+    (
+        "en-owner-trade-rare-helmet-fractured.txt",
+        AS_SHOWN,
+        &["■ Defence(EnergyShield): 511 ≥459"],
+    ),
+    (
+        "fr-1-0-rare-boots-essence.txt",
+        RAISED,
+        &["□ Defence(Armour): 48 ≥43", "□ Defence(Evasion): 41 ≥36"],
+    ),
+    (
+        "fr-1-0-rare-boots.txt",
+        RAISED,
+        &["□ Defence(EnergyShield): 69 ≥62"],
+    ),
+    (
+        "fr-normal-exceptional-shield.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 133 ≥119",
+            "■ Defence(Evasion): 121 ≥108",
+            "□ Defence(Block): 25 ≥22",
+        ],
+    ),
+    (
+        "fr-rare-body-armour-two-hybrids.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 574 ≥516",
+            "■ Defence(Evasion): 520 ≥468",
+        ],
+    ),
+    (
+        "fr-rare-body-armour.txt",
+        AS_SHOWN,
+        &["■ Defence(EnergyShield): 567 ≥510"],
+    ),
+    (
+        "fr-rare-focus-kurgal.txt",
+        RAISED,
+        &["■ Defence(EnergyShield): 199 ≥179"],
+    ),
+    (
+        "fr-rare-focus-unrevealed.txt",
+        RAISED,
+        &["□ Defence(EnergyShield): 85 ≥76"],
+    ),
+    (
+        "fr-rare-gloves-alloy.txt",
+        RAISED,
+        &[
+            "■ Defence(Evasion): 175 ≥157",
+            "■ Defence(EnergyShield): 54 ≥48",
+        ],
+    ),
+    (
+        "fr-rare-helmet-amanamu.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 399 ≥359",
+            "■ Defence(EnergyShield): 111 ≥99",
+        ],
+    ),
+    (
+        "fr-rare-helmet-runeforged.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 376 ≥338",
+            "■ Defence(EnergyShield): 105 ≥94",
+            "□ Defence(RunicWard): 66 ≥59",
+        ],
+    ),
+    (
+        "fr-rare-helmet-ulaman.txt",
+        RAISED,
+        &["■ Defence(Evasion): 555 ≥499"],
+    ),
+    (
+        "fr-trade-rare-body-armour.txt",
+        RAISED,
+        &[
+            "■ Defence(Armour): 574 ≥516",
+            "■ Defence(Evasion): 520 ≥468",
+        ],
+    ),
+    (
+        "fr-trade-rare-helmet-fractured.txt",
+        AS_SHOWN,
+        &["■ Defence(EnergyShield): 511 ≥459"],
+    ),
+];
+
+/// A change of the quality compared, of what a base reaches or of what starts checked shows
+/// here, on the items as the game copies them.
+#[test]
+fn the_defences_of_every_test_item_start_as_recorded() {
+    let started: Vec<(&str, Option<u32>, Vec<String>)> = crate::item::test_items::ALL
+        .into_iter()
+        .filter_map(|(name, text)| {
+            let item = parse(text);
+            let mut rows = rows(&item)
+                .into_iter()
+                .skip_while(|row| !matches!(row, Row::Group(Group::Defences { .. })));
+            let Row::Group(Group::Defences { raised_to_quality }) = rows.next()? else {
+                return None;
+            };
+            let filters = row_texts(rows.take_while(|row| matches!(row, Row::Stat(_))));
+            Some((name, raised_to_quality, filters))
+        })
+        .collect();
+    let recorded: Vec<(&str, Option<u32>, Vec<String>)> = DEFENCES_AT_FIRST
+        .into_iter()
+        .map(|(name, raised, filters)| {
+            let filters = filters.iter().map(ToString::to_string).collect();
+            (name, raised, filters)
+        })
+        .collect();
+    assert_eq!(started, recorded);
+}
