@@ -156,7 +156,6 @@ fn the_words_of_a_tier_name_the_lord_and_take_a_tier_without_range() {
     };
     let english = Translator::new(Language::English);
     let french = Translator::new(Language::French);
-    let words = |row: &TierRow, i18n: &Translator| row.words(i18n);
     let amanamu = row(None, Vec::new(), Affix::Prefix, Some(Lord::Amanamu));
     let kurgal = row(None, Vec::new(), Affix::Suffix, Some(Lord::Kurgal));
     let t2 = row(Some(2), Vec::new(), Affix::Suffix, None);
@@ -170,39 +169,36 @@ fn the_words_of_a_tier_name_the_lord_and_take_a_tier_without_range() {
         None,
     );
 
-    assert_eq!(words(&amanamu, &english).as_deref(), Some("Amanamu Prefix"));
-    assert_eq!(
-        words(&amanamu, &french).as_deref(),
-        Some("Préfixe d'Amanamu")
-    );
-    assert_eq!(
-        words(&kurgal, &french).as_deref(),
-        Some("Suffixe de Kurgal")
-    );
-    assert_eq!(words(&kurgal, &english).as_deref(), Some("Kurgal Suffix"));
+    assert_eq!(amanamu.words(&english).as_deref(), Some("Amanamu Prefix"));
+    assert_eq!(amanamu.words(&french).as_deref(), Some("Préfixe d'Amanamu"));
+    assert_eq!(kurgal.words(&french).as_deref(), Some("Suffixe de Kurgal"));
+    assert_eq!(kurgal.words(&english).as_deref(), Some("Kurgal Suffix"));
     let ulaman = row(None, Vec::new(), Affix::Prefix, Some(Lord::Ulaman));
-    assert_eq!(words(&ulaman, &french).as_deref(), Some("Préfixe d'Ulaman"));
+    assert_eq!(ulaman.words(&french).as_deref(), Some("Préfixe d'Ulaman"));
     // A tier without range written as the word, in its style; with a range, apart.
-    assert_eq!(words(&t2, &english).as_deref(), Some("T2 Suffix"));
+    assert_eq!(t2.words(&english).as_deref(), Some("T2 Suffix"));
     assert!(t2.is_tier_in_word());
-    assert_eq!(words(&ranged, &english).as_deref(), Some("Prefix"));
+    assert_eq!(ranged.words(&english).as_deref(), Some("Prefix"));
     assert!(!ranged.is_tier_in_word());
 }
 
 #[test]
-fn the_word_of_a_hybrid_names_its_affix_and_that_of_a_line_without_tier_says_why() {
+fn the_word_of_a_hybrid_names_its_affix() {
     let english = Translator::new(Language::English);
-    let hybrid = |affix| TierWord::Hybrid(affix).text(&english);
-    let no_tier = |why| TierRow::no_tier(why).words(&english);
+    let word = |affix| TierWord::Hybrid(affix).text(&english);
 
-    assert_eq!(hybrid(None), "Hybrid");
-    assert_eq!(hybrid(Some(Affix::Prefix)), "Hybrid prefix");
-    assert_eq!(hybrid(Some(Affix::Suffix)), "Hybrid suffix");
-    assert_eq!(no_tier(NoTier::InDoubt).as_deref(), Some("Uncertain tier"));
-    assert_eq!(
-        no_tier(NoTier::NoModifier).as_deref(),
-        Some("No tier found")
-    );
+    assert_eq!(word(None), "Hybrid");
+    assert_eq!(word(Some(Affix::Prefix)), "Hybrid prefix");
+    assert_eq!(word(Some(Affix::Suffix)), "Hybrid suffix");
+}
+
+#[test]
+fn the_word_of_a_line_without_tier_says_why() {
+    let english = Translator::new(Language::English);
+    let words = |why| TierRow::no_tier(why).words(&english);
+
+    assert_eq!(words(NoTier::InDoubt).as_deref(), Some("Uncertain tier"));
+    assert_eq!(words(NoTier::NoModifier).as_deref(), Some("No tier found"));
 }
 
 #[test]

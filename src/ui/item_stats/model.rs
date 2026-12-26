@@ -227,11 +227,11 @@ pub(super) enum TierWord {
         affix: Affix,
         /// The lord of the Abyss whose modifier it is, named before the affix: "Amanamu Prefix".
         lord: Option<Lord>,
-        /// Whether the tier is written with the word, in its style, "T2 Suffix": for a line in
-        /// doubt without range (a fixed value), so that it reads as one with them (owner's
-        /// choice on 2026-10-30). Any other word leaves its tier in its color ("T1 Hybrid
-        /// suffix" under the other line of a hybrid split from a summed line, whose T1 the
-        /// summed line writes too).
+        /// Whether the tier is written with the word, in its style, "T2 Suffix": under a line
+        /// that can be a prefix or a suffix, for a tier without range (a fixed value), so that
+        /// both read as one (owner's choice on 2026-10-30). Otherwise the tier keeps its color
+        /// ("T1 Hybrid suffix" under the other line of a hybrid split from a summed line, whose
+        /// T1 the summed line writes too).
         holds_tier: bool,
     },
     /// A hybrid whose part a line adds up with another modifier, on that line and under its
