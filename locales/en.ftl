@@ -199,9 +199,23 @@ group-gem = Gem
 group-pseudo = Pseudo
 # Beside Prefixes and Suffixes: how many the item has, of the most it can have.
 affix-fill = { $filled } of { $max }
-affix-fill-open = { $filled } of { $max } · { $open } open
+# After it, the places the item has left for a prefix, or for a suffix: "2 of 3 · 1 open". On an item that can still be crafted, a tag, a filter of the search: off at first, lit by a click, the offers with at least as many open places.
+open-places = { $open } open
 # The same while a modifier of the item has no affix known (a line in doubt, a prefix or a suffix): it takes a place the count doesn't show, so the open places are a most.
-affix-fill-up-to = { $filled } of { $max } · up to { $open } open
+open-places-up-to = up to { $open } open
+# The tag of fewer open places than the item has, beside the one above once it is lit: "1 or more" beside "2 open".
+open-places-or-more = { $least } or more
+# The tooltip of these tags: while the filter is off, the offers with or without an open place; once it is on, what each tag searches.
+open-prefix-or-not = With an open prefix or not
+open-suffix-or-not = With an open suffix or not
+open-prefixes-or-more = { $least ->
+    [one] { $least } open prefix or more
+   *[other] { $least } open prefixes or more
+}
+open-suffixes-or-more = { $least ->
+    [one] { $least } open suffix or more
+   *[other] { $least } open suffixes or more
+}
 # The pill of an item without modifiers, which has filters only, and once unfolded.
 show-filters = Show filters
 hide-filters = Hide filters

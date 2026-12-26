@@ -127,6 +127,9 @@ messages! {
     StateFracturedOnly => "state-fractured-only",
     StateMirroredOrNot => "state-mirrored-or-not",
     StateMirroredOnly => "state-mirrored-only",
+    /// The tooltip of a tag of the open places of an affix, while its filter is off.
+    OpenPrefixOrNot => "open-prefix-or-not",
+    OpenSuffixOrNot => "open-suffix-or-not",
     PriceLabel => "price-label",
     EstimatedPriceLabel => "estimated-price-label",
     PossibleUniques => "possible-uniques",
@@ -353,8 +356,11 @@ pub(super) const PRICES_DOWNLOADING: &str = "prices-downloading";
 pub(super) const NO_PRICE_FOUND: &str = "no-price-found";
 pub(super) const SHOW_STATS: &str = "show-stats";
 pub(super) const AFFIX_FILL: &str = "affix-fill";
-pub(super) const AFFIX_FILL_OPEN: &str = "affix-fill-open";
-pub(super) const AFFIX_FILL_UP_TO: &str = "affix-fill-up-to";
+pub(super) const OPEN_PLACES: &str = "open-places";
+pub(super) const OPEN_PLACES_UP_TO: &str = "open-places-up-to";
+pub(super) const OPEN_PLACES_OR_MORE: &str = "open-places-or-more";
+pub(super) const OPEN_PREFIXES_OR_MORE: &str = "open-prefixes-or-more";
+pub(super) const OPEN_SUFFIXES_OR_MORE: &str = "open-suffixes-or-more";
 pub(super) const LORD_PREFIX: &str = "lord-prefix";
 pub(super) const LORD_SUFFIX: &str = "lord-suffix";
 pub(super) const ACTIVE_FILTERS: &str = "active-filters";

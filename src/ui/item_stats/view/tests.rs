@@ -76,7 +76,8 @@ fn the_bar_of_the_tier_of_a_waystone_goes_from_tier_1_to_tier_16() {
 }
 
 #[test]
-fn the_fill_of_an_affix_is_lit_while_a_place_can_be_open() {
+fn the_fill_of_an_affix_is_followed_by_its_open_places_while_one_can_be_open() {
+    use crate::ui::item_stats::model::AffixRoom;
     let i18n = Translator::new(crate::language::Language::English);
     let words = |room| {
         let fill = AffixFill {
@@ -87,15 +88,16 @@ fn the_fill_of_an_affix_is_lit_while_a_place_can_be_open() {
         fill_words(fill, &i18n)
     };
     let room = |max, open_at_most| Some(AffixRoom { max, open_at_most });
+    let said = |count: &str, open: Option<&str>| (count.to_owned(), open.map(str::to_owned));
 
-    assert_eq!(words(room(3, None)), ("2 of 3 · 1 open".to_owned(), true));
-    assert_eq!(words(room(2, None)), ("2 of 2".to_owned(), false));
+    assert_eq!(words(room(3, None)), said("2 of 3", Some("1 open")));
+    assert_eq!(words(room(2, None)), said("2 of 2", None));
     // Modifiers without affix take places the fill doesn't count: one open at most, or none.
     assert_eq!(
         words(room(3, Some(1))),
-        ("2 of 3 · up to 1 open".to_owned(), true)
+        said("2 of 3", Some("up to 1 open"))
     );
-    assert_eq!(words(room(3, Some(0))), ("2 of 3".to_owned(), false));
+    assert_eq!(words(room(3, Some(0))), said("2 of 3", None));
     // A corrupted waystone: its count alone.
-    assert_eq!(words(None), ("2".to_owned(), false));
+    assert_eq!(words(None), said("2", None));
 }

@@ -32,6 +32,9 @@ pub mod color {
     /// The accent 12 % darker: the white pill chosen with the focus of the keyboard, the
     /// `brightness(.88)` of the main pill under the pointer in the mock-up.
     pub const ACCENT_DIMMED: Color32 = Color32::from_rgb(0xd5, 0xd8, 0xdb);
+    /// The accent under the pointer where it gets lighter: a lit tag of the open prefixes or
+    /// suffixes (the mock-up, section "Open affixes searched (22ae)").
+    pub const ACCENT_BRIGHT: Color32 = Color32::WHITE;
     /// The icons and marks drawn on the accent.
     pub const ON_ACCENT: Color32 = BAND_A;
     /// The warning band under the title bar: dark yellow, apart from the league colors.

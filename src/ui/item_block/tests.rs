@@ -616,16 +616,22 @@ impl UnfoldedBlock {
         })
     }
 
-    /// One frame after `events`: the texts drawn, each with its place and its color.
+    /// One frame after `events`: the texts drawn, each with its place and its color, the one
+    /// its first words hold or else the one it is painted in.
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Rect, Color32)> {
         let output = self.run(events);
         drawn_text_shapes(&output.shapes)
             .into_iter()
             .map(|shape| {
+                let own = shape.galley.job.sections.first();
+                let tint = own
+                    .map(|section| section.format.color)
+                    .filter(|tint| *tint != Color32::PLACEHOLDER)
+                    .unwrap_or(shape.fallback_color);
                 (
                     shape.galley.text().to_owned(),
                     shape.visual_bounding_rect(),
-                    shape.fallback_color,
+                    tint,
                 )
             })
             .collect()
@@ -728,6 +734,84 @@ const LIFE_PER_KILL: &str = "Gain 35 Life per enemy killed";
 
 /// The owner's ring, three totals and its rarity checked at first with its base.
 const BREACH_RING: &str = include_str!("../../item/test-items/en-owner-rare-ring-breach.txt");
+
+/// A rare ring with a prefix and two suffixes: two prefixes and a suffix open.
+const OPEN_RING: &str = "Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\n\
+    Item Level: 80\n--------\n\
+    { Prefix Modifier \"Hale\" (Tier: 4) — Life }\n+86(80-99) to maximum Life\n\
+    { Suffix Modifier \"of the Brute\" (Tier: 7) — Attribute }\n+12(9-12) to Strength\n\
+    { Suffix Modifier \"of the Hare\" (Tier: 2) }\n18(15-25)% reduced Movement Speed";
+
+#[test]
+fn a_click_lights_a_tag_of_the_open_places_and_another_turns_its_filter_off() {
+    let mut ring = UnfoldedBlock::new(OPEN_RING, Language::English, 420.0);
+    let active = ring.active_filters();
+    // Off: the fill in gray, then the open places of the item as a tag.
+    assert_eq!(ring.color_of("1 of 3 ·"), Some(color::WEAK));
+    assert_eq!(ring.color_of("2 open"), Some(color::ACCENT));
+    assert_eq!(ring.find("1 or more"), None);
+    assert!(!ring.is_checked("2 open prefixes or more"));
+
+    ring.click("2 open");
+    assert_eq!(ring.color_of("2 open"), Some(color::ON_ACCENT));
+    assert_eq!(ring.color_of("1 or more"), Some(color::ACCENT));
+    assert!(ring.is_checked("2 open prefixes or more"));
+    assert!(!ring.is_checked("1 open prefix or more"));
+    assert_eq!(ring.active_filters(), active + 1);
+
+    // One lit at a time.
+    ring.click("1 or more");
+    assert_eq!(ring.color_of("2 open"), Some(color::ACCENT));
+    assert_eq!(ring.color_of("1 or more"), Some(color::ON_ACCENT));
+    assert_eq!(ring.active_filters(), active + 1);
+
+    // The tag lit, clicked: off, its other tag gone; the tag of the suffixes never moved.
+    ring.click("1 or more");
+    assert_eq!(ring.color_of("2 open"), Some(color::ACCENT));
+    assert_eq!(ring.find("1 or more"), None);
+    assert_eq!(ring.color_of("1 open"), Some(color::ACCENT));
+    assert_eq!(ring.active_filters(), active);
+}
+
+#[test]
+fn an_item_that_cant_be_crafted_any_more_keeps_the_words_of_its_open_places() {
+    let corrupted = format!("{OPEN_RING}\n--------\nCorrupted");
+    let mut ring = UnfoldedBlock::new(&corrupted, Language::English, 420.0);
+
+    // One text after its title, lighter while a place is open: nothing to click.
+    assert_eq!(ring.color_of("1 of 3 · 2 open"), Some(color::ACCENT));
+    assert_eq!(ring.find("2 open"), None);
+    let active = ring.active_filters();
+    ring.click("1 of 3 · 2 open");
+    assert_eq!(ring.active_filters(), active);
+}
+
+#[test]
+fn the_keyboard_stays_on_the_first_tag_when_the_one_of_fewer_places_turns_the_filter_off() {
+    let mut ring = UnfoldedBlock::new(OPEN_RING, Language::English, 420.0);
+    let first = (Role::CheckBox, "2 open prefixes or more".to_owned());
+    let fewer = (Role::CheckBox, "1 open prefix or more".to_owned());
+    ring.screen_reader_tree();
+    for _ in 0..40 {
+        ring.press(egui::Key::Tab);
+        if ring.focused() == first {
+            break;
+        }
+    }
+    assert_eq!(ring.focused(), first);
+
+    // Lit with the keyboard, then the tag beside it.
+    ring.press(egui::Key::Enter);
+    ring.press(egui::Key::Tab);
+    assert_eq!(ring.focused(), fewer);
+    ring.press(egui::Key::Enter);
+    assert!(ring.is_checked("1 open prefix or more"));
+
+    // Off: its tag goes, and the keyboard with it to the one left.
+    ring.press(egui::Key::Enter);
+    assert_eq!(ring.find("1 or more"), None);
+    assert_eq!(ring.focused(), first);
+}
 
 #[test]
 fn a_click_unchecks_every_stat_and_another_brings_the_filters_back() {

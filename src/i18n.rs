@@ -228,33 +228,44 @@ impl Translator {
         self.format_with(ACTIVE_FILTERS, "count", count)
     }
 
-    /// The fill of the prefixes or suffixes of an item: "2 of 3 · 1 open".
+    /// The fill of the prefixes or suffixes of an item, before its open places: "2 of 3".
     #[must_use]
     pub fn affix_fill(&self, filled: u32, max: u32) -> String {
         let mut args = FluentArgs::new();
         args.set("filled", filled);
         args.set("max", max);
-        let open = max.saturating_sub(filled);
-        if open == 0 {
-            return self.format(AFFIX_FILL, Some(&args));
-        }
-        args.set("open", open);
-        self.format(AFFIX_FILL_OPEN, Some(&args))
+        self.format(AFFIX_FILL, Some(&args))
     }
 
-    /// The fill of the prefixes or suffixes of an item some of whose modifiers have no affix
-    /// known, and take places it doesn't count: at most `open` are open, "1 of 3 · up to 1
-    /// open"; the count alone once none can be.
+    /// The places an item has open for a prefix, or for a suffix, after their fill: "1 open".
     #[must_use]
-    pub fn affix_fill_up_to(&self, filled: u32, max: u32, open: u32) -> String {
-        let mut args = FluentArgs::new();
-        args.set("filled", filled);
-        args.set("max", max);
-        if open == 0 {
-            return self.format(AFFIX_FILL, Some(&args));
-        }
-        args.set("open", open);
-        self.format(AFFIX_FILL_UP_TO, Some(&args))
+    pub fn open_places(&self, open: u32) -> String {
+        self.format_with(OPEN_PLACES, "open", open)
+    }
+
+    /// The same on an item some of whose modifiers have no affix known, and take places the
+    /// fill doesn't count: at most `open` are open, "up to 1 open".
+    #[must_use]
+    pub fn open_places_up_to(&self, open: u32) -> String {
+        self.format_with(OPEN_PLACES_UP_TO, "open", open)
+    }
+
+    /// The tag of fewer open places than the item has, a filter of at least `least`: "1 or
+    /// more".
+    #[must_use]
+    pub fn open_places_or_more(&self, least: u32) -> String {
+        self.format_with(OPEN_PLACES_OR_MORE, "least", least)
+    }
+
+    /// What a tag of the open places of `affix` searches once lit, the offers with `least` of
+    /// them at least: "2 open prefixes or more".
+    #[must_use]
+    pub fn open_affixes_or_more(&self, affix: Affix, least: u32) -> String {
+        let id = match affix {
+            Affix::Prefix => OPEN_PREFIXES_OR_MORE,
+            Affix::Suffix => OPEN_SUFFIXES_OR_MORE,
+        };
+        self.format_with(id, "least", least)
     }
 
     /// The affix of a modifier of the lord `lord` after the ranges of its tier, in gray, when

@@ -1,5 +1,6 @@
 //! The filter of the open prefixes and suffixes: the items that have it and on which affix,
-//! how it starts, what it asks the search for, and how every filter at once reaches it.
+//! how it starts, its tags and what a click on each asks the search for, and how every filter
+//! at once reaches it.
 
 use super::*;
 use crate::trade::query::{RulesOut, SearchFilters, StatFilter};
@@ -25,7 +26,7 @@ fn open_filters(item: &Item) -> Vec<String> {
                 Affix::Prefix => "Prefixes",
                 Affix::Suffix => "Suffixes",
             };
-            Some(format!("{title} ≥{}", open.most))
+            Some(format!("{title} ≥{}", open.most()))
         })
         .collect()
 }
@@ -43,28 +44,48 @@ fn ring(states: &str) -> Item {
     ))
 }
 
-/// The filter `key` of the `stats`, lit for `least` open places or more.
-fn lit(stats: &Stats<'_>, key: FilterKey, least: &str) -> Filters {
-    let mut filters = Filters::default();
-    light(stats, &mut filters, key, least);
-    filters
+/// The filter of the open places of `key`, in the title of its group among the `stats`.
+fn open_places(stats: &Stats<'_>, key: FilterKey) -> OpenPlaces {
+    stats
+        .rows
+        .iter()
+        .find_map(|row| {
+            let Row::Group(group) = row else {
+                return None;
+            };
+            OpenPlaces::of_group(*group).filter(|open| open.key() == key)
+        })
+        .unwrap_or_else(|| panic!("{key:?}: a filter of the item"))
 }
 
-/// Lights the filter `key` of the `stats` in `filters`, for `least` open places or more.
-fn light(stats: &Stats<'_>, filters: &mut Filters, key: FilterKey, least: &str) {
-    let (_, start) = stats
-        .filters(filters)
+/// The tags of the filter `key` of the `stats` as they are drawn: the places each asks for at
+/// least, and whether it is lit.
+fn tags(stats: &Stats<'_>, filters: &Filters, key: FilterKey) -> Vec<(u32, bool)> {
+    let tags = open_places(stats, key).tags(filters);
+    tags.iter().map(|tag| (tag.least, tag.is_lit)).collect()
+}
+
+/// A click on the tag of `least` open places or more of the filter `key` of the `stats`.
+fn click(stats: &Stats<'_>, filters: &mut Filters, key: FilterKey, least: u32) {
+    let open = open_places(stats, key);
+    let tag = open
+        .tags(filters)
         .into_iter()
-        .find(|(found, _)| *found == key)
-        .unwrap_or_else(|| panic!("{key:?}: a filter of the item"));
-    filters.set(
-        key,
-        Filter {
-            checked: true,
-            minimum: least.to_owned(),
-            ..start
-        },
-    );
+        .find(|tag| tag.least == least)
+        .unwrap_or_else(|| panic!("{key:?}: no tag of {least} open places drawn"));
+    open.click(tag, filters);
+}
+
+/// The filter `key` of the `stats` lit for `least` open places or more, from the item as it
+/// starts: a click on its tag, then on the one of `least` places when it is another.
+fn lit(stats: &Stats<'_>, key: FilterKey, least: u32) -> Filters {
+    let mut filters = Filters::default();
+    let (first, _) = tags(stats, &filters, key)[0];
+    click(stats, &mut filters, key, first);
+    if least != first {
+        click(stats, &mut filters, key, least);
+    }
+    filters
 }
 
 /// The search of the item of `stats` with the filters as the player set them.
@@ -184,7 +205,7 @@ fn lit_it_asks_for_at_least_as_many_open_places_of_its_affix_alone() {
     let stats = stats_of(&bow);
     let before = search(&stats, &Filters::default()).stats;
 
-    let (asked, others) = open_and_others(&stats, &lit(&stats, SUFFIXES, "1"));
+    let (asked, others) = open_and_others(&stats, &lit(&stats, SUFFIXES, 1));
 
     // One open suffix or more, nothing of the prefixes; the stats it asked for already stay.
     assert_eq!(
@@ -198,7 +219,7 @@ fn lit_it_asks_for_at_least_as_many_open_places_of_its_affix_alone() {
     ));
     let stats = stats_of(&helmet);
     assert_eq!(
-        open_asked(&stats, &lit(&stats, PREFIXES, "1")),
+        open_asked(&stats, &lit(&stats, PREFIXES, 1)),
         [open("pseudo.pseudo_number_of_empty_prefix_mods", 1.0)]
     );
 }
@@ -211,24 +232,29 @@ fn fewer_places_than_the_item_has_open_change_the_search_not_the_count_of_the_fi
     let active = stats.active_filters(&filters);
     let asked = |filters: &Filters| open_asked(&stats, filters);
 
-    // "2 open": two open prefixes or more.
-    light(&stats, &mut filters, PREFIXES, "2");
+    // Off: "2 open" alone.
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(2, false)]);
+
+    // "2 open" lit: two open prefixes or more, and "1 or more" beside it.
+    click(&stats, &mut filters, PREFIXES, 2);
     assert_eq!(
         asked(&filters),
         [open("pseudo.pseudo_number_of_empty_prefix_mods", 2.0)]
     );
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(2, true), (1, false)]);
     assert_eq!(stats.active_filters(&filters), active + 1);
 
-    // "1 or more".
-    light(&stats, &mut filters, PREFIXES, "1");
+    // "1 or more", lit in its place.
+    click(&stats, &mut filters, PREFIXES, 1);
     assert_eq!(
         asked(&filters),
         [open("pseudo.pseudo_number_of_empty_prefix_mods", 1.0)]
     );
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(2, false), (1, true)]);
     assert_eq!(stats.active_filters(&filters), active + 1);
 
     // One filter for each affix.
-    light(&stats, &mut filters, SUFFIXES, "1");
+    click(&stats, &mut filters, SUFFIXES, 1);
     assert_eq!(
         asked(&filters),
         [
@@ -236,7 +262,46 @@ fn fewer_places_than_the_item_has_open_change_the_search_not_the_count_of_the_fi
             open("pseudo.pseudo_number_of_empty_suffix_mods", 1.0),
         ]
     );
+    assert_eq!(tags(&stats, &filters, SUFFIXES), [(1, true)]);
     assert_eq!(stats.active_filters(&filters), active + 2);
+
+    // A click on the tag lit turns its filter off, and its other tag goes.
+    click(&stats, &mut filters, PREFIXES, 1);
+    assert_eq!(
+        asked(&filters),
+        [open("pseudo.pseudo_number_of_empty_suffix_mods", 1.0)]
+    );
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(2, false)]);
+    assert_eq!(stats.active_filters(&filters), active + 1);
+}
+
+#[test]
+fn three_open_places_bring_a_tag_for_two_and_for_one_once_one_is_lit() {
+    // Suffixes alone: three open prefixes, the most a title has to hold.
+    let ring = parse(
+        "Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\n\
+         Item Level: 80\n--------\n\
+         { Suffix Modifier \"of the Brute\" (Tier: 7) — Attribute }\n+12(9-12) to Strength",
+    );
+    let stats = stats_of(&ring);
+    let mut filters = Filters::default();
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(3, false)]);
+
+    click(&stats, &mut filters, PREFIXES, 3);
+    assert_eq!(
+        tags(&stats, &filters, PREFIXES),
+        [(3, true), (2, false), (1, false)]
+    );
+
+    click(&stats, &mut filters, PREFIXES, 2);
+    assert_eq!(
+        tags(&stats, &filters, PREFIXES),
+        [(3, false), (2, true), (1, false)]
+    );
+    assert_eq!(
+        open_asked(&stats, &filters),
+        [open("pseudo.pseudo_number_of_empty_prefix_mods", 2.0)]
+    );
 }
 
 #[test]
@@ -258,10 +323,13 @@ fn in_doubt_it_asks_for_one_open_place_whatever_their_number() {
 
     assert_eq!(open_filters(&helmet), ["Prefixes ≥1", "Suffixes ≥1"]);
     let stats = stats_of(&helmet);
+    let filters = lit(&stats, PREFIXES, 1);
     assert_eq!(
-        open_asked(&stats, &lit(&stats, PREFIXES, "1")),
+        open_asked(&stats, &filters),
         [open("pseudo.pseudo_number_of_empty_prefix_mods", 1.0)]
     );
+    // "up to 2 open": no other tag beside it.
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(1, true)]);
 
     // Once none can be open, no filter: three suffixes, and two lines in doubt that leave one
     // prefix open at most.
@@ -290,12 +358,12 @@ fn it_neither_compares_the_item_nor_narrows_its_search() {
     }
     assert!(!search(&stats, &filters).narrows());
 
-    light(&stats, &mut filters, PREFIXES, "1");
+    click(&stats, &mut filters, PREFIXES, 2);
 
     let searched = search(&stats, &filters);
     assert_eq!(
         searched.stats,
-        [open("pseudo.pseudo_number_of_empty_prefix_mods", 1.0)]
+        [open("pseudo.pseudo_number_of_empty_prefix_mods", 2.0)]
     );
     assert!(!searched.compares_stats());
     assert!(!searched.narrows());
@@ -309,7 +377,7 @@ fn uncheck_all_and_reset_each_turn_it_off_as_the_item_started() {
     let open_start = open_choices(&stats, &Filters::default());
 
     // "1 or more", another number than the one it starts with.
-    let mut filters = lit(&stats, PREFIXES, "1");
+    let mut filters = lit(&stats, PREFIXES, 1);
     assert!(stats.has_checked_stats(&filters));
     assert!(stats.differs_from_start(&filters));
     stats.uncheck_stats(&mut filters);
@@ -317,7 +385,7 @@ fn uncheck_all_and_reset_each_turn_it_off_as_the_item_started() {
     // A tag has no number to keep: nothing of it is left for "Reset" to bring back.
     assert_eq!(open_choices(&stats, &filters), open_start);
 
-    let mut filters = lit(&stats, PREFIXES, "1");
+    let mut filters = lit(&stats, PREFIXES, 1);
     filters.reset();
     assert_eq!(stats.filters(&filters), start);
     assert!(!stats.differs_from_start(&filters));
@@ -327,7 +395,7 @@ fn uncheck_all_and_reset_each_turn_it_off_as_the_item_started() {
 fn a_choice_older_than_the_reading_of_the_item_stays_within_its_open_places() {
     // Lit for two open prefixes, then read with one more prefix: one place left open.
     let before = ring("");
-    let filters = lit(&stats_of(&before), PREFIXES, "2");
+    let filters = lit(&stats_of(&before), PREFIXES, 2);
     let after = parse(
         "Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\n\
          Item Level: 80\n--------\n\
@@ -341,4 +409,6 @@ fn a_choice_older_than_the_reading_of_the_item_stays_within_its_open_places() {
         open_asked(&stats, &filters),
         [open("pseudo.pseudo_number_of_empty_prefix_mods", 1.0)]
     );
+    // Its tag is the one lit.
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(1, true)]);
 }

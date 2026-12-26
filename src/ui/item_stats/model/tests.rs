@@ -233,3 +233,24 @@ fn a_range_field_holds_four_characters_a_side_when_its_stat_reaches_them() {
             .is_wide()
     );
 }
+
+#[test]
+fn an_affix_has_open_places_while_its_room_isnt_full() {
+    let open = |filled, room| {
+        let fill = AffixFill {
+            filled,
+            room,
+            can_search_open: false,
+        };
+        fill.open()
+    };
+    let room = |max, open_at_most| Some(AffixRoom { max, open_at_most });
+
+    assert_eq!(open(1, room(3, None)), Some(OpenCount::Exactly(2)));
+    assert_eq!(open(3, room(3, None)), None);
+    // Modifiers without affix known take places the fill doesn't count: a most, or none.
+    assert_eq!(open(1, room(3, Some(1))), Some(OpenCount::AtMost(1)));
+    assert_eq!(open(1, room(3, Some(0))), None);
+    // A corrupted waystone, its count alone.
+    assert_eq!(open(6, None), None);
+}
