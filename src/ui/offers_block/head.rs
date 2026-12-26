@@ -16,7 +16,7 @@ use super::{
     overshoot,
 };
 use crate::i18n::{Linked, Message, Translator};
-use crate::offers_state::Offers;
+use crate::offers_state::{Offers, is_long_wait};
 use crate::trade::search::{Failure, WaitCause};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{icons, widgets};
@@ -142,9 +142,7 @@ pub(super) fn limited_lines(
         return None;
     }
     Some(match cause {
-        WaitCause::Limits | WaitCause::TooManyRequests => {
-            ((i18n.offers_limit(wait), color::WARNING), None)
-        }
+        WaitCause::Limits | WaitCause::TooManyRequests => (limit_line(i18n, wait), None),
         WaitCause::Forbidden => (
             (i18n.offers_forbidden(wait), color::WARNING),
             Some(i18n.offers_forbidden_hint()),
@@ -152,16 +150,32 @@ pub(super) fn limited_lines(
     })
 }
 
-/// The line of the title row before a search, in its color: one search per click; or, while
-/// the price-check hotkey that would search by itself (`hotkey_searches`) leaves the searches
-/// of `offers` to a click, what happened and what to do, since the search block looks ready
-/// and the player expects the hotkey to search (`specs.md`, The first search started by the
-/// hotkey).
+/// The line of a long `wait` before the next search, in its color, whatever asked it: when to
+/// come back; none for a wait that isn't long ([`is_long_wait`]).
+pub(super) fn long_wait_line(i18n: &Translator, wait: Duration) -> Option<(String, Color32)> {
+    is_long_wait(wait).then(|| limit_line(i18n, wait))
+}
+
+/// The line of a limit of the trade site, in its color: the next search in `wait`.
+fn limit_line(i18n: &Translator, wait: Duration) -> (String, Color32) {
+    (i18n.offers_limit(wait), color::WARNING)
+}
+
+/// The line of the title row before a search, in its color, `wait` left before it may leave:
+/// one search per click; or, while the price-check hotkey that would search by itself
+/// (`hotkey_searches`) leaves the searches of `offers` to a click, what happened and what to
+/// do, since the search block looks ready and the player expects the hotkey to search
+/// (`specs.md`, The first search started by the hotkey). A long wait tells its own line
+/// first ([`long_wait_line`]).
 pub(super) fn search_hint(
     i18n: &Translator,
     offers: &Offers,
+    wait: Duration,
     hotkey_searches: bool,
 ) -> (String, Color32) {
+    if let Some(line) = long_wait_line(i18n, wait) {
+        return line;
+    }
     let message = if hotkey_searches && offers.left_to_a_click() {
         Message::OffersLeftToClick
     } else {

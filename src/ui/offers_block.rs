@@ -22,13 +22,15 @@ use super::theme::{color, size, text};
 use super::{icons, until_next_minute, widgets};
 use crate::i18n::{Message, Translator};
 use crate::item::Item;
-use crate::offers_state::{ItemOffers, LONG_WAIT, NextOffers, Offers, OffersState};
+use crate::offers_state::{ItemOffers, NextOffers, Offers, OffersState};
 use crate::price::estimate::{Reference, Worth};
 use crate::roll_difference::CopiedLines;
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
 use crate::trade::query::{EXCHANGE_SELLERS, SearchKind, Sellers};
 use crate::trade::search::Failure;
-use head::{Block, Head, block, failure_lines, failure_message, limited_lines, search_hint};
+use head::{
+    Block, Head, block, failure_lines, failure_message, limited_lines, long_wait_line, search_hint,
+};
 use list::ColumnSet;
 use rows::{Counting, OfferFacts, Row, exchange_rows, item_rows};
 pub(super) use rows::{RowPrice, offer_price};
@@ -116,9 +118,10 @@ impl OffersBlock<'_> {
         });
     }
 
-    /// The line before a search, in its color ([`search_hint`]).
-    fn search_hint(&self) -> (String, Color32) {
-        search_hint(self.i18n, self.offers, self.hotkey_searches)
+    /// The line before a search, in its color, `wait` left before it may leave
+    /// ([`search_hint`]).
+    fn search_hint(&self, wait: Duration) -> (String, Color32) {
+        search_hint(self.i18n, self.offers, wait, self.hotkey_searches)
     }
 
     /// Draws the block, the whole width of `ui`.
@@ -130,7 +133,7 @@ impl OffersBlock<'_> {
         let i18n = self.i18n;
         match self.offers.state() {
             OffersState::Idle => {
-                let head = Head::of(self.search_hint(), block(Block::Search, wait, busy));
+                let head = Head::of(self.search_hint(wait), block(Block::Search, wait, busy));
                 self.title_row(ui, &head, None)
             }
             &OffersState::Failed(failure) => {
@@ -140,8 +143,8 @@ impl OffersBlock<'_> {
             }
             &OffersState::Limited(cause) => {
                 // The wait over, the line before a search.
-                let (line, hint) =
-                    limited_lines(i18n, cause, wait).unwrap_or_else(|| (self.search_hint(), None));
+                let (line, hint) = limited_lines(i18n, cause, wait)
+                    .unwrap_or_else(|| (self.search_hint(wait), None));
                 let head = Head::of(line, block(Block::Search, wait, busy));
                 self.title_row(ui, &head, hint.as_ref())
             }
@@ -217,10 +220,7 @@ impl OffersBlock<'_> {
 /// The messages over the list of the offers, each in its color: the warning of a long wait
 /// before the next search, and that no offer is left.
 fn results_messages(i18n: &Translator, list: &List, wait: Duration) -> Vec<(String, Color32)> {
-    let mut messages = Vec::new();
-    if wait > LONG_WAIT {
-        messages.push((i18n.offers_limit(wait), color::WARNING));
-    }
+    let mut messages = Vec::from_iter(long_wait_line(i18n, wait));
     if no_offer(list.rows, list.more) {
         messages.push((i18n.offers_none(list.sellers), color::WEAK));
         messages.push((i18n.text(Message::OffersNoneHint), color::WEAK));

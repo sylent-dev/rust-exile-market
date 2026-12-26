@@ -14,7 +14,7 @@ use crate::item::CopiedItem;
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::market::MarketEvent;
-use crate::offers_state::LONG_WAIT;
+use crate::offers_state::is_long_wait;
 use crate::recent_items::{RecentItems, ShownSearch};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::{FilterSettings, Settings};
@@ -280,7 +280,7 @@ impl Desk {
             self.search.offers.wait(kind, now),
             self.search.offers.last_search(),
         ) {
-            (wait, _) if wait > LONG_WAIT => TradeStatus::Waiting(wait),
+            (wait, _) if is_long_wait(wait) => TradeStatus::Waiting(wait),
             (_, Some(searched)) => {
                 TradeStatus::Searched(clock.duration_since(searched).unwrap_or_default())
             }

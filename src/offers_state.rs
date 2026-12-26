@@ -20,9 +20,15 @@ use crate::trade::search::{
 
 /// The offers shown at once, and added by each click on the double chevron.
 pub const PAGE: usize = 10;
-/// A wait before the next search longer than this is told: the limits of the trade site
-/// require it, beyond the usual interval between two searches.
-pub const LONG_WAIT: Duration = Duration::from_mins(1);
+/// A wait before the next search longer than this is told, whatever asks it: the limits of
+/// the trade site or one of its refusals, beyond the usual interval between two searches.
+const LONG_WAIT: Duration = Duration::from_mins(1);
+
+/// Whether `wait`, before the next search, is long enough to be told: more than a minute.
+#[must_use]
+pub fn is_long_wait(wait: Duration) -> bool {
+    wait > LONG_WAIT
+}
 
 /// What the offers block shows for the item shown.
 #[derive(Debug, Clone, PartialEq, Default)]

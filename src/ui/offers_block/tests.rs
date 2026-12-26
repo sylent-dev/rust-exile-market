@@ -1,9 +1,9 @@
 use super::*;
 use crate::language::Language;
-use crate::offers_state::fixtures::{item_search, item_search_among};
+use crate::offers_state::fixtures::{after, item_search, item_search_among};
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
 use crate::trade::query::Sellers;
-use crate::trade::search::{Rest, WaitCause};
+use crate::trade::search::{Rest, WaitCause, WaitsAtLaunch};
 
 #[test]
 fn no_offer_is_said_only_when_none_is_left_to_fetch() {
@@ -109,7 +109,7 @@ fn a_refusal_that_names_no_limit_says_so_and_what_to_do_while_its_wait_runs() {
 
 #[test]
 fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click() {
-    use crate::offers_state::fixtures::{after, answer};
+    use crate::offers_state::fixtures::answer;
     use crate::trade::search::{Failure, Outcome};
 
     let now = Instant::now();
@@ -123,7 +123,8 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
         offers
     };
     let line = |language, offers: &Offers, hotkey_searches| {
-        search_hint(&Translator::new(language), offers, hotkey_searches)
+        let i18n = Translator::new(language);
+        search_hint(&i18n, offers, Duration::ZERO, hotkey_searches)
     };
     let per_click = "One search per click, within the limits of the trade site.";
     let failed = answered(vec![Outcome::Failed(Failure::Unreachable)]);
@@ -154,6 +155,53 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     // An answer of the trade site ends it, even with no offer.
     let again = answered(vec![Outcome::Failed(Failure::Unreachable), found]);
     assert_eq!(line(Language::English, &again, true).0, per_click);
+}
+
+/// The mock-up section "The wait at the launch (22ag)", lead 1.
+#[test]
+fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_one() {
+    let now = Instant::now();
+    let minutes = Duration::from_mins;
+    // The offers at a launch where the wait of a refusal still runs: left to a click.
+    let mut refused = Offers::default();
+    refused.apply_waits_at_launch(WaitsAtLaunch {
+        next_search: after(now, 28 * 60),
+        refusal_wait_runs: true,
+    });
+    let free = Offers::default();
+    let line = |offers: &Offers, wait, hotkey_searches| {
+        search_hint(
+            &Translator::new(Language::English),
+            offers,
+            wait,
+            hotkey_searches,
+        )
+    };
+    let limit = |wait: &str| {
+        let line = format!("Trade site limit: next search in {wait}.");
+        (line, color::WARNING)
+    };
+    let faint = |line: &str| (line.to_owned(), color::FAINT);
+    let left_to_click = faint("The last search failed: click to search.");
+    let per_click = faint("One search per click, within the limits of the trade site.");
+
+    // When to come back, whatever asked the wait and whether the hotkey searches.
+    assert_eq!(line(&refused, minutes(28), true), limit("28min"));
+    assert_eq!(line(&refused, minutes(28), false), limit("28min"));
+    assert_eq!(line(&free, minutes(4), true), limit("4min"));
+    let over_a_minute = minutes(1) + Duration::from_secs(1);
+    assert_eq!(line(&free, over_a_minute, true), limit("2min"));
+    // From the last minute, the line before a search: what to do after a refusal.
+    assert_eq!(line(&refused, minutes(1), true), left_to_click);
+    assert_eq!(line(&refused, Duration::from_secs(52), true), left_to_click);
+    assert_eq!(line(&refused, Duration::ZERO, true), left_to_click);
+    assert_eq!(line(&free, minutes(1), true), per_click);
+    assert_eq!(line(&free, Duration::from_secs(8), true), per_click);
+    let french = Translator::new(Language::French);
+    assert_eq!(
+        search_hint(&french, &refused, minutes(28), true).0,
+        "Limite du site d'échange\u{a0}: prochaine recherche dans 28min."
+    );
 }
 
 /// The offers of a search of items among `sellers` that found `total`, none of them fetched.
@@ -190,6 +238,21 @@ fn no_offer_says_online_only_when_every_seller_searched_is_online() {
         none(&List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH)),
         online
     );
+}
+
+#[test]
+fn a_long_wait_is_told_over_the_list_before_that_no_offer_is_left() {
+    let i18n = Translator::new(Language::English);
+    let items = found_among(Sellers::default(), 0);
+    let list = List::of_items(&items, &[], None);
+    let messages = |wait| results_messages(&i18n, &list, wait);
+    let limit = "Trade site limit: next search in 4min.".to_owned();
+
+    let long = messages(Duration::from_mins(4));
+
+    assert_eq!(long.first(), Some(&(limit, color::WARNING)));
+    assert_eq!(long.len(), 3, "then no offer, and its hint");
+    assert_eq!(messages(Duration::from_mins(1)).len(), 2, "not long yet");
 }
 
 #[test]
