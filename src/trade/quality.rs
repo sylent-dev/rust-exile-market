@@ -7,7 +7,7 @@
 //! offer, read here as a corrupted one, so that its filter holds the number the item shows,
 //! too low at worst.
 
-use crate::item::{Dps, Item, ItemState, USUAL_QUALITY, Weapon};
+use crate::item::{Defence, Dps, Item, ItemState, USUAL_QUALITY, Weapon};
 
 /// The quality the trade site compares the numbers of an item at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,8 +48,7 @@ impl ComparedQuality {
     /// game shows one already rounded. On the 51 numbers it raised among the 72 read on
     /// 2026-12-26, this one was 1 under its number for 45, 2 under for 3 and the same for 3,
     /// never above: the item always passes its own filter.
-    #[must_use]
-    pub fn compared(self, shown: u32) -> u32 {
+    fn compared(self, shown: u32) -> u32 {
         match self {
             Self::Own => shown,
             Self::Usual { own } => {
@@ -58,6 +57,17 @@ impl ComparedQuality {
                 let compared = halves * u64::from(100 + USUAL_QUALITY) / (2 * u64::from(100 + own));
                 u32::try_from(compared).unwrap_or(u32::MAX)
             }
+        }
+    }
+
+    /// The number the trade site compares where the item shows `shown` of `defence`: brought to
+    /// the quality compared ([`Self::compared`]), but for the block, which no quality raises.
+    #[must_use]
+    pub fn compared_defence(self, defence: Defence, shown: u32) -> u32 {
+        if defence.is_raised_by_quality() {
+            self.compared(shown)
+        } else {
+            shown
         }
     }
 
@@ -177,6 +187,30 @@ mod tests {
     fn a_number_compared_at_the_quality_of_the_item_is_the_one_it_shows() {
         assert_eq!(ComparedQuality::Own.compared(511), 511);
         assert_eq!(ComparedQuality::Own.compared(0), 0);
+    }
+
+    #[test]
+    fn a_defence_is_brought_to_the_usual_quality_but_the_block_which_none_raises() {
+        let without_quality = ComparedQuality::Usual { own: 0 };
+        for raised in [
+            Defence::Armour,
+            Defence::Evasion,
+            Defence::EnergyShield,
+            Defence::RunicWard,
+        ] {
+            assert_eq!(
+                without_quality.compared_defence(raised, 333),
+                399,
+                "{raised:?}"
+            );
+            assert_eq!(ComparedQuality::Own.compared_defence(raised, 333), 333);
+        }
+        // Raised, a block of 26 % would be compared at 30 %.
+        assert_eq!(without_quality.compared_defence(Defence::Block, 26), 26);
+        assert_eq!(
+            ComparedQuality::Own.compared_defence(Defence::Block, 26),
+            26
+        );
     }
 
     /// The defences of the offers read on the trade site on 2026-12-26

@@ -310,24 +310,20 @@ pub(super) fn weapon_group(
         .weapon()
         .map(|weapon| quality.compared_dps(weapon))
         .unwrap_or_default();
-    // A normal item is priced by its base: its DPS is.
-    let compares = |property, dps| {
-        !item.is_priced_by_stats()
-            || line_stats.property_compares(property, floored_minimum(dps, start))
+    let starting = |property, dps| StartingMinimum::of(item, line_stats, (property, dps), start);
+    let physical = starting(Property::PhysicalDps, dps.physical);
+    let elemental = starting(Property::ElementalDps, dps.elemental);
+    let is_elemental_checked =
+        elemental.compares && (dps.elemental >= dps.physical || !physical.compares);
+    let filter = |dps, minimum: &StartingMinimum, checked| {
+        Some(minimum.filter(f64::from(whole_dps(dps)?), checked))
     };
-    let physical = compares(Property::PhysicalDps, dps.physical);
-    let elemental = compares(Property::ElementalDps, dps.elemental)
-        && (dps.elemental >= dps.physical || !physical);
     let filters = [
-        (Property::PhysicalDps, dps.physical, physical),
-        (Property::ElementalDps, dps.elemental, elemental),
+        filter(dps.physical, &physical, physical.compares),
+        filter(dps.elemental, &elemental, is_elemental_checked),
     ]
     .into_iter()
-    .filter_map(|(property, dps, checked)| {
-        let shown = f64::from(whole_dps(dps)?);
-        let limit = Limit::minimum(floored_minimum(dps, start)).with_share_of(start, shown);
-        Some(property_filter(property, shown, limit, checked))
-    })
+    .flatten()
     .collect();
     let raised_to_quality = quality
         .raised_to()
@@ -336,8 +332,8 @@ pub(super) fn weapon_group(
 }
 
 /// The group of the defences of an armour piece or a shield, its title and its filters: each
-/// defence the item has at the number the trade site compares ([`ComparedQuality`]; the block,
-/// which no quality raises, as the item shows it), with a minimum at the share `start` of that
+/// defence the item has at the number the trade site compares
+/// ([`ComparedQuality::compared_defence`]), with a minimum at the share `start` of that
 /// number (90 % by default), rounded down ([`floored_minimum`]). Its armour, its evasion and
 /// its energy shield start checked ([`may_start_checked`]), but, on a rare or magic item, one
 /// whose minimum any item of its base reaches, which compares nothing
@@ -358,22 +354,53 @@ pub(super) fn defence_group(
     let filters = defences
         .into_iter()
         .map(|(defence, shown)| {
-            let compared = if defence.is_raised_by_quality() {
-                quality.compared(shown)
-            } else {
-                shown
-            };
-            let compared = f64::from(compared);
+            let compared = f64::from(quality.compared_defence(defence, shown));
             let property = Property::Defence(defence);
-            let minimum = floored_minimum(compared, start);
-            // A normal item is priced by its base: its defences are.
-            let checked = may_start_checked(defence)
-                && (!item.is_priced_by_stats() || line_stats.property_compares(property, minimum));
-            let limit = Limit::minimum(minimum).with_share_of(start, compared);
-            property_filter(property, compared, limit, checked)
+            let minimum = StartingMinimum::of(item, line_stats, (property, compared), start);
+            minimum.filter(compared, may_start_checked(defence) && minimum.compares)
         })
         .collect();
     (Group::Defences { raised_to_quality }, filters)
+}
+
+/// The minimum the filter of a DPS or of a defence starts at, worked out once: the one its field
+/// holds is the one that decides its check.
+struct StartingMinimum {
+    property: Property,
+    /// The share `start` of the number the trade site compares, rounded down
+    /// ([`floored_minimum`]).
+    minimum: f64,
+    start: FilterStart,
+    /// Whether that minimum compares the item: not when any item of its base reaches it
+    /// ([`LineStats::property_compares`]); always on a normal item, priced by its base, whose
+    /// numbers are those of that base.
+    compares: bool,
+}
+
+impl StartingMinimum {
+    /// The minimum of `property` at the share `start` of `number`, the one the trade site
+    /// compares `item` by.
+    fn of(
+        item: &Item,
+        line_stats: &LineStats,
+        (property, number): (Property, f64),
+        start: FilterStart,
+    ) -> Self {
+        let minimum = floored_minimum(number, start);
+        Self {
+            property,
+            minimum,
+            start,
+            compares: !item.is_priced_by_stats() || line_stats.property_compares(property, minimum),
+        }
+    }
+
+    /// The filter from that minimum, its row and the tooltip of its field telling the number
+    /// `shown`.
+    fn filter(&self, shown: f64, checked: bool) -> Stat<'static> {
+        let limit = Limit::minimum(self.minimum).with_share_of(self.start, shown);
+        property_filter(self.property, shown, limit, checked)
+    }
 }
 
 /// Whether the filter of `defence` may start checked: the armour, the evasion and the energy
