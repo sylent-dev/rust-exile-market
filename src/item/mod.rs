@@ -32,9 +32,9 @@ pub mod trade_copy;
 mod waystone;
 mod weapon;
 
-pub use base_reach::quality_of_the_base;
+pub use base_reach::{PropertyLines, quality_of_the_base};
 pub use copied::CopiedItem;
-pub use defences::{Defence, DefenceLines, Defences, base_defence};
+pub use defences::{Defence, Defences, base_defence};
 pub use gem::{
     MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, TOP_GEM_LEVEL, TOP_GEM_QUALITY, read_gem_level,
 };

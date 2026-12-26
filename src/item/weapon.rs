@@ -3,8 +3,9 @@
 //! The properties already count the quality and the modifiers of the weapon (`augmented`):
 //! its DPS is the average of each damage range times its attacks per second.
 
+use super::Property;
+use super::base_reach::{PropertyLines, reached_by_the_base};
 use super::labels::Labels;
-use super::{Property, quality_of_the_base};
 use crate::format;
 
 /// The decimals a DPS is exact to: the average of a whole damage is a multiple of a half, and
@@ -90,6 +91,16 @@ pub struct WeaponLines {
     pub attack_speed: f64,
 }
 
+impl WeaponLines {
+    /// What they give the physical damage of the base.
+    fn physical(self) -> PropertyLines {
+        PropertyLines {
+            added: self.added_physical,
+            increased: self.increased_physical,
+        }
+    }
+}
+
 /// The damage per second the base of a weapon reaches, of the kinds a filter searches, rounded
 /// like [`Dps`] so that a weapon with nothing but its base reaches its own DPS exactly.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -173,28 +184,27 @@ impl Weapon {
 
     /// The DPS its base reaches with the lines it `keeps` (its runes, which any weapon of the
     /// base may have), from the weapon at `quality` (in percent) whose `lines` (its modifiers
-    /// and runes) the properties count; the physical one at the usual quality, or at its own
-    /// when higher. The properties count the added damage first, then the increased physical
-    /// damage of the lines, then the quality apart, which multiplies the physical damage, and
-    /// the attack speed apart: the only reading that gives the two copies of one base of the
-    /// test items, with other lines, the same whole damage (`docs/game-data.md`).
+    /// and runes) the properties count. The quality raises the physical damage alone, which
+    /// the base reaches as a defence of an armour piece ([`reached_by_the_base`]); the
+    /// elemental damage only loses what the lines add, and the attack speed multiplies both
+    /// apart.
     #[must_use]
     pub fn base_dps(&self, quality: u32, lines: WeaponLines, keeps: WeaponLines) -> BaseDps {
         let percent = |value: f64| 1.0 + value / 100.0;
-        let physical = self.hit(DamageKind::Physical)
-            / (percent(lines.increased_physical) * percent(f64::from(quality)))
-            - lines.added_physical;
-        let elemental = self.hit(DamageKind::Elemental) - lines.added_elemental;
+        let physical = reached_by_the_base(
+            self.hit(DamageKind::Physical),
+            quality,
+            lines.physical(),
+            keeps.physical(),
+        );
+        let elemental = (self.hit(DamageKind::Elemental) - lines.added_elemental
+            + keeps.added_elemental)
+            .max(0.0);
         let speed =
             self.attacks_per_second / percent(lines.attack_speed) * percent(keeps.attack_speed);
         BaseDps {
-            physical: without_noise(
-                (physical + keeps.added_physical).max(0.0)
-                    * percent(keeps.increased_physical)
-                    * percent(f64::from(quality_of_the_base(quality)))
-                    * speed,
-            ),
-            elemental: without_noise((elemental + keeps.added_elemental).max(0.0) * speed),
+            physical: without_noise(physical * speed),
+            elemental: without_noise(elemental * speed),
         }
     }
 }
@@ -270,6 +280,12 @@ mod tests {
             ..none
         };
         assert_eq!(weapon.base_dps(0, lines, none), base(36.0, 0.0));
+        // Lines that add more elemental damage than the weapon shows leave none to its base.
+        let more = WeaponLines {
+            added_elemental: 40.0,
+            ..lines
+        };
+        assert_eq!(weapon.base_dps(0, more, none), base(36.0, 0.0));
         // Runes kept, which any weapon of the base may have: their 10 added and their 20 %
         // of attack speed stay, (30 + 10) × 1.2 × 1.2 = 57.6, and their 30 of elemental
         // damage, 30 × 1.2 = 36; the quality raises the physical damage only.

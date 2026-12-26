@@ -6,7 +6,7 @@
 
 use super::{Line, SearchedLine, Source, TradeValue};
 use crate::item::{
-    BaseDps, Defence, DefenceLines, Item, Range, WeaponLines, base_defence, quality_of_the_base,
+    BaseDps, Defence, Item, PropertyLines, Range, WeaponLines, base_defence, quality_of_the_base,
 };
 
 /// The stat of the game of the increased physical damage of a weapon, which its physical DPS
@@ -138,7 +138,7 @@ pub(super) fn base_defences(item: &Item, lines: &[Line]) -> Vec<(Defence, f64)> 
         .listed()
         .filter_map(|(defence, shown)| {
             let stats = DefenceStats::of(defence)?;
-            let from = |sources: &[Source]| DefenceLines {
+            let from = |sources: &[Source]| PropertyLines {
                 added: sum(lines, sources, &[stats.added]),
                 increased: sum(lines, sources, stats.increased),
             };
