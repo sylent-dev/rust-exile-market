@@ -14,7 +14,9 @@ use crate::item::{Catalyst, Item};
 use crate::trade::UnreadLimits;
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
 use crate::trade::query::SearchKind;
-use crate::trade::search::{Answer, Failure, NextSearch, Order, Outcome, Rest, Search, WaitCause};
+use crate::trade::search::{
+    Answer, Failure, NextSearch, Order, Outcome, Rest, Search, WaitCause, WaitsAtLaunch,
+};
 
 /// The offers shown at once, and added by each click on the double chevron.
 pub const PAGE: usize = 10;
@@ -161,7 +163,8 @@ struct Pending {
 pub struct Offers {
     state: OffersState,
     pending: Option<Pending>,
-    /// When the next search of each kind may be sent; any time before the first answer.
+    /// When the next search of each kind may be sent, as the thread of the searches told it:
+    /// at its start, then with each answer; any time until it tells.
     next_search: Option<NextSearch>,
     /// When the last search was answered with its offers.
     last_search: Option<SystemTime>,
@@ -170,11 +173,12 @@ pub struct Offers {
     unread_limits: UnreadLimits,
     /// The thread of the searches is gone: no answer will come, and no order is sent.
     lost: bool,
-    /// The last request the searches sent to the trade site failed or was refused: until it
-    /// answers one again, even with no offer, each search is left to a click
-    /// ([`Self::search_by_hotkey`]). Since the launch only, and for the answers the searches
-    /// received: not for a refusal of the last launch or of the download of the item names
-    /// (`specs.md`, The first search started by the hotkey).
+    /// The last request the searches sent to the trade site failed or was refused, or the
+    /// wait of a refusal kept from the last launch still ran at this one: until the trade
+    /// site answers a search or a fetch again, even with no offer, each search is left to a
+    /// click ([`Self::search_by_hotkey`]). Not for a refusal met during the session by the
+    /// download of the item names or by another Exile Market (`specs.md`, The first search
+    /// started by the hotkey).
     left_to_a_click: bool,
 }
 
@@ -308,7 +312,8 @@ impl Offers {
     }
 
     /// Each search is left to a click: the last request the searches sent to the trade site
-    /// failed or was refused ([`Self::search_by_hotkey`]).
+    /// failed or was refused, or a refusal of the last launch still held at this one
+    /// ([`Self::search_by_hotkey`]).
     #[must_use]
     pub fn left_to_a_click(&self) -> bool {
         self.left_to_a_click
@@ -349,8 +354,19 @@ impl Offers {
         }
     }
 
-    /// Takes in the waiting time told by `answer` to the `pending` order: no answer shortens
-    /// a wait told before.
+    /// Holds the searches of each kind back until `next_search` at least: nothing the thread
+    /// of the searches tells shortens a wait told before.
+    fn hold_until(&mut self, next_search: NextSearch) {
+        self.next_search = Some(match self.next_search {
+            Some(known) => NextSearch {
+                items: known.items.max(next_search.items),
+                exchange: known.exchange.max(next_search.exchange),
+            },
+            None => next_search,
+        });
+    }
+
+    /// Takes in the waiting time told by `answer` to the `pending` order.
     fn wait_after(&mut self, answer: &Answer, pending: Option<&Pending>) {
         let mut next_search = answer.next_search;
         if let Outcome::Limited { until, .. } = &answer.outcome {
@@ -372,14 +388,7 @@ impl Offers {
                 next_search.exchange = next_search.exchange.max(*until);
             }
         }
-        // No answer shortens a wait told before.
-        self.next_search = Some(match self.next_search {
-            Some(known) => NextSearch {
-                items: known.items.max(next_search.items),
-                exchange: known.exchange.max(next_search.exchange),
-            },
-            None => next_search,
-        });
+        self.hold_until(next_search);
     }
 
     /// Whether each search is left to a click once the searches answered `outcome`: from a
@@ -392,12 +401,22 @@ impl Offers {
             Outcome::Limited { cause, .. } => match cause {
                 WaitCause::TooManyRequests | WaitCause::Forbidden => true,
                 // The searches sent nothing: a wait they knew, or the wait of a refusal met
-                // elsewhere (the last launch, the download of the item names), which their
-                // answer doesn't tell apart. The second one leaves the hotkey free: a risk the
-                // owner accepted (`docs/trade-site-usage.md`, Guardrails).
+                // elsewhere during the session (the download of the item names, another Exile
+                // Market), which their answer doesn't tell apart. The second one leaves the
+                // hotkey free: a risk the owner accepted (`docs/trade-site-usage.md`,
+                // Guardrails).
                 WaitCause::Limits => self.left_to_a_click,
             },
         }
+    }
+
+    /// Takes in the waits the last launch left, which the thread of the searches tells at
+    /// its start: the block shows them from the first item copied, and a refusal whose wait
+    /// still runs leaves each search to a click, as one of this launch does. The order
+    /// awaited, if one was asked before the thread told them, keeps its answer to come.
+    pub fn apply_waits_at_launch(&mut self, waits: WaitsAtLaunch) {
+        self.hold_until(waits.next_search);
+        self.left_to_a_click |= waits.refusal_wait_runs;
     }
 
     /// Takes in the answer of the last order, received at `now`.

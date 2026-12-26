@@ -10,7 +10,7 @@ use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::answer;
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
 use crate::trade::query::Sellers;
-use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search, WaitCause};
+use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
 
 #[test]
 fn copied_again_holds_only_for_the_item_shown_copied_by_the_hotkey() {
@@ -66,8 +66,8 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
         },
         unread_limits: crate::trade::UnreadLimits::default(),
     };
-    desk.apply_answer(
-        answer(240),
+    desk.apply_search_event(
+        SearchEvent::Answered(answer(240)),
         SystemTime::UNIX_EPOCH + Duration::from_secs(480),
     );
 
@@ -230,8 +230,35 @@ impl Player {
             items: next,
             exchange: next,
         };
-        self.desk
-            .apply_answer(answer(outcome, next_search), SystemTime::now());
+        let answered = SearchEvent::Answered(answer(outcome, next_search));
+        self.desk.apply_search_event(answered, SystemTime::now());
+    }
+
+    /// The thread of the searches starts, and tells that the limits kept from the last
+    /// launch hold every search back until `until`.
+    fn launched_during_limit(until: Instant) -> Self {
+        Self::launched_with(until, false)
+    }
+
+    /// The thread of the searches starts, and tells that the wait of a refusal kept from the
+    /// last launch runs until `until`.
+    fn launched_during_refusal(until: Instant) -> Self {
+        Self::launched_with(until, true)
+    }
+
+    fn launched_with(until: Instant, refusal_wait_runs: bool) -> Self {
+        let mut player = Self::new();
+        let waits = WaitsAtLaunch {
+            next_search: NextSearch {
+                items: until,
+                exchange: until,
+            },
+            refusal_wait_runs,
+        };
+        player
+            .desk
+            .apply_search_event(SearchEvent::Started(waits), SystemTime::now());
+        player
     }
 
     fn offers(&self) -> &OffersState {
@@ -317,6 +344,49 @@ fn a_wait_holds_the_search_of_the_hotkey_back_until_the_next_press() {
     let order = player.press(&second, after(10));
     assert_eq!(order, player.clicked_search().map(Order::Search));
     assert_eq!(player.offers(), &OffersState::Searching);
+}
+
+/// The mock-up section "The wait at the launch (22ag)": a limit of the trade site, 4min left.
+#[test]
+fn a_limit_kept_from_the_last_launch_holds_the_hotkey_back_until_its_end() {
+    let now = Instant::now();
+    let four_minutes = Duration::from_mins(4);
+    let mut player = Player::launched_during_limit(now + four_minutes);
+    let ring = rare_ring("Woe Loop");
+
+    // The first item copied: the countdown in its block, without a click to learn the wait.
+    assert_eq!(player.press(&ring, now), None);
+    assert_eq!(player.offers(), &OffersState::Idle);
+    assert_eq!(player.click(now), None);
+    let status = |player: &Player| {
+        let clock = SystemTime::now();
+        player.desk.trade_status(SearchKind::Items, now, clock)
+    };
+    assert_eq!(status(&player), TradeStatus::Waiting(four_minutes));
+
+    // The limit over, the hotkey searches as after any wait.
+    let order = player.press(&ring, now + four_minutes);
+    assert_eq!(order, player.clicked_search().map(Order::Search));
+}
+
+/// The mock-up section "The wait at the launch (22ag)": a refusal, 28min left.
+#[test]
+fn a_refusal_kept_from_the_last_launch_leaves_every_search_to_a_click() {
+    let now = Instant::now();
+    let later = now + Duration::from_mins(28);
+    let mut player = Player::launched_during_refusal(later);
+    let ring = rare_ring("Woe Loop");
+
+    assert_eq!(player.press(&ring, now), None);
+    assert_eq!(player.click(now), None, "its wait holds a click back too");
+    // Its wait over: the hotkey still searches nothing by itself.
+    assert_eq!(player.press(&ring, later), None);
+    assert_eq!(player.offers(), &OffersState::Idle);
+
+    // A click searches, and the trade site answers: the hotkey searches again.
+    assert!(player.click(later).is_some());
+    player.site_answers(no_offers(), later);
+    assert!(player.press(&rare_ring("Doom Band"), later).is_some());
 }
 
 #[test]

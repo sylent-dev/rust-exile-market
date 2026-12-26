@@ -124,10 +124,7 @@ fn the_ten_seconds_end_ten_seconds_after_the_search_whenever_asked() {
 
 /// The client of an application launched with the cache directory `directory`.
 fn launched_with(directory: &TestDirectory, site: FakeSite) -> TradeClient<FakeSite> {
-    TradeClient::with_guarded(
-        Guarded::new(site, Refusal::default()),
-        Limits::kept_in(Some(directory.0.clone())),
-    )
+    TradeClient::launched_with(site, directory.0.clone())
 }
 
 /// Closing the application and launching it again doesn't shorten the 10 seconds.

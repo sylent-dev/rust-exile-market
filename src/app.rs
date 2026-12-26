@@ -446,7 +446,7 @@ impl App for ExileMarketApp {
         }
         if self
             .search
-            .receive(|answer| self.desk.apply_answer(answer, SystemTime::now()))
+            .receive(|event| self.desk.apply_search_event(event, SystemTime::now()))
         {
             self.desk.search_thread_lost();
         }

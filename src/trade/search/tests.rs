@@ -1,32 +1,64 @@
 use super::*;
-use crate::trade::fixtures::{FakeSite, SEARCH, fetch_answer, policy_headers, ring};
+use crate::files::TestDirectory;
+use crate::trade::fixtures::{
+    FakeSite, SEARCH, assert_about, fetch_answer, leave_file, policy_headers,
+    refusal_launched_with, ring,
+};
 use crate::trade::limits::LimitHeaders;
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{self, Receiver, Sender};
 
 fn start(site: &FakeSite) -> (OfferSearch, Receiver<()>) {
     start_with(site, Refusal::default())
 }
 
-/// The searches of `site`, sharing the wait of `refusal` with the other requests.
+/// The searches of `site`, sharing the wait of `refusal` with the other requests, once
+/// their thread told what the last launch kept.
 fn start_with(site: &FakeSite, refusal: Refusal) -> (OfferSearch, Receiver<()>) {
-    let (woken, wakes) = mpsc::channel();
     let site = site.clone();
-    let search = OfferSearch::spawn(
-        move || TradeClient::with_transport(site, refusal),
-        move || {
-            let _ = woken.send(());
-        },
-    );
+    let (search, wakes, _) = started(move || TradeClient::with_transport(site, refusal));
     (search, wakes)
 }
 
-fn answer(search: &mut OfferSearch, wakes: &Receiver<()>) -> Answer {
+/// The searches of the client `open` builds, and what their thread tells at its start.
+fn started(
+    open: impl FnOnce() -> TradeClient<FakeSite> + Send + 'static,
+) -> (OfferSearch, Receiver<()>, WaitsAtLaunch) {
+    let (woken, wakes) = mpsc::channel();
+    let mut search = OfferSearch::spawn(open, waking(woken));
+    let kept = waits_at_launch(&mut search, &wakes);
+    (search, wakes, kept)
+}
+
+/// What wakes the application up, told to `woken`.
+fn waking(woken: Sender<()>) -> impl Fn() + Send + 'static {
+    move || {
+        let _ = woken.send(());
+    }
+}
+
+/// The events received once the application is woken up.
+fn events(search: &mut OfferSearch, wakes: &Receiver<()>) -> Vec<SearchEvent> {
     wakes
         .recv_timeout(Duration::from_secs(5))
         .expect("the application is woken up");
-    let mut answers = Vec::new();
-    let _ = search.receive(|answer| answers.push(answer));
-    answers.pop().expect("an answer")
+    let mut events = Vec::new();
+    let _ = search.receive(|event| events.push(event));
+    events
+}
+
+/// What the thread tells at its start, alone.
+fn waits_at_launch(search: &mut OfferSearch, wakes: &Receiver<()>) -> WaitsAtLaunch {
+    match events(search, wakes).as_slice() {
+        [SearchEvent::Started(kept)] => *kept,
+        events => panic!("the start alone: {events:?}"),
+    }
+}
+
+fn answer(search: &mut OfferSearch, wakes: &Receiver<()>) -> Answer {
+    match events(search, wakes).pop() {
+        Some(SearchEvent::Answered(answer)) => answer,
+        event => panic!("an answer: {event:?}"),
+    }
 }
 
 fn search_ring() -> Order {
@@ -183,12 +215,15 @@ fn the_orders_given_during_a_search_leave_only_the_last_search() {
     search.order(Order::More(Rest::new(Language::English, "Q1", &["k"])));
     drop(blocked);
 
+    // Both may come before the application is woken up once.
     let mut answers = Vec::new();
     while answers.len() < 2 {
-        wakes
-            .recv_timeout(Duration::from_secs(5))
-            .expect("the application is woken up");
-        let _ = search.receive(|answer| answers.push(answer.outcome));
+        for event in events(&mut search, &wakes) {
+            match event {
+                SearchEvent::Answered(answer) => answers.push(answer.outcome),
+                SearchEvent::Started(kept) => panic!("told twice: {kept:?}"),
+            }
+        }
     }
 
     assert!(matches!(answers[0], Outcome::Items { .. }), "{answers:?}");
@@ -323,14 +358,14 @@ fn an_answer_tells_what_couldnt_be_read_of_the_limits() {
 }
 
 #[test]
-fn a_search_held_back_by_the_wait_of_a_refusal_met_elsewhere_is_told_as_the_limits() {
+fn a_search_held_back_by_the_wait_of_a_refusal_met_during_the_session_is_told_as_the_limits() {
     let site = FakeSite::default();
-    // Another request was refused (the download of the item names, the last launch): every
-    // request waits.
     let refusal = Refusal::default();
+    let (mut search, wakes) = start_with(&site, refusal.clone());
+    // Once the thread started, another request is refused (the download of the item names):
+    // every request waits.
     let until = Instant::now() + Duration::from_secs(60);
     refusal.extend(until);
-    let (mut search, wakes) = start_with(&site, refusal);
 
     search.order(search_ring());
     let held = answer(&mut search, &wakes);
@@ -347,4 +382,106 @@ fn a_search_held_back_by_the_wait_of_a_refusal_met_elsewhere_is_told_as_the_limi
         panic!("held back: {:?}", held.outcome);
     };
     assert!(told >= until);
+}
+
+/// The mock-up section "The wait at the launch (22ag)", launched again right after a search:
+/// the thread of the next launch tells the 10 seconds left without a search to learn them.
+#[test]
+fn the_thread_tells_at_its_start_the_wait_the_last_launch_kept() {
+    let directory = TestDirectory::new("search-wait-kept");
+    let launch = |site: &FakeSite| {
+        let (site, cache_directory) = (site.clone(), directory.0.clone());
+        started(move || TradeClient::launched_with(site, cache_directory))
+    };
+    let site = FakeSite::default();
+    site.answer(200, LimitHeaders::default(), SEARCH);
+    site.answer(200, LimitHeaders::default(), &fetch_answer(&["a"]));
+    let (mut search, wakes, nothing_kept) = launch(&site);
+    let searched = Instant::now();
+    search.order(search_ring());
+    answer(&mut search, &wakes);
+    drop(search);
+
+    let (_search, _wakes, kept) = launch(&FakeSite::default());
+
+    assert!(nothing_kept.next_search.items <= searched);
+    assert!(nothing_kept.next_search.exchange <= searched);
+    assert!(!nothing_kept.refusal_wait_runs);
+    // The 10 seconds after a search, of either kind.
+    let next = searched + Duration::from_secs(10);
+    assert_about(Some(kept.next_search.items), next);
+    assert_about(Some(kept.next_search.exchange), next);
+    assert!(!kept.refusal_wait_runs, "a wait, but of no refusal");
+}
+
+/// A window of the fetches alone, full: the next launch tells it for the searches of items,
+/// which fetch their first offers, and not for those of the currency exchange.
+#[test]
+fn the_wait_kept_is_told_for_its_kind_of_search() {
+    let directory = TestDirectory::new("search-wait-kept-by-kind");
+    let launch = |site: &FakeSite| {
+        let (site, cache_directory) = (site.clone(), directory.0.clone());
+        started(move || TradeClient::launched_with(site, cache_directory))
+    };
+    let site = FakeSite::default();
+    let full = policy_headers("trade-fetch-request-limit", "1:300:10", "1:300:0");
+    site.answer(200, full, &fetch_answer(&["k"]));
+    let (mut search, wakes, _) = launch(&site);
+    search.order(Order::More(Rest::new(Language::English, "Q1", &["k"])));
+    answer(&mut search, &wakes);
+    drop(search);
+
+    let relaunched = Instant::now();
+    let (_search, _wakes, kept) = launch(&FakeSite::default());
+
+    assert!(kept.next_search.items > relaunched + Duration::from_secs(290));
+    assert!(kept.next_search.exchange <= Instant::now());
+    assert!(!kept.refusal_wait_runs);
+}
+
+/// The whole way of a launch: the file the last one left, and the thread started as the
+/// application starts it. Nothing is sent: no order is given.
+#[test]
+fn the_thread_tells_at_its_start_a_refusal_whose_wait_still_runs() {
+    let directory = TestDirectory::new("search-refusal-kept");
+    leave_file(&directory, "trade-refusal.json", 1);
+    let (woken, wakes) = mpsc::channel();
+    let launched = Instant::now();
+
+    let mut search = OfferSearch::start(
+        refusal_launched_with(&directory),
+        Some(directory.0.clone()),
+        waking(woken),
+    );
+    let kept = waits_at_launch(&mut search, &wakes);
+
+    assert!(kept.refusal_wait_runs);
+    let until = launched + Duration::from_mins(30);
+    assert_about(Some(kept.next_search.items), until);
+    assert_about(Some(kept.next_search.exchange), until);
+}
+
+#[test]
+fn the_waits_kept_are_told_before_the_answer_to_an_order_given_at_once() {
+    let site = FakeSite::default();
+    let (woken, wakes) = mpsc::channel();
+    let mut search = OfferSearch::spawn(
+        move || TradeClient::with_transport(site, Refusal::default()),
+        waking(woken),
+    );
+
+    // Before the thread told anything.
+    search.order(search_ring());
+    let mut told = Vec::new();
+    while told.len() < 2 {
+        told.extend(events(&mut search, &wakes));
+    }
+
+    assert!(
+        matches!(
+            told.as_slice(),
+            [SearchEvent::Started(_), SearchEvent::Answered(_)]
+        ),
+        "{told:?}"
+    );
 }

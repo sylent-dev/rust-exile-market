@@ -275,7 +275,7 @@ impl Scene {
         ));
         let order = self.desk.search.offers.search(search, Instant::now());
         assert!(order.is_some(), "the search is allowed");
-        self.desk.apply_answer(answer, SystemTime::now());
+        self.desk.search.offers.apply(answer, SystemTime::now());
     }
 }
 
@@ -290,15 +290,14 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
     let _ = scene.desk.search.offers.search(search, Instant::now());
     scene.draw_each_way(ctx, drawn);
     // Its offers, then the next ones asked, which don't come.
-    scene
-        .desk
-        .apply_answer(answer(kind, interface), SystemTime::now());
+    let offers = &mut scene.desk.search.offers;
+    offers.apply(answer(kind, interface), SystemTime::now());
     scene.draw_each_way(ctx, drawn);
     scene.draw_under_the_pointer(ctx, drawn);
     let _ = scene.desk.search.offers.more();
     scene.draw_each_way(ctx, drawn);
     if scene.desk.search.offers.busy() {
-        scene.desk.apply_answer(
+        scene.desk.search.offers.apply(
             Answer {
                 outcome: Outcome::Failed(Failure::Unreadable),
                 ..answer(kind, interface)
