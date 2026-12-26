@@ -57,7 +57,7 @@ function offers(o, lang = "en") {
     return row("The trade site can't be reached.", `<div class="search-block" title="Search the offers">${ICON.search(22)}</div>`, "plain");
   }
   if (o.state === "wait") {
-    return row("Trade site limit: next search in 4min.", `<div class="again waiting" title="Next search in 4min">4min</div>`, "warn");
+    return row("Trade site limit reached: next search in 4min.", `<div class="again waiting" title="Next search in 4min">4min</div>`, "warn");
   }
   if (o.lines) {
     return `<div class="band b"><div class="head"><span class="label">${label}</span></div>${o.lines.map(l => `<div class="msg muted">${l}</div>`).join("")}</div>`;

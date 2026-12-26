@@ -10,15 +10,26 @@
 // 2. The line of a refusal from the launch to the end: "click to search" for 28 minutes, over a block that takes no
 //    click.
 // 3. The yellow line of a refusal without a limit (22c), which names the refusal; then F1 as in 1. It tells the player
-//    more, but the same wait reads "Trade site limit" over a list of offers.
+//    more, but the same wait reads "Trade site limit reached" over a list of offers.
+// The words of the line of a limit (owner, 2026-12-26): "Trade site limit reached: next search in 28min.", a sentence
+// that says why the player waits, where "Trade site limit: next search in 28min." was a label. One text wherever the
+// line shows, the wait of a refusal kept included: for the player a refusal asks the same thing, to wait.
+// Its French words: the line has 348 px at the default width of the window (420 px) and 288 px at the smallest
+// (360 px), and the application cuts with "…" what doesn't fit (measured in this page on 2026-12-26: the English line
+// 244 px; the French line before, "Limite du site d'échange : …", 316 px, cut at 360 px already). Chosen (owner,
+// 2026-12-26): A, and a line cut shows whole in a tooltip, as the other texts cut.
+// A. "Limite du site atteinte" (304 px): whole at 420 px, cut at 360 px as the line before; "le site" for the trade
+//    site.
+// B. "Limite atteinte" (265 px): whole at both widths; it no longer says whose limit it is. Rejected.
+// C. "Limite du site d'échange atteinte" (362 px), word for word: cut at the default width already. Rejected.
 
 const LW_REFUSED = {
   en: wait => `Refused by the trade site: next search in ${wait}.`,
   fr: wait => `Refus du site d'échange\u00a0: prochaine recherche dans ${wait}.`,
 };
 const LW_LIMIT = {
-  en: wait => `Trade site limit: next search in ${wait}.`,
-  fr: wait => `Limite du site d'échange\u00a0: prochaine recherche dans ${wait}.`,
+  en: wait => `Trade site limit reached: next search in ${wait}.`,
+  fr: wait => `Limite du site atteinte\u00a0: prochaine recherche dans ${wait}.`,
 };
 // The status bar of a long wait, then that of a launch without a search yet.
 const LW_FOOT = {
@@ -27,14 +38,23 @@ const LW_FOOT = {
 };
 
 // The bow copied first after the launch, `line` in the title row of its offers, the countdown `wait` in the block;
-// `long`, a wait told by the status bar too.
-const lwWin = (line, wait, { lang = "en", long = true } = {}) => {
+// `long`, a wait told by the status bar too; `narrow`, the window at its smallest width, 360 px.
+const lwWin = (line, wait, { lang = "en", long = true, narrow = false } = {}) => {
   const fr = lang === "fr";
   const head = asHead(line, wait, { fr, kind: long && !line.startsWith(asLang(fr).leftToClick) ? "warn" : "" });
-  return win(topBar(), item(fr ? EC_BOW_FR : BOW_RARE), ecPrice(lang), head, LW_FOOT[lang](long ? wait : ""));
+  const shown = win(topBar(), item(fr ? EC_BOW_FR : BOW_RARE), ecPrice(lang), head, LW_FOOT[lang](long ? wait : ""));
+  return narrow ? shown.replace(`class="win"`, `class="win" style="width: 360px"`) : shown;
 };
+// A window at its smallest width: its line on one row, as the application draws it, cut with "…" when too long and
+// then whole in a tooltip.
+const lwNarrowWin = (line, lang) => lwWin(line, "28min", { lang, narrow: true })
+  .replace(`<span class="title-stack">`, `<span class="title-stack" style="min-width: 0">`)
+  .replace(`<span class="age `, `<span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis" ` +
+    `onmouseenter="this.title = this.scrollWidth > this.clientWidth ? this.textContent : ''" class="age `);
 
 SECTIONS.unshift(["The wait at the launch (22ag): the application launched again while the trade site asks to wait", [
+  ["Chosen · the words « limite atteinte » · the French line at the smallest width, 360 px: cut, whole in its tooltip", lwNarrowWin(LW_LIMIT.fr("28min"), "fr")],
+  ["Chosen · the words « limit reached » · the English line at the smallest width, 360 px: whole, no tooltip", lwNarrowWin(LW_LIMIT.en("28min"), "en")],
   ["Before · a refusal asks 28min more: the block looks ready, the wait only shows once clicked", win(topBar(), item(BOW_RARE), ecPrice("en"), offers({ state: "idle" }), LW_FOOT.en(""))],
   ["Chosen · 1 · a refusal, 28min left: the line of any long wait, when to come back", lwWin(LW_LIMIT.en("28min"), "28min")],
   ["Chosen · 1 · its last minute, then until a click is answered: what to do", lwWin(AS_TEXT.en.leftToClick, "52s", { long: false })],

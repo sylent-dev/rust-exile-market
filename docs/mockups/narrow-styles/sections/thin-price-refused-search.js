@@ -85,7 +85,7 @@ SECTIONS.unshift(["Thin prices and refused searches (17e3c): 1 A and 2 B chosen,
     `<span class="app-offers-reason">“Unknown stat id: explicit.stat_3299347043”</span>${REFUSED.en.hint}`))],
   ["Chosen · French words · « Cherchez », as the four other messages", refusedWin(offers({ state: "idle" }, "fr"), true)],
   ["Chosen · French words · « prochaine recherche dans », as in English", win(topBar(), item(HH), price(HH_PRICE),
-    refusedRow("Limite du site d'échange : prochaine recherche dans 4min.", "warn", "", true)
+    refusedRow("Limite du site atteinte : prochaine recherche dans 4min.", "warn", "", true)
       .replace(/<div class="search-block"[^]*?<\/svg><\/div>/, `<div class="again waiting" title="Prochaine recherche dans 4min">4min</div>`),
     foot("poe2scout il y a 12min · GGG trade\u00a0: prochaine recherche dans 4min"))],
 ]]);
