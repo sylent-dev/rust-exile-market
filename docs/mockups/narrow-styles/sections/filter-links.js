@@ -10,7 +10,7 @@
 // - neither hears the second click of a double click, which would undo the first;
 // - the count of the filters isn't drawn when the row has no room for it, in French in a window under 390 px or so.
 // Set aside: the look of the tabs of the settings (the owner's first idea), whose white over a mark says where the player
-// is, and the underline, which the owner finds ugly; the words alone, white or faint; tags of the size of "1 open" (19 px
+// is, and the underline, which the owner finds ugly; the words alone, white or faint; tags as "1 open" (19 px high
 // beside the 22 px of "Hide stats", a gap too small to look meant); an icon before the word, or alone; one pill in two
 // halves; a cross in the count, which promises to take the base away too; each button keeping its place, "Reset" alone
 // then floating before the edge.

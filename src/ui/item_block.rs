@@ -771,7 +771,9 @@ fn buttons_width(ui: &Ui, labels: &[Option<String>; 2]) -> f32 {
 
 /// `response` was clicked, and not by the second click of a double click, nor by a later one
 /// in a row: the other button of the filters is under the pointer by then, and would undo
-/// the first click.
+/// the first click. A double click as egui counts it, whatever the first one fell on: less
+/// than 0.3 s after the click before and less than 6 px from it (`max_double_click_delay` and
+/// `max_click_dist` of its `InputOptions`), not the delay of the system.
 fn clicked_once(response: &Response) -> bool {
     response.clicked() && !response.double_clicked() && !response.triple_clicked()
 }

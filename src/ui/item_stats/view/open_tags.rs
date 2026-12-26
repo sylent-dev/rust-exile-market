@@ -12,14 +12,16 @@ use crate::ui::item_stats::open_places::{OpenPlaces, OpenTag};
 use crate::ui::theme::{color, size, text};
 use crate::ui::widgets;
 
-/// The space between two tags, and between the fill and the first.
+/// The space between two tags, and between the fill and the first (the mock-up, section "Open
+/// affixes searched (22ae)", as the two constants after it: `.oa-tag` in its
+/// `css/open-affixes.css`).
 const TAG_GAP: f32 = 4.0;
 
 /// The space on the left and on the right of the words of a tag.
 const TAG_PADDING: f32 = 6.0;
 
-/// The height of the block of a tag: it reaches out of the row of its title, which stays as
-/// high as a title without tag.
+/// The height of the block of a tag, its line height in the mock-up: it reaches out of the
+/// row of its title, which stays as high as a title without tag.
 const TAG_HEIGHT: f32 = 17.0;
 
 /// What a tag says.
@@ -71,7 +73,7 @@ fn tags(open: OpenPlaces, filters: &Filters, i18n: &Translator) -> Vec<(OpenTag,
         let searched = i18n.open_affixes_or_more(open.affix(), tag.least);
         TagWords {
             label: if index == 0 {
-                open_words(open.of_the_item(), i18n)
+                open_words(open.open_count(), i18n)
             } else {
                 i18n.open_places_or_more(tag.least)
             },

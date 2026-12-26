@@ -26,7 +26,7 @@ fn open_filters(item: &Item) -> Vec<String> {
                 Affix::Prefix => "Prefixes",
                 Affix::Suffix => "Suffixes",
             };
-            Some(format!("{title} ≥{}", open.most()))
+            Some(format!("{title} ≥{}", open.most_asked()))
         })
         .collect()
 }
@@ -389,6 +389,26 @@ fn uncheck_all_and_reset_each_turn_it_off_as_the_item_started() {
     filters.reset();
     assert_eq!(stats.filters(&filters), start);
     assert!(!stats.differs_from_start(&filters));
+}
+
+#[test]
+fn off_it_is_as_it_starts_whatever_number_the_filters_keep_of_it() {
+    // Two prefixes open: it starts for two. Kept off for one, as nothing writes it today.
+    let ring = ring("");
+    let stats = stats_of(&ring);
+    let open_start = open_choices(&stats, &Filters::default());
+    let mut filters = Filters::default();
+    let off_for_one = Filter {
+        checked: false,
+        minimum: "1".to_owned(),
+        ..open_places(&stats, PREFIXES).choice(&filters)
+    };
+    filters.set(PREFIXES, off_for_one);
+
+    assert_eq!(open_choices(&stats, &filters), open_start);
+    // Nothing for "Reset" to bring back, and its one tag, for two places.
+    assert!(!stats.differs_from_start(&filters));
+    assert_eq!(tags(&stats, &filters, PREFIXES), [(2, false)]);
 }
 
 #[test]

@@ -430,7 +430,7 @@ fn tinted_control_pill(ui: &mut Ui, label: &str, tint: Color32, lit_tint: Color3
 }
 
 /// The space around the text of a pill.
-pub const PILL_PADDING: Vec2 = vec2(10.0, 4.0);
+pub(super) const PILL_PADDING: Vec2 = vec2(10.0, 4.0);
 
 /// The check mark of a "Copied" pill, as in the mock-up.
 mod copied {

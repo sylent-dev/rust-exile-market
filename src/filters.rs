@@ -236,25 +236,13 @@ impl Filters {
         self.changed.insert(key, filter);
     }
 
-    /// Unchecks the filter of `key`, `filter` as the player set it. Its numbers stay, in its
-    /// range field; the tag of open places has none, and is off as the item started.
+    /// Unchecks the filter of `key`, `filter` as the player set it, whose numbers stay.
     pub fn uncheck(&mut self, key: FilterKey, filter: Filter) {
-        match key {
-            FilterKey::OpenPlaces(_) => {
-                self.changed.remove(&key);
-            }
-            FilterKey::Stat(_)
-            | FilterKey::BaseType
-            | FilterKey::Rarity
-            | FilterKey::Property(_)
-            | FilterKey::Pseudo(_) => self.set(
-                key,
-                Filter {
-                    checked: false,
-                    ..filter
-                },
-            ),
-        }
+        let unchecked = Filter {
+            checked: false,
+            ..filter
+        };
+        self.set(key, unchecked);
     }
 
     /// The states of `item` whose tag the player lit: those searched, and counted among the
@@ -282,10 +270,18 @@ impl Filters {
     }
 
     /// Forgets the choices of the player on the lines of the modifiers, whose keys moved: the
-    /// item shown was read again.
+    /// item shown was read again. Every other choice stays, its key naming the same filter of
+    /// the item read again: what the item is, its properties, its totals, and the tag of its
+    /// open prefixes or suffixes, which then asks for the places of the new reading at most.
     pub fn forget_stats(&mut self) {
-        self.changed
-            .retain(|key, _| !matches!(key, FilterKey::Stat(_)));
+        self.changed.retain(|key, _| match key {
+            FilterKey::Stat(_) => false,
+            FilterKey::BaseType
+            | FilterKey::Rarity
+            | FilterKey::Property(_)
+            | FilterKey::Pseudo(_)
+            | FilterKey::OpenPlaces(_) => true,
+        });
     }
 
     /// Every filter back to how the item started, its numbers and its state tags too; a number

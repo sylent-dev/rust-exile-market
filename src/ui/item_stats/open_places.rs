@@ -59,13 +59,13 @@ impl OpenPlaces {
     }
 
     /// The places the item has open for that affix: the words of its first tag.
-    pub(super) fn of_the_item(self) -> OpenCount {
+    pub(super) fn open_count(self) -> OpenCount {
         self.open
     }
 
     /// The most places it asks for, which it asks for at first: those the item has open; one
     /// while they are a most ("up to 2 open"), the application being unable to tell more.
-    fn most(self) -> u32 {
+    fn most_asked(self) -> u32 {
         match self.open {
             OpenCount::Exactly(open) => open,
             OpenCount::AtMost(_) => 1,
@@ -79,7 +79,7 @@ impl OpenPlaces {
 
     /// The filter as it starts: off, for as many places as it asks for at most.
     pub(super) fn start(self) -> StatFilter {
-        let most = f64::from(self.most());
+        let most = f64::from(self.most_asked());
         StatFilter {
             checked: false,
             limit: Some(Limit::minimum(most).within(Range {
@@ -89,14 +89,19 @@ impl OpenPlaces {
         }
     }
 
-    /// The filter as the player set it in `filters`, or else as it starts; within the places
-    /// of the item as it is read now, should a choice be older than its reading.
+    /// The filter as the player lit it in `filters`, within the places of the item as it is
+    /// read now, should a choice be older than its reading; off, it is as it starts, whatever
+    /// `filters` keeps of it: a tag has no number to keep, and nothing to bring back.
     pub(super) fn choice(self, filters: &Filters) -> Filter {
         let start = self.start().default_choice();
-        let bounds = start.bounds;
-        Filter {
-            bounds,
-            ..filters.get(self.key(), || start)
+        let chosen = filters.get(self.key(), || start.clone());
+        if chosen.checked {
+            Filter {
+                bounds: start.bounds,
+                ..chosen
+            }
+        } else {
+            start
         }
     }
 
@@ -105,8 +110,8 @@ impl OpenPlaces {
     /// place, so that the player can ask for fewer places than the item has.
     pub(super) fn tags(self, filters: &Filters) -> Vec<OpenTag> {
         let lit = self.lit(filters);
-        let fewest = if lit.is_some() { 1 } else { self.most() };
-        (fewest..=self.most())
+        let fewest = if lit.is_some() { 1 } else { self.most_asked() };
+        (fewest..=self.most_asked())
             .rev()
             .map(|least| OpenTag {
                 least,
@@ -140,7 +145,7 @@ impl OpenPlaces {
             .then(|| choice.searched(Half::Minimum))
             .flatten()?;
         // The number searched is one of the tags, the choice staying within their places.
-        (1..=self.most()).find(|least| f64::from(*least) >= searched)
+        (1..=self.most_asked()).find(|least| f64::from(*least) >= searched)
     }
 }
 

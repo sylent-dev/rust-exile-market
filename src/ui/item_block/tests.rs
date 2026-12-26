@@ -1028,33 +1028,23 @@ fn the_buttons_show_with_the_stats_unfolded_and_something_to_do() {
     );
 }
 
-#[test]
-fn the_buttons_end_at_the_right_edge_and_the_number_of_filters_leaves_them_its_room() {
-    let french_focus = include_str!("../../item/test-items/fr-rare-focus-kurgal.txt");
-    for (text, language, width, labels, has_room) in [
-        (
-            BREACH_RING,
-            Language::English,
-            crate::WINDOW_SIZE[0],
-            ["filters", "Reset", "Uncheck all"],
-            true,
-        ),
-        (
-            french_focus,
-            Language::French,
-            crate::WINDOW_SIZE[0],
-            ["filtres", "Rétablir", "Tout décocher"],
-            true,
-        ),
-        // The narrowest window: the number of filters isn't drawn, the pills are whole.
-        (
-            french_focus,
-            Language::French,
-            crate::MIN_WINDOW_SIZE[0],
-            ["filtres", "Rétablir", "Tout décocher"],
-            false,
-        ),
-    ] {
+/// Where the words of the row of the pill of the stats are drawn, both buttons of the filters
+/// having something to do.
+struct FiltersRow {
+    /// The words of the pill of the stats.
+    stats_pill: egui::Rect,
+    /// The number of active filters, when it is drawn.
+    count: Option<egui::Rect>,
+    /// The words of **Reset**.
+    reset: egui::Rect,
+    /// The words of **Uncheck all**.
+    uncheck: egui::Rect,
+}
+
+impl FiltersRow {
+    /// The row of the item copied as `text`, a stat unchecked, in a window `width` across with
+    /// the interface in `language`.
+    fn of(text: &str, language: Language, width: f32) -> Self {
         let mut block = UnfoldedBlock::new(text, language, width);
         uncheck_one_stat(&mut block);
         let drawn = block.frame(vec![]);
@@ -1064,30 +1054,81 @@ fn the_buttons_end_at_the_right_edge_and_the_number_of_filters_leaves_them_its_r
                 .find(|(text, ..)| text.ends_with(label))
                 .map(|(_, rect, _)| *rect)
         };
-        let [count, reset, uncheck] = labels.map(place);
-        let (reset, uncheck) = (reset.expect("Reset"), uncheck.expect("Uncheck all"));
-        // The words of a pill, its padding on each side.
-        let padding = widgets::PILL_PADDING.x;
-        let edge = width - size::BAND_PADDING;
-        assert!((uncheck.right() + padding - edge).abs() < 1.5, "{width}");
-        let between = uncheck.left() - reset.right() - 2.0 * padding;
-        assert!((between - FILTER_BUTTONS_GAP).abs() < 1.5, "{width}");
-        assert_eq!(count.is_some(), has_room, "{width}");
-        if let Some(count) = count {
-            assert!(count.right() + FILTERS_GAP <= reset.left() - padding + 1.5);
+        let [stats_pill, count, reset, uncheck] = match language {
+            Language::English => ["Hide stats", "filters", "Reset", "Uncheck all"],
+            Language::French => ["Masquer les stats", "filtres", "Rétablir", "Tout décocher"],
+        };
+        Self {
+            stats_pill: place(stats_pill).expect("the pill of the stats"),
+            count: place(count),
+            reset: place(reset).expect("Reset"),
+            uncheck: place(uncheck).expect("Uncheck all"),
         }
-        // Nothing runs over the pill of the stats.
-        let stats_pill = place(labels_of_the_pill(language)).expect("the pill of the stats");
-        let after_pill = count.map_or(reset.left() - padding, |count| count.left());
-        assert!(stats_pill.right() + padding < after_pill, "{width}");
     }
 }
 
-/// The words of the pill of the stats once unfolded, in `language`.
-fn labels_of_the_pill(language: Language) -> &'static str {
-    match language {
-        Language::English => "Hide stats",
-        Language::French => "Masquer les stats",
+/// The space on the left and on the right of the words of a pill.
+const PILL_SIDE: f32 = widgets::PILL_PADDING.x;
+
+#[test]
+fn the_buttons_end_at_the_right_edge_and_the_number_of_filters_leaves_them_its_room() {
+    let french_focus = include_str!("../../item/test-items/fr-rare-focus-kurgal.txt");
+    for (text, language, width, has_room) in [
+        (BREACH_RING, Language::English, crate::WINDOW_SIZE[0], true),
+        (french_focus, Language::French, crate::WINDOW_SIZE[0], true),
+        // The narrowest window: the number of filters isn't drawn, the pills are whole.
+        (
+            french_focus,
+            Language::French,
+            crate::MIN_WINDOW_SIZE[0],
+            false,
+        ),
+    ] {
+        let row = FiltersRow::of(text, language, width);
+        let edge = width - size::BAND_PADDING;
+        assert!(
+            (row.uncheck.right() + PILL_SIDE - edge).abs() < 1.5,
+            "{width}"
+        );
+        let between = row.uncheck.left() - row.reset.right() - 2.0 * PILL_SIDE;
+        assert!((between - FILTER_BUTTONS_GAP).abs() < 1.5, "{width}");
+        assert_eq!(row.count.is_some(), has_room, "{width}");
+        if let Some(count) = row.count {
+            assert!(count.right() + FILTERS_GAP <= row.reset.left() - PILL_SIDE + 1.5);
+        }
+        // Nothing runs over the pill of the stats.
+        let after_pill = row
+            .count
+            .map_or(row.reset.left() - PILL_SIDE, |count| count.left());
+        assert!(row.stats_pill.right() + PILL_SIDE < after_pill, "{width}");
+    }
+}
+
+#[test]
+fn the_number_of_filters_is_drawn_while_it_stays_as_far_from_the_buttons_as_from_the_pill() {
+    let french_focus = include_str!("../../item/test-items/fr-rare-focus-kurgal.txt");
+    let wide = FiltersRow::of(french_focus, Language::French, crate::WINDOW_SIZE[0]);
+    let count = wide.count.expect("room for the number in this window");
+    // The narrowest window whose row holds the pill of the stats, the number and both
+    // buttons, the number as far from the buttons as from the pill.
+    let buttons = wide.uncheck.right() - wide.reset.left() + 2.0 * PILL_SIDE;
+    let narrowest = wide.stats_pill.right()
+        + PILL_SIDE
+        + FILTERS_GAP
+        + count.width()
+        + FILTERS_GAP
+        + buttons
+        + size::BAND_PADDING;
+
+    for (width, has_room) in [
+        (narrowest + 1.0, true),
+        // A pixel short of it: not drawn, though it would fit closer to the buttons.
+        (narrowest - 1.0, false),
+        // Half the gap short of it: the number 5 px from **Reset**, were it drawn.
+        (narrowest - FILTERS_GAP / 2.0, false),
+    ] {
+        let row = FiltersRow::of(french_focus, Language::French, width);
+        assert_eq!(row.count.is_some(), has_room, "{width} for {narrowest}");
     }
 }
 
