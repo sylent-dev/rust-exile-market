@@ -1,4 +1,6 @@
-use super::fixtures::{after, answer, exchange_search, item_search, item_search_among};
+use super::fixtures::{
+    after, answer, exchange_search, item_search, item_search_among, refusal_kept_until,
+};
 use super::*;
 use crate::language::Language;
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
@@ -783,18 +785,6 @@ fn the_answer_to_an_item_left_tells_too_whether_the_hotkey_searches() {
     assert_eq!(offers.state(), &OffersState::Idle);
     assert_eq!(offers.clone().search_by_hotkey(item_search(), now), None);
     assert!(offers.search(item_search(), now).is_some(), "on a click");
-}
-
-/// A refusal of the trade site kept from the last launch, whose wait runs until `until` for
-/// every search.
-fn refusal_kept_until(until: Instant) -> WaitsAtLaunch {
-    WaitsAtLaunch {
-        next_search: NextSearch {
-            items: until,
-            exchange: until,
-        },
-        refusal_wait_runs: true,
-    }
 }
 
 #[test]

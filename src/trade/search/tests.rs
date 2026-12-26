@@ -25,8 +25,8 @@ fn started(
 ) -> (OfferSearch, Receiver<()>, WaitsAtLaunch) {
     let (woken, wakes) = mpsc::channel();
     let mut search = OfferSearch::spawn(open, waking(woken));
-    let kept = waits_at_launch(&mut search, &wakes);
-    (search, wakes, kept)
+    let waits = waits_at_launch(&mut search, &wakes);
+    (search, wakes, waits)
 }
 
 /// What wakes the application up, told to `woken`.
@@ -49,7 +49,7 @@ fn events(search: &mut OfferSearch, wakes: &Receiver<()>) -> Vec<SearchEvent> {
 /// What the thread tells at its start, alone.
 fn waits_at_launch(search: &mut OfferSearch, wakes: &Receiver<()>) -> WaitsAtLaunch {
     match events(search, wakes).as_slice() {
-        [SearchEvent::Started(kept)] => *kept,
+        [SearchEvent::Started(waits)] => *waits,
         events => panic!("the start alone: {events:?}"),
     }
 }
@@ -221,7 +221,7 @@ fn the_orders_given_during_a_search_leave_only_the_last_search() {
         for event in events(&mut search, &wakes) {
             match event {
                 SearchEvent::Answered(answer) => answers.push(answer.outcome),
-                SearchEvent::Started(kept) => panic!("told twice: {kept:?}"),
+                SearchEvent::Started(waits) => panic!("told twice: {waits:?}"),
             }
         }
     }
@@ -396,22 +396,22 @@ fn the_thread_tells_at_its_start_the_wait_the_last_launch_kept() {
     let site = FakeSite::default();
     site.answer(200, LimitHeaders::default(), SEARCH);
     site.answer(200, LimitHeaders::default(), &fetch_answer(&["a"]));
-    let (mut search, wakes, nothing_kept) = launch(&site);
+    let (mut search, wakes, first_waits) = launch(&site);
     let searched = Instant::now();
     search.order(search_ring());
     answer(&mut search, &wakes);
     drop(search);
 
-    let (_search, _wakes, kept) = launch(&FakeSite::default());
+    let (_search, _wakes, waits) = launch(&FakeSite::default());
 
-    assert!(nothing_kept.next_search.items <= searched);
-    assert!(nothing_kept.next_search.exchange <= searched);
-    assert!(!nothing_kept.refusal_wait_runs);
+    assert!(first_waits.next_search.items <= searched);
+    assert!(first_waits.next_search.exchange <= searched);
+    assert!(!first_waits.refusal_wait_runs);
     // The 10 seconds after a search, of either kind.
     let next = searched + Duration::from_secs(10);
-    assert_about(Some(kept.next_search.items), next);
-    assert_about(Some(kept.next_search.exchange), next);
-    assert!(!kept.refusal_wait_runs, "a wait, but of no refusal");
+    assert_about(Some(waits.next_search.items), next);
+    assert_about(Some(waits.next_search.exchange), next);
+    assert!(!waits.refusal_wait_runs, "a wait, but of no refusal");
 }
 
 /// A window of the fetches alone, full: the next launch tells it for the searches of items,
@@ -432,11 +432,11 @@ fn the_wait_kept_is_told_for_its_kind_of_search() {
     drop(search);
 
     let relaunched = Instant::now();
-    let (_search, _wakes, kept) = launch(&FakeSite::default());
+    let (_search, _wakes, waits) = launch(&FakeSite::default());
 
-    assert!(kept.next_search.items > relaunched + Duration::from_secs(290));
-    assert!(kept.next_search.exchange <= Instant::now());
-    assert!(!kept.refusal_wait_runs);
+    assert!(waits.next_search.items > relaunched + Duration::from_secs(290));
+    assert!(waits.next_search.exchange <= Instant::now());
+    assert!(!waits.refusal_wait_runs);
 }
 
 /// The whole way of a launch: the file the last one left, and the thread started as the
@@ -453,12 +453,12 @@ fn the_thread_tells_at_its_start_a_refusal_whose_wait_still_runs() {
         Some(directory.0.clone()),
         waking(woken),
     );
-    let kept = waits_at_launch(&mut search, &wakes);
+    let waits = waits_at_launch(&mut search, &wakes);
 
-    assert!(kept.refusal_wait_runs);
+    assert!(waits.refusal_wait_runs);
     let until = launched + Duration::from_mins(30);
-    assert_about(Some(kept.next_search.items), until);
-    assert_about(Some(kept.next_search.exchange), until);
+    assert_about(Some(waits.next_search.items), until);
+    assert_about(Some(waits.next_search.exchange), until);
 }
 
 #[test]

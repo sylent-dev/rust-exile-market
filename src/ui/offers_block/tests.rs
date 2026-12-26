@@ -1,9 +1,9 @@
 use super::*;
 use crate::language::Language;
-use crate::offers_state::fixtures::{after, item_search, item_search_among};
+use crate::offers_state::fixtures::{after, item_search, item_search_among, refusal_kept_until};
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
 use crate::trade::query::Sellers;
-use crate::trade::search::{Rest, WaitCause, WaitsAtLaunch};
+use crate::trade::search::{Rest, WaitCause};
 
 #[test]
 fn no_offer_is_said_only_when_none_is_left_to_fetch() {
@@ -164,10 +164,7 @@ fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_on
     let minutes = Duration::from_mins;
     // The offers at a launch where the wait of a refusal still runs: left to a click.
     let mut refused = Offers::default();
-    refused.apply_waits_at_launch(WaitsAtLaunch {
-        next_search: after(now, 28 * 60),
-        refusal_wait_runs: true,
-    });
+    refused.apply_waits_at_launch(refusal_kept_until(now + minutes(28)));
     let free = Offers::default();
     let line = |offers: &Offers, wait, hotkey_searches| {
         search_hint(

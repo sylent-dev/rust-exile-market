@@ -695,10 +695,13 @@ fn the_countdown_tells_the_number_of_the_sentence_over_its_unit() {
     assert_eq!(countdown(8_200), (9, sec.clone()));
     assert_eq!(countdown(59_000), (59, sec.clone()));
     assert_eq!(countdown(60_000), (1, min.clone()));
-    assert_eq!(countdown(181_000), (4, min));
+    assert_eq!(countdown(181_000), (4, min.clone()));
     // The same three letters in every language.
-    let french = Translator::new(Language::French);
-    assert_eq!(french.countdown(Duration::from_secs(52)), (52, sec));
+    for language in Language::ALL {
+        let i18n = Translator::new(language);
+        assert_eq!(i18n.countdown(Duration::from_secs(52)), (52, sec.clone()));
+        assert_eq!(i18n.countdown(Duration::from_mins(28)), (28, min.clone()));
+    }
 }
 
 #[test]
@@ -709,6 +712,15 @@ fn a_wait_is_rounded_up_so_that_it_never_ends_too_soon() {
     assert_eq!(english.wait(Duration::from_secs(59)), "59s");
     assert_eq!(english.wait(Duration::from_secs(60)), "1m");
     assert_eq!(english.wait(Duration::from_secs(181)), "4m");
+    // The same wait in each sentence that tells it.
+    assert_eq!(
+        english.status_trade_wait(Duration::from_secs(181)),
+        "GGG trade: next search in 4m"
+    );
+    assert_eq!(
+        english.offers_next_search_tooltip(Duration::from_secs(8)),
+        "Next search in 8s"
+    );
     let french = Translator::new(Language::French);
     assert_eq!(
         french.offers_limit(Duration::from_secs(240)),

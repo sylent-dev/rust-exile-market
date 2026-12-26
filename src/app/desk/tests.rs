@@ -7,7 +7,7 @@ use crate::item::Item;
 use crate::language::Language;
 use crate::league::League;
 use crate::offers_state::OffersState;
-use crate::offers_state::fixtures::answer;
+use crate::offers_state::fixtures::{answer, refusal_kept_until};
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
 use crate::trade::query::Sellers;
 use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
@@ -237,24 +237,24 @@ impl Player {
     /// The thread of the searches starts, and tells that the limits kept from the last
     /// launch hold every search back until `until`.
     fn launched_during_limit(until: Instant) -> Self {
-        Self::launched_with(until, false)
+        Self::launched_with(WaitsAtLaunch {
+            next_search: NextSearch {
+                items: until,
+                exchange: until,
+            },
+            refusal_wait_runs: false,
+        })
     }
 
     /// The thread of the searches starts, and tells that the wait of a refusal kept from the
     /// last launch runs until `until`.
     fn launched_during_refusal(until: Instant) -> Self {
-        Self::launched_with(until, true)
+        Self::launched_with(refusal_kept_until(until))
     }
 
-    fn launched_with(until: Instant, refusal_wait_runs: bool) -> Self {
+    /// The thread of the searches starts, and tells `waits`.
+    fn launched_with(waits: WaitsAtLaunch) -> Self {
         let mut player = Self::new();
-        let waits = WaitsAtLaunch {
-            next_search: NextSearch {
-                items: until,
-                exchange: until,
-            },
-            refusal_wait_runs,
-        };
         player
             .desk
             .apply_search_event(SearchEvent::Started(waits), SystemTime::now());
