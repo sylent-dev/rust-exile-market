@@ -158,12 +158,17 @@ fn a_modifier_of_an_essence_with_a_line_without_template_stops_the_generator() {
             "Type",
             72,
             nowhere,
-            r#"[{"id": "spell_skill_gem_level_+", "min": 3, "max": 3}, {"id": "other", "min": 1, "max": 1}]"#
+            r#"[
+                {"id": "spell_skill_gem_level_+", "min": 3, "max": 3},
+                {"id": "other", "min": 1, "max": 1},
+                {"id": "another", "min": 1, "max": 1}
+            ]"#
         )
     );
     let translations = r#"[
         {"ids": ["spell_skill_gem_level_+"], "English": [{"string": "{0:+d} to Level of all Spell Skills", "index_handlers": [[]]}], "hidden": null},
-        {"ids": ["other"], "English": [{"string": "{0} Unknown things", "index_handlers": [[]]}], "hidden": null}
+        {"ids": ["other"], "English": [{"string": "{0} Unknown things", "index_handlers": [[]]}], "hidden": null},
+        {"ids": ["another"], "English": [{"string": "{0} Other things", "index_handlers": [[]]}], "hidden": null}
     ]"#;
     let template = "# to Level of all Spell Skills";
     let error = reduce(
@@ -175,7 +180,8 @@ fn a_modifier_of_an_essence_with_a_line_without_template_stops_the_generator() {
     .err()
     .map(|error| error.to_string());
 
-    // Named by its id: two modifiers of an essence may share a type.
+    // Named by its id: two modifiers of an essence may share a type; and by the first of its
+    // two lines without template.
     assert_eq!(
         error.as_deref(),
         Some("Essence: a modifier of an essence with a line without template, # Unknown things")
