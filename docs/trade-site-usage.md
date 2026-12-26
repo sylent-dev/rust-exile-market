@@ -70,7 +70,7 @@ What the defences leave of the offers, on two rare helmets of the test items sea
 
 | Item | Its totals alone | Its defences too |
 |---|---|---|
-| Divine Crown (`en-owner-rare-helmet-amanamu.txt`), armour from 359 and energy shield from 100 | 6,000 offers | 2,770, two of the ten cheapest left |
+| Divine Crown (`en-owner-rare-helmet-amanamu.txt`), armour from 359 and energy shield from 100 (the application starts at 99, 90 % of 111 rounded down) | 6,000 offers | 2,770, two of the ten cheapest left |
 | Ancestral Tiara (`en-owner-trade-rare-helmet-fractured.txt`), energy shield from 459 | 40 offers | 35, six of the ten cheapest left |
 
 Of the ten cheapest crowns found by the totals alone, two have the defences of a bare base, and eight are below one of those of the item: the offers the estimate is made of today. The prices of the offers found with the defences weren't read. A search answers the ids of its first 50 offers that day, where it gave 100 on 2026-12-15; the application counts on neither.
