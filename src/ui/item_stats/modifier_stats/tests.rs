@@ -253,6 +253,61 @@ fn a_line_of_a_magic_item_starts_unchecked_only_when_a_checked_dps_or_total_coun
 }
 
 #[test]
+fn a_line_of_a_magic_item_starts_unchecked_only_when_a_checked_defence_counts_it() {
+    // The rows of `item` that start with one of `starts`, in their order.
+    let rows = |item: &Item, starts: &[&str]| -> Vec<String> {
+        texts(item)
+            .into_iter()
+            .filter(|row| starts.iter().any(|start| row[4..].starts_with(start)))
+            .collect()
+    };
+    let crown = |defences: &str, lines: &str| {
+        parse(&format!(
+            "Item Class: Helmets\nRarity: Magic\nInculcated Divine Crown\n--------\n\
+             {defences}\n--------\nItem Level: 80\n--------\n{lines}"
+        ))
+    };
+    // Its armour, 197 and 10 more, which its base reaches at 20 % of quality, compares
+    // nothing: the line it would count is checked in its place, as the other modifiers of a
+    // magic item.
+    let weak = crown("Armour: 207 (augmented)", "+10 to Armour");
+    assert_eq!(
+        rows(&weak, &["Defence(", "+10"]),
+        ["□ Defence(Armour): 247 ≥222", "■ +10 to Armour ≥9"]
+    );
+    // Its armour and its energy shield checked both count their hybrid line: unchecked; not
+    // its rarity of items, which neither counts.
+    let strong = crown(
+        "Armour: 333 (augmented)\nEnergy Shield: 93 (augmented)",
+        "69% increased Armour and Energy Shield\n16% increased Rarity of Items found",
+    );
+    assert_eq!(
+        rows(&strong, &["Defence(", "69%", "16%"]),
+        [
+            "■ Defence(Armour): 399 ≥359",
+            "■ Defence(EnergyShield): 111 ≥99",
+            "□ 69% increased Armour and Energy Shield ≥62",
+            "■ 16% increased Rarity of Items found ≥14",
+        ]
+    );
+    // A shield whose block a line raised: its block never starts checked, so that nothing
+    // counts the line.
+    let shield = parse(
+        "Item Class: Shields\nRarity: Magic\nMammoth Targe of Deflecting\n--------\n\
+         Block chance: 31% (augmented)\nArmour: 112\n--------\nItem Level: 82\n--------\n\
+         24% increased Block chance",
+    );
+    assert_eq!(
+        rows(&shield, &["Defence(", "24%"]),
+        [
+            "□ Defence(Armour): 133 ≥119",
+            "□ Defence(Block): 31 ≥27",
+            "■ 24% increased Block chance ≥22",
+        ]
+    );
+}
+
+#[test]
 fn the_attack_speed_of_an_item_that_isnt_a_weapon_stays_checked() {
     let quiver = parse(
         "Item Class: Quivers\nRarity: Magic\nQuick Broadhead Quiver\n--------\n\
@@ -617,6 +672,36 @@ fn a_line_of_a_weapon_is_checked_by_its_tier_unless_a_checked_dps_counts_it() {
 }
 
 #[test]
+fn a_line_of_an_armour_piece_is_checked_by_its_tier_unless_a_checked_defence_counts_it() {
+    // The crown of the owner, its armour and its energy shield checked: its hybrid of tier 3
+    // is counted by both, its mana of tier 3 by its total.
+    let crown = parse(include_str!(
+        "../../../item/test-items/en-owner-rare-helmet-amanamu.txt"
+    ));
+    let rarity = "15% increased Rarity of Items found";
+    assert_eq!(checked_lines_on(&crown, CheckedTiers::None), NO_LINE);
+    assert_eq!(checked_lines_on(&crown, CheckedTiers::Tier1), [rarity]);
+    assert_eq!(checked_lines_on(&crown, CheckedTiers::Tiers1To3), [rarity]);
+
+    // A crown whose armour, 197 × 1.1, its base reaches at 20 % of quality: unchecked, it
+    // counts nothing, and the tier of its line decides. From its own value, its minimum of
+    // 259 goes beyond the 236.7 of its base: checked, it counts the line.
+    let small = parse(
+        "Item Class: Helmets\nRarity: Rare\nGale Crest\nDivine Crown\n--------\n\
+         Armour: 217 (augmented)\n--------\nItem Level: 80\n--------\n\
+         { Prefix Modifier \"Reinforced\" (Tier: 2) — Armour }\n\
+         10(8-12)% increased Armour",
+    );
+    let armour = "10% increased Armour";
+    assert_eq!(checked_lines_on(&small, CheckedTiers::Tiers1And2), [armour]);
+    let from_its_value = FilterSettings {
+        start: FilterStart::try_from(100).expect("a share"),
+        ..checking(CheckedTiers::Tiers1And2)
+    };
+    assert_eq!(checked_lines(&small, from_its_value), NO_LINE);
+}
+
+#[test]
 fn the_setting_checks_no_line_of_a_jewel_nor_of_an_item_with_an_unrevealed_modifier() {
     let file = |name: &str| parse(crate::item::test_items::text(name));
     // Each modifier of a jewel is of one tier only, or, for `Améliore le Rayon en Grand` of the
@@ -640,7 +725,7 @@ fn the_setting_checks_no_line_of_a_jewel_nor_of_an_item_with_an_unrevealed_modif
     // The focus of the owner has no tier the setting checks: with a tier 2, its unrevealed
     // modifier alone keeps the line unchecked.
     let focus = crate::item::test_items::text("en-owner-rare-focus-unrevealed.txt")
-        .replace("\"Radiating\" (Tier: 6)", "\"Radiating\" (Tier: 2)");
+        .replace("\"Scholar's\" (Tier: 4)", "\"Scholar's\" (Tier: 2)");
     let unrevealed = parse(&focus);
     for tiers in CheckedTiers::ALL {
         assert_eq!(checked_lines_on(&unrevealed, tiers), NO_LINE, "{tiers:?}");
@@ -648,7 +733,7 @@ fn the_setting_checks_no_line_of_a_jewel_nor_of_an_item_with_an_unrevealed_modif
     let revealed = parse(&focus.replace("{ Prefix Modifier \"Veiled\" }\nDesecrated Prefix", ""));
     assert_eq!(
         checked_lines_on(&revealed, CheckedTiers::Tiers1And2),
-        ["+36 to maximum Energy Shield"]
+        ["52% increased Spell Damage"]
     );
 }
 

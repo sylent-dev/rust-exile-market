@@ -1001,9 +1001,9 @@ struct TierChecks {
 impl TierChecks {
     /// What the setting checks on `item`, a rare, on `tiers`, each of its lines compared with
     /// the tiers drawn for it: a line starts checked exactly when a tier is drawn for it, each
-    /// of them with a number among `tiers`, and no DPS nor pseudo total checked at first counts
-    /// it. A line that starts otherwise is added to `unlike_drawn`, with its item, `tiers` and
-    /// how it starts.
+    /// of them with a number among `tiers`, and no DPS, defence nor pseudo total checked at
+    /// first counts it. A line that starts otherwise is added to `unlike_drawn`, with its item,
+    /// `tiers` and how it starts.
     fn of(item: &Item, tiers: CheckedTiers, unlike_drawn: &mut Vec<String>) -> Self {
         let line_stats = LineStats::new(item, item.modifiers(), None);
         let starts_by_tier = !item.has_unrevealed_modifiers() && !item.is_waystone();
@@ -1154,18 +1154,18 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
         as_copied,
         [
             recorded(0, 0, 10),
-            recorded(30, 16, 16),
-            recorded(42, 23, 21),
-            recorded(63, 31, 25),
+            recorded(20, 13, 15),
+            recorded(30, 18, 20),
+            recorded(47, 26, 24),
         ]
     );
     assert_eq!(
         as_written_again,
         [
             recorded(0, 0, 9),
-            recorded(6, 5, 10),
-            recorded(19, 14, 15),
-            recorded(36, 21, 17),
+            recorded(2, 2, 9),
+            recorded(15, 11, 14),
+            recorded(28, 18, 16),
         ]
     );
 }

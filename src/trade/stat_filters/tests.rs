@@ -892,6 +892,105 @@ fn two_copies_of_one_base_reach_the_physical_dps_of_that_base_with_their_runes()
     }
 }
 
+/// The modifier `lines` of a rare armour piece, one prefix each (the stats don't depend on the
+/// affix), in `language`.
+fn armour_piece(language: Language, lines: &str) -> Item {
+    let (item, prefix) = match language {
+        Language::English => (
+            "Item Class: Helmets\nRarity: Rare\nGale Crest\nDivine Crown\n--------\n\
+             Item Level: 80",
+            "Prefix Modifier",
+        ),
+        Language::French => (
+            "Classe d'objet: Casques\nRareté: Rare\nCrête du vent\nCouronne divine\n--------\n\
+             Niveau de l'objet: 80",
+            "Préfixe",
+        ),
+    };
+    parse(&format!("{item}\n--------\n{}", headed(prefix, lines)))
+}
+
+#[test]
+fn the_lines_that_raise_a_defence_of_an_armour_piece_are_known_in_every_language() {
+    use Defence::{Armour, Block, EnergyShield, Evasion, RunicWard};
+
+    // For each modifier, the defences whose filter counts it.
+    let counted_by = |item: &Item| -> Vec<Vec<Defence>> {
+        let stats = line_stats(item);
+        (0..item.modifiers().len())
+            .map(|modifier| {
+                [Armour, Evasion, EnergyShield, Block, RunicWard]
+                    .into_iter()
+                    .filter(|&defence| {
+                        let sum = FilterKey::Property(Property::Defence(defence));
+                        stats.counts_in(key(modifier, 0), sum)
+                    })
+                    .collect()
+            })
+            .collect()
+    };
+    let english = armour_piece(
+        Language::English,
+        "+23 to Armour\n30% increased Armour\n\
+         +19 to Evasion Rating\n42% increased Evasion Rating\n\
+         +69 to maximum Energy Shield\n41% increased Energy Shield\n\
+         24% increased Armour and Evasion\n\
+         69% increased Armour and Energy Shield\n\
+         30% increased Evasion and Energy Shield\n\
+         20% increased Armour, Evasion and Energy Shield\n\
+         +25 to maximum Runic Ward\n40% increased Runic Ward\n\
+         24% increased Block chance\n\
+         18% increased Energy Shield Recharge Rate\n\
+         +28% to Cold Resistance",
+    );
+    // A hybrid is counted by each of its defences. Nothing counts the block of a shield, which
+    // never starts checked; nor what a line gives beyond the defence of the item itself.
+    assert_eq!(
+        counted_by(&english),
+        [
+            vec![Armour],
+            vec![Armour],
+            vec![Evasion],
+            vec![Evasion],
+            vec![EnergyShield],
+            vec![EnergyShield],
+            vec![Armour, Evasion],
+            vec![Armour, EnergyShield],
+            vec![Evasion, EnergyShield],
+            vec![Armour, Evasion, EnergyShield],
+            vec![RunicWard],
+            vec![RunicWard],
+            vec![],
+            vec![],
+            vec![],
+        ]
+    );
+    let french = armour_piece(
+        Language::French,
+        "+23 à l'Armure\n+19 au Score d'Évasion\n+36 de Bouclier d'énergie maximal\n\
+         38% d'Augmentation du Bouclier d'énergie\n\
+         42% d'Augmentation du Score d'Évasion\n\
+         23% d'Augmentation de l'Armure et de l'Évasion\n\
+         69% d'Augmentation de l'Armure et du Bouclier d'énergie\n\
+         36% d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie\n\
+         18% d'Augmentation du Taux de recharge du Bouclier d'énergie",
+    );
+    assert_eq!(
+        counted_by(&french),
+        [
+            vec![Armour],
+            vec![Evasion],
+            vec![EnergyShield],
+            vec![EnergyShield],
+            vec![Evasion],
+            vec![Armour, Evasion],
+            vec![Armour, EnergyShield],
+            vec![Armour, Evasion, EnergyShield],
+            vec![],
+        ]
+    );
+}
+
 /// A defence of a base adds up the lines of the game stats `base_reach` names, those that add
 /// to it apart from those that increase it: each is a stat of the game data in every language,
 /// and none may be two of them, which a patch of the game that merged two would count twice

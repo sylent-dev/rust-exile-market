@@ -90,6 +90,11 @@ impl DefenceStats {
         };
         Some(Self { added, increased })
     }
+
+    /// Whether the stat of `line` may be one of them.
+    pub(super) fn count(self, line: &Line) -> bool {
+        line.is_one_of(&[self.added]) || line.is_one_of(self.increased)
+    }
 }
 
 /// What the lines of `lines` from one of `sources` whose stat may be one of the game stats

@@ -19,7 +19,9 @@
 
 mod base_reach;
 
-use base_reach::{ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_defences, base_dps, line_reach};
+use base_reach::{
+    DefenceStats, ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_defences, base_dps, line_reach,
+};
 
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
@@ -413,13 +415,17 @@ impl LineStats {
     }
 
     /// The filter `sum` counts the line `key`: a DPS of a weapon, its damage and its attack
-    /// speed; a pseudo total, the lines it adds up, also on an item that doesn't show it.
+    /// speed; a defence of an armour piece, the lines that add to it or increase it, but its
+    /// block; a pseudo total, the lines it adds up, also on an item that doesn't show it.
     #[must_use]
     pub fn counts_in(&self, key: StatKey, sum: FilterKey) -> bool {
         let has = |ids: &[&str]| self.line(key).is_some_and(|line| line.is_one_of(ids));
         match sum {
             FilterKey::Property(Property::PhysicalDps) => has(&PHYSICAL_DPS),
             FilterKey::Property(Property::ElementalDps) => has(&ELEMENTAL_DPS),
+            FilterKey::Property(Property::Defence(defence)) => DefenceStats::of(defence)
+                .zip(self.line(key))
+                .is_some_and(|(stats, line)| stats.count(line)),
             FilterKey::Pseudo(pseudo) => self
                 .pseudo
                 .iter()
@@ -429,7 +435,6 @@ impl LineStats {
                 | Property::Sockets
                 | Property::Quality
                 | Property::RequiredLevel
-                | Property::Defence(_)
                 | Property::WaystoneTier
                 | Property::Waystone(_)
                 | Property::GemLevel
