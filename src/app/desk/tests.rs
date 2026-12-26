@@ -346,7 +346,7 @@ fn a_wait_holds_the_search_of_the_hotkey_back_until_the_next_press() {
     assert_eq!(player.offers(), &OffersState::Searching);
 }
 
-/// The mock-up section "The wait at the launch (22ag)": a limit of the trade site, 4min left.
+/// The mock-up section "The wait at the launch (22ag)": a limit of the trade site, 4m left.
 #[test]
 fn a_limit_kept_from_the_last_launch_holds_the_hotkey_back_until_its_end() {
     let now = Instant::now();
@@ -369,7 +369,7 @@ fn a_limit_kept_from_the_last_launch_holds_the_hotkey_back_until_its_end() {
     assert_eq!(order, player.clicked_search().map(Order::Search));
 }
 
-/// The mock-up section "The wait at the launch (22ag)": a refusal, 28min left.
+/// The mock-up section "The wait at the launch (22ag)": a refusal, 28m left.
 #[test]
 fn a_refusal_kept_from_the_last_launch_leaves_every_search_to_a_click() {
     let now = Instant::now();

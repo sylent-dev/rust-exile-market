@@ -32,15 +32,15 @@ status-bar = { $prices } · { $trade }
 status-prices-unavailable = poe2scout : pas encore de prix
 # Pendant le premier téléchargement des prix d'une ligue.
 status-prices-downloading = poe2scout : téléchargement des prix…
-# L'âge des prix, par exemple « il y a 12min ».
+# L'âge des prix, par exemple « il y a 12m ».
 status-prices = poe2scout { $age }
 status-prices-offline = poe2scout { $age } (hors ligne)
 # La base des prix répond quelque chose que l'application ne peut pas lire.
 status-prices-unreadable = poe2scout { $age } (illisible)
 status-trade-idle = GGG trade : pas encore de recherche
-# L'âge de la dernière recherche du site d'échange, par exemple « il y a 2min ».
+# L'âge de la dernière recherche du site d'échange, par exemple « il y a 2m ».
 status-trade = GGG trade { $age }
-# Pendant une longue attente avant la prochaine recherche, par exemple « 4min ».
+# Pendant une longue attente avant la prochaine recherche, par exemple « 4m ».
 status-trade-wait = GGG trade : prochaine recherche dans { $wait }
 # Pendant que les réglages sont ouverts, après la version (et une plus récente, s'il y en a une) : l'auteur.
 status-made-by = Créé par { $author }
@@ -90,15 +90,15 @@ download-quote-10 = On repère les offres appâts…
 ## Âges, arrondis à leur plus grande unité
 
 age-now = à l'instant
-age-minutes = il y a { $minutes }min
+age-minutes = il y a { $minutes }m
 age-hours = il y a { $hours }h
 age-days = il y a { $days }j
 
 ## Attentes, arrondies vers le haut
 
-# Par exemple « 8s », « 4min ».
+# Par exemple « 8s », « 4m ».
 wait-seconds = { $seconds }s
-wait-minutes = { $minutes }min
+wait-minutes = { $minutes }m
 
 ## Avertissements
 
@@ -474,7 +474,7 @@ offers-search-hint = Une recherche par clic, dans les limites du site d'échange
 offers-left-to-click = La dernière recherche a échoué : cliquez pour chercher.
 offers-search-tooltip = Chercher les offres
 offers-searching = Recherche sur le site d'échange…
-# Sous le titre, par exemple « recherche il y a 2min ».
+# Sous le titre, par exemple « recherche il y a 2m ».
 offers-searched = recherche { $age }
 # À droite du titre : les offres affichées, parmi celles trouvées.
 offers-count = { $shown } sur { $total }
@@ -492,9 +492,9 @@ offers-again-tooltip = Chercher à nouveau
 offers-busy-tooltip = En attente de la réponse du site d'échange
 # L'infobulle du compte à rebours avant la prochaine recherche, par exemple « 8s ».
 offers-next-search-tooltip = Prochaine recherche dans { $wait }
-# Sous le titre, pendant une longue attente, par exemple « 4min ».
+# Sous le titre, pendant une longue attente, par exemple « 4m ».
 offers-limit = Limite du site atteinte : prochaine recherche dans { $wait }.
-# Pendant l'attente d'un refus du site d'échange qui ne nomme pas de limite (HTTP 403), par exemple « 1min », puis
+# Pendant l'attente d'un refus du site d'échange qui ne nomme pas de limite (HTTP 403), par exemple « 1m », puis
 # quoi faire dessous ; $report est offers-report.
 offers-forbidden = Refus du site d'échange : prochaine recherche dans { $wait }.
 offers-forbidden-hint = Si cela se répète, { $report }.

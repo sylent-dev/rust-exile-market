@@ -677,13 +677,13 @@ fn an_age_is_rounded_down_to_its_largest_unit() {
     let age = |seconds| english.age(Duration::from_secs(seconds));
 
     assert_eq!(age(59), "just now");
-    assert_eq!(age(12 * 60 + 59), "12min ago");
+    assert_eq!(age(12 * 60 + 59), "12m ago");
     assert_eq!(age(3 * 3600 + 59 * 60), "3h ago");
     assert_eq!(age(2 * 86_400 + 3600), "2d ago");
     // Glued to the unit in French too.
     let french = Translator::new(Language::French);
     assert_eq!(french.age(Duration::from_secs(59)), "à l'instant");
-    assert_eq!(french.age(Duration::from_mins(12)), "il y a 12min");
+    assert_eq!(french.age(Duration::from_mins(12)), "il y a 12m");
 }
 
 #[test]
@@ -692,12 +692,12 @@ fn a_wait_is_rounded_up_so_that_it_never_ends_too_soon() {
     assert_eq!(english.wait(Duration::from_millis(8_200)), "9s");
     assert_eq!(english.wait(Duration::from_secs(8)), "8s");
     assert_eq!(english.wait(Duration::from_secs(59)), "59s");
-    assert_eq!(english.wait(Duration::from_secs(60)), "1min");
-    assert_eq!(english.wait(Duration::from_secs(181)), "4min");
+    assert_eq!(english.wait(Duration::from_secs(60)), "1m");
+    assert_eq!(english.wait(Duration::from_secs(181)), "4m");
     let french = Translator::new(Language::French);
     assert_eq!(
         french.offers_limit(Duration::from_secs(240)),
-        "Limite du site atteinte\u{a0}: prochaine recherche dans 4min."
+        "Limite du site atteinte\u{a0}: prochaine recherche dans 4m."
     );
 }
 

@@ -139,7 +139,7 @@ impl Translator {
         self.format(STATUS_BAR, Some(&args))
     }
 
-    /// The state of the prices in the status bar, with their age (`12min ago`).
+    /// The state of the prices in the status bar, with their age (`12m ago`).
     #[must_use]
     pub fn status_prices(&self, age: &str) -> String {
         self.format_with(STATUS_PRICES, "age", age)
@@ -177,7 +177,7 @@ impl Translator {
         })
     }
 
-    /// How long ago something happened, rounded down: `12min ago`, `3h ago`, `2d ago`.
+    /// How long ago something happened, rounded down: `12m ago`, `3h ago`, `2d ago`.
     #[must_use]
     pub fn age(&self, age: Duration) -> String {
         let minutes = age.as_secs() / 60;
@@ -190,7 +190,7 @@ impl Translator {
         self.format_with(id, name, count)
     }
 
-    /// A wait, rounded up so that it never ends too soon: `8s` under a minute, `4min` from it.
+    /// A wait, rounded up so that it never ends too soon: `8s` under a minute, `4m` from it.
     #[must_use]
     pub fn wait(&self, wait: Duration) -> String {
         let seconds = wait.as_secs() + u64::from(wait.subsec_nanos() > 0);
@@ -737,7 +737,7 @@ impl Translator {
         self.format_with(STATUS_TRADE_WAIT, "wait", self.wait(wait))
     }
 
-    /// The age of the offers, under their title: "searched 2min ago".
+    /// The age of the offers, under their title: "searched 2m ago".
     #[must_use]
     pub fn offers_searched(&self, age: &str) -> String {
         self.format_with(OFFERS_SEARCHED, "age", age)

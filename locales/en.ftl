@@ -32,15 +32,15 @@ status-bar = { $prices } · { $trade }
 status-prices-unavailable = poe2scout: no prices yet
 # During the first download of the prices of a league.
 status-prices-downloading = poe2scout: downloading prices…
-# The age of the prices, e.g. "12min ago".
+# The age of the prices, e.g. "12m ago".
 status-prices = poe2scout { $age }
 status-prices-offline = poe2scout { $age } (offline)
 # The price database answers something the application can't read.
 status-prices-unreadable = poe2scout { $age } (unreadable)
 status-trade-idle = GGG trade: no search yet
-# The age of the last search of the trade site, e.g. "2min ago".
+# The age of the last search of the trade site, e.g. "2m ago".
 status-trade = GGG trade { $age }
-# During a long wait before the next search, e.g. "4min".
+# During a long wait before the next search, e.g. "4m".
 status-trade-wait = GGG trade: next search in { $wait }
 # While the settings are open, after the version (and a newer one, if out): the author.
 status-made-by = Made by { $author }
@@ -90,15 +90,15 @@ download-quote-10 = Spotting the bait offers…
 ## Ages, rounded down to their largest unit
 
 age-now = just now
-age-minutes = { $minutes }min ago
+age-minutes = { $minutes }m ago
 age-hours = { $hours }h ago
 age-days = { $days }d ago
 
 ## Waits, rounded up
 
-# E.g. "8s", "4min".
+# E.g. "8s", "4m".
 wait-seconds = { $seconds }s
-wait-minutes = { $minutes }min
+wait-minutes = { $minutes }m
 
 ## Warnings
 
@@ -462,7 +462,7 @@ offers-search-hint = One search per click, within the limits of the trade site.
 offers-left-to-click = The last search failed: click to search.
 offers-search-tooltip = Search the offers
 offers-searching = Searching the trade site…
-# Under the title, e.g. "searched 2min ago".
+# Under the title, e.g. "searched 2m ago".
 offers-searched = searched { $age }
 # On the right of the title: the offers shown, of those found.
 offers-count = { $shown } of { $total }
@@ -480,9 +480,9 @@ offers-again-tooltip = Search again
 offers-busy-tooltip = Waiting for the answer of the trade site
 # The tooltip of the countdown before the next search, e.g. "8s".
 offers-next-search-tooltip = Next search in { $wait }
-# Under the title, during a long wait, e.g. "4min".
+# Under the title, during a long wait, e.g. "4m".
 offers-limit = Trade site limit reached: next search in { $wait }.
-# During the wait of a refusal of the trade site that names no limit (HTTP 403), e.g. "1min", then what to do under it;
+# During the wait of a refusal of the trade site that names no limit (HTTP 403), e.g. "1m", then what to do under it;
 # $report is offers-report.
 offers-forbidden = Refused by the trade site: next search in { $wait }.
 offers-forbidden-hint = If it happens again, { $report }.

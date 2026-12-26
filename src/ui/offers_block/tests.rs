@@ -82,7 +82,7 @@ fn a_refusal_that_names_no_limit_says_so_and_what_to_do_while_its_wait_runs() {
     assert_eq!(
         line(WaitCause::Forbidden, minute),
         (
-            "Refused by the trade site: next search in 1min.".to_owned(),
+            "Refused by the trade site: next search in 1m.".to_owned(),
             color::WARNING,
             Some("If it happens again, report it.".to_owned())
         )
@@ -91,7 +91,7 @@ fn a_refusal_that_names_no_limit_says_so_and_what_to_do_while_its_wait_runs() {
         assert_eq!(
             line(limit, minute),
             (
-                "Trade site limit reached: next search in 1min.".to_owned(),
+                "Trade site limit reached: next search in 1m.".to_owned(),
                 color::WARNING,
                 None
             )
@@ -186,11 +186,11 @@ fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_on
     let per_click = faint("One search per click, within the limits of the trade site.");
 
     // When to come back, whatever asked the wait and whether the hotkey searches.
-    assert_eq!(line(&refused, minutes(28), true), limit("28min"));
-    assert_eq!(line(&refused, minutes(28), false), limit("28min"));
-    assert_eq!(line(&free, minutes(4), true), limit("4min"));
+    assert_eq!(line(&refused, minutes(28), true), limit("28m"));
+    assert_eq!(line(&refused, minutes(28), false), limit("28m"));
+    assert_eq!(line(&free, minutes(4), true), limit("4m"));
     let over_a_minute = minutes(1) + Duration::from_secs(1);
-    assert_eq!(line(&free, over_a_minute, true), limit("2min"));
+    assert_eq!(line(&free, over_a_minute, true), limit("2m"));
     // From the last minute, the line before a search: what to do after a refusal.
     assert_eq!(line(&refused, minutes(1), true), left_to_click);
     assert_eq!(line(&refused, Duration::from_secs(52), true), left_to_click);
@@ -200,7 +200,7 @@ fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_on
     let french = Translator::new(Language::French);
     assert_eq!(
         search_hint(&french, &refused, minutes(28), true).0,
-        "Limite du site atteinte\u{a0}: prochaine recherche dans 28min."
+        "Limite du site atteinte\u{a0}: prochaine recherche dans 28m."
     );
 }
 
@@ -246,7 +246,7 @@ fn a_long_wait_is_told_over_the_list_before_that_no_offer_is_left() {
     let items = found_among(Sellers::default(), 0);
     let list = List::of_items(&items, &[], None);
     let messages = |wait| results_messages(&i18n, &list, wait);
-    let limit = "Trade site limit reached: next search in 4min.".to_owned();
+    let limit = "Trade site limit reached: next search in 4m.".to_owned();
 
     let long = messages(Duration::from_mins(4));
 
