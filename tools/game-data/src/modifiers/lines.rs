@@ -102,6 +102,39 @@ impl Line {
     }
 }
 
+/// Why the lines of a modifier leave it out of the tables, with the lines it is left out for.
+pub(super) enum LeftOut<'a> {
+    /// No line, its values all 0 (`TrapThrowSpeed`): never written.
+    WithoutLine,
+    /// Lines without template, which can't be found, nor their modifier.
+    WithoutTemplate(Vec<&'a Line>),
+    /// Lines a string without number writes with a value the tiers show divided
+    /// ([`Line::is_shown_divided`]): the application compares the two as they are.
+    ShownDivided(Vec<&'a Line>),
+}
+
+impl<'a> LeftOut<'a> {
+    /// Why `lines` leave their modifier out of the tables, when they do: the first reason
+    /// that holds, in the order of its cases.
+    pub(super) fn of(lines: &'a [Line]) -> Option<Self> {
+        if lines.is_empty() {
+            return Some(Self::WithoutLine);
+        }
+        let those = |is_left_out: fn(&Line) -> bool| -> Vec<&'a Line> {
+            lines.iter().filter(|line| is_left_out(line)).collect()
+        };
+        let without_template = those(|line| !line.is_known);
+        if !without_template.is_empty() {
+            return Some(Self::WithoutTemplate(without_template));
+        }
+        let shown_divided = those(|line| line.is_shown_divided);
+        if !shown_divided.is_empty() {
+            return Some(Self::ShownDivided(shown_divided));
+        }
+        None
+    }
+}
+
 /// The range of each value of a line.
 pub(super) type LineRanges = Vec<[ShownValue; 2]>;
 

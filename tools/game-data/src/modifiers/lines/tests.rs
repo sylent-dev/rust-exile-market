@@ -306,6 +306,53 @@ fn a_modifier_whose_string_without_number_writes_a_value_shown_divided_is_left_o
 }
 
 #[test]
+fn a_modifier_left_out_is_noted_for_each_line_without_template_and_not_for_one_shown_divided() {
+    const RAGE: &str = "Inherent Rage loss starts 1 second later";
+    let modifiers = format!(
+        r#"{{"Rage": {}}}"#,
+        modifier(
+            "Rage",
+            1,
+            r#"[{"tag": "weapon", "weight": 1}]"#,
+            r#"[
+                {"id": "rage_loss_delay_ms_+", "min": 1000, "max": 2000},
+                {"id": "fishing_hook_type", "min": 1, "max": 2},
+                {"id": "fishing_lure_type", "min": 1, "max": 2}
+            ]"#
+        )
+    );
+    let translations = r#"[
+        {"ids": ["rage_loss_delay_ms_+"], "English": [
+            {"string": "Inherent [Rage|Rage] loss starts 1 second later", "index_handlers": [[]]},
+            {"string": "Inherent [Rage|Rage] loss starts {0} seconds later", "index_handlers": [["milliseconds_to_seconds"]]}
+        ], "hidden": null},
+        {"ids": ["fishing_hook_type"], "English": [{"string": "Karui Stone Hook", "index_handlers": [[]]}], "hidden": null},
+        {"ids": ["fishing_lure_type"], "English": [{"string": "Rhoa Feather Lure", "index_handlers": [[]]}], "hidden": null}
+    ]"#;
+    let mut report = Report::default();
+
+    let (tables, _) = reduce(
+        &repoe(&modifiers, BASES, translations),
+        &[(RAGE.to_owned(), RAGE.to_owned())].into(),
+        &[],
+        &mut report,
+    )
+    .expect("reduced");
+
+    // One reason by modifier, the first that holds: its line shown divided, written first,
+    // has no section.
+    assert!(tables.is_empty());
+    let text = report.to_markdown("a commit");
+    let (_, sections) = text.split_once("\n## ").expect("a section");
+    assert_eq!(
+        sections,
+        "Modifier lines without template, their modifier left out\n\n\
+         - `Karui Stone Hook`\n\
+         - `Rhoa Feather Lure`\n"
+    );
+}
+
+#[test]
 fn a_line_without_number_in_every_string_has_the_values_of_its_stat() {
     let radius = one_table(
         &[r#"[{"id": "local_jewel_display_radius_change", "min": 1, "max": 1}]"#],

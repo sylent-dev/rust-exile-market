@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use super::lines::Line;
+use super::lines::{LeftOut, Line};
 use super::{EQUIPMENT, Source, SourceBase, SourceModifier, SpawnWeight};
 use crate::Result;
 
@@ -332,26 +332,25 @@ pub(super) fn currency_spawns(
     Ok(spawns)
 }
 
-/// An error when the lines of the modifier `id` of `currency` would leave it out of the tables:
-/// one without template, one a string without number writes with a value shown divided
-/// ([`Line::is_shown_divided`]), or no line at all. Left out, it would be read as no modifier,
-/// with a note of the report at most.
+/// An error when the lines of the modifier `id` of `currency` would leave it out of the tables
+/// ([`LeftOut`]), named by the first line it would be left out for. Left out, it would be read
+/// as no modifier, with a note of the report at most.
 pub(super) fn check_lines(id: &str, currency: Currency, lines: &[Line]) -> Result<()> {
-    let modifier = format!("{id}: a modifier of {}", currency.name_with_article());
-    if let Some(line) = lines.iter().find(|line| !line.is_known) {
-        return Err(format!("{modifier} with a line without template, {}", line.template).into());
-    }
-    if let Some(line) = lines.iter().find(|line| line.is_shown_divided) {
-        return Err(format!(
-            "{modifier} with a line without number whose value is shown divided, {}",
-            line.template
-        )
-        .into());
-    }
-    if lines.is_empty() {
-        return Err(format!("{modifier} without line, its values all 0").into());
-    }
-    Ok(())
+    let (reason, left_out_for) = match LeftOut::of(lines) {
+        None => return Ok(()),
+        Some(LeftOut::WithoutLine) => ("without line, its values all 0", Vec::new()),
+        Some(LeftOut::WithoutTemplate(lines)) => ("with a line without template", lines),
+        Some(LeftOut::ShownDivided(lines)) => (
+            "with a line without number whose value is shown divided",
+            lines,
+        ),
+    };
+    let named = left_out_for
+        .first()
+        .map(|line| format!(", {}", line.template))
+        .unwrap_or_default();
+    let currency_name = currency.name_with_article();
+    Err(format!("{id}: a modifier of {currency_name} {reason}{named}").into())
 }
 
 #[cfg(test)]
