@@ -262,7 +262,7 @@ pub(super) fn stats_of_kind<'a>(
 pub(super) fn varies(line: &StatLine) -> bool {
     line.rolls
         .iter()
-        .any(|roll| roll.range.is_none_or(|range| range.max > range.min))
+        .any(|roll| roll.range.is_none_or(|range| !range.is_one_value()))
 }
 
 /// Whether a modifier of `kind` is an enchantment, or added by the corruption of the item: both

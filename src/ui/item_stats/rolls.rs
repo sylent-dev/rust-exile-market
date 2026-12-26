@@ -120,7 +120,7 @@ pub(super) fn bar<'a>(rolls: Vec<(f64, Range)>, origin: Option<Origin>) -> Optio
         ranges: rolls
             .into_iter()
             .map(|(_, range)| range)
-            .filter(|range| range.max > range.min)
+            .filter(|range| !range.is_one_value())
             .collect(),
         origin,
     })
@@ -132,7 +132,7 @@ pub(super) fn varying_share(rolls: &[(f64, Range)]) -> Option<f32> {
     let average = average(
         rolls
             .iter()
-            .filter(|(_, range)| range.max > range.min)
+            .filter(|(_, range)| !range.is_one_value())
             .map(|&(value, range)| share(value.abs(), range)),
     )?;
     #[expect(clippy::cast_possible_truncation, reason = "a share from 0 to 1")]
@@ -141,7 +141,7 @@ pub(super) fn varying_share(rolls: &[(f64, Range)]) -> Option<f32> {
 
 /// Where `value` falls in `range`, from 0 to 1; 1 for a range of one value.
 fn share(value: f64, range: Range) -> f64 {
-    if range.max <= range.min {
+    if range.is_one_value() {
         return 1.0;
     }
     ((value - range.min) / (range.max - range.min)).clamp(0.0, 1.0)

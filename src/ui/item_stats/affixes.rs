@@ -409,7 +409,7 @@ fn affix_varies(counted: &StatLine, over: Option<&LineRolls>) -> bool {
             over.ranges
                 .iter()
                 .flatten()
-                .any(|range| range.max > range.min)
+                .any(|range| !range.is_one_value())
         },
     )
 }
