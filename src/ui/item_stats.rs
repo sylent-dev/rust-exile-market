@@ -1,7 +1,8 @@
 //! The stats of the item, unfolded under the item block: for a rare, magic or normal item,
-//! first the filters of the item itself ([`properties::item_filters`]) and of its DPS, then of
-//! its pseudo totals for a rare or magic one, then its modifiers in the color of the
-//! game, grouped, the stats that vary first. A unique, or an implicit modifier of a rare, shows
+//! first the filters of the item itself ([`properties::item_filters`]), of the defences of an
+//! armour piece ([`properties::defence_group`]) and of the DPS of a weapon, then of its pseudo
+//! totals for a rare or magic one, then its modifiers in the color of the game, grouped, the
+//! stats that vary first. A unique, or an implicit modifier of a rare, shows
 //! a bar of where its value falls in its range; a line of a prefix or a suffix, a bar over
 //! every tier of its modifier on the base of the item, from the modifier tables, and its range
 //! field stays within them; under the last line of its modifier, its tier and the range of that
@@ -49,7 +50,9 @@ use joined_lines::join_stat_lines;
 use model::{Filtering, Group, Row, Stat};
 use modifier_stats::{LineContext, LinesStart};
 use open_places::OpenPlaces;
-use properties::{dps_filters, gem_filters, item_filters, pseudo_filter, waystone_filters};
+use properties::{
+    defence_group, dps_filters, gem_filters, item_filters, pseudo_filter, waystone_filters,
+};
 use uniques::unique_rows;
 
 use crate::filters::{Filter, FilterKey, Filters, Property};
@@ -172,15 +175,16 @@ impl<'a> Stats<'a> {
     }
 
     /// A stat of the item is checked, which [`Self::uncheck_stats`] would uncheck: never on a
-    /// skill gem, nor on a normal item without a line nor a DPS, which have none.
+    /// skill gem, nor on a normal item without a line, a DPS nor a defence, which have none.
     #[must_use]
     pub fn has_checked_stats(&self, filters: &Filters) -> bool {
         !self.checked_stats(filters).is_empty()
     }
 
     /// Unchecks every stat of the item in `filters`, its numbers kept: its modifiers, its
-    /// totals, its DPS, the properties of a waystone, its open prefixes and suffixes. What the
-    /// item is stays as it was ([`FilterKey::tells_what_the_item_is`]), its state tags too.
+    /// totals, its DPS, its defences, the properties of a waystone, its open prefixes and
+    /// suffixes. What the item is stays as it was ([`FilterKey::tells_what_the_item_is`]), its
+    /// state tags too.
     pub fn uncheck_stats(&self, filters: &mut Filters) {
         for (key, filter) in self.checked_stats(filters) {
             filters.uncheck(key, filter);
@@ -229,6 +233,7 @@ pub(super) fn property_value(property: Property, value: f64) -> String {
         | Property::RequiredLevel
         | Property::PhysicalDps
         | Property::ElementalDps
+        | Property::Defence(_)
         | Property::GemLevel
         | Property::GemSockets => format::number(value),
     }
@@ -257,6 +262,8 @@ fn rows<'a>(
             Group::Waystone,
             waystone_filters(item, base_type, settings.start),
         );
+        let (defences, defence_filters) = defence_group(item, settings.start);
+        push_group(&mut rows, defences, defence_filters);
         dps_filters(item, line_stats, settings.start)
     } else {
         push_group(&mut rows, Group::Gem, gem_filters(item));

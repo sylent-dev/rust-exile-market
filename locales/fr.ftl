@@ -196,6 +196,11 @@ group-unique = Unique
 # Les filtres du type de base, du niveau d'objet, des châsses, de la qualité et du niveau requis d'un objet rare, magique ou normal.
 group-item = Objet
 group-weapon = Arme
+# L'armure, l'évasion, le bouclier d'énergie, le blocage et la sauvegarde runique d'une pièce d'armure ou d'un bouclier.
+group-defences = Défenses
+# Après le titre d'un groupe dont les nombres ne sont pas ceux que l'objet affiche : le site d'échange les compare à la qualité habituelle, que l'objet n'a pas atteinte ; puis l'infobulle de ces mots.
+group-compared-quality = à { $quality }% de qualité
+group-compared-quality-tooltip = Le site d'échange compare chaque offre à { $quality }% de qualité, ou à la sienne si elle est plus haute.
 group-waystone = Pierre de téléportation
 # Les filtres du niveau, de la qualité et des châsses d'une gemme d'aptitude.
 group-gem = Gemme
@@ -236,7 +241,7 @@ active-filters = { $count ->
 }
 # Une pilule à droite de la ligne de la pilule des stats, une fois dépliée, affichée tant qu'une stat est cochée : décoche toutes les stats, sans toucher à ce qu'est l'objet ; puis l'infobulle, et celle d'une pierre de téléportation.
 uncheck-all = Tout décocher
-uncheck-all-tooltip = Décoche toutes les stats : modificateurs, totaux et DPS. La base et la rareté restent.
+uncheck-all-tooltip = Décoche toutes les stats : modificateurs, totaux, DPS et défenses. La base et la rareté restent.
 uncheck-all-waystone-tooltip = Décoche toutes les stats : propriétés et modificateurs. Le palier et la rareté restent.
 # Une pilule à sa gauche, ou seule à sa place, affichée dès qu'un filtre a changé : ramène tous les filtres à ceux du départ de l'objet, et son infobulle.
 reset-filters = Rétablir
@@ -290,6 +295,12 @@ filter-catalyst-quality = { $kind ->
 filter-required-level = Niveau requis : { $value }
 filter-physical-dps = DPS physique : { $value }
 filter-elemental-dps = DPS élémentaire : { $value }
+# Les filtres des défenses d'une pièce d'armure ou d'un bouclier, chacune à la qualité à laquelle le site d'échange la compare ; le blocage en pourcentage.
+filter-armour = Armure : { $value }
+filter-evasion = Évasion : { $value }
+filter-energy-shield = Bouclier d'énergie : { $value }
+filter-block = Blocage : { $value }%
+filter-runic-ward = Sauvegarde runique : { $value }
 # Les filtres du palier et des propriétés d'une pierre de téléportation ; $value a son signe pour un pourcentage (« +11 »).
 filter-waystone-tier = Palier : { $value }
 filter-waystone-revives = Résurrections disponibles : { $value }

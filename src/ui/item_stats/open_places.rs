@@ -40,6 +40,7 @@ impl OpenPlaces {
             Group::Suffixes(fill) => (Affix::Suffix, fill),
             Group::Item
             | Group::Weapon
+            | Group::Defences { .. }
             | Group::Waystone
             | Group::Gem
             | Group::Pseudo

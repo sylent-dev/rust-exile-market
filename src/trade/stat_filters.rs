@@ -423,6 +423,7 @@ impl LineStats {
                 | Property::Sockets
                 | Property::Quality
                 | Property::RequiredLevel
+                | Property::Defence(_)
                 | Property::WaystoneTier
                 | Property::Waystone(_)
                 | Property::GemLevel
@@ -541,10 +542,10 @@ impl LineStats {
     /// What the filter of `property` with the `minimum` rules out of the offers: items of the
     /// base of the item for a DPS with a minimum beyond what the base reaches with its runes,
     /// the physical one at the usual quality ([`base_dps`]), and for a property of a waystone or
-    /// of a gem; items of the league only for the others (the item level, the sockets, the tier
-    /// of a waystone, searched in place of its base type…). The base is that of the item, also
-    /// when its base type is unchecked and the search spans its category, whose other bases may
-    /// reach more: the damage of the bases isn't in the game data.
+    /// of a gem; items of the league only for the others (the item level, the sockets, a
+    /// defence, the tier of a waystone, searched in place of its base type…). The base is that
+    /// of the item, also when its base type is unchecked and the search spans its category,
+    /// whose other bases may reach more: the damage of the bases isn't in the game data.
     fn property_rules_out(&self, property: Property, minimum: Option<f64>) -> RulesOut {
         // Without a minimum, any weapon passes.
         let beyond_the_base = |kind: fn(BaseDps) -> f64| {
@@ -563,6 +564,7 @@ impl LineStats {
             | Property::Sockets
             | Property::Quality
             | Property::RequiredLevel
+            | Property::Defence(_)
             | Property::WaystoneTier => RulesOut::OfTheLeague,
         }
     }

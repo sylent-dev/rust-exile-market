@@ -1,8 +1,8 @@
 //! The filters of the properties of the item: those of the item itself ([`item_filters`]), the
-//! properties of a waystone or a gem, the DPS of a weapon and the pseudo totals; with the values
-//! of the game they stay within.
+//! properties of a waystone or a gem, the DPS of a weapon, the defences of an armour piece and
+//! the pseudo totals; with the values of the game they stay within.
 
-use super::model::{Filtering, Limit, Stat, StatFilter, StatRoll, StatText};
+use super::model::{Filtering, Group, Limit, Stat, StatFilter, StatRoll, StatText};
 use super::rolls::{comparable_limit, decimals, floored_minimum};
 use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
@@ -13,6 +13,7 @@ use crate::item::{
 use crate::settings::FilterStart;
 use crate::trade::link;
 use crate::trade::pseudo::{Pseudo, PseudoTotal};
+use crate::trade::quality::ComparedQuality;
 use crate::trade::query::RarityFilter;
 use crate::trade::stat_filters::LineStats;
 
@@ -324,6 +325,37 @@ pub(super) fn dps_filters(
         Some(property_filter(property, shown, limit, checked))
     })
     .collect()
+}
+
+/// The group of the defences of an armour piece or a shield, its title and its filters: each
+/// defence the item has at the number the trade site compares ([`ComparedQuality`]; the block,
+/// which no quality raises, as the item shows it), with a minimum at the share `start` of that
+/// number (90 % by default), rounded down ([`floored_minimum`]), unchecked. Its title says the
+/// quality its numbers were brought to: none on an item compared at its own quality, nor on a
+/// shield with its block alone.
+pub(super) fn defence_group(item: &Item, start: FilterStart) -> (Group, Vec<Stat<'static>>) {
+    let quality = ComparedQuality::of(item);
+    let defences: Vec<_> = item.defences().listed().collect();
+    let raised_to_quality = quality.raised_to().filter(|_| {
+        defences
+            .iter()
+            .any(|(defence, _)| defence.is_raised_by_quality())
+    });
+    let filters = defences
+        .into_iter()
+        .map(|(defence, shown)| {
+            let compared = if defence.is_raised_by_quality() {
+                quality.compared(shown)
+            } else {
+                shown
+            };
+            let compared = f64::from(compared);
+            let limit =
+                Limit::minimum(floored_minimum(compared, start)).with_share_of(start, compared);
+            property_filter(Property::Defence(defence), compared, limit, false)
+        })
+        .collect();
+    (Group::Defences { raised_to_quality }, filters)
 }
 
 /// The filter of `property`, of the value `value`, with the limit `limit`.

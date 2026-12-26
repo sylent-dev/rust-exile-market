@@ -196,6 +196,11 @@ group-unique = Unique
 # The filters of the base type, the item level, the sockets, the quality and the required level of a rare, magic or normal item.
 group-item = Item
 group-weapon = Weapon
+# The armour, the evasion, the energy shield, the block and the Runic Ward of an armour piece or a shield.
+group-defences = Defences
+# After the title of a group whose numbers aren't those the item shows: the trade site compares them at the usual quality, which the item hasn't reached; then the tooltip of these words.
+group-compared-quality = at { $quality }% quality
+group-compared-quality-tooltip = The trade site compares every offer at { $quality }% quality, or at its own when higher.
 group-waystone = Waystone
 # The filters of the level, the quality and the sockets of a skill gem.
 group-gem = Gem
@@ -230,7 +235,7 @@ active-filters = { $count ->
 }
 # A pill at the right end of the row of the pill of the stats, once unfolded, shown while a stat is checked: unchecks every stat, what the item is left as it was; then the tooltip, and the one of a waystone.
 uncheck-all = Uncheck all
-uncheck-all-tooltip = Unchecks every stat: modifiers, totals and DPS. The base and the rarity stay.
+uncheck-all-tooltip = Unchecks every stat: modifiers, totals, DPS and defences. The base and the rarity stay.
 uncheck-all-waystone-tooltip = Unchecks every stat: properties and modifiers. The tier and the rarity stay.
 # A pill on its left, or in its place alone, shown once a filter changed: brings every filter back to how the item started, and its tooltip.
 reset-filters = Reset
@@ -284,6 +289,12 @@ filter-catalyst-quality = { $kind ->
 filter-required-level = Required level: { $value }
 filter-physical-dps = Physical DPS: { $value }
 filter-elemental-dps = Elemental DPS: { $value }
+# The filters of the defences of an armour piece or a shield, each at the quality the trade site compares it at; the block in percent.
+filter-armour = Armour: { $value }
+filter-evasion = Evasion: { $value }
+filter-energy-shield = Energy Shield: { $value }
+filter-block = Block: { $value }%
+filter-runic-ward = Runic Ward: { $value }
 # The filters of the tier and the properties of a waystone; $value has its sign for a percentage ("+11").
 filter-waystone-tier = Tier: { $value }
 filter-waystone-revives = Revives available: { $value }

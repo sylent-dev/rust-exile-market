@@ -353,6 +353,9 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
             "□ RequiredLevel: 36 ≤36",
             // Searched with its number as minimum.
             "■ UnrevealedModifiers: 1 ≥1",
+            // Its 72 of energy shield, without quality, as the trade site compares them.
+            "Defences { raised_to_quality: Some(20) }",
+            "□ Defence(EnergyShield): 85 ≥76",
             "Pseudo",
             "□ ElementalResistance: 42 ≥38",
             // Counted in the fill, last of its group, without filter.
@@ -370,7 +373,7 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
     );
     let french = texts(&french);
     assert_eq!(french[5], "■ UnrevealedModifiers: 1 ≥1");
-    assert_eq!(french[11], "Unrevealed Prefix");
+    assert_eq!(french[13], "Unrevealed Prefix");
     assert_eq!(french.last().map(String::as_str), Some("Unrevealed note"));
 }
 
@@ -733,17 +736,21 @@ fn the_stats_unchecked_keep_their_numbers_and_the_choices_on_what_the_item_is_st
 }
 
 #[test]
-fn a_skill_gem_and_a_normal_item_without_line_nor_dps_have_no_stat_to_uncheck() {
+fn a_skill_gem_and_a_normal_item_without_line_dps_nor_defence_have_no_stat_to_uncheck() {
     for (text, has_stats) in [
         (
             include_str!("../../item/test-items/en-owner-skill-gem.txt"),
             false,
         ),
         (
-            include_str!("../../item/test-items/en-normal-helmet.txt"),
+            "Item Class: Jewels\nRarity: Normal\nSapphire\n--------\nItem Level: 80",
             false,
         ),
-        // The DPS of a weapon, the implicit of a ring.
+        // The defences of an armour piece, the DPS of a weapon, the implicit of a ring.
+        (
+            include_str!("../../item/test-items/en-normal-helmet.txt"),
+            true,
+        ),
         (
             include_str!("../../item/test-items/en-owner-normal-quarterstaff-exceptional.txt"),
             true,

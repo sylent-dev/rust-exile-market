@@ -355,6 +355,44 @@ fn the_properties_of_a_waystone_are_searched_among_the_endgame_filters() {
 }
 
 #[test]
+fn the_defences_are_searched_among_the_equipment_filters() {
+    let defence = |defence, minimum| PropertyFilter {
+        property: Property::Defence(defence),
+        minimum: Some(minimum),
+        maximum: None,
+        rules_out: RulesOut::OfTheLeague,
+    };
+    let query = ItemQuery {
+        name: None,
+        base: SearchedBase::Type("Divine Crown".to_owned()),
+        rarity: Some(RarityFilter::Rare),
+        states: StateFilters::default(),
+        properties: vec![
+            defence(Defence::Armour, 359.0),
+            defence(Defence::Evasion, 108.0),
+            defence(Defence::EnergyShield, 99.0),
+            defence(Defence::Block, 22.0),
+            defence(Defence::RunicWard, 59.0),
+        ],
+        stats: Vec::new(),
+        sellers: Sellers::default(),
+        seller_account: None,
+    };
+
+    // The ids of `/data/filters` on 2026-12-21.
+    assert_eq!(
+        query.to_json()["query"]["filters"]["equipment_filters"],
+        json!({ "filters": {
+            "ar": { "min": 359.0 },
+            "ev": { "min": 108.0 },
+            "es": { "min": 99.0 },
+            "block": { "min": 22.0 },
+            "ward": { "min": 59.0 }
+        } })
+    );
+}
+
+#[test]
 fn the_level_and_the_sockets_of_a_gem_share_the_misc_filters_with_its_states() {
     let filter = |property, minimum| PropertyFilter {
         property,

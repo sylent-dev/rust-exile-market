@@ -23,6 +23,12 @@ pub(super) enum Group {
     Item,
     /// The DPS of a weapon.
     Weapon,
+    /// The defences of an armour piece or a shield.
+    Defences {
+        /// The quality its numbers were brought to, in percent, said after its title: none
+        /// when they are those the item shows.
+        raised_to_quality: Option<u32>,
+    },
     /// The properties of a waystone.
     Waystone,
     /// The level, the quality and the sockets of a skill gem.

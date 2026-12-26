@@ -1230,6 +1230,41 @@ fn the_tooltip_of_the_text_of_a_filter_still_shows_under_the_pointer() {
 }
 
 #[test]
+fn the_title_of_the_defences_says_the_quality_compared_and_its_tooltip_why() {
+    // The owner's crown, without quality: its numbers were brought to 20 %.
+    let crown = include_str!("../../item/test-items/en-owner-rare-helmet-amanamu.txt");
+    for (language, words, tooltip) in [
+        (
+            Language::English,
+            "at 20% quality",
+            "The trade site compares every offer at 20% quality, or at its own when higher.",
+        ),
+        (
+            Language::French,
+            "à 20% de qualité",
+            "Le site d'échange compare chaque offre à 20% de qualité, ou à la sienne si elle \
+             est plus haute.",
+        ),
+    ] {
+        let mut crown = UnfoldedBlock::new(crown, language, 420.0);
+        let (place, tint) = crown.find(words).expect(words);
+        // In the style of the fill of the prefixes.
+        assert_eq!(tint, color::WEAK);
+        assert!(crown.find(tooltip).is_none());
+
+        let output = crown.hover(place.center(), 1.0);
+        let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+        assert!(texts.iter().any(|text| text == tooltip), "{texts:?}");
+    }
+    // A tiara at 20 % of quality shows its own number: its title alone.
+    let tiara = include_str!("../../item/test-items/en-owner-trade-rare-helmet-fractured.txt");
+    let mut tiara = UnfoldedBlock::new(tiara, Language::English, 420.0);
+    assert!(tiara.find("DEFENCES").is_some());
+    assert!(tiara.find("Energy Shield: 511").is_some());
+    assert!(tiara.find("at 20% quality").is_none());
+}
+
+#[test]
 fn each_filter_is_one_stop_of_the_keyboard_its_checkbox() {
     let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
     let checkbox = |label: &str| (Role::CheckBox, label.to_owned());

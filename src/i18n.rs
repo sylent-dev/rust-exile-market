@@ -10,7 +10,7 @@ use std::time::Duration;
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
 
 use crate::filters::Property;
-use crate::item::{Affix, Catalyst, Lord, QualityKind, Rarity, WaystoneProperty};
+use crate::item::{Affix, Catalyst, Defence, Lord, QualityKind, Rarity, WaystoneProperty};
 use crate::language::{Language, PerLanguage};
 use crate::market::Failure;
 use crate::price::Direction;
@@ -204,6 +204,20 @@ impl Translator {
         self.format_with(ACTIVE_FILTERS, "count", count)
     }
 
+    /// After the title of a group of filters whose numbers were brought to `quality`, in
+    /// percent, the quality the trade site compares them at: "at 20% quality".
+    #[must_use]
+    pub fn compared_quality(&self, quality: u32) -> String {
+        self.format_with(GROUP_COMPARED_QUALITY, "quality", quality)
+    }
+
+    /// The tooltip of these words: "The trade site compares every offer at 20% quality, or at
+    /// its own when higher."
+    #[must_use]
+    pub fn compared_quality_tooltip(&self, quality: u32) -> String {
+        self.format_with(GROUP_COMPARED_QUALITY_TOOLTIP, "quality", quality)
+    }
+
     /// The fill of the prefixes or suffixes of an item, before its open places: "2 of 3".
     #[must_use]
     pub fn affix_fill(&self, filled: u32, max: u32) -> String {
@@ -331,8 +345,9 @@ impl Translator {
     }
 
     /// The filter of a property of an item, with its `value` written by
-    /// [`crate::format::number`]: "Item level: 81", "Quality: 24%", "Physical DPS: 245"; a
-    /// percentage of a waystone with its sign, "Item rarity: +11%".
+    /// [`crate::format::number`]: "Item level: 81", "Quality: 24%", "Physical DPS: 245",
+    /// "Armour: 399", "Block: 25%"; a percentage of a waystone with its sign, "Item rarity:
+    /// +11%".
     #[must_use]
     pub fn filter_property(&self, property: Property, value: &str) -> String {
         let id = match property {
@@ -343,6 +358,13 @@ impl Translator {
             Property::RequiredLevel => FILTER_REQUIRED_LEVEL,
             Property::PhysicalDps => FILTER_PHYSICAL_DPS,
             Property::ElementalDps => FILTER_ELEMENTAL_DPS,
+            Property::Defence(defence) => match defence {
+                Defence::Armour => FILTER_ARMOUR,
+                Defence::Evasion => FILTER_EVASION,
+                Defence::EnergyShield => FILTER_ENERGY_SHIELD,
+                Defence::Block => FILTER_BLOCK,
+                Defence::RunicWard => FILTER_RUNIC_WARD,
+            },
             Property::WaystoneTier => FILTER_WAYSTONE_TIER,
             Property::Waystone(property) => match property {
                 WaystoneProperty::Revives => FILTER_WAYSTONE_REVIVES,
