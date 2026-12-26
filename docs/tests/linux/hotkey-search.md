@@ -36,7 +36,7 @@ Si une recherche échoue ou est refusée pendant les tests (le réseau, le site 
    ✅ Au second Ctrl+D sur B, sa recherche part toute seule, comme au test 1.
 
 3. **Ce qui ne part jamais tout seul** : attends 10 secondes après la recherche du test 2, pour qu'aucune attente ne retienne rien. **Ctrl+D** sur A ; puis sur l'unique ; puis sur le joyau rare. Enfin, dans la fenêtre principale (pas celle par-dessus le jeu), copie C avec **Ctrl+C**.
-   ✅ A revient avec ses offres et leur âge (« searched …s ago »), sans nouvelle recherche.
+   ✅ A revient avec ses offres et leur âge (« searched just now », puis « searched 1m ago » passé une minute), sans nouvelle recherche.
    ✅ L'unique montre son prix tout de suite ; sa loupe blanche attend un clic, sans battement.
    ✅ Le joyau dit « Check a stat that sets this item apart to estimate it. » (« Cochez une statistique qui distingue cet objet pour l'estimer. ») ; sa loupe attend, sans battement.
    ✅ C, copié avec Ctrl+C, garde la ligne « Search the offers below to estimate its price. » et sa loupe blanche : rien ne part. (L'anneau blanc qui s'élargit deux fois autour de la loupe ne se voit que si la fenêtre principale est à l'écran dans les 2 secondes après la copie, sur un deuxième écran.)
