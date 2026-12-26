@@ -99,7 +99,11 @@
 /* The next offers couldn't come: why, in weak text above the chevron. */
 .more-note { margin-top: 8px; color: var(--weak); font-size: 12.5px; }
 .again { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font: 600 13px/1 var(--font-body); }
-.again.waiting { background: var(--control); color: var(--weak); }
+.again.waiting { background: var(--control); color: var(--weak); grid-auto-rows: min-content; align-content: center; gap: 2px; }
+/* The countdown (owner, 2026-12-26): the number in bold over its unit in small capitals, MIN or SEC, both in the
+   weak color of the block, which isn't clickable (white is for what is). */
+.app-countdown-number { font: 800 16px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.app-countdown-unit { font: 400 7.5px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
 .again.ready { background: var(--accent); color: var(--on-accent, var(--bg-a)); }
 /* Hover on the white action blocks: the search icon grows, the refresh icon grows and turns. */
 .search-block, .again.ready { cursor: pointer; }

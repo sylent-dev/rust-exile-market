@@ -30,7 +30,7 @@ const UP_ITEM = [item(HH), price(HH_PRICE), offers({ state: "idle" }), foot()];
 SECTIONS.unshift(["Update notice (15): A chosen, the bubble under the league block, and the version in the settings", [
   ["Chosen · A · under the league block, like the bubble of a new league", win(topBar(), upBubble(), ...UP_ITEM)],
   ["Chosen · A · with a new league too: the two bubbles stacked, aligned", win(topBar(false, "Standard"), newLeague("Rise of the Abyssal"), upBubble({ below: true }), ...UP_ITEM)],
-  ["Chosen · A · before the first item", win(topBar(), upBubble(), hkEmptyD, foot("poe2scout 12min ago"))],
+  ["Chosen · A · before the first item", win(topBar(), upBubble(), hkEmptyD, foot("poe2scout 12m ago"))],
   ["Chosen · A · en français, sur une ligne : « Exile Market 0.2.0 disponible. »", win(topBar(), upBubble({ fr: true }), ...UP_ITEM)],
   ["Chosen · the bubble closed: the settings still tell it, a link like sylent.art", upSettings()],
   ["Chosen · en français, les réglages", upSettings({ fr: true })],

@@ -28,7 +28,7 @@ const HH_STATS = [
 const HH_PRICE = { values: ["12.4", "123", "9K"], offers: "23 offers", trend: "+4% over the last 3 days" };
 const HH_OFFERS = { count: "10 of 13 online", columns: ["Price", "Listed"], rows: [
   { v: "6", k: "ex", when: "2h ago", sus: true }, { v: "1", k: "chaos", when: "5d ago", sus: true }, { v: "8", k: "div", when: "3h ago" },
-  { v: "10", k: "div", when: "3h ago" }, { v: "11", k: "div", when: "40min ago", away: true }, { v: "12", k: "div", when: "1d ago" }] };
+  { v: "10", k: "div", when: "3h ago" }, { v: "11", k: "div", when: "40m ago", away: true }, { v: "12", k: "div", when: "1d ago" }] };
 const BOW = { rarity: "rare", name: "Storm Bite", base: "Gemini Bow", cls: "Bows", tags: ["ilvl 81", "Q 20%", "2 sockets"], props: [["Physical DPS", "245"], ["Elemental DPS", "44"]], req: "Requires Level 65 · 145 Dex", statsLabel: "Stats (9)" };
 // Rare, magic and jewels: no market price, so the price is estimated from similar offers.
 // Minimums are prefilled at 90 % of the copied values, to find comparable items.

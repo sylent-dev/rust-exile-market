@@ -7,7 +7,7 @@
 //    reliability right of the title, low, medium or high (PoE Overlay II shows "a reliability rating", computed by a
 //    closed model). The owner chose on 2026-11-17 a mark of low reliability only, nothing when the price is reliable,
 //    so that it promises nothing; on 2026-11-18, "Low reliability" in yellow on a small line under the title, as
-//    "searched 2min ago" under the title of the offers, in place of the warning line, for the three kinds of price;
+//    "searched 2m ago" under the title of the offers, in place of the warning line, for the three kinds of price;
 //    then the reason written in that line rather than in a tooltip, which hid the amounts ("Low reliability: 3
 //    similar offers"), with the range of B in the note.
 // 2. An offer paid in a currency the estimate doesn't count (priced on fewer than 10 trades, or without price: a
@@ -40,19 +40,19 @@ const UP_RING_FR = { ...MAGIC, name: "Anneau de saphir scintillant du lynx", cls
   statsLabel: "Statistiques (3)", filters: "2 filtres" };
 const upRing = (p, { fr = false } = {}) => win(topBar(), item(fr ? UP_RING_FR : MAGIC),
   price({ estimate: true, values: ["0.14", "1.4", "95"], offers: fr ? "3 similaires" : "3 similar", ...p }, fr ? "fr" : "en"),
-  offers(fr ? { count: "3 sur 3 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min", rows: UP_RING_ROWS(true) }
+  offers(fr ? { count: "3 sur 3 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m", rows: UP_RING_ROWS(true) }
     : { count: "3 of 3 online", columns: ["Price", "Listed"], rows: UP_RING_ROWS() }, fr ? "fr" : "en"),
-  foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+  foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 
 // The rare bow of five offers counted, close: 2 to 3 div, the median 2.4 div; the bait at 300 ex left out.
 const UP_BOW_ROWS = [
-  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "2", k: "div", when: "20min ago" }, { v: "2.2", k: "div", when: "4h ago" },
+  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "2", k: "div", when: "20m ago" }, { v: "2.2", k: "div", when: "4h ago" },
   { v: "2.4", k: "div", when: "1d ago", away: true }, { v: "2.5", k: "div", when: "2h ago" }, { v: "3", k: "div", when: "6h ago" }];
 const upBow = (p, rows = UP_BOW_ROWS) => win(topBar(), item(BOW_RARE),
   price({ estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similar", ...p }),
   offers({ count: "10 of 18 online", columns: ["Price", "Listed"], rows }), foot());
 
-// The mark of low reliability on a small line under the title, as "searched 2min ago" under the title of the offers
+// The mark of low reliability on a small line under the title, as "searched 2m ago" under the title of the offers
 // (owner, 2026-11-18), `tip` in its tooltip, open when `hovered`.
 const lowMark = (html, words, tip, hovered = false) => html.replace(/<span class="label">([^<]*)<\/span>/,
   `<span class="title-stack"><span class="label">$1</span><span class="age warn app-reliability${hovered ? " is-hovered" : ""}">${words}<span class="app-tip">${tip}</span></span></span>`);
@@ -62,22 +62,22 @@ const lowLine = (html, words) => html.replace(/<span class="label">([^<]*)<\/spa
   `<span class="title-stack"><span class="label">$1</span><span class="age warn">${words}</span></span>`);
 // The bow of 6 similar offers, 2 of them suspicious: the line counts the 4 of the median, the title the 6 found.
 const UP_BOW_FOUR = [
-  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "350", k: "ex", when: "3h ago", sus: true }, { v: "2", k: "div", when: "20min ago" },
+  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "350", k: "ex", when: "3h ago", sus: true }, { v: "2", k: "div", when: "20m ago" },
   { v: "2.2", k: "div", when: "4h ago" }, { v: "2.4", k: "div", when: "1d ago", away: true }, { v: "2.5", k: "div", when: "2h ago" }];
 
 // 2. The bow, two of its offers paid in a currency the estimate doesn't count: a Lesser Charging Rune priced on one
 // trade (40,156 ex), and a Banded Wombgift, without price.
 const UP_NOT_COUNTED = [
-  { v: "2", k: "div", when: "20min ago", name: "Divine Orb" },
-  { v: "1", k: "lesser-charging-rune", when: "35min ago", name: "Lesser Charging Rune", thin: true },
+  { v: "2", k: "div", when: "20m ago", name: "Divine Orb" },
+  { v: "1", k: "lesser-charging-rune", when: "35m ago", name: "Lesser Charging Rune", thin: true },
   { v: "2.2", k: "div", when: "4h ago", name: "Divine Orb" },
   { v: "3", k: "banded-wombgift", when: "1h ago", name: "Banded Wombgift", none: true },
   { v: "2.4", k: "div", when: "1d ago", away: true, name: "Divine Orb" },
   { v: "2.5", k: "div", when: "2h ago", name: "Divine Orb" },
   { v: "3", k: "div", when: "6h ago", name: "Divine Orb" }];
 const UP_NOT_COUNTED_FR = [
-  { v: "2", k: "div", when: "il y a 20min", name: "Orbe divin" },
-  { v: "1", k: "lesser-charging-rune", when: "il y a 35min", name: "Rune de charge inférieure", thin: true },
+  { v: "2", k: "div", when: "il y a 20m", name: "Orbe divin" },
+  { v: "1", k: "lesser-charging-rune", when: "il y a 35m", name: "Rune de charge inférieure", thin: true },
   { v: "2.2", k: "div", when: "il y a 4h", name: "Orbe divin" },
   { v: "3", k: "banded-wombgift", when: "il y a 1h", name: "Matrice cerclée", none: true },
   { v: "2.4", k: "div", when: "il y a 1j", away: true, name: "Orbe divin" },
@@ -92,12 +92,12 @@ const upTagged = (rows, option, { hovered, fr = false } = {}) => rows.map((r, i)
 });
 const upNotCounted = (option, { hovered, fr = false } = {}) => {
   const rows = upTagged(fr ? UP_NOT_COUNTED_FR : UP_NOT_COUNTED, option, { hovered, fr });
-  const block = offers(fr ? { count: "10 sur 18 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min", rows }
+  const block = offers(fr ? { count: "10 sur 18 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m", rows }
     : { count: "10 of 18 online", columns: ["Price", "Listed"], rows }, fr ? "fr" : "en");
   const p = fr ? { estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similaires", note: "Médiane des 5 offres similaires les moins chères." }
     : { estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similar", note: UP_TEXT.en.median5 };
   return win(topBar(), item(fr ? { ...BOW_RARE, cls: "Arcs" } : BOW_RARE), price(p, fr ? "fr" : "en"), block,
-    foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 
 // 3. A search whose two offers are both paid in a currency the estimate doesn't count, then one without any offer.
@@ -105,9 +105,9 @@ const upNoneCounted = (second, fr = false) => {
   const rows = upTagged((fr ? UP_NOT_COUNTED_FR : UP_NOT_COUNTED).filter(r => r.thin || r.none), "B", { fr });
   const lines = fr ? ["Pas de prix de marché pour les objets rares.", second] : ["No market price for rare items.", second];
   return win(topBar(), item(fr ? { ...BOW_RARE, cls: "Arcs" } : BOW_RARE), price({ lines: lines.filter(Boolean) }, fr ? "fr" : "en"),
-    offers(fr ? { count: "2 sur 2 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min", rows }
+    offers(fr ? { count: "2 sur 2 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m", rows }
       : { count: "2 of 2 online", columns: ["Price", "Listed"], rows }, fr ? "fr" : "en"),
-    foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 const upNoOffer = second => win(topBar(), item(BOW_RARE), price({ lines: ["No market price for rare items.", second].filter(Boolean) }),
   offers({ lines: ["No offer online with these filters. Uncheck a stat or widen a range, then search again."] }), foot());
@@ -120,7 +120,7 @@ const upUnique = (suspicious, mark = false) => win(topBar(), item(UP_UNIQUE),
     price({ values: ["0.21", "2.1", "150"], offers: "3 offers", trend: "Stable over the last 7 days", stable: true,
       warning: mark ? undefined : UP_TEXT.en.uniqueWarning })),
   offers({ count: "4 of 4 online", columns: ["Price", "Listed"], rows: [
-    { v: "30", k: "ex", when: "40min ago", sus: suspicious }, { v: "35", k: "ex", when: "2h ago", sus: suspicious },
+    { v: "30", k: "ex", when: "40m ago", sus: suspicious }, { v: "35", k: "ex", when: "2h ago", sus: suspicious },
     { v: "90", k: "ex", when: "1d ago", away: true }, { v: "140", k: "ex", when: "3d ago" }] }), foot());
 
 SECTIONS.unshift(["Uncertain prices (22b): how sure an estimate is, the offers not counted, the suspicious offers of an uncertain price", [

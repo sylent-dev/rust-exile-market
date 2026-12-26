@@ -36,7 +36,7 @@ const onBow = (hovered, lead, lang = "en") => {
   return win(topBar(), item(fr ? { ...BOW_RARE, cls: "Arcs" } : BOW_RARE),
     onPrice(price(fr ? { estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similaires", note: "Médiane des 5 offres similaires les moins chères, de 2 à 3 div." }
       : { estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similar", note: "Median of the 5 cheapest similar offers, 2 to 3 div." }, lang), hovered, lead, lang),
-    offers({ state: "idle" }, lang), foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    offers({ state: "idle" }, lang), foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 
 // 2. The unidentified amulet, the price of its first possible unique hovered.

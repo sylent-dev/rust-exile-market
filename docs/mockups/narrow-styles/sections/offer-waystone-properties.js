@@ -17,7 +17,7 @@
 // The offers, from the cheapest: all with at least 9 % item rarity and 45 % drop chance.
 const WAYSTONE_OFFERS = [
   { v: "18", k: "ex", when: "3h ago" },
-  { v: "20", k: "ex", when: "40min ago" },
+  { v: "20", k: "ex", when: "40m ago" },
   { v: "22", k: "ex", when: "1d ago", away: true },
   { v: "25", k: "ex", when: "2h ago" },
   { v: "28", k: "ex", when: "5h ago" },
@@ -59,8 +59,8 @@ SECTIONS.unshift(["Offer waystone properties (13k5c2): B and 2 chosen, the prope
   ["Chosen · B · 2, a lacking property faint at 0, the tier short and in its color", waystoneOffersWin(waystoneTooltip({ lacking: true, short: true }))],
   ["Chosen · B · 2, French", win(topBar(), item({ ...WAYSTONE_PROPS_FR, filters: "3 filtres" }),
     price({ ...WAYSTONE_ESTIMATE, offers: "31 similaires", note: "Médiane des 5 offres similaires les moins chères." }, "fr"),
-    offers({ count: "10 sur 31 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min", rows: WAYSTONE_OFFERS.map(FR_WHEN), hover: 3,
-      tooltip: waystoneTooltip({ lacking: true, short: true, fr: true }) }, "fr"), foot("poe2scout il y a 12min · GGG trade il y a 2min"))],
+    offers({ count: "10 sur 31 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m", rows: WAYSTONE_OFFERS.map(FR_WHEN), hover: 3,
+      tooltip: waystoneTooltip({ lacking: true, short: true, fr: true }) }, "fr"), foot("poe2scout il y a 12m · GGG trade il y a 2m"))],
   ["Not chosen · A, a lacking property not written", waystoneOffersWin(waystoneTooltip({ short: true }))],
   ["Not chosen · 1, the tier as the trade site writes it", waystoneOffersWin(waystoneTooltip({ lacking: true }))],
   ["Today · no property", waystoneOffersWin({ ...waystoneTooltip(), props: [] })],

@@ -65,7 +65,7 @@ const asSettings = ({ lead = "a", fr = false, on = true } = {}) => {
 // The title row of the offers before their search, `line` under the label, the countdown `wait` in the block.
 const asHead = (line, wait, { fr = false, kind = "" } = {}) =>
   `<div class="band b"><div class="head flat-head idle-head"><span class="title-stack"><span class="label">${fr ? "Offres" : "Offers"}</span>` +
-  `<span class="age ${kind}">${line}</span></span><div class="again waiting" title="${fr ? "Prochaine recherche dans" : "Next search in"} ${wait}">${wait}</div></div></div>`;
+  `<span class="age ${kind}">${line}</span></span>${waitBlock(wait, `${fr ? "Prochaine recherche dans" : "Next search in"} ${wait}`)}</div></div>`;
 // The price block before the estimate, without its line (P1).
 const asDashes = lang => ecPrice(lang).replace(/<div class="line muted">[\s\S]*?<\/div>/, "");
 

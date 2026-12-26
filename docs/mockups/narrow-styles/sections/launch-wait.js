@@ -11,9 +11,11 @@
 //    click.
 // 3. The yellow line of a refusal without a limit (22c), which names the refusal; then F1 as in 1. It tells the player
 //    more, but the same wait reads "Trade site limit reached" over a list of offers.
-// The words of the line of a limit (owner, 2026-12-26): "Trade site limit reached: next search in 28min.", a sentence
-// that says why the player waits, where "Trade site limit: next search in 28min." was a label. One text wherever the
-// line shows, the wait of a refusal kept included: for the player a refusal asks the same thing, to wait.
+// The words of the line of a limit (owner, 2026-12-26; written and measured with the minutes as "28min", before
+// they became "28m", 10 px shorter: sections/countdown-block.js): "Trade site limit reached: next search in
+// 28min.", a sentence that says why the player waits, where "Trade site limit: next search in 28min." was a label.
+// One text wherever the line shows, the wait of a refusal kept included: for the player a refusal asks the same
+// thing, to wait.
 // Its French words: the line has 348 px at the default width of the window (420 px) and 288 px at the smallest
 // (360 px), and the application cuts with "…" what doesn't fit (measured in this page on 2026-12-26: the English line
 // 244 px; the French line before, "Limite du site d'échange : …", 316 px, cut at 360 px already). Chosen (owner,
@@ -33,8 +35,8 @@ const LW_LIMIT = {
 };
 // The status bar of a long wait, then that of a launch without a search yet.
 const LW_FOOT = {
-  en: wait => foot(`poe2scout 12min ago · GGG trade: ${wait ? `next search in ${wait}` : "no search yet"}`),
-  fr: wait => foot(`poe2scout il y a 12min · GGG trade\u00a0: ${wait ? `prochaine recherche dans ${wait}` : "pas encore de recherche"}`),
+  en: wait => foot(`poe2scout 12m ago · GGG trade: ${wait ? `next search in ${wait}` : "no search yet"}`),
+  fr: wait => foot(`poe2scout il y a 12m · GGG trade\u00a0: ${wait ? `prochaine recherche dans ${wait}` : "pas encore de recherche"}`),
 };
 
 // The bow copied first after the launch, `line` in the title row of its offers, the countdown `wait` in the block;
@@ -47,23 +49,23 @@ const lwWin = (line, wait, { lang = "en", long = true, narrow = false } = {}) =>
 };
 // A window at its smallest width: its line on one row, as the application draws it, cut with "…" when too long and
 // then whole in a tooltip.
-const lwNarrowWin = (line, lang) => lwWin(line, "28min", { lang, narrow: true })
+const lwNarrowWin = (line, lang) => lwWin(line, "28m", { lang, narrow: true })
   .replace(`<span class="title-stack">`, `<span class="title-stack" style="min-width: 0">`)
   .replace(`<span class="age `, `<span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis" ` +
     `onmouseenter="this.title = this.scrollWidth > this.clientWidth ? this.textContent : ''" class="age `);
 
 SECTIONS.unshift(["The wait at the launch (22ag): the application launched again while the trade site asks to wait", [
-  ["Chosen · the words « limite atteinte » · the French line at the smallest width, 360 px: cut, whole in its tooltip", lwNarrowWin(LW_LIMIT.fr("28min"), "fr")],
-  ["Chosen · the words « limit reached » · the English line at the smallest width, 360 px: whole, no tooltip", lwNarrowWin(LW_LIMIT.en("28min"), "en")],
-  ["Before · a refusal asks 28min more: the block looks ready, the wait only shows once clicked", win(topBar(), item(BOW_RARE), ecPrice("en"), offers({ state: "idle" }), LW_FOOT.en(""))],
-  ["Chosen · 1 · a refusal, 28min left: the line of any long wait, when to come back", lwWin(LW_LIMIT.en("28min"), "28min")],
+  ["Chosen · the words « limite atteinte » · the French line at the smallest width, 360 px: cut, whole in its tooltip", lwNarrowWin(LW_LIMIT.fr("28m"), "fr")],
+  ["Chosen · the words « limit reached » · the English line at the smallest width, 360 px: whole, no tooltip", lwNarrowWin(LW_LIMIT.en("28m"), "en")],
+  ["Before · a refusal asks 28m more: the block looks ready, the wait only shows once clicked", win(topBar(), item(BOW_RARE), ecPrice("en"), offers({ state: "idle" }), LW_FOOT.en(""))],
+  ["Chosen · 1 · a refusal, 28m left: the line of any long wait, when to come back", lwWin(LW_LIMIT.en("28m"), "28m")],
   ["Chosen · 1 · its last minute, then until a click is answered: what to do", lwWin(AS_TEXT.en.leftToClick, "52s", { long: false })],
-  ["Rejected · 2 · a refusal, 28min left: « click to search » from the launch, over a block that takes no click", lwWin(AS_TEXT.en.leftToClick, "28min")],
-  ["Rejected · 3 · a refusal, 28min left: the refusal named, then the last minute as in 1", lwWin(LW_REFUSED.en("28min"), "28min")],
-  ["Chosen · 1 · en français", lwWin(LW_LIMIT.fr("28min"), "28min", { lang: "fr" })],
-  ["Rejected · 2 · en français", lwWin(AS_TEXT.fr.leftToClick, "28min", { lang: "fr" })],
-  ["Rejected · 3 · en français", lwWin(LW_REFUSED.fr("28min"), "28min", { lang: "fr" })],
-  ["Settled in 22aa · a limit of the trade site, not a refusal, 4min left: the same yellow line", lwWin(LW_LIMIT.en("4min"), "4min")],
+  ["Rejected · 2 · a refusal, 28m left: « click to search » from the launch, over a block that takes no click", lwWin(AS_TEXT.en.leftToClick, "28m")],
+  ["Rejected · 3 · a refusal, 28m left: the refusal named, then the last minute as in 1", lwWin(LW_REFUSED.en("28m"), "28m")],
+  ["Chosen · 1 · en français", lwWin(LW_LIMIT.fr("28m"), "28m", { lang: "fr" })],
+  ["Rejected · 2 · en français", lwWin(AS_TEXT.fr.leftToClick, "28m", { lang: "fr" })],
+  ["Rejected · 3 · en français", lwWin(LW_REFUSED.fr("28m"), "28m", { lang: "fr" })],
+  ["Settled in 22aa · a limit of the trade site, not a refusal, 4m left: the same yellow line", lwWin(LW_LIMIT.en("4m"), "4m")],
   ["Settled in 22aa · launched again 2s after a search: the usual line, the countdown", lwWin(AS_TEXT.en.hint, "8s", { long: false })],
   ["The rule", ssCard("What a launch keeps of a wait", [
     "The block tells the wait from the first item copied, by the hotkey or by Ctrl+C: nothing to click to learn it.",

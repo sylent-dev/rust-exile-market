@@ -43,7 +43,7 @@ const ruleWin = (it, rows, withRule, offersBlock) => {
   const block = it.rarity === "magic" ? { lines: [rare.lines[0].replace("rare items", "magic items"), rare.lines[1]] } : rare;
   return win(topBar(), item({ ...it, filters: fr ? `${count} filtre${count > 1 ? "s" : ""}` : `${count} filter${count > 1 ? "s" : ""}`, stats }, true),
     price(block, fr ? "fr" : "en"), ...(offersBlock ? [offersBlock] : []),
-    foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 
 // The owner's ring, twice corrupted (src/item/test-items/en-owner-rare-ring-catalyst.txt): its value is in its
@@ -219,8 +219,8 @@ const ruleJewelRowsFr = [
 ];
 // The jewel searched with nothing but its base: offers of any Ruby, no estimate.
 const JEWEL_OFFERS = { count: "10 of 2,481 online", columns: ["Price", "Listed"], rows: [
-  { v: "1", k: "ex", when: "10min ago" }, { v: "1", k: "ex", when: "2h ago" }, { v: "1", k: "ex", when: "1d ago", away: true },
-  { v: "2", k: "ex", when: "3h ago" }, { v: "2", k: "ex", when: "5h ago" }, { v: "3", k: "ex", when: "20min ago" }] };
+  { v: "1", k: "ex", when: "10m ago" }, { v: "1", k: "ex", when: "2h ago" }, { v: "1", k: "ex", when: "1d ago", away: true },
+  { v: "2", k: "ex", when: "3h ago" }, { v: "2", k: "ex", when: "5h ago" }, { v: "3", k: "ex", when: "20m ago" }] };
 // The player checked the attack speed: the second line asks for a search again.
 const jewelOneChecked = rows => ruled(rows, true).map(row => row.mod === "8% increased Attack Speed" ? { ...row, check: true } : row);
 

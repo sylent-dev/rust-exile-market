@@ -164,7 +164,7 @@ SECTIONS.unshift(["Bug report (16): the Lucide bug left of the gear, and the rep
   ["En français, un nom long coupé", rpPreviewWin({ fr: true, item: "Flacon de vie ultime concentré du chirurgien" })],
   ["After Copy the log", rpPreviewWin({ copied: true })],
   ["En français : le rapport reste en anglais, la langue des issues", rpPreviewWin({ fr: true, item: "Chasseur de têtes" })],
-  ["Before the first item, the bug in the title bar", win(rpTopBar(), hkEmptyD, foot("poe2scout 12min ago"))],
+  ["Before the first item, the bug in the title bar", win(rpTopBar(), hkEmptyD, foot("poe2scout 12m ago"))],
   ["Over an item that couldn't be read", win(rpTopBar(), RP_UNREADABLE, foot())],
   ["Later · more discreet once the issues are fewer: fainter (step 22)", win(rpTopBar({ faint: true }), ...RP_ITEM)],
   ["Chosen · Lucide bug; the other drawings rejected", rpGlyphs()],

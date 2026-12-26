@@ -42,7 +42,7 @@ const amuletManaStats = tip => [
 // The offers, from the cheapest, with the kind of their quality.
 const MANA_OFFERS = [
   { v: "1.5", k: "div", when: "2h ago", kind: "Caster" },
-  { v: "2", k: "div", when: "20min ago", kind: "Attack" },
+  { v: "2", k: "div", when: "20m ago", kind: "Attack" },
   { v: "2.4", k: "div", when: "1d ago" },
   { v: "2.5", k: "div", when: "4h ago", away: true },
   { v: "3", k: "div", when: "6h ago", kind: "Minion" },
@@ -91,9 +91,9 @@ SECTIONS.unshift(["Catalyst quality (13k4): the kind of quality of the offers, B
     manaOffers({ rows: manaRows({ marked: true }), hover: 4, tooltip: tooltipOf(MANA_OFFERS[4], OTHER_KIND, { note: "Another kind of quality: not counted in the estimate." }) }), foot())],
   ["Chosen · B, French", win(topBar(), item(AMULET_MANA_FR),
     price({ ...MANA_ONLY, offers: "27 similaires", note: "Médiane des 5 offres similaires les moins chères de qualité de mana." }, "fr"),
-    offers({ count: "10 sur 27 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min", rows: manaRows({ marked: true }).map(r => ({
+    offers({ count: "10 sur 27 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m", rows: manaRows({ marked: true }).map(r => ({
       ...r, when: r.when.replace(/^(\S+) ago$/, "il y a $1").replace("1d", "1j").replace("2d", "2j"),
-      other: r.other && { Caster: "Sorts", Attack: "Attaque", Minion: "Créatures" }[r.other] })) }, "fr"), foot("poe2scout il y a 12min · GGG trade il y a 2min"))],
+      other: r.other && { Caster: "Sorts", Attack: "Attaque", Minion: "Créatures" }[r.other] })) }, "fr"), foot("poe2scout il y a 12m · GGG trade il y a 2m"))],
   ["A · the filter, unchecked at first: its tooltip says the trade site searches any kind", win(topBar(), item({ ...AMULET_MANA, stats: amuletManaStats(ANY_KIND_TIP) }, true), foot())],
   ["A · every offer counted", win(topBar(), item(AMULET_MANA), price(EVERY_KIND), manaOffers(), foot())],
   ["A · an offer of another kind: its quality in red", win(topBar(), item(AMULET_MANA), price(EVERY_KIND),

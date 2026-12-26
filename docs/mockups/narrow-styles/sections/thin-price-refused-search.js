@@ -22,8 +22,8 @@ const CHANCE = { rarity: "currency", name: "Orb of Chance", cls: "Stackable Curr
 const RUNE_PRICE = { values: ["53.5", "535", "40.2K"], stackValues: ["161", "1.6K", "120K"], stackSize: 3, trend: "+2,140% over the last 2 days" };
 const RUNE_OFFERS = (fr = false) => ({
   count: fr ? "5 sur 9 en ligne" : "5 of 9 online", columns: fr ? ["Par unité", "Stock", "Publiée"] : ["Per unit", "Stock", "Listed"],
-  age: fr ? "recherche il y a 2min" : undefined, rows: [
-    { v: "4", k: "ex", stock: "12", when: fr ? "20min" : "20min ago", name: fr ? "Orbe exalté" : "Exalted Orb" },
+  age: fr ? "recherche il y a 2m" : undefined, rows: [
+    { v: "4", k: "ex", stock: "12", when: fr ? "20m" : "20m ago", name: fr ? "Orbe exalté" : "Exalted Orb" },
     { v: "4", k: "ex", stock: "3", when: fr ? "2h" : "2h ago", name: fr ? "Orbe exalté" : "Exalted Orb" },
     { v: "5", k: "ex", stock: "40", when: fr ? "1j" : "1d ago", name: fr ? "Orbe exalté" : "Exalted Orb", away: true },
     { v: "6", k: "ex", stock: "7", when: fr ? "3h" : "3h ago", name: fr ? "Orbe exalté" : "Exalted Orb" },
@@ -59,7 +59,7 @@ const UNREADABLE = {
 };
 const refusedWin = (offersBlock, fr = false) => win(topBar(), item(fr ? { ...BOW_RARE, cls: "Arcs" } : BOW_RARE),
   price(fr ? { lines: ["Pas de prix de marché pour les objets rares.", "Cherchez des offres similaires pour l'estimer."] } : RARE_ESTIMATE_BEFORE, fr ? "fr" : "en"),
-  offersBlock, foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+  offersBlock, foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 // The next offers of a search whose page can't be read: the note above the chevron says it.
 const unreadableMore = (note) => offers({ ...HH_OFFERS, more: "failed" }).replace("The trade site can't be reached.", note);
 
@@ -68,7 +68,7 @@ SECTIONS.unshift(["Thin prices and refused searches (17e3c): 1 A and 2 B chosen,
   ["1 · Chosen · A · the warning of a unique", thinWin(RUNE, price({ ...RUNE_PRICE, warning: THIN.en(1) }), offers(RUNE_OFFERS()))],
   ["1 · Chosen · A · 6 trades, a likely price", thinWin(CHANCE, price({ ...CHANCE_PRICE, warning: THIN.en(6) }))],
   ["1 · Chosen · A · en français", win(topBar(), item(RUNE_FR), price({ ...RUNE_PRICE, trend: "+2140 % sur les 2 derniers jours", warning: THIN.fr(1) }, "fr")
-    .replace("Unit price", "Prix unitaire").replace("Stack of 3", "Pile de 3"), offers(RUNE_OFFERS(true), "fr"), foot("poe2scout il y a 12min · GGG trade il y a 2min"))],
+    .replace("Unit price", "Prix unitaire").replace("Stack of 3", "Pile de 3"), offers(RUNE_OFFERS(true), "fr"), foot("poe2scout il y a 12m · GGG trade il y a 2m"))],
   ["1 · Not chosen · B · the warning, the amounts faint", thinWin(RUNE, faint(price({ ...RUNE_PRICE, warning: THIN.en(1) })), offers(RUNE_OFFERS()))],
   ["1 · Not chosen · B · 6 trades", thinWin(CHANCE, faint(price({ ...CHANCE_PRICE, warning: THIN.en(6) })))],
   ["1 · Not chosen · C · no large price, the last trades small", thinWin(RUNE, price({ ...lastTrade(1, RUNE_PRICE.values), offers: "Stack of 3" }), offers(RUNE_OFFERS()))],
@@ -85,7 +85,7 @@ SECTIONS.unshift(["Thin prices and refused searches (17e3c): 1 A and 2 B chosen,
     `<span class="app-offers-reason">“Unknown stat id: explicit.stat_3299347043”</span>${REFUSED.en.hint}`))],
   ["Chosen · French words · « Cherchez », as the four other messages", refusedWin(offers({ state: "idle" }, "fr"), true)],
   ["Chosen · French words · « prochaine recherche dans », as in English", win(topBar(), item(HH), price(HH_PRICE),
-    refusedRow("Limite du site atteinte : prochaine recherche dans 4min.", "warn", "", true)
-      .replace(/<div class="search-block"[^]*?<\/svg><\/div>/, `<div class="again waiting" title="Prochaine recherche dans 4min">4min</div>`),
-    foot("poe2scout il y a 12min · GGG trade\u00a0: prochaine recherche dans 4min"))],
+    refusedRow("Limite du site atteinte : prochaine recherche dans 4m.", "warn", "", true)
+      .replace(/<div class="search-block"[^]*?<\/svg><\/div>/, waitBlock("4m", "Prochaine recherche dans 4m")),
+    foot("poe2scout il y a 12m · GGG trade\u00a0: prochaine recherche dans 4m"))],
 ]]);

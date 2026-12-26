@@ -18,7 +18,7 @@ const topBar = (settings = false, league = "Forbidden Rites", open = false) => {
   </div>${leagueList()}`;
 };
 
-const foot = (value = "poe2scout 12min ago · GGG trade 2min ago") => `<div class="foot a">${value}</div>`;
+const foot = (value = "poe2scout 12m ago · GGG trade 2m ago") => `<div class="foot a">${value}</div>`;
 // One line per warning, in the same band.
 const banner = (...values) => `<div class="banner"><span>${values.map(value => `<span>${value}</span>`).join("")}</span></div>`;
 const newLeague = league => `

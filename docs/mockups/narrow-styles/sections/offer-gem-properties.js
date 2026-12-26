@@ -31,7 +31,7 @@ const COMET_COPIED = { ...COMET, filters: "2 filters" };
 const GEM_OFFERS = [
   { v: "2", k: "ex", when: "1h ago" },
   { v: "3", k: "ex", when: "4h ago" },
-  { v: "4", k: "ex", when: "20min ago", away: true },
+  { v: "4", k: "ex", when: "20m ago", away: true },
   { v: "6", k: "ex", when: "3h ago" },
   { v: "8", k: "ex", when: "1d ago" },
   { v: "12", k: "ex", when: "2h ago" },
@@ -75,8 +75,8 @@ const gemOffersWin = (tooltip, hover = 3) => win(topBar(), item(gem(COMET_COPIED
   offers({ count: "10 of 27 online", columns: ["Price", "Listed"], rows: GEM_OFFERS, hover, tooltip }), foot());
 const gemOffersWinFr = tooltip => win(topBar(), item(gem({ ...COMET, name: "Comète", req: "Requiert niveau 52 · 101 Int", fr: true, filters: "2 filtres" })),
   price({ ...GEM_ESTIMATE, offers: "27 similaires", note: "Médiane des 5 offres similaires les moins chères." }, "fr"),
-  offers({ count: "10 sur 27 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min", rows: GEM_OFFERS.map(FR_WHEN), hover: 3, tooltip }, "fr"),
-  foot("poe2scout il y a 12min · GGG trade il y a 2min"));
+  offers({ count: "10 sur 27 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m", rows: GEM_OFFERS.map(FR_WHEN), hover: 3, tooltip }, "fr"),
+  foot("poe2scout il y a 12m · GGG trade il y a 2m"));
 
 // The requirements of an offer of weapon or of armour, under its base (3 B): they rise with its modifiers.
 const OFFER_JACKET = { rarity: "rare", name: "Gale Shell", base: "Rambler Jacket", cls: "Body Armours", tags: ["ilvl 81"],
@@ -87,7 +87,7 @@ const JACKET_OFFERS = [
   { v: "2", k: "ex", when: "1h ago" },
   { v: "3", k: "ex", when: "6h ago" },
   { v: "5", k: "ex", when: "1d ago" },
-  { v: "8", k: "ex", when: "20min ago" },
+  { v: "8", k: "ex", when: "20m ago" },
 ];
 const jacketTooltip = req => ({
   rarity: "rare", name: "Sorrow Shell", price: "3", currency: "ex", status: "online", meta: "Rambler Jacket · ilvl 80",
@@ -100,7 +100,7 @@ const jacketTooltip = req => ({
   ],
 });
 const BOW_OFFERS = [
-  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "2", k: "div", when: "20min ago" }, { v: "2.2", k: "div", when: "4h ago" },
+  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "2", k: "div", when: "20m ago" }, { v: "2.2", k: "div", when: "4h ago" },
   { v: "2.4", k: "div", when: "1d ago", away: true }, { v: "2.5", k: "div", when: "2h ago" }, { v: "3", k: "div", when: "6h ago" }];
 const bowTooltip = req => ({
   rarity: "rare", name: "Doom Song", price: "2.2", currency: "div", status: "online", meta: "Gemini Bow · ilvl 80",

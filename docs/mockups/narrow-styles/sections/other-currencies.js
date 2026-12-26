@@ -32,7 +32,7 @@ const THREE_ORBS = ["ex", "div", "chaos"];
 const otherCurrencyRows = [
   { v: "1", k: "ex", when: "3h ago" },
   { v: "2", k: "regal", when: "1d ago" },
-  { v: "3", k: "waystone-12", when: "20min ago" },
+  { v: "3", k: "waystone-12", when: "20m ago" },
   { v: "1", k: "vaal", when: "2h ago", away: true },
   { v: "4", when: "5h ago", name: ["Gilded Effigy", "Effigie dorée"] },
   { v: "1", k: "greater-chaos-orb", when: "1h ago" },
@@ -59,7 +59,7 @@ const OTHER_WAYSTONE_PRICE = { estimate: true, values: ["0.01", "0.14", "10"], o
 const OTHER_WAYSTONE_PRICE_FR = { estimate: true, values: ["0.01", "0.14", "10"], offers: "84 similaires", note: "Médiane des 5 offres similaires les moins chères." };
 const otherCurrencyBlock = (option, lang = "en", extra = {}) => offers({
   ...(lang === "fr"
-    ? { count: "10 sur 84 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min" }
+    ? { count: "10 sur 84 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m" }
     : { count: "10 of 84 online", columns: ["Price", "Listed"] }),
   rows: otherCurrencyOffers(option, lang, extra.hoveredIcon),
   ...extra,
@@ -85,7 +85,7 @@ const dWindow = (lang, extra = {}) => win(topBar(), item(lang === "fr" ? WAYSTON
   price(lang === "fr" ? OTHER_WAYSTONE_PRICE_FR : OTHER_WAYSTONE_PRICE, lang),
   offers({
     ...(lang === "fr"
-      ? { count: "6 sur 84 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2min" }
+      ? { count: "6 sur 84 en ligne", columns: ["Prix", "Publiée"], age: "recherche il y a 2m" }
       : { count: "6 of 84 online", columns: ["Price", "Listed"] }),
     rows: withoutWaystones(otherCurrencyOffers("D", lang)),
     ...extra,
@@ -125,12 +125,12 @@ SECTIONS.unshift(["Prices in other currencies (fix a): D chosen; the offers in W
   ["D · the currency exchange in French, its narrow column", win(topBar(),
     item({ rarity: "currency", name: "Orbe d'annulation", cls: "Objets monétaires empilables", tags: ["Pile 7/20"], statsLabel: "Statistiques (1)" }),
     price({ values: ["0.38", "3.7", "262"], stackValues: ["2.65", "26", "1.8K"], stackSize: 7, rising: false, trend: "−3 % sur les 7 derniers jours" }, "fr"),
-    offers({ count: "8 sur 48 en ligne", columns: ["Par unité", "Stock", "Publiée"], age: "recherche il y a 2min", rows: [
-      { v: "255", k: "ex", stock: "40", when: "12min", name: "Orbe exalté" },
-      { v: "258", k: "ex", stock: "12", when: "3min", name: "Orbe exalté" },
-      { v: "260", k: "ex", stock: "120", when: "45min", name: "Orbe exalté" },
+    offers({ count: "8 sur 48 en ligne", columns: ["Par unité", "Stock", "Publiée"], age: "recherche il y a 2m", rows: [
+      { v: "255", k: "ex", stock: "40", when: "12m", name: "Orbe exalté" },
+      { v: "258", k: "ex", stock: "12", when: "3m", name: "Orbe exalté" },
+      { v: "260", k: "ex", stock: "120", when: "45m", name: "Orbe exalté" },
       { v: "262", k: "ex", stock: "33", when: "3h", name: "Orbe exalté" },
-      { v: "265", k: "ex", stock: "8", when: "9min", name: "Orbe exalté" },
+      { v: "265", k: "ex", stock: "8", when: "9m", name: "Orbe exalté" },
     ] }, "fr"), foot())],
 ]]);
 

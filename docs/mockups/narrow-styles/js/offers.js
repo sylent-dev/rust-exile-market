@@ -35,6 +35,14 @@ function offerTooltip(t) {
   </div>`;
 }
 
+// The waiting block, `wait` ("8s", "28m") before the next search: its number in bold over its unit, MIN or SEC, the
+// same in every language (owner, 2026-12-26; css/offers.css). `title`, its tooltip in another language.
+function waitBlock(wait, title = `Next search in ${wait}`) {
+  const [, count, unit] = wait.match(/^(\d+)([sm])$/);
+  return `<div class="again waiting" title="${title}"><span class="app-countdown-number">${count}</span>` +
+    `<span class="app-countdown-unit">${unit === "m" ? "min" : "sec"}</span></div>`;
+}
+
 function offers(o, lang = "en") {
   const fr = lang === "fr";
   const label = fr ? "Offres" : "Offers";
@@ -57,7 +65,7 @@ function offers(o, lang = "en") {
     return row("The trade site can't be reached.", `<div class="search-block" title="Search the offers">${ICON.search(22)}</div>`, "plain");
   }
   if (o.state === "wait") {
-    return row("Trade site limit reached: next search in 4min.", `<div class="again waiting" title="Next search in 4min">4min</div>`, "warn");
+    return row("Trade site limit reached: next search in 4m.", waitBlock("4m"), "warn");
   }
   if (o.lines) {
     return `<div class="band b"><div class="head"><span class="label">${label}</span></div>${o.lines.map(l => `<div class="msg muted">${l}</div>`).join("")}</div>`;
@@ -65,14 +73,14 @@ function offers(o, lang = "en") {
   const three = o.columns.length === 3;
   const again = o.ready
     ? `<div class="again ready" title="Search again">${ICON.refresh(18)}</div>`
-    : `<div class="again waiting" title="Next search in 8s">8s</div>`;
+    : waitBlock("8s");
   // An offer of another kind of quality (13k4, `r.other`: the kind): its price faint, the kind after it; `r.faint`, faint
   // without a word (22b). `r.cls`, a class of its own on the row, and `r.before`, what comes before it in the list
   // (22w: the rarity of an offer, the title of a part).
   const rows = o.rows.map((r, i) => `${r.before || ""}<div class="row-o ${r.cls || ""} ${r.sus ? "sus" : ""} ${r.other || r.kindTag || r.faint ? "is-other" : ""} ${o.hover === i ? "hovered" : ""}">
       <span class="p"><span class="app-amount">${r.v}</span> ${currencyMark(r)}${r.other ? `<span class="app-other-kind">${r.other}</span>` : ""}${r.kindTag ? `<span class="app-kind-dot">·</span><span class="app-kind-tag">${r.kindTag}</span>` : ""}</span>${three ? `<span>${r.stock}</span>` : ""}<span>${r.mark !== undefined ? r.mark : `<i class="online ${r.away ? "away" : ""}"></i>`}${r.when}</span>${o.hover === i ? offerTooltip(o.tooltip) : ""}</div>`).join("");
   return `<div class="band b">
-    <div class="head flat-head"><span class="title-stack"><span class="label">${label}</span><span class="age">${o.age || "searched 2min ago"}</span></span><span class="right">${o.count}</span>${again}</div>
+    <div class="head flat-head"><span class="title-stack"><span class="label">${label}</span><span class="age">${o.age || "searched 2m ago"}</span></span><span class="right">${o.count}</span>${again}</div>
     <div class="offers ${three ? "three" : ""}"><div class="cols">${o.columns.map(c => `<span>${c}</span>`).join("")}</div>${rows}</div>
     ${o.footNote ? `<div class="more-note">${o.footNote}</div>` : ""}${more(o.more, fr)}</div>`;
 }
