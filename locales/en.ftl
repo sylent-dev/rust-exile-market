@@ -481,7 +481,7 @@ offers-busy-tooltip = Waiting for the answer of the trade site
 # The tooltip of the countdown before the next search, e.g. "8s".
 offers-next-search-tooltip = Next search in { $wait }
 # Under the title, during a long wait, e.g. "4min".
-offers-limit = Trade site limit: next search in { $wait }.
+offers-limit = Trade site limit reached: next search in { $wait }.
 # During the wait of a refusal of the trade site that names no limit (HTTP 403), e.g. "1min", then what to do under it;
 # $report is offers-report.
 offers-forbidden = Refused by the trade site: next search in { $wait }.

@@ -91,7 +91,7 @@ fn a_refusal_that_names_no_limit_says_so_and_what_to_do_while_its_wait_runs() {
         assert_eq!(
             line(limit, minute),
             (
-                "Trade site limit: next search in 1min.".to_owned(),
+                "Trade site limit reached: next search in 1min.".to_owned(),
                 color::WARNING,
                 None
             )
@@ -178,7 +178,7 @@ fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_on
         )
     };
     let limit = |wait: &str| {
-        let line = format!("Trade site limit: next search in {wait}.");
+        let line = format!("Trade site limit reached: next search in {wait}.");
         (line, color::WARNING)
     };
     let faint = |line: &str| (line.to_owned(), color::FAINT);
@@ -200,7 +200,7 @@ fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_on
     let french = Translator::new(Language::French);
     assert_eq!(
         search_hint(&french, &refused, minutes(28), true).0,
-        "Limite du site d'échange\u{a0}: prochaine recherche dans 28min."
+        "Limite du site atteinte\u{a0}: prochaine recherche dans 28min."
     );
 }
 
@@ -246,7 +246,7 @@ fn a_long_wait_is_told_over_the_list_before_that_no_offer_is_left() {
     let items = found_among(Sellers::default(), 0);
     let list = List::of_items(&items, &[], None);
     let messages = |wait| results_messages(&i18n, &list, wait);
-    let limit = "Trade site limit: next search in 4min.".to_owned();
+    let limit = "Trade site limit reached: next search in 4min.".to_owned();
 
     let long = messages(Duration::from_mins(4));
 

@@ -493,7 +493,7 @@ offers-busy-tooltip = En attente de la réponse du site d'échange
 # L'infobulle du compte à rebours avant la prochaine recherche, par exemple « 8s ».
 offers-next-search-tooltip = Prochaine recherche dans { $wait }
 # Sous le titre, pendant une longue attente, par exemple « 4min ».
-offers-limit = Limite du site d'échange : prochaine recherche dans { $wait }.
+offers-limit = Limite du site atteinte : prochaine recherche dans { $wait }.
 # Pendant l'attente d'un refus du site d'échange qui ne nomme pas de limite (HTTP 403), par exemple « 1min », puis
 # quoi faire dessous ; $report est offers-report.
 offers-forbidden = Refus du site d'échange : prochaine recherche dans { $wait }.

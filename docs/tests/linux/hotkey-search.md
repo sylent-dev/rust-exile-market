@@ -52,7 +52,7 @@ Si une recherche échoue ou est refusée pendant les tests (le réseau, le site 
    ✅ Au clic, la recherche repart, et dans le journal sa ligne « Trade site: N offers found (stat filters: K) » donne un K plus petit que celui de la première recherche de D : les lignes cochées par le réglage étaient bien dans la première recherche, et n'y sont plus. Deux K égaux alors que le réglage avait coché des lignes de D : ❌, avec ces deux lignes du journal en remarque.
 
 6. **Test libre** : trie ton butin au raccourci pendant quelques minutes, comme en jeu, le réglage coché.
-   ✅ Jamais plus d'une recherche toutes les 10 secondes ; note toute recherche que tu n'attendais pas, et toute attente longue (« Trade site limit: next search in … »).
+   ✅ Jamais plus d'une recherche toutes les 10 secondes ; note toute recherche que tu n'attendais pas, et toute attente longue (« Trade site limit reached: next search in … »).
 
 ## Résultats
 

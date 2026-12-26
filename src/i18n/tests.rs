@@ -697,7 +697,7 @@ fn a_wait_is_rounded_up_so_that_it_never_ends_too_soon() {
     let french = Translator::new(Language::French);
     assert_eq!(
         french.offers_limit(Duration::from_secs(240)),
-        "Limite du site d'échange\u{a0}: prochaine recherche dans 4min."
+        "Limite du site atteinte\u{a0}: prochaine recherche dans 4min."
     );
 }
 
