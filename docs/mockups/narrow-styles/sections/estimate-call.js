@@ -36,7 +36,7 @@ const EC_BOW_FR = { ...BOW_RARE, cls: "Arcs", tags: ["niv. 81", "Q 20%", "2 châ
   statsLabel: "Statistiques (6)", filters: "4 filtres" };
 const EC_MAGIC_FR = { ...MAGIC, name: "Anneau de saphir scintillant du lynx", cls: "Anneaux", tags: ["niv. 68"],
   req: "Niveau requis 44", statsLabel: "Statistiques (3)", filters: "2 filtres" };
-const EC_FOOT_FR = "poe2scout il y a 12min · GGG trade il y a 2min";
+const EC_FOOT_FR = "poe2scout il y a 12m · GGG trade il y a 2m";
 
 const ecWin = (sample, lang, block, pulse) => {
   const fr = lang === "fr";

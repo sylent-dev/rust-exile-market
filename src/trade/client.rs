@@ -110,6 +110,16 @@ impl<T: Transport> TradeClient<T> {
         Self::with_guarded(Guarded::new(transport, refusal), Limits::default())
     }
 
+    /// The client of the fake trade site `transport` in an application launched with
+    /// `cache_directory`, which counts the requests the last launch kept there, for the tests.
+    #[cfg(test)]
+    pub(super) fn launched_with(transport: T, cache_directory: PathBuf) -> Self {
+        Self::with_guarded(
+            Guarded::new(transport, Refusal::default()),
+            Limits::kept_in(Some(cache_directory)),
+        )
+    }
+
     /// The client of the trade site behind `transport`, which knows `limits` of it.
     fn with_guarded(transport: Guarded<T>, limits: Limits) -> Self {
         Self { transport, limits }
@@ -144,9 +154,15 @@ impl<T: Transport> TradeClient<T> {
     /// of a refusal, whichever request of the application the trade site refused.
     fn ready_at(&self, policy: Policy, now: Instant) -> Instant {
         let ready = self.limits.ready_at(policy, now);
-        self.transport
-            .refused_until(now)
+        self.refused_until(now)
             .map_or(ready, |until| ready.max(until))
+    }
+
+    /// The end of the wait of a refusal, while it is after `now`: of a request of this launch,
+    /// or of the last one, which kept it.
+    #[must_use]
+    pub fn refused_until(&self, now: Instant) -> Option<Instant> {
+        self.transport.refused_until(now)
     }
 
     /// When the next offers of a search may be fetched.

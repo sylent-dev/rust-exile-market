@@ -39,16 +39,16 @@ const RB_CROWN_FILTERS_FR = [
 const rbRows = (list, lang = "en") => list.map(([v, when, rarity, level, away]) => ({
   v, k: "ex", name: RB_TEXT[lang].currency, when: lang === "fr" ? `il y a ${when.replace("d", "j")}` : `${when} ago`, rarity, level, away }));
 // Any rarity, as today: the cheapest offers in the order the measure found for a bow, two magic then rare ones.
-const RB_MIXED = [["1", "3h", "magic", 82], ["1", "1d", "magic", 79], ["1", "40min", "rare", 81], ["2", "5h", "rare", 84, true],
+const RB_MIXED = [["1", "3h", "magic", 82], ["1", "1d", "magic", 79], ["1", "40m", "rare", 81], ["2", "5h", "rare", 84, true],
   ["2", "2d", "rare", 75], ["3", "2h", "rare", 81], ["5", "6h", "rare", 83]];
 // The normal ones alone.
-const RB_NORMAL = [["5", "1h", "normal", 81], ["6", "2d", "normal", 82], ["8", "30min", "normal", 84], ["8", "4h", "normal", 79, true],
+const RB_NORMAL = [["5", "1h", "normal", 81], ["6", "2d", "normal", 82], ["8", "30m", "normal", 84], ["8", "4h", "normal", 79, true],
   ["10", "1d", "normal", 82], ["12", "3h", "normal", 83], ["15", "5d", "normal", 81]];
 // The three cheapest of each rarity (B).
 const RB_PARTS = { normal: [RB_NORMAL.slice(0, 3), "162"], magic: [[RB_MIXED[0], RB_MIXED[1], ["2", "7h", "magic", 81]], "535"],
   rare: [RB_MIXED.slice(2, 5), "5010"] };
 // The rare ones alone, of the rare jacket with its filters.
-const RB_RARE = [["1", "2h", "rare", 46], ["1", "1d", "rare", 45], ["2", "30min", "rare", 52], ["2", "4h", "rare", 44, true],
+const RB_RARE = [["1", "2h", "rare", 46], ["1", "1d", "rare", 45], ["2", "30m", "rare", 52], ["2", "4h", "rare", 44, true],
   ["3", "1d", "rare", 47], ["3", "3h", "rare", 45], ["5", "6h", "rare", 49]];
 // What a search found: its offers, their count and the estimate (sample values).
 const RB_FOUND = {
@@ -71,7 +71,7 @@ const rbBlock = (rows, { form = "none", count, lang = "en", level: copied = RB_I
   const pair = (word, number) => `<span class="app-rb-pair">${word}${number}</span>`;
   const words = form === "word";
   const columns = words ? [text.columns[0], pair(`<span>${text.column}</span>`, `<span>${text.columns[1]}</span>`), text.columns[2]] : text.columns;
-  const head = lang === "fr" ? { count: `10 sur ${count}`, age: "recherche il y a 2min" } : { count: `10 of ${count}` };
+  const head = lang === "fr" ? { count: `10 sur ${count}`, age: "recherche il y a 2m" } : { count: `10 of ${count}` };
   const html = offers({ ...head, columns, rows: rows.map(r => ({ ...r, cls: `${r.cls || ""} app-rb-${r.rarity}`,
     stock: words ? pair(`<span class="app-rb-word">${text.names[r.rarity]}</span>`, level(r)) : level(r) })) }, lang);
   const cls = { none: "", bar: " app-rb-bars", word: " app-rb-words" }[form];
@@ -112,7 +112,7 @@ const rbWin = ({ copied = "crown", row, searched = "mixed", form = "none", lang 
   const found = RB_FOUND[searched];
   return win(topBar(), item(shown, Boolean(row)),
     price({ estimate: true, values: found.price, offers: fr ? `${found.count} similaires` : `${found.count} similar`, note: RB_TEXT[lang].median }, lang),
-    block || rbBlock(rbRows(found.rows, lang), { form, count: found.count, lang, level }), foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    block || rbBlock(rbRows(found.rows, lang), { form, count: found.count, lang, level }), foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 
 SECTIONS.unshift(["Offers by rarity (22w): A1 with C1 chosen, the rarity of the item checked at first, a bar on each row", [

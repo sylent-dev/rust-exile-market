@@ -34,7 +34,7 @@ const ilAfterName = (r, level, lang) => {
 const ilBlock = (rows, lead, lang, base) => {
   const text = IL_TEXT[lang];
   const fr = lang === "fr";
-  const head = fr ? { count: "10 sur 18 en ligne", age: "recherche il y a 2min" } : { count: "10 of 18 online" };
+  const head = fr ? { count: "10 sur 18 en ligne", age: "recherche il y a 2m" } : { count: "10 of 18 online" };
   if (lead === "today") return offers({ ...head, columns: text.columns, rows }, lang);
   if (lead === "B") {
     return offers({ ...head, columns: text.columns, rows: rows.map((r, i) => ilAfterName(r, IL_LEVELS[i], lang)) }, lang);
@@ -52,7 +52,7 @@ const ilBow = (lead, lang = "en") => {
   const p = fr ? { estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similaires", note: "Médiane des 5 offres similaires les moins chères." }
     : { estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similar", note: UP_TEXT.en.median5 };
   return win(topBar(), item(fr ? { ...BOW_RARE, cls: "Arcs", tags: ["niv. 81", "Q 20%", "2 châsses"] } : BOW_RARE),
-    price(p, lang), ilBlock(rows, lead, lang, 81), foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    price(p, lang), ilBlock(rows, lead, lang, 81), foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 
 // A unique: the Headhunter of the section Seller status, its offers in person, with their levels or not.
@@ -71,7 +71,7 @@ const ilStaff = () => {
   const rows = [
     { v: "350", k: "ex", when: "2h ago", name: "Exalted Orb", level: 82 },
     { v: "0.5", k: "div", when: "1d ago", name: "Divine Orb", level: 84 },
-    { v: "0.6", k: "div", when: "30min ago", name: "Divine Orb", level: 82 },
+    { v: "0.6", k: "div", when: "30m ago", name: "Divine Orb", level: 82 },
     { v: "0.7", k: "div", when: "4h ago", away: true, name: "Divine Orb", level: 86 },
     { v: "1", k: "div", when: "3d ago", name: "Divine Orb", level: 83 }].map(r => ({ ...r, stock: ilColumnLevel(r.level, 82) }));
   const block = offers({ count: "10 of 11 online", columns: ["Price", "ilvl", "Listed"], rows })

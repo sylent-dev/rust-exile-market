@@ -35,8 +35,8 @@ const ssMark = (lead, lang = "en", tip = false) => {
 // The offers of a Headhunter for each choice of the setting, as measured: mostly instant buyout, a bait in person
 // first. `seller` "both" (the default), "instant" or "person"; `lead` the mark; `tipRow` the row whose bolt is under
 // the pointer.
-const SS_WHEN = { en: ["2h ago", "3h ago", "3h ago", "40min ago", "1d ago", "1d ago"],
-  fr: ["il y a 2h", "il y a 3h", "il y a 3h", "il y a 40min", "il y a 1j", "il y a 1j"] };
+const SS_WHEN = { en: ["2h ago", "3h ago", "3h ago", "40m ago", "1d ago", "1d ago"],
+  fr: ["il y a 2h", "il y a 3h", "il y a 3h", "il y a 40m", "il y a 1j", "il y a 1j"] };
 const ssRows = (seller, lead, lang, tipRow) => {
   const when = SS_WHEN[lang];
   const instant = (v, i) => ({ v, k: "div", when: when[i], mark: ssMark(lead, lang, i === tipRow) });
@@ -53,7 +53,7 @@ const SS_COUNT = { both: { en: "10 of 3797", fr: "10 sur 3797" }, instant: { en:
   person: { en: "10 of 13 online", fr: "10 sur 13 en ligne" } };
 const ssOffers = ({ seller = "both", lead = "a", lang = "en", tooltip, hover = 4, tipRow } = {}) => ({
   count: SS_COUNT[seller][lang], columns: lang === "fr" ? ["Prix", "Publiée"] : ["Price", "Listed"],
-  age: lang === "fr" ? "recherche il y a 2min" : undefined,
+  age: lang === "fr" ? "recherche il y a 2m" : undefined,
   rows: ssRows(seller, lead, lang, tipRow), hover: tooltip ? hover : undefined, tooltip });
 
 // The bottom of the tooltip with the gold the buyer pays (`fee` of the trade site; the FAQ of Grinding Gear Games:
@@ -90,7 +90,7 @@ const SS_TIP_FR = { name: "Chasseur de têtes", meta: "Ceinture lourde · niv. 8
 const SS_HH_FR = { rarity: "unique", name: "Chasseur de têtes", base: "Ceinture lourde", cls: "Ceintures", tags: ["Corrompu", "niv. 80"],
   req: "Requiert niveau 50", statsLabel: "Statistiques (6)", filters: "5 filtres", tradeLabel: "Voir sur l'échange" };
 const SS_PRICE_FR = { ...HH_PRICE, offers: "23 offres", trend: "+4% sur les 3 derniers jours" };
-const SS_FOOT_FR = "poe2scout il y a 12min · GGG trade il y a 2min";
+const SS_FOOT_FR = "poe2scout il y a 12m · GGG trade il y a 2m";
 
 const ssWin = (offerBlock, lang = "en") => lang === "fr"
   ? win(topBar(), item(SS_HH_FR), price(SS_PRICE_FR, "fr"), offers(offerBlock, "fr"), foot(SS_FOOT_FR))
@@ -100,8 +100,8 @@ const ssWin = (offerBlock, lang = "en") => lang === "fr"
 const ssExchange = () => win(topBar(), item({ rarity: "currency", name: "Orb of Annulment", cls: "Stackable Currency", tags: ["Stack 7/20"], statsLabel: "Stats (1)" }),
   price({ values: ["0.25", "2.49", "182"], stackValues: ["1.76", "17.4", "1.3K"], stackSize: 7, rising: false, trend: "−11% over the last 7 days" }),
   offers({ count: "8 of 48 online", columns: ["Per unit", "Stock", "Listed"], rows: [
-    { v: "175", k: "ex", stock: "40", when: "12min" }, { v: "178", k: "ex", stock: "12", when: "3min" }, { v: "180", k: "ex", stock: "120", when: "45min" },
-    { v: "182", k: "ex", stock: "33", when: "3h" }, { v: "185", k: "ex", stock: "60", when: "9min", away: true }] }), foot());
+    { v: "175", k: "ex", stock: "40", when: "12m" }, { v: "178", k: "ex", stock: "12", when: "3m" }, { v: "180", k: "ex", stock: "120", when: "45m" },
+    { v: "182", k: "ex", stock: "33", when: "3h" }, { v: "185", k: "ex", stock: "60", when: "9m", away: true }] }), foot());
 
 // The settings. `place` "radios" (S1), "list" (S1b, `open` its list open) or "group" (S3); `chosen` the index chosen.
 const ssSettings = ({ fr = false, place = "radios", open = false, chosen = 0 } = {}) => {

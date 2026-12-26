@@ -12,7 +12,8 @@ const VARIANTS = {
 // value shown, so that a percent sets an opacity); the address keeps them too.
 const SLIDERS = {
   // None open: the depth, the softness and the opacities of the relief of the controls were settled by the owner
-  // on 2026-11-19 (css/soft-relief.css).
+  // on 2026-11-19 (css/soft-relief.css), the sizes of the countdown of the waiting block on 2026-12-26
+  // (css/offers.css).
 };
 const params = new URLSearchParams(location.search);
 const chosen = Object.fromEntries(Object.entries(VARIANTS).map(([key, v]) => [key, params.get(key) in v.options ? params.get(key) : v.fallback]));

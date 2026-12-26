@@ -8,7 +8,7 @@ use crate::language::Language;
 use crate::league::League;
 use crate::trade::UnreadLimits;
 use crate::trade::query::{ItemQuery, Query, SearchedBase, Sellers, StateFilters};
-use crate::trade::search::Outcome;
+use crate::trade::search::{Outcome, WaitsAtLaunch};
 
 /// A search of the unique Andvarius, a Gold Ring not corrupted, on the English trade site of
 /// Standard.
@@ -52,6 +52,15 @@ pub fn after(now: Instant, seconds: u64) -> NextSearch {
     NextSearch {
         items: next,
         exchange: next,
+    }
+}
+
+/// What the thread of the searches tells at its start when the wait of a refusal kept from
+/// the last launch runs until `until`, for every search.
+pub fn refusal_kept_until(until: Instant) -> WaitsAtLaunch {
+    WaitsAtLaunch {
+        next_search: after(until, 0),
+        refusal_wait_runs: true,
     }
 }
 

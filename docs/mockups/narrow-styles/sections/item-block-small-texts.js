@@ -62,14 +62,14 @@ const stRing = (note, { fr = false, tip } = {}) => {
   const withTip = tip ? block.replace(`<div class="msg muted">${note}</div>`,
     `<div class="msg muted app-msg-tip is-hovered">${note}<span class="app-tip">${tip}</span></div>`) : block;
   return win(topBar(), item({ ...it, filters: fr ? `${count} filtres` : `${count} filters`, stats: rows }, true),
-    withTip, offers({ state: "idle" }, fr ? "fr" : "en"), foot(fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    withTip, offers({ state: "idle" }, fr ? "fr" : "en"), foot(fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 
 // The French bow of the in-game trade (13k2e): its runes and its base, without range field, over the range column.
 const stOverColumn = rows => rows.map(row => (row.check !== undefined || row.warning) && row.min === undefined && row.mod ? { ...row, cls: "app-no-field" } : row);
 const stBow = (rows, dpsTip = false) => {
   const html = item({ ...BOW_TRADE_FR, stats: rows }, true);
-  return win(topBar(), dpsTip ? stDps(html, true) : html, price(BEFORE_FR, "fr"), foot("poe2scout il y a 12min · GGG trade il y a 2min"));
+  return win(topBar(), dpsTip ? stDps(html, true) : html, price(BEFORE_FR, "fr"), foot("poe2scout il y a 12m · GGG trade il y a 2m"));
 };
 
 // A line the trade site can't search (13e), in French: no range field either, so over the column too (code review of
@@ -78,7 +78,7 @@ const stUnique = rows => win(topBar(), item({ rarity: "unique", name: "Foulée d
   tags: ["niv. 72"], props: [["Bouclier d'énergie", "64"]], req: "Niveau requis 52 · 41 Int", filters: "6 filtres", statsLabel: "Statistiques (8)",
   tradeLabel: "Voir sur l'échange", tradeTitle: "Ouvrir la recherche sur le site d'échange", stats: rows }, true),
   price({ values: ["0.3", "3", "220"], offers: "9 offres", trend: "Stable sur les 7 derniers jours", stable: true }, "fr"),
-  foot("poe2scout il y a 12min · GGG trade il y a 2min"));
+  foot("poe2scout il y a 12m · GGG trade il y a 2m"));
 
 SECTIONS.unshift(["Small texts of the item block (22a): the DPS, the note of the price block, the filters without range field", [
   ["1 · Chosen · The DPS: its tooltip under the pointer, on each DPS", win(topBar(), stDps(item(BOW), false), price(RARE_ESTIMATE_BEFORE), foot())],

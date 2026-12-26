@@ -2,12 +2,6 @@
 
 What each step of the [roadmap](../roadmap.md) that isn't started yet must cover, in its order: its reasons, the owner's choices, what is left to decide or to measure. Read the section of a step when the step starts (`grep -n '^## ' docs/roadmap-details.md`), not at every session. Its text then leaves this file for its line in the roadmap, where its commits are listed, and goes from there to the [archive](roadmap-archive.md) once merged. The numbers are those the steps got when they were written down, not their order.
 
-## 22ag, a wait kept from the last launch shown at once
-
-Model: Fable 5.2, a guardrail of the trade site; Claude Code's advice, accepted on 2026-12-19.
-
-A wait kept from the last launch (the limits of the trade site, 22p4; the wait of a refusal since 22k) only shows at the first click on the search block, which looks ready until then (2026-11-22; worth more since 22aa2, 2026-12-16: the first press of the hotkey asks a search the thread holds back, and its item then waits for a click, `specs.md`, The first search started by the hotkey): the search thread tells the interface when the next search may leave in its answers alone (`Answer::next_search`, `src/trade/search.rs`). Fix: tell it once at its start, before any order; and tell then a refusal whose wait is still running (kept from the last launch), so that the hotkey leaves the searches to a click after it too (the risk accepted on 2026-12-17, `docs/trade-site-usage.md`, Guardrails: today one search of the hotkey may leave at the end of that wait). A refusal met during the session by the download of the item names or by another Exile Market would take the thread saying so when it holds an order back (a cause of its own, about 25 lines in the client of the trade site). One sub-step, the search block at the launch checked in the mock-up first.
-
 ## 22x, the defences of an armour piece searched
 
 Model: Opus 5.6 for the measure and the mock-up, Fable 5.2 for the code, the lines a defence counts being a matching of the game data; owner, 2026-12-13; planned after the release v0.5.0 of then, brought into v0.6.0 on 2026-12-24: it betters the estimate of every armour piece.

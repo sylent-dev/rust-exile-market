@@ -23,7 +23,7 @@ Tu avais trouvé le souci au test libre de 14b2 : Ctrl+D sur A, un min tapé, Ct
    ✅ B arrive avec ses filtres par défaut ; A revient avec son `12` et ton autre choix.
 
 2. **Les offres** : les offres de A sont arrivées à son premier Ctrl+D, sa recherche partant toute seule (22aa ; sinon clique sur la **loupe**). **Ctrl+D** sur B, puis sur A.
-   ✅ A revient avec ses offres et leur âge (« searched …s ago »), sans nouvelle recherche.
+   ✅ A revient avec ses offres et leur âge (« searched just now », puis « searched 1m ago » passé une minute), sans nouvelle recherche.
 
 3. **Le double chevron** : sur A, quand plus de 10 offres sont trouvées (« 10 of 13 online »), **Ctrl+D** sur B et attends ses offres (sa recherche part toute seule plus de 10 secondes après la précédente ; avant, attends la fin du décompte et clique sur la **loupe**). Puis **Ctrl+D** sur A et clique sur le **double chevron** sous la liste.
    ✅ Les 10 offres suivantes ajoutées sont bien des offres de A (même base, et proches de A pour les stats cochées), pas celles de B. C'est aussi le point 8 de la revue : la suite d'une ancienne recherche se charge encore. Refais-le en laissant passer **5 minutes** avant de revenir sur A ; si le message « The trade site can't be reached. » apparaît, note-le.

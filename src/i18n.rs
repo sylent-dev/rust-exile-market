@@ -26,6 +26,7 @@ use crate::window_error::Cause;
 use ids::*;
 pub use ids::{DOWNLOAD_QUOTE_COUNT, Message};
 
+mod durations;
 mod ids;
 
 /// The Fluent messages of each language, embedded in the executable.
@@ -139,7 +140,7 @@ impl Translator {
         self.format(STATUS_BAR, Some(&args))
     }
 
-    /// The state of the prices in the status bar, with their age (`12min ago`).
+    /// The state of the prices in the status bar, with their age (`12m ago`).
     #[must_use]
     pub fn status_prices(&self, age: &str) -> String {
         self.format_with(STATUS_PRICES, "age", age)
@@ -175,31 +176,6 @@ impl Translator {
             Failure::Unreachable => Message::PricesUnavailable,
             Failure::Unreadable => Message::PricesUnreadableRetrying,
         })
-    }
-
-    /// How long ago something happened, rounded down: `12min ago`, `3h ago`, `2d ago`.
-    #[must_use]
-    pub fn age(&self, age: Duration) -> String {
-        let minutes = age.as_secs() / 60;
-        let (id, name, count) = match minutes {
-            0 => return self.format(AGE_NOW, None),
-            1..60 => (AGE_MINUTES, "minutes", minutes),
-            60..1440 => (AGE_HOURS, "hours", minutes / 60),
-            _ => (AGE_DAYS, "days", minutes / 1440),
-        };
-        self.format_with(id, name, count)
-    }
-
-    /// A wait, rounded up so that it never ends too soon: `8s` under a minute, `4min` from it.
-    #[must_use]
-    pub fn wait(&self, wait: Duration) -> String {
-        let seconds = wait.as_secs() + u64::from(wait.subsec_nanos() > 0);
-        let (id, name, count) = if seconds < 60 {
-            (WAIT_SECONDS, "seconds", seconds)
-        } else {
-            (WAIT_MINUTES, "minutes", seconds.div_ceil(60))
-        };
-        self.format_with(id, name, count)
     }
 
     /// The title of the download of the prices, around the name of the league.
@@ -737,7 +713,7 @@ impl Translator {
         self.format_with(STATUS_TRADE_WAIT, "wait", self.wait(wait))
     }
 
-    /// The age of the offers, under their title: "searched 2min ago".
+    /// The age of the offers, under their title: "searched 2m ago".
     #[must_use]
     pub fn offers_searched(&self, age: &str) -> String {
         self.format_with(OFFERS_SEARCHED, "age", age)

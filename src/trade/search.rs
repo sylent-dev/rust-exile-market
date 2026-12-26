@@ -3,6 +3,10 @@
 //! of the currency exchange; then as many more offers of a search of items, when asked: the
 //! offers left to fetch go with its answer, so that each list of offers fetches the rest of
 //! its own search. Nothing runs in the background, and nothing is tried again by itself.
+//!
+//! The thread first tells the waits the last launch left ([`WaitsAtLaunch`]), before any
+//! order, so that the application shows them without a search to learn them; then it answers
+//! each order ([`SearchEvent`]).
 
 use std::path::PathBuf;
 use std::thread;
@@ -173,13 +177,34 @@ pub struct Answer {
     pub unread_limits: UnreadLimits,
 }
 
+/// What the last launch left to wait for, as the thread of the searches knows it at its
+/// start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WaitsAtLaunch {
+    /// When the next search of each kind may leave: at once when nothing is kept.
+    pub next_search: NextSearch,
+    /// Whether the wait of a refusal of the trade site still runs, whichever request it
+    /// refused: its file tells neither a search from the download of the item names, nor its
+    /// status. A refusal whose wait is over doesn't count.
+    pub refusal_wait_runs: bool,
+}
+
+/// What the thread of the searches tells the application.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SearchEvent {
+    /// Once, at its start, before the answer to any order.
+    Started(WaitsAtLaunch),
+    /// The answer to an order.
+    Answered(Answer),
+}
+
 /// The searches of offers, on their own thread for as long as this value lives.
 pub struct OfferSearch {
-    worker: Worker<Answer, Order>,
+    worker: Worker<SearchEvent, Order>,
 }
 
 impl OfferSearch {
-    /// Starts the thread; `wake` is called from it after each answer. No request is sent
+    /// Starts the thread; `wake` is called from it after each event. No request is sent
     /// during the wait of `refusal`, shared with the download of the item names, and the
     /// requests are counted from one launch to the next in `cache_directory`.
     ///
@@ -203,6 +228,11 @@ impl OfferSearch {
     ) -> Self {
         let worker = Worker::spawn("trade-search", OnDrop::Detach, wake, move |outbox, wake| {
             let mut searches = Searches { client: open() };
+            // Before any order: no answer of the thread comes before it.
+            if !outbox.send(SearchEvent::Started(searches.waits_at_launch())) {
+                return;
+            }
+            wake();
             loop {
                 let order = match outbox.wait_for_order(Duration::MAX) {
                     Waited::Order(order) => order,
@@ -212,7 +242,7 @@ impl OfferSearch {
                 let Some(order) = latest(order, outbox) else {
                     return;
                 };
-                if !outbox.send(searches.answer(order)) {
+                if !outbox.send(SearchEvent::Answered(searches.answer(order))) {
                     return;
                 }
                 wake();
@@ -227,10 +257,10 @@ impl OfferSearch {
         self.worker.order(order);
     }
 
-    /// Gives the answers received since the last call to `handle`, without waiting; `true`
+    /// Gives the events received since the last call to `handle`, without waiting; `true`
     /// the first time the thread is found gone (a panic): no answer will come any more.
     #[must_use]
-    pub fn receive(&mut self, handle: impl FnMut(Answer)) -> bool {
+    pub fn receive(&mut self, handle: impl FnMut(SearchEvent)) -> bool {
         self.worker.receive(handle)
     }
 }
@@ -238,7 +268,7 @@ impl OfferSearch {
 /// The order to answer among `first` and the orders given meanwhile: the last search, since
 /// the player only sees its offers, or else one request of more offers; `None` when the
 /// application asks the thread to stop.
-fn latest(first: Order, outbox: &Outbox<Answer, Order>) -> Option<Order> {
+fn latest(first: Order, outbox: &Outbox<SearchEvent, Order>) -> Option<Order> {
     let mut latest = first;
     while let Some(waited) = outbox.pending_order() {
         match waited {
@@ -257,6 +287,26 @@ struct Searches<T> {
 }
 
 impl<T: Transport> Searches<T> {
+    /// What the last launch left to wait for, read as the thread starts: the limits and the
+    /// time of the last search its client read in the cache directory, and the wait of a
+    /// refusal. A refusal the download of the item names met since the launch, before the
+    /// thread started, counts as one kept: on the safe side.
+    fn waits_at_launch(&self) -> WaitsAtLaunch {
+        let now = Instant::now();
+        WaitsAtLaunch {
+            next_search: self.next_search(now),
+            refusal_wait_runs: self.client.refused_until(now).is_some(),
+        }
+    }
+
+    /// When the next search of each kind may leave, `now` at the earliest.
+    fn next_search(&self, now: Instant) -> NextSearch {
+        NextSearch {
+            items: self.client.next_search(SearchKind::Items, now),
+            exchange: self.client.next_search(SearchKind::Exchange, now),
+        }
+    }
+
     /// The answer to `order`: its outcome, a failure too, which the log tells, when the next
     /// search of each kind may leave, and what couldn't be read of the limits so far.
     fn answer(&mut self, order: Order) -> Answer {
@@ -274,14 +324,9 @@ impl<T: Transport> Searches<T> {
                 TradeError::Http(error) => Outcome::Failed(Failure::of(&error)),
             }
         });
-        let now = Instant::now();
-        let next_search = NextSearch {
-            items: self.client.next_search(SearchKind::Items, now),
-            exchange: self.client.next_search(SearchKind::Exchange, now),
-        };
         Answer {
             outcome,
-            next_search,
+            next_search: self.next_search(Instant::now()),
             unread_limits: self.client.unread_limits().clone(),
         }
     }

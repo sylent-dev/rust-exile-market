@@ -32,11 +32,11 @@ Si une recherche échoue ou est refusée pendant les tests (le réseau, le site 
    ✅ Dans le journal, la ligne « Trade site: first search asked by the hotkey », puis « Trade site: N offers found (stat filters: K) ».
 
 2. **Une attente la retient** : moins de 10 secondes après, **Ctrl+D** sur B. Regarde la fenêtre pendant 20 secondes sans rien toucher. Puis refais **Ctrl+D** sur B.
-   ✅ B s'affiche avec le décompte dans le bloc (« 8s »), la ligne « Search the offers below to estimate its price. » sous les tirets, et rien ne part. À la fin du décompte, la loupe blanche revient et **rien ne part tout seul** : pas de roue, pas de nouvelle ligne « first search asked by the hotkey » dans le journal.
+   ✅ B s'affiche avec le décompte dans le bloc (« 8 » au-dessus de « SEC »), la ligne « Search the offers below to estimate its price. » sous les tirets, et rien ne part. À la fin du décompte, la loupe blanche revient et **rien ne part tout seul** : pas de roue, pas de nouvelle ligne « first search asked by the hotkey » dans le journal.
    ✅ Au second Ctrl+D sur B, sa recherche part toute seule, comme au test 1.
 
 3. **Ce qui ne part jamais tout seul** : attends 10 secondes après la recherche du test 2, pour qu'aucune attente ne retienne rien. **Ctrl+D** sur A ; puis sur l'unique ; puis sur le joyau rare. Enfin, dans la fenêtre principale (pas celle par-dessus le jeu), copie C avec **Ctrl+C**.
-   ✅ A revient avec ses offres et leur âge (« searched …s ago »), sans nouvelle recherche.
+   ✅ A revient avec ses offres et leur âge (« searched just now », puis « searched 1m ago » passé une minute), sans nouvelle recherche.
    ✅ L'unique montre son prix tout de suite ; sa loupe blanche attend un clic, sans battement.
    ✅ Le joyau dit « Check a stat that sets this item apart to estimate it. » (« Cochez une statistique qui distingue cet objet pour l'estimer. ») ; sa loupe attend, sans battement.
    ✅ C, copié avec Ctrl+C, garde la ligne « Search the offers below to estimate its price. » et sa loupe blanche : rien ne part. (L'anneau blanc qui s'élargit deux fois autour de la loupe ne se voit que si la fenêtre principale est à l'écran dans les 2 secondes après la copie, sur un deuxième écran.)
@@ -52,7 +52,7 @@ Si une recherche échoue ou est refusée pendant les tests (le réseau, le site 
    ✅ Au clic, la recherche repart, et dans le journal sa ligne « Trade site: N offers found (stat filters: K) » donne un K plus petit que celui de la première recherche de D : les lignes cochées par le réglage étaient bien dans la première recherche, et n'y sont plus. Deux K égaux alors que le réglage avait coché des lignes de D : ❌, avec ces deux lignes du journal en remarque.
 
 6. **Test libre** : trie ton butin au raccourci pendant quelques minutes, comme en jeu, le réglage coché.
-   ✅ Jamais plus d'une recherche toutes les 10 secondes ; note toute recherche que tu n'attendais pas, et toute attente longue (« Trade site limit: next search in … »).
+   ✅ Jamais plus d'une recherche toutes les 10 secondes ; note toute recherche que tu n'attendais pas, et toute attente longue (« Trade site limit reached: next search in … »).
 
 ## Résultats
 

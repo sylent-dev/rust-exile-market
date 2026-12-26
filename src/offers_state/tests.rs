@@ -1,4 +1,6 @@
-use super::fixtures::{after, answer, exchange_search, item_search, item_search_among};
+use super::fixtures::{
+    after, answer, exchange_search, item_search, item_search_among, refusal_kept_until,
+};
 use super::*;
 use crate::language::Language;
 use crate::trade::offers::fixtures::{exchange_offer, item_offer};
@@ -783,4 +785,80 @@ fn the_answer_to_an_item_left_tells_too_whether_the_hotkey_searches() {
     assert_eq!(offers.state(), &OffersState::Idle);
     assert_eq!(offers.clone().search_by_hotkey(item_search(), now), None);
     assert!(offers.search(item_search(), now).is_some(), "on a click");
+}
+
+#[test]
+fn a_wait_kept_from_the_last_launch_holds_the_searches_back_before_any_answer() {
+    let now = Instant::now();
+    let after = |seconds| now + Duration::from_secs(seconds);
+    let mut offers = Offers::default();
+
+    offers.apply_waits_at_launch(WaitsAtLaunch {
+        next_search: NextSearch {
+            items: after(240),
+            exchange: after(8),
+        },
+        refusal_wait_runs: false,
+    });
+
+    assert_eq!(offers.state(), &OffersState::Idle);
+    assert_eq!(
+        offers.wait(SearchKind::Items, now),
+        Duration::from_secs(240)
+    );
+    assert_eq!(
+        offers.wait(SearchKind::Exchange, now),
+        Duration::from_secs(8)
+    );
+    assert_eq!(offers.clone().search(item_search(), after(239)), None);
+    assert!(offers.clone().search(exchange_search(), after(8)).is_some());
+    // A limit, no refusal: once it is over, the hotkey searches as after any wait.
+    assert!(!offers.left_to_a_click());
+    assert!(offers.search_by_hotkey(item_search(), after(240)).is_some());
+}
+
+#[test]
+fn a_refusal_kept_from_the_last_launch_leaves_each_search_to_a_click_until_an_answer() {
+    let now = Instant::now();
+    let later = now + Duration::from_mins(28);
+    let mut offers = Offers::default();
+
+    offers.apply_waits_at_launch(refusal_kept_until(later));
+
+    assert!(offers.left_to_a_click());
+    assert_eq!(offers.clone().search(item_search(), now), None);
+    // Its wait over, a click alone searches.
+    assert_eq!(offers.clone().search_by_hotkey(item_search(), later), None);
+    assert!(offers.search(item_search(), later).is_some(), "on a click");
+    // The trade site answers, even with no offer: the hotkey searches again.
+    offers.apply(
+        answer(items(&[], false), after(later, 0)),
+        SystemTime::UNIX_EPOCH,
+    );
+    assert!(!offers.left_to_a_click());
+    assert!(offers.search_by_hotkey(item_search(), later).is_some());
+}
+
+/// An order asked before the thread of the searches told the waits kept: the thread holds it
+/// back, and its answer is still the one of that order.
+#[test]
+fn the_waits_kept_leave_the_order_awaited_its_answer() {
+    let now = Instant::now();
+    let later = now + Duration::from_mins(28);
+    let mut offers = Offers::default();
+    assert!(offers.search_by_hotkey(item_search(), now).is_some());
+
+    offers.apply_waits_at_launch(refusal_kept_until(later));
+
+    assert_eq!(offers.state(), &OffersState::Searching);
+    assert!(offers.busy());
+    let held_back = Outcome::Limited {
+        until: later,
+        cause: WaitCause::Limits,
+    };
+    offers.apply(answer(held_back, after(later, 0)), SystemTime::UNIX_EPOCH);
+    assert_eq!(offers.state(), &OffersState::Limited(WaitCause::Limits));
+    assert!(!offers.busy());
+    // Nothing was sent: the refusal kept still leaves the searches to a click.
+    assert!(offers.left_to_a_click());
 }

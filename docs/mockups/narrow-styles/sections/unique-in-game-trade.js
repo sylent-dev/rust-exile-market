@@ -90,5 +90,5 @@ SECTIONS.unshift(["Unique from the in-game trade (13k2e5): which lines vary, Sou
   ["A · Today, like Exiled Exchange 2: every line fixed, the unique searched by its name", win(topBar(), item({ ...SOUL_TETHER, stats: soulTetherA }, true), price(SOUL_TETHER_PRICE), foot())],
   ["B · Each line with a number a filter, unchecked, at its value, without bar nor range", win(topBar(), item({ ...SOUL_TETHER, stats: soulTetherB }, true), price(SOUL_TETHER_PRICE), foot())],
   ["C · Chosen · The rolls of poe2scout: as in the advanced copy, the Vaal modifier as in B", win(topBar(), item({ ...SOUL_TETHER, filters: "3 filters", stats: soulTetherC }, true), price(SOUL_TETHER_PRICE), foot())],
-  ["C · French: +20 d'Intelligence, which poe2scout doesn't hold, as in B", win(topBar(), item({ ...SOUL_TETHER_FR, stats: soulTetherCFr }, true), price({ ...SOUL_TETHER_PRICE, offers: "3981 offres", trend: "Stable sur les 7 derniers jours" }, "fr"), foot("poe2scout il y a 12min · GGG trade il y a 2min"))],
+  ["C · French: +20 d'Intelligence, which poe2scout doesn't hold, as in B", win(topBar(), item({ ...SOUL_TETHER_FR, stats: soulTetherCFr }, true), price({ ...SOUL_TETHER_PRICE, offers: "3981 offres", trend: "Stable sur les 7 derniers jours" }, "fr"), foot("poe2scout il y a 12m · GGG trade il y a 2m"))],
 ]]);

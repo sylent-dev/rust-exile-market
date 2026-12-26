@@ -16,7 +16,7 @@ use super::{
     overshoot,
 };
 use crate::i18n::{Linked, Message, Translator};
-use crate::offers_state::Offers;
+use crate::offers_state::{Offers, is_long_wait};
 use crate::trade::search::{Failure, WaitCause};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{icons, widgets};
@@ -27,6 +27,9 @@ const BLOCK_SIZE: f32 = HEAD_HEIGHT;
 
 /// The space between the count and the action block, and before the count.
 const COUNT_GAP: f32 = 12.0;
+
+/// The space between the number of the countdown and its unit under it.
+const COUNTDOWN_GAP: f32 = 2.0;
 
 /// The icons of the search and refresh blocks.
 const SEARCH_ICON: f32 = 22.0;
@@ -116,6 +119,43 @@ impl Head {
     }
 }
 
+/// Paints the countdown of `wait` in the middle of `rect`, the waiting block: its number
+/// over its unit in capitals, each on a line as high as its font, both in the weak color of
+/// a block that takes no click. Each digit has a cell as wide as the widest one, so that the
+/// number doesn't move sideways as it counts down: the "1" of the font is narrower.
+fn paint_countdown(ui: &Ui, i18n: &Translator, rect: Rect, wait: Duration) {
+    let (number, unit) = i18n.countdown(wait);
+    let (number_font, unit_font) = (text::countdown_number(), text::countdown_unit());
+    let (number_height, unit_height) = (number_font.size, unit_font.size);
+    let top = rect.center().y - (number_height + COUNTDOWN_GAP + unit_height) / 2.0;
+    // In the middle of a line `height` high, around `center`.
+    let paint = |galley: Arc<Galley>, center: f32, line_top: f32, height: f32| {
+        let size = galley.size();
+        let at = pos2(center - size.x / 2.0, line_top + (height - size.y) / 2.0);
+        ui.painter().galley(at, galley, color::WEAK);
+    };
+    let digit_line = |digit: char| widgets::text_line(ui, digit, number_font.clone());
+    let cell = ('0'..='9')
+        .map(|digit| digit_line(digit).size().x)
+        .fold(0.0, f32::max);
+    let digits = number.to_string();
+    #[expect(clippy::cast_precision_loss, reason = "four digits at most")]
+    let left = rect.center().x - cell * digits.len() as f32 / 2.0;
+    let mut center = left + cell / 2.0;
+    for digit in digits.chars() {
+        paint(digit_line(digit), center, top, number_height);
+        center += cell;
+    }
+    let unit = widgets::spaced_line(
+        ui,
+        unit.to_uppercase(),
+        unit_font,
+        text::COUNTDOWN_UNIT_LETTER_SPACING,
+    );
+    let unit_top = top + number_height + COUNTDOWN_GAP;
+    paint(unit, rect.center().x, unit_top, unit_height);
+}
+
 /// The line of the title row after a search that failed for `failure`, and what to do under
 /// the row: nothing when trying again is enough.
 pub(super) fn failure_lines(
@@ -142,9 +182,7 @@ pub(super) fn limited_lines(
         return None;
     }
     Some(match cause {
-        WaitCause::Limits | WaitCause::TooManyRequests => {
-            ((i18n.offers_limit(wait), color::WARNING), None)
-        }
+        WaitCause::Limits | WaitCause::TooManyRequests => (limit_line(i18n, wait), None),
         WaitCause::Forbidden => (
             (i18n.offers_forbidden(wait), color::WARNING),
             Some(i18n.offers_forbidden_hint()),
@@ -152,16 +190,32 @@ pub(super) fn limited_lines(
     })
 }
 
-/// The line of the title row before a search, in its color: one search per click; or, while
-/// the price-check hotkey that would search by itself (`hotkey_searches`) leaves the searches
-/// of `offers` to a click, what happened and what to do, since the search block looks ready
-/// and the player expects the hotkey to search (`specs.md`, The first search started by the
-/// hotkey).
+/// The line of a long `wait` before the next search, in its color, whatever asked it: when to
+/// come back; none for a wait that isn't long ([`is_long_wait`]).
+pub(super) fn long_wait_line(i18n: &Translator, wait: Duration) -> Option<(String, Color32)> {
+    is_long_wait(wait).then(|| limit_line(i18n, wait))
+}
+
+/// The line of a limit of the trade site, in its color: the next search in `wait`.
+fn limit_line(i18n: &Translator, wait: Duration) -> (String, Color32) {
+    (i18n.offers_limit(wait), color::WARNING)
+}
+
+/// The line of the title row before a search, in its color, `wait` left before it may leave:
+/// one search per click; or, while the price-check hotkey that would search by itself
+/// (`hotkey_searches`) leaves the searches of `offers` to a click, what happened and what to
+/// do, since the search block looks ready and the player expects the hotkey to search
+/// (`specs.md`, The first search started by the hotkey). A long wait tells its own line
+/// first ([`long_wait_line`]).
 pub(super) fn search_hint(
     i18n: &Translator,
     offers: &Offers,
+    wait: Duration,
     hotkey_searches: bool,
 ) -> (String, Color32) {
+    if let Some(line) = long_wait_line(i18n, wait) {
+        return line;
+    }
     let message = if hotkey_searches && offers.left_to_a_click() {
         Message::OffersLeftToClick
     } else {
@@ -331,7 +385,8 @@ impl OffersBlock<'_> {
     }
 
     /// The label and the line under it, the count on the right, then the action block in
-    /// the top right corner; whether the block was clicked.
+    /// the top right corner; whether the block was clicked. A line too long for its place is
+    /// cut, and told whole by its tooltip.
     pub(super) fn head(&self, ui: &mut Ui, head: &Head) -> bool {
         let (rect, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), HEAD_HEIGHT), Sense::hover());
@@ -355,21 +410,23 @@ impl OffersBlock<'_> {
             );
         }
         let label = label(ui, self.i18n);
-        // Cut with "…" in a window too narrow for it.
+        // Cut with "…" in a window too narrow for it, and then whole under the pointer.
         let line = widgets::truncated_line(
             ui,
             head.line.as_str(),
             text::small(),
             (line_right - left).max(0.0),
         );
-        let painter = ui.painter();
         let top = rect.center().y - (label.size().y + TITLE_GAP + line.size().y) / 2.0;
+        let line_rect =
+            Rect::from_min_size(pos2(left, top + label.size().y + TITLE_GAP), line.size());
+        if line.elided {
+            ui.interact(line_rect, ui.scope_id().with("offers-line"), Sense::hover())
+                .on_hover_text(head.line.as_str());
+        }
+        let painter = ui.painter();
         painter.galley(pos2(left, top), label.clone(), color::WEAK);
-        painter.galley(
-            pos2(left, top + label.size().y + TITLE_GAP),
-            line,
-            head.line_color,
-        );
+        painter.galley(line_rect.min, line, head.line_color);
         self.action_block(ui, block_rect, head.block)
     }
 
@@ -419,10 +476,7 @@ impl OffersBlock<'_> {
             Block::Waiting(wait) => {
                 painter.rect_filled(rect, 0.0, color::CONTROL);
                 if let Some(wait) = wait {
-                    let galley = widgets::text_line(ui, i18n.wait(wait), text::countdown());
-                    let size = galley.size();
-                    ui.painter()
-                        .galley(rect.center() - size / 2.0, galley, color::WEAK);
+                    paint_countdown(ui, i18n, rect, wait);
                 }
             }
         }

@@ -17,7 +17,7 @@
 
 const OV_BOW_PRICE = { estimate: true, values: ["2.4", "24", "1.7K"], offers: "18 similar", note: "Median of the 5 cheapest similar offers." };
 const OV_BOW_OFFERS = { count: "10 of 18 online", columns: ["Price", "Listed"], rows: [
-  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "2", k: "div", when: "20min ago" }, { v: "2.2", k: "div", when: "4h ago" },
+  { v: "300", k: "ex", when: "1h ago", sus: true }, { v: "2", k: "div", when: "20m ago" }, { v: "2.2", k: "div", when: "4h ago" },
   { v: "2.4", k: "div", when: "1d ago", away: true }, { v: "2.5", k: "div", when: "2h ago" }, { v: "3", k: "div", when: "6h ago" }] };
 // The items of the screen: the panel, the cell (column, row) and size in cells, and the window each opens.
 const OV_ITEMS = {
@@ -31,7 +31,7 @@ const OV_ITEMS = {
 // The window over the game: the blocks of the narrow window, without title bar; in the status bar, the sources on
 // the left and the league on the right, on the color of its trade as in the title bar, the whole height of the bar,
 // not clickable (owner, 2026-11-01).
-const ovWin = (...blocks) => win(...blocks, `<div class="foot a ov-foot"><span>poe2scout 12min ago · GGG trade 2min ago</span><span class="ov-league">Forbidden Rites</span></div>`);
+const ovWin = (...blocks) => win(...blocks, `<div class="foot a ov-foot"><span>poe2scout 12m ago · GGG trade 2m ago</span><span class="ov-league">Forbidden Rites</span></div>`);
 const OV = { cell: 70, panel: 888, width: 420, stash: [24, 200], inventory: [2560 - 888 + 24, 880] };
 
 const ovItemsHtml = panel => Object.entries(OV_ITEMS).filter(([, it]) => it.panel === panel).map(([key, it]) => {

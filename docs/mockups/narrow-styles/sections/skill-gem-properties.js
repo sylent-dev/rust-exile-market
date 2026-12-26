@@ -93,7 +93,7 @@ const gemUnfolded = (it, rule, { priced } = {}) => {
   const count = rows.filter(([, , check]) => check).length;
   return win(topBar(), item({ ...gem({ ...it, filters: filterWord(count, it.fr) }), stats: gemStats(rows, it.fr) }, true),
     price(priced ?? (it.fr ? GEM_PRICE_FR : GEM_PRICE), it.fr ? "fr" : "en"), offers({ state: "idle" }, it.fr ? "fr" : "en"),
-    foot(it.fr ? "poe2scout il y a 12min · GGG trade il y a 2min" : undefined));
+    foot(it.fr ? "poe2scout il y a 12m · GGG trade il y a 2m" : undefined));
 };
 const today = it => win(topBar(), item({ ...gem(it, "tag", "plain"), tags: [`${it.sockets} sockets`], base: undefined }),
   price(GEM_PRICE_TODAY), offers({ state: "idle" }), foot());

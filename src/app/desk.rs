@@ -14,13 +14,13 @@ use crate::item::CopiedItem;
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::market::MarketEvent;
-use crate::offers_state::LONG_WAIT;
+use crate::offers_state::is_long_wait;
 use crate::recent_items::{RecentItems, ShownSearch};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
 use crate::trade::query::{SearchKind, Sellers};
-use crate::trade::search::{Answer, Order, Search};
+use crate::trade::search::{Order, Search, SearchEvent};
 use crate::ui::{self, ItemBlockAction, OffersAction, TradeStatus, UnreadableItem};
 
 /// What a window draws the item shown with: read once a frame, for both windows and the status
@@ -222,9 +222,13 @@ impl Desk {
         self.recent.forget_offers();
     }
 
-    /// Takes in the answer of a search of the trade site, at `clock`.
-    pub(super) fn apply_answer(&mut self, answer: Answer, clock: SystemTime) {
-        self.search.offers.apply(answer, clock);
+    /// Takes in what the thread of the searches tells, at `clock`: the waits the last launch
+    /// kept, then the answer of each search of the trade site.
+    pub(super) fn apply_search_event(&mut self, event: SearchEvent, clock: SystemTime) {
+        match event {
+            SearchEvent::Started(waits) => self.search.offers.apply_waits_at_launch(waits),
+            SearchEvent::Answered(answer) => self.search.offers.apply(answer, clock),
+        }
     }
 
     /// What the trade site told of its limits that the searches couldn't read, since the
@@ -276,7 +280,7 @@ impl Desk {
             self.search.offers.wait(kind, now),
             self.search.offers.last_search(),
         ) {
-            (wait, _) if wait > LONG_WAIT => TradeStatus::Waiting(wait),
+            (wait, _) if is_long_wait(wait) => TradeStatus::Waiting(wait),
             (_, Some(searched)) => {
                 TradeStatus::Searched(clock.duration_since(searched).unwrap_or_default())
             }
