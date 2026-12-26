@@ -117,45 +117,74 @@ fn note(ui: &mut Ui, words: String) {
     ui.label(RichText::new(words).font(text::note()).color(color::FAINT));
 }
 
-/// A small title, in a row, with the fill of the prefixes and suffixes, then their open places:
-/// the tags of their filter in `filters` on an item whose search can ask for them, lighter
-/// words otherwise.
+/// A small title, in a row, and what follows it: the quality the defences or the physical DPS
+/// were brought to ([`compared_quality`]); the fill of the prefixes and suffixes, then their
+/// open places: the tags of their filter in `filters` on an item whose search can ask for
+/// them, lighter words otherwise.
 fn group_title(ui: &mut Ui, group: Group, filters: &mut Filters, i18n: &Translator) {
-    let (message, fill) = match group {
-        Group::Item => (Message::GroupItem, None),
-        Group::Weapon => (Message::GroupWeapon, None),
-        Group::Waystone => (Message::GroupWaystone, None),
-        Group::Gem => (Message::GroupGem, None),
-        Group::Pseudo => (Message::GroupPseudo, None),
-        Group::Enchant => (Message::GroupEnchant, None),
-        Group::Runes => (Message::GroupRunes, None),
-        Group::Implicit => (Message::GroupImplicit, None),
-        Group::Prefixes(fill) => (Message::GroupPrefixes, Some(fill)),
-        Group::Suffixes(fill) => (Message::GroupSuffixes, Some(fill)),
-        Group::Explicit => (Message::GroupExplicit, None),
-        Group::Unique => (Message::GroupUnique, None),
-    };
     ui.spacing_mut().item_spacing.x = TITLE_GAP;
-    widgets::small_title(ui, &i18n.text(message), color::FAINT);
-    let Some(fill) = fill else {
-        return;
+    widgets::small_title(ui, &i18n.text(title(group)), color::FAINT);
+    let fill = match group {
+        Group::Prefixes(fill) | Group::Suffixes(fill) => fill,
+        Group::Weapon { raised_to_quality } | Group::Defences { raised_to_quality } => {
+            if let Some(quality) = raised_to_quality {
+                compared_quality(ui, quality, i18n);
+            }
+            return;
+        }
+        Group::Item
+        | Group::Waystone
+        | Group::Gem
+        | Group::Pseudo
+        | Group::Enchant
+        | Group::Runes
+        | Group::Implicit
+        | Group::Explicit
+        | Group::Unique => return,
     };
     let (count, open) = fill_words(fill, i18n);
     let separator = text::SEPARATOR;
     if let Some(filter) = OpenPlaces::of_group(group) {
         // The space after the dot is the one before the first tag.
-        fill_label(ui, format!("{count}{}", separator.trim_end()), color::WEAK);
+        title_words(ui, format!("{count}{}", separator.trim_end()), color::WEAK);
         open_tags::show(ui, filter, filters, i18n);
     } else if let Some(open) = open {
-        fill_label(ui, format!("{count}{separator}{open}"), color::ACCENT);
+        title_words(ui, format!("{count}{separator}{open}"), color::ACCENT);
     } else {
-        fill_label(ui, count, color::WEAK);
+        title_words(ui, count, color::WEAK);
     }
 }
 
-/// The `words` of the fill of an affix, after the title of its group.
-fn fill_label(ui: &mut Ui, words: String, tint: Color32) {
-    ui.label(RichText::new(words).font(text::label()).color(tint));
+/// The title of `group`.
+fn title(group: Group) -> Message {
+    match group {
+        Group::Item => Message::GroupItem,
+        Group::Weapon { .. } => Message::GroupWeapon,
+        Group::Defences { .. } => Message::GroupDefences,
+        Group::Waystone => Message::GroupWaystone,
+        Group::Gem => Message::GroupGem,
+        Group::Pseudo => Message::GroupPseudo,
+        Group::Enchant => Message::GroupEnchant,
+        Group::Runes => Message::GroupRunes,
+        Group::Implicit => Message::GroupImplicit,
+        Group::Prefixes(_) => Message::GroupPrefixes,
+        Group::Suffixes(_) => Message::GroupSuffixes,
+        Group::Explicit => Message::GroupExplicit,
+        Group::Unique => Message::GroupUnique,
+    }
+}
+
+/// After the title of a group whose numbers were brought to `quality`, in percent, the words
+/// that say it, "at 20% quality", their tooltip telling why.
+fn compared_quality(ui: &mut Ui, quality: u32, i18n: &Translator) {
+    let words = title_words(ui, i18n.compared_quality(quality), color::WEAK);
+    tooltips::wrapped(words, &i18n.compared_quality_tooltip(quality));
+}
+
+/// The `words` after the title of a group, in its row: the fill of an affix, the quality the
+/// numbers of the group were brought to.
+fn title_words(ui: &mut Ui, words: String, tint: Color32) -> Response {
+    ui.label(RichText::new(words).font(text::label()).color(tint))
 }
 
 /// The words of `fill` in `i18n`: its count, "2 of 3", alone without most, then its open

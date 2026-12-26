@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use crate::format;
-use crate::item::{Affix, Item, ItemState, Range, WaystoneProperty};
+use crate::item::{Affix, Defence, Item, ItemState, Range, WaystoneProperty};
 use crate::trade::pseudo::Pseudo;
 
 /// A line of a modifier of the item: the index of its modifier among the modifiers of the
@@ -60,7 +60,10 @@ impl FilterKey {
                 | Property::WaystoneTier
                 | Property::GemLevel
                 | Property::GemSockets => true,
-                Property::PhysicalDps | Property::ElementalDps | Property::Waystone(_) => false,
+                Property::PhysicalDps
+                | Property::ElementalDps
+                | Property::Defence(_)
+                | Property::Waystone(_) => false,
             },
         }
     }
@@ -79,6 +82,9 @@ pub enum Property {
     PhysicalDps,
     /// Fire, cold and lightning together.
     ElementalDps,
+    /// A defence of an armour piece or a shield, at the quality the trade site compares it at
+    /// ([`crate::trade::quality::ComparedQuality`]).
+    Defence(Defence),
     /// The tier of a waystone, searched between a minimum and a maximum.
     WaystoneTier,
     Waystone(WaystoneProperty),

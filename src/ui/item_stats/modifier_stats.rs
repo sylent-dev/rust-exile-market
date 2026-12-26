@@ -16,13 +16,14 @@ use crate::trade::stat_filters::LineStats;
 pub(super) struct LineContext<'r> {
     /// They tell the lines better lower.
     pub(super) copied_lines: &'r CopiedLines,
-    /// They tell the numbers of each line its stat counts, and the lines a DPS or a pseudo
-    /// total counts.
+    /// They tell the numbers of each line its stat counts, and the lines a DPS, a defence or a
+    /// pseudo total counts.
     pub(super) line_stats: &'r LineStats,
     /// They tell the rolls of every tier of a line of a prefix or suffix.
     pub(super) tier_rolls: &'r TierRolls,
-    /// The DPS and the pseudo totals checked at first, which count lines of the item.
-    pub(super) checked_totals: Vec<FilterKey>,
+    /// The DPS, the defences and the pseudo totals checked at first, which count lines of the
+    /// item.
+    pub(super) checked_sums: Vec<FilterKey>,
     /// How the lines none of them counts start.
     pub(super) lines_start: LinesStart,
     /// The share of the values of a rare, magic or normal item the filters of its lines start
@@ -30,8 +31,9 @@ pub(super) struct LineContext<'r> {
     pub(super) start: FilterStart,
 }
 
-/// How the modifier lines of an item start, but those a DPS or a pseudo total checked at first
-/// counts, unchecked. The lines of a unique read none of this ([`super::uniques`]).
+/// How the modifier lines of an item start, but those a DPS, a defence or a pseudo total
+/// checked at first counts, unchecked. The lines of a unique read none of this
+/// ([`super::uniques`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum LinesStart {
     /// A magic or normal item.
@@ -46,9 +48,9 @@ pub(super) enum LinesStart {
 }
 
 impl LineContext<'_> {
-    /// The line `key` of an implicit modifier starts checked: never when a DPS or a pseudo
-    /// total checked at first counts it already (a line a total adds up), nor on an item whose
-    /// lines start unchecked or by their tier, which such a line hasn't.
+    /// The line `key` of an implicit modifier starts checked: never when a DPS, a defence or a
+    /// pseudo total checked at first counts it already (a line a total adds up), nor on an item
+    /// whose lines start unchecked or by their tier, which such a line hasn't.
     pub(super) fn implicit_starts_checked(&self, key: StatKey) -> bool {
         match self.lines_start {
             LinesStart::Checked => !self.is_counted(key),
@@ -56,10 +58,11 @@ impl LineContext<'_> {
         }
     }
 
-    /// The line `key` of `modifier`, a prefix or a suffix, starts checked: never when a DPS or
-    /// a pseudo total checked at first counts it already (the damage and the attack speed of a
-    /// weapon, a line a total adds up); on a rare, when the worst tier written under it tells
-    /// its roll and is among those the setting checks ([`Self::worst_tier`]).
+    /// The line `key` of `modifier`, a prefix or a suffix, starts checked: never when a DPS, a
+    /// defence or a pseudo total checked at first counts it already (the damage and the attack
+    /// speed of a weapon, what adds to a defence of an armour piece or increases it, a line a
+    /// total adds up); on a rare, when the worst tier written under it tells its roll and is
+    /// among those the setting checks ([`Self::worst_tier`]).
     pub(super) fn affix_starts_checked(&self, key: StatKey, modifier: &Modifier) -> bool {
         let by_its_item = match self.lines_start {
             LinesStart::Checked => true,
@@ -106,11 +109,11 @@ impl LineContext<'_> {
         }
     }
 
-    /// A DPS or a pseudo total checked at first counts the line `key`.
+    /// A DPS, a defence or a pseudo total checked at first counts the line `key`.
     fn is_counted(&self, key: StatKey) -> bool {
-        self.checked_totals
+        self.checked_sums
             .iter()
-            .any(|&total| self.line_stats.counts_in(key, total))
+            .any(|&sum| self.line_stats.counts_in(key, sum))
     }
 
     /// The half of the range field the stat `key` fills: the maximum for a line better lower.

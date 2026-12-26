@@ -13,18 +13,21 @@
 //! [`LineStats::property_rules_out`]): it compares the item only when it rules out items of its
 //! base, those that have nothing but what the base gives, read once with the lines: its
 //! implicits at their best roll, its runes and its enchantments ([`Line::reach`]), and the
-//! damage of its base ([`base_reach::base_dps`]). A rare or magic item is estimated only from a
-//! search with such a filter, and a pseudo total or a DPS the base reaches starts unchecked.
+//! damage of its base ([`base_reach::base_dps`]) and its defences
+//! ([`base_reach::base_defences`]). A rare or magic item is estimated only from a search with
+//! such a filter, and a pseudo total, a DPS or a defence the base reaches starts unchecked.
 
 mod base_reach;
 
-use base_reach::{ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_dps, line_reach};
+use base_reach::{
+    DefenceStats, ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_defences, base_dps, line_reach,
+};
 
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
 use crate::filters::{Filter, FilterKey, Property, StatKey};
 use crate::game_data::{self, AffixLimits, LineMatch, TradeStats};
-use crate::item::{Affix, BaseDps, Item, Modifier, ModifierKind, Rarity, StatLine};
+use crate::item::{Affix, BaseDps, Defence, Item, Modifier, ModifierKind, Rarity, StatLine};
 
 /// The stats of the trade site of the lines that add prefixes or suffixes to those an item
 /// can have, or take some away: `+1 Suffix Modifier allowed` of a rune, `-1 Prefix Modifier
@@ -348,6 +351,9 @@ pub struct LineStats {
     pseudo_reach: Vec<(Pseudo, f64)>,
     /// The DPS the base of a weapon reaches with them, the physical one at the usual quality.
     dps_reach: Option<BaseDps>,
+    /// What the base of an armour piece reaches with them of each defence the item has but its
+    /// block, at the usual quality.
+    defence_reach: Vec<(Defence, f64)>,
     /// The prefixes the lines of [`AFFIXES_ALLOWED`] add, negative when they take some away.
     prefixes_allowed: i32,
     /// The suffixes they add.
@@ -383,11 +389,13 @@ impl LineStats {
             .map(|total| (total.pseudo, total.value))
             .collect();
         let dps_reach = base_dps(item, &lines);
+        let defence_reach = base_defences(item, &lines);
         Self {
             lines,
             pseudo,
             pseudo_reach,
             dps_reach,
+            defence_reach,
             prefixes_allowed: allowed(Affix::Prefix),
             suffixes_allowed: allowed(Affix::Suffix),
         }
@@ -407,13 +415,17 @@ impl LineStats {
     }
 
     /// The filter `sum` counts the line `key`: a DPS of a weapon, its damage and its attack
-    /// speed; a pseudo total, the lines it adds up, also on an item that doesn't show it.
+    /// speed; a defence of an armour piece, the lines that add to it or increase it, but its
+    /// block; a pseudo total, the lines it adds up, also on an item that doesn't show it.
     #[must_use]
     pub fn counts_in(&self, key: StatKey, sum: FilterKey) -> bool {
         let has = |ids: &[&str]| self.line(key).is_some_and(|line| line.is_one_of(ids));
         match sum {
             FilterKey::Property(Property::PhysicalDps) => has(&PHYSICAL_DPS),
             FilterKey::Property(Property::ElementalDps) => has(&ELEMENTAL_DPS),
+            FilterKey::Property(Property::Defence(defence)) => DefenceStats::of(defence)
+                .zip(self.line(key))
+                .is_some_and(|(stats, line)| stats.counts(line)),
             FilterKey::Pseudo(pseudo) => self
                 .pseudo
                 .iter()
@@ -539,23 +551,31 @@ impl LineStats {
     }
 
     /// What the filter of `property` with the `minimum` rules out of the offers: items of the
-    /// base of the item for a DPS with a minimum beyond what the base reaches with its runes,
-    /// the physical one at the usual quality ([`base_dps`]), and for a property of a waystone or
-    /// of a gem; items of the league only for the others (the item level, the sockets, the tier
-    /// of a waystone, searched in place of its base type…). The base is that of the item, also
-    /// when its base type is unchecked and the search spans its category, whose other bases may
-    /// reach more: the damage of the bases isn't in the game data.
+    /// base of the item for a DPS or a defence with a minimum beyond what the base reaches with
+    /// its runes, at the usual quality ([`base_dps`], [`base_defences`]), and for a property of
+    /// a waystone or of a gem; items of the league only for the others (the item level, the
+    /// sockets, the block of a shield, the tier of a waystone, searched in place of its base
+    /// type…). The base is that of the item, also when its base type is unchecked and the
+    /// search spans its category, whose other bases may reach more: the damage and the defences
+    /// of the bases aren't in the game data.
     fn property_rules_out(&self, property: Property, minimum: Option<f64>) -> RulesOut {
-        // Without a minimum, any weapon passes.
-        let beyond_the_base = |kind: fn(BaseDps) -> f64| {
-            self.dps_reach
-                .map(kind)
-                .zip(minimum)
-                .is_some_and(|(reach, minimum)| minimum > reach)
+        // Without a minimum, any item of the base passes; so does it without a reach known.
+        let beyond = |reach: Option<f64>| {
+            of_the_base_if(
+                reach
+                    .zip(minimum)
+                    .is_some_and(|(reach, minimum)| minimum > reach),
+            )
         };
         match property {
-            Property::PhysicalDps => of_the_base_if(beyond_the_base(|base| base.physical)),
-            Property::ElementalDps => of_the_base_if(beyond_the_base(|base| base.elemental)),
+            Property::PhysicalDps => beyond(self.dps_reach.map(|base| base.physical)),
+            Property::ElementalDps => beyond(self.dps_reach.map(|base| base.elemental)),
+            Property::Defence(defence) => beyond(
+                self.defence_reach
+                    .iter()
+                    .find(|(reached, _)| *reached == defence)
+                    .map(|&(_, reach)| reach),
+            ),
             Property::Waystone(_) | Property::GemLevel | Property::GemSockets => {
                 RulesOut::OfTheBase
             }

@@ -12,6 +12,7 @@ pub mod link;
 pub mod names_watch;
 pub mod offers;
 pub mod pseudo;
+pub mod quality;
 pub mod query;
 mod refusal;
 pub mod search;

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::filters::Property;
-use crate::item::{ItemState, Rarity, WaystoneProperty};
+use crate::item::{Defence, ItemState, Rarity, WaystoneProperty};
 
 /// What a search looks for.
 #[derive(Debug, Clone, PartialEq)]
@@ -248,6 +248,17 @@ impl PropertyFilter {
             Property::RequiredLevel => ("req_filters", "lvl"),
             Property::PhysicalDps => ("equipment_filters", "pdps"),
             Property::ElementalDps => ("equipment_filters", "edps"),
+            // Read in `/data/filters` on 2026-12-21 (`docs/game-data.md`).
+            Property::Defence(defence) => (
+                "equipment_filters",
+                match defence {
+                    Defence::Armour => "ar",
+                    Defence::Evasion => "ev",
+                    Defence::EnergyShield => "es",
+                    Defence::Block => "block",
+                    Defence::RunicWard => "ward",
+                },
+            ),
             // `minMax` in `/data/filters`, a minimum and a maximum taken together (checked on
             // 2026-11-18).
             Property::WaystoneTier => ("map_filters", "map_tier"),

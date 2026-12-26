@@ -1,0 +1,5 @@
+/* Section The defences searched (22x). */
+/* The quality the trade site compares at, in the title of the group (4), its tooltip under it. */
+.df-quality { position: relative; cursor: default; }
+.df-quality .app-tip { top: calc(100% + 6px); left: -4px; right: auto; width: max-content; max-width: 240px; white-space: normal; line-height: 1.35; font-weight: 400; }
+.df-quality:is(:hover, .is-hovered) .app-tip { display: block; }

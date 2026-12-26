@@ -353,6 +353,9 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
             "□ RequiredLevel: 36 ≤36",
             // Searched with its number as minimum.
             "■ UnrevealedModifiers: 1 ≥1",
+            // Its 72 of energy shield, without quality, as the trade site compares them.
+            "Defences at 20%",
+            "□ Defence(EnergyShield): 85 ≥76",
             "Pseudo",
             "□ ElementalResistance: 42 ≥38",
             // Counted in the fill, last of its group, without filter.
@@ -370,7 +373,7 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
     );
     let french = texts(&french);
     assert_eq!(french[5], "■ UnrevealedModifiers: 1 ≥1");
-    assert_eq!(french[11], "Unrevealed Prefix");
+    assert_eq!(french[13], "Unrevealed Prefix");
     assert_eq!(french.last().map(String::as_str), Some("Unrevealed note"));
 }
 
@@ -390,9 +393,9 @@ fn a_weapon_with_an_unrevealed_modifier_starts_with_its_dps_unchecked() {
             "■ Rarity: Rare",
             "□ ItemLevel: 80 ≥80",
             "■ UnrevealedModifiers: 1 ≥1",
-            "Weapon",
+            "Weapon at 20%",
             // An unrevealed prefix can add damage.
-            "□ PhysicalDps: 15 ≥13",
+            "□ PhysicalDps: 17 ≥15",
             "□ ElementalDps: 30 ≥27",
             "Prefixes 1/3",
             "Unrevealed Prefix",
@@ -733,17 +736,21 @@ fn the_stats_unchecked_keep_their_numbers_and_the_choices_on_what_the_item_is_st
 }
 
 #[test]
-fn a_skill_gem_and_a_normal_item_without_line_nor_dps_have_no_stat_to_uncheck() {
+fn a_skill_gem_and_a_normal_item_without_line_dps_nor_defence_have_no_stat_to_uncheck() {
     for (text, has_stats) in [
         (
             include_str!("../../item/test-items/en-owner-skill-gem.txt"),
             false,
         ),
         (
-            include_str!("../../item/test-items/en-normal-helmet.txt"),
+            "Item Class: Jewels\nRarity: Normal\nSapphire\n--------\nItem Level: 80",
             false,
         ),
-        // The DPS of a weapon, the implicit of a ring.
+        // The defences of an armour piece, the DPS of a weapon, the implicit of a ring.
+        (
+            include_str!("../../item/test-items/en-normal-helmet.txt"),
+            true,
+        ),
         (
             include_str!("../../item/test-items/en-owner-normal-quarterstaff-exceptional.txt"),
             true,
@@ -986,16 +993,17 @@ struct TierChecks {
     lines: u32,
     /// The rares with such a line.
     rares: u32,
-    /// The rares that start with four stat filters or more: a total, a DPS or a line checked.
+    /// The rares that start with four stat filters or more: a total, a DPS, a defence or a
+    /// line checked.
     rares_of_four_filters: u32,
 }
 
 impl TierChecks {
     /// What the setting checks on `item`, a rare, on `tiers`, each of its lines compared with
     /// the tiers drawn for it: a line starts checked exactly when a tier is drawn for it, each
-    /// of them with a number among `tiers`, and no DPS nor pseudo total checked at first counts
-    /// it. A line that starts otherwise is added to `unlike_drawn`, with its item, `tiers` and
-    /// how it starts.
+    /// of them with a number among `tiers`, and no DPS, defence nor pseudo total checked at
+    /// first counts it. A line that starts otherwise is added to `unlike_drawn`, with its item,
+    /// `tiers` and how it starts.
     fn of(item: &Item, tiers: CheckedTiers, unlike_drawn: &mut Vec<String>) -> Self {
         let line_stats = LineStats::new(item, item.modifiers(), None);
         let starts_by_tier = !item.has_unrevealed_modifiers() && !item.is_waystone();
@@ -1014,7 +1022,7 @@ impl TierChecks {
             .collect();
         let is_checked =
             |stat: &Stat<'_>| stat.filtering.filter().is_some_and(|filter| filter.checked);
-        let checked_totals: Vec<FilterKey> = stats
+        let checked_sums: Vec<FilterKey> = stats
             .iter()
             .filter(|stat| is_checked(stat) && !matches!(stat.key, FilterKey::Stat(_)))
             .map(|stat| stat.key)
@@ -1032,9 +1040,9 @@ impl TierChecks {
                 && numbers
                     .iter()
                     .all(|number| number.is_some_and(|number| tiers.holds(number)));
-            let is_counted = checked_totals
+            let is_counted = checked_sums
                 .iter()
-                .any(|&total| line_stats.counts_in(key, total));
+                .any(|&sum| line_stats.counts_in(key, sum));
             if is_checked(stat) != (starts_by_tier && are_among && !is_counted) {
                 let how = if is_checked(stat) {
                     "checked"
@@ -1145,19 +1153,19 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
     assert_eq!(
         as_copied,
         [
-            recorded(0, 0, 0),
-            recorded(30, 16, 7),
-            recorded(42, 23, 14),
-            recorded(63, 31, 21),
+            recorded(0, 0, 10),
+            recorded(20, 13, 15),
+            recorded(30, 18, 20),
+            recorded(47, 26, 24),
         ]
     );
     assert_eq!(
         as_written_again,
         [
-            recorded(0, 0, 0),
-            recorded(6, 5, 2),
-            recorded(19, 14, 7),
-            recorded(36, 21, 12),
+            recorded(0, 0, 9),
+            recorded(2, 2, 9),
+            recorded(15, 11, 14),
+            recorded(28, 18, 16),
         ]
     );
 }

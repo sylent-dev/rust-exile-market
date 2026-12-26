@@ -1,18 +1,19 @@
 //! The filters of the properties of the item: those of the item itself ([`item_filters`]), the
-//! properties of a waystone or a gem, the DPS of a weapon and the pseudo totals; with the values
-//! of the game they stay within.
+//! properties of a waystone or a gem, the DPS of a weapon, the defences of an armour piece and
+//! the pseudo totals; with the values of the game they stay within.
 
-use super::model::{Filtering, Limit, Stat, StatFilter, StatRoll, StatText};
+use super::model::{Filtering, Group, Limit, Stat, StatFilter, StatRoll, StatText};
 use super::rolls::{comparable_limit, decimals, floored_minimum};
 use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
 use crate::item::{
-    Item, MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, MAX_WAYSTONE_TIER, Range, Rarity,
-    USUAL_QUALITY, WaystoneProperty, whole_dps,
+    Defence, Item, MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, MAX_WAYSTONE_TIER, Range,
+    Rarity, USUAL_QUALITY, WaystoneProperty, whole_dps,
 };
 use crate::settings::FilterStart;
 use crate::trade::link;
 use crate::trade::pseudo::{Pseudo, PseudoTotal};
+use crate::trade::quality::ComparedQuality;
 use crate::trade::query::RarityFilter;
 use crate::trade::stat_filters::LineStats;
 
@@ -290,21 +291,25 @@ fn required_level_filter(item: &Item) -> Option<Stat<'static>> {
     ))
 }
 
-/// The filters of the DPS of a weapon, each kind it deals, shown whole as the item block shows
-/// it ([`whole_dps`]), with a minimum at the share `start` of its DPS (90 % by default) rounded
-/// down ([`floored_minimum`]): the physical one checked, the elemental one when it is at least
-/// the physical one, so that a weapon mostly elemental is compared with elemental ones, or in
-/// its place. On a rare or magic item, a DPS whose minimum any weapon of its base reaches
-/// compares nothing ([`LineStats::property_compares`]): unchecked.
-pub(super) fn dps_filters(
+/// The group of the DPS of a weapon, its title and its filters: each kind it deals, as the
+/// trade site compares it ([`ComparedQuality::compared_dps`]), shown whole as the item block
+/// shows a DPS ([`whole_dps`]), with a minimum at the share `start` of it (90 % by default)
+/// rounded down ([`floored_minimum`]): the physical one checked, the elemental one when it is
+/// at least the physical one, so that a weapon mostly elemental is compared with elemental
+/// ones, or in its place. On a rare or magic item, a DPS whose minimum any weapon of its base
+/// reaches compares nothing ([`LineStats::property_compares`]): unchecked. Its title says the
+/// quality its physical DPS was brought to: none on a weapon compared at its own quality, nor
+/// on one without a physical DPS to show.
+pub(super) fn weapon_group(
     item: &Item,
     line_stats: &LineStats,
     start: FilterStart,
-) -> Vec<Stat<'static>> {
-    let Some(weapon) = item.weapon() else {
-        return Vec::new();
-    };
-    let dps = weapon.dps();
+) -> (Group, Vec<Stat<'static>>) {
+    let quality = ComparedQuality::of(item);
+    let dps = item
+        .weapon()
+        .map(|weapon| quality.compared_dps(weapon))
+        .unwrap_or_default();
     // A normal item is priced by its base: its DPS is.
     let compares = |property, dps| {
         !item.is_priced_by_stats()
@@ -313,7 +318,7 @@ pub(super) fn dps_filters(
     let physical = compares(Property::PhysicalDps, dps.physical);
     let elemental = compares(Property::ElementalDps, dps.elemental)
         && (dps.elemental >= dps.physical || !physical);
-    [
+    let filters = [
         (Property::PhysicalDps, dps.physical, physical),
         (Property::ElementalDps, dps.elemental, elemental),
     ]
@@ -323,7 +328,62 @@ pub(super) fn dps_filters(
         let limit = Limit::minimum(floored_minimum(dps, start)).with_share_of(start, shown);
         Some(property_filter(property, shown, limit, checked))
     })
-    .collect()
+    .collect();
+    let raised_to_quality = quality
+        .raised_to()
+        .filter(|_| whole_dps(dps.physical).is_some());
+    (Group::Weapon { raised_to_quality }, filters)
+}
+
+/// The group of the defences of an armour piece or a shield, its title and its filters: each
+/// defence the item has at the number the trade site compares ([`ComparedQuality`]; the block,
+/// which no quality raises, as the item shows it), with a minimum at the share `start` of that
+/// number (90 % by default), rounded down ([`floored_minimum`]). Its armour, its evasion and
+/// its energy shield start checked ([`may_start_checked`]), but, on a rare or magic item, one
+/// whose minimum any item of its base reaches, which compares nothing
+/// ([`LineStats::property_compares`]). Its title says the quality its numbers were brought to:
+/// none on an item compared at its own quality, nor on a shield with its block alone.
+pub(super) fn defence_group(
+    item: &Item,
+    line_stats: &LineStats,
+    start: FilterStart,
+) -> (Group, Vec<Stat<'static>>) {
+    let quality = ComparedQuality::of(item);
+    let defences: Vec<_> = item.defences().listed().collect();
+    let raised_to_quality = quality.raised_to().filter(|_| {
+        defences
+            .iter()
+            .any(|(defence, _)| defence.is_raised_by_quality())
+    });
+    let filters = defences
+        .into_iter()
+        .map(|(defence, shown)| {
+            let compared = if defence.is_raised_by_quality() {
+                quality.compared(shown)
+            } else {
+                shown
+            };
+            let compared = f64::from(compared);
+            let property = Property::Defence(defence);
+            let minimum = floored_minimum(compared, start);
+            // A normal item is priced by its base: its defences are.
+            let checked = may_start_checked(defence)
+                && (!item.is_priced_by_stats() || line_stats.property_compares(property, minimum));
+            let limit = Limit::minimum(minimum).with_share_of(start, compared);
+            property_filter(property, compared, limit, checked)
+        })
+        .collect();
+    (Group::Defences { raised_to_quality }, filters)
+}
+
+/// Whether the filter of `defence` may start checked: the armour, the evasion and the energy
+/// shield, which the modifiers of an armour piece roll on; neither the block of a shield nor
+/// the Runic Ward of a runeforged base (owner, 2026-12-26).
+fn may_start_checked(defence: Defence) -> bool {
+    match defence {
+        Defence::Armour | Defence::Evasion | Defence::EnergyShield => true,
+        Defence::Block | Defence::RunicWard => false,
+    }
 }
 
 /// The filter of `property`, of the value `value`, with the limit `limit`.

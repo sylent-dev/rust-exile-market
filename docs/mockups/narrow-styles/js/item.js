@@ -3,7 +3,7 @@
 const colorAttributes = text => text.replace(/(\d+ )(Str|For)\b/g, '<span class="attr-str">$1$2</span>')
   .replace(/(\d+ )(Dex)\b/g, '<span class="attr-dex">$1$2</span>')
   .replace(/(\d+ )(Int)\b/g, '<span class="attr-int">$1$2</span>');
-const propClass = name => ({ Armour: "attr-str", Evasion: "attr-dex", "Energy Shield": "attr-int", "Runic Ward": "app-ward", "Sauvegarde runique": "app-ward" })[name] || "";
+const propClass = name => ({ Armour: "attr-str", Armure: "attr-str", Evasion: "attr-dex", "Évasion": "attr-dex", "Energy Shield": "attr-int", "Bouclier d'énergie": "attr-int", "Runic Ward": "app-ward", "Sauvegarde runique": "app-ward" })[name] || "";
 
 // The bar of a rare or magic modifier over every tier of its base (13j2): filled to where the roll
 // falls between the lowest roll of its worst tier and the highest of tier 1 (`overTiers` of the section

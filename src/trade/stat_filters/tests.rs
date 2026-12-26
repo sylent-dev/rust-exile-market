@@ -2,6 +2,7 @@
 //! the sign of a reduced or inverted stat, the lines of several numbers or on two lines, the
 //! damage of a weapon, the pseudo totals and the affixes a rune or an implicit allows.
 
+use super::base_reach::DefenceStats;
 use super::*;
 use crate::filters::Property;
 use crate::item::{CopiedItem, Item, ModifierOrigin, Range, WaystoneProperty};
@@ -891,6 +892,269 @@ fn two_copies_of_one_base_reach_the_physical_dps_of_that_base_with_their_runes()
     }
 }
 
+/// The modifier `lines` of a rare armour piece, one prefix each (the stats don't depend on the
+/// affix), in `language`.
+fn armour_piece(language: Language, lines: &str) -> Item {
+    let (item, prefix) = match language {
+        Language::English => (
+            "Item Class: Helmets\nRarity: Rare\nGale Crest\nDivine Crown\n--------\n\
+             Item Level: 80",
+            "Prefix Modifier",
+        ),
+        Language::French => (
+            "Classe d'objet: Casques\nRareté: Rare\nCrête du vent\nCouronne divine\n--------\n\
+             Niveau de l'objet: 80",
+            "Préfixe",
+        ),
+    };
+    parse(&format!("{item}\n--------\n{}", headed(prefix, lines)))
+}
+
+#[test]
+fn the_lines_that_raise_a_defence_of_an_armour_piece_are_known_in_every_language() {
+    use Defence::{Armour, Block, EnergyShield, Evasion, RunicWard};
+
+    // For each modifier, the defences whose filter counts it.
+    let counted_by = |item: &Item| -> Vec<Vec<Defence>> {
+        let stats = line_stats(item);
+        (0..item.modifiers().len())
+            .map(|modifier| {
+                [Armour, Evasion, EnergyShield, Block, RunicWard]
+                    .into_iter()
+                    .filter(|&defence| {
+                        let sum = FilterKey::Property(Property::Defence(defence));
+                        stats.counts_in(key(modifier, 0), sum)
+                    })
+                    .collect()
+            })
+            .collect()
+    };
+    let english = armour_piece(
+        Language::English,
+        "+23 to Armour\n30% increased Armour\n\
+         +19 to Evasion Rating\n42% increased Evasion Rating\n\
+         +69 to maximum Energy Shield\n41% increased Energy Shield\n\
+         24% increased Armour and Evasion\n\
+         69% increased Armour and Energy Shield\n\
+         30% increased Evasion and Energy Shield\n\
+         20% increased Armour, Evasion and Energy Shield\n\
+         +25 to maximum Runic Ward\n40% increased Runic Ward\n\
+         24% increased Block chance\n\
+         18% increased Energy Shield Recharge Rate\n\
+         +28% to Cold Resistance",
+    );
+    // A hybrid is counted by each of its defences. Nothing counts the block of a shield, which
+    // never starts checked; nor what a line gives beyond the defence of the item itself.
+    assert_eq!(
+        counted_by(&english),
+        [
+            vec![Armour],
+            vec![Armour],
+            vec![Evasion],
+            vec![Evasion],
+            vec![EnergyShield],
+            vec![EnergyShield],
+            vec![Armour, Evasion],
+            vec![Armour, EnergyShield],
+            vec![Evasion, EnergyShield],
+            vec![Armour, Evasion, EnergyShield],
+            vec![RunicWard],
+            vec![RunicWard],
+            vec![],
+            vec![],
+            vec![],
+        ]
+    );
+    let french = armour_piece(
+        Language::French,
+        "+23 à l'Armure\n+19 au Score d'Évasion\n+36 de Bouclier d'énergie maximal\n\
+         38% d'Augmentation du Bouclier d'énergie\n\
+         42% d'Augmentation du Score d'Évasion\n\
+         23% d'Augmentation de l'Armure et de l'Évasion\n\
+         69% d'Augmentation de l'Armure et du Bouclier d'énergie\n\
+         36% d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie\n\
+         30% d'Augmentation de l'Armure\n\
+         30% d'Augmentation de l'Évasion et du Bouclier d'énergie\n\
+         +25 à la Sauvegarde runique maximale\n40% d'Augmentation de Sauvegarde runique\n\
+         18% d'Augmentation du Taux de recharge du Bouclier d'énergie",
+    );
+    assert_eq!(
+        counted_by(&french),
+        [
+            vec![Armour],
+            vec![Evasion],
+            vec![EnergyShield],
+            vec![EnergyShield],
+            vec![Evasion],
+            vec![Armour, Evasion],
+            vec![Armour, EnergyShield],
+            vec![Armour, Evasion, EnergyShield],
+            vec![Armour],
+            vec![Evasion, EnergyShield],
+            vec![RunicWard],
+            vec![RunicWard],
+            vec![],
+        ]
+    );
+}
+
+/// A defence of a base adds up the lines of the game stats `base_reach` names, those that add
+/// to it apart from those that increase it: each is a stat of the game data in every language,
+/// and none may be two of them, which a patch of the game that merged two would count twice
+/// without a word.
+#[test]
+fn the_stats_of_a_defence_are_stats_of_the_game_data_each_one_of_them_only() {
+    for defence in [
+        Defence::Armour,
+        Defence::Evasion,
+        Defence::EnergyShield,
+        Defence::RunicWard,
+    ] {
+        let stats = DefenceStats::of(defence).expect("the stats of its lines");
+        let named: Vec<&str> = [stats.added]
+            .into_iter()
+            .chain(stats.increased.iter().copied())
+            .collect();
+        for language in [Language::English, Language::French] {
+            for &stat in &named {
+                let game_ids = game_data::stat_game_ids(language, stat)
+                    .unwrap_or_else(|| panic!("{stat} in the {language:?} game data"));
+                let also: Vec<&str> = game_ids
+                    .into_iter()
+                    .filter(|&id| id != stat && named.contains(&id))
+                    .collect();
+                assert!(
+                    also.is_empty(),
+                    "{stat} may also be {also:?} in the {language:?} game data"
+                );
+            }
+        }
+    }
+    // The block of a shield compares nothing: no line is counted for it.
+    assert!(DefenceStats::of(Defence::Block).is_none());
+}
+
+/// What the base of the item copied as `text` reaches of each of its defences.
+fn defence_reach(text: &str) -> Vec<(Defence, f64)> {
+    line_stats(&parse(text)).defence_reach
+}
+
+#[test]
+fn an_armour_piece_reaches_the_defences_of_its_base_without_its_modifiers() {
+    use Defence::{Armour, EnergyShield, Evasion, RunicWard};
+
+    // A crown of 333 and 93, with 69 % increased armour and energy shield: 197 and 55 at its
+    // base, as the bare Divine Crowns of the trade site, at 20 % of quality.
+    assert_eq!(
+        defence_reach(include_str!(
+            "../../item/test-items/en-owner-rare-helmet-amanamu.txt"
+        )),
+        [(Armour, 236.45), (EnergyShield, 66.036)]
+    );
+    // The same runeforged, 314, 88 and 56: its Runic Ward is the one of its base.
+    assert_eq!(
+        defence_reach(include_str!(
+            "../../item/test-items/en-owner-rare-helmet-runeforged.txt"
+        )),
+        [(Armour, 222.959), (EnergyShield, 62.485), (RunicWard, 67.2)]
+    );
+    // A French body armour of 479 and 434, two hybrids of 23 % and 24 % increased armour and
+    // evasion, one adding 23 and 19 first.
+    assert_eq!(
+        defence_reach(include_str!(
+            "../../item/test-items/fr-rare-body-armour-two-hybrids.txt"
+        )),
+        [(Armour, 363.42), (Evasion, 331.486)]
+    );
+    // A tiara from the in-game trade, 511 at 20 % of quality: +69, then 41 % and 98 %
+    // increased, the quality apart.
+    assert_eq!(
+        defence_reach(include_str!(
+            "../../item/test-items/en-owner-trade-rare-helmet-fractured.txt"
+        )),
+        [(EnergyShield, 131.008)]
+    );
+    // Boots without a line of defence, and a normal shield: what they show, at 20 %; the
+    // block of the shield isn't reached by anything.
+    assert_eq!(
+        defence_reach(include_str!("../../item/test-items/fr-1-0-rare-boots.txt")),
+        [(EnergyShield, 69.6)]
+    );
+    assert_eq!(
+        defence_reach(include_str!(
+            "../../item/test-items/fr-normal-exceptional-shield.txt"
+        )),
+        [(Armour, 134.4), (Evasion, 122.4)]
+    );
+}
+
+/// A rare Divine Crown, 197 of armour at its base, as the in-game trade copies it: its
+/// `armour` and its modifier `lines`.
+fn crown(armour: u32, lines: &str) -> String {
+    format!(
+        "Item Class: Helmets\nRarity: Rare\nGale Crest\nDivine Crown\n--------\n\
+         Armour: {armour} (augmented)\n--------\nItem Level: 80\n--------\n{lines}"
+    )
+}
+
+#[test]
+fn an_armour_piece_reaches_the_defences_of_its_base_with_its_runes() {
+    // A rune of 20 % and a prefix of 69 %, added up: 197 × 1.89. Any crown may have the
+    // rune: 197 × 1.2, then the usual quality apart.
+    let rune = "20% increased Armour, Evasion and Energy Shield (rune)";
+    let runed = crown(372, &format!("{rune}\n--------\n69% increased Armour"));
+    assert_eq!(defence_reach(&runed), [(Defence::Armour, 283.429)]);
+    // The rune alone, on a crown of 197 × 1.2: nothing but what any crown may have.
+    let rune_alone = crown(236, &format!("{rune}\n--------\n+30 to maximum Mana"));
+    assert_eq!(defence_reach(&rune_alone), [(Defence::Armour, 283.2)]);
+    // Without the rune, the prefix alone.
+    let plain = crown(333, "69% increased Armour");
+    assert_eq!(defence_reach(&plain), [(Defence::Armour, 236.45)]);
+    // A French robe of 567 at 20 % of quality, a rune of 36 %, a prefix of 76 % and one that
+    // adds 70: 153 at its base, with its rune and its quality then.
+    assert_eq!(
+        defence_reach(include_str!(
+            "../../item/test-items/fr-rare-body-armour.txt"
+        )),
+        [(Defence::EnergyShield, 249.496)]
+    );
+}
+
+#[test]
+fn a_defence_compares_the_item_beyond_what_its_base_reaches() {
+    let stats = line_stats(&parse(&crown(333, "69% increased Armour")));
+    let armour = |minimum| stats.property_rules_out(Property::Defence(Defence::Armour), minimum);
+    // Its base reaches 236.45.
+    assert_eq!(armour(Some(236.0)), RulesOut::OfTheLeague);
+    assert_eq!(armour(Some(237.0)), RulesOut::OfTheBase);
+    // Without a minimum, any crown passes.
+    assert_eq!(armour(None), RulesOut::OfTheLeague);
+    // A defence the crown doesn't have has no base to go beyond.
+    assert_eq!(
+        stats.property_rules_out(Property::Defence(Defence::Evasion), Some(1000.0)),
+        RulesOut::OfTheLeague
+    );
+}
+
+#[test]
+fn the_block_of_a_shield_never_compares_the_item() {
+    // A shield whose block a line raised: any minimum, any shield of the league.
+    let shield = parse(
+        "Item Class: Shields\nRarity: Rare\nGale Bastion\nMammoth Targe\n--------\n\
+         Block chance: 31% (augmented)\nArmour: 112\n--------\nItem Level: 82\n--------\n\
+         24% increased Block chance",
+    );
+    assert_eq!(shield.defences().block, Some(31));
+    let stats = line_stats(&shield);
+    for minimum in [None, Some(1.0), Some(31.0), Some(90.0)] {
+        assert_eq!(
+            stats.property_rules_out(Property::Defence(Defence::Block), minimum),
+            RulesOut::OfTheLeague,
+            "{minimum:?}"
+        );
+    }
+}
+
 #[test]
 fn what_a_corruption_added_compares_the_item_not_what_any_item_of_its_base_may_have() {
     // The first line of the modifier of `kind` of `item`, as a filter without limit.
@@ -1026,7 +1290,7 @@ fn a_dps_without_minimum_compares_nothing() {
 
 #[test]
 fn a_property_of_a_waystone_or_of_a_gem_compares_the_item_the_others_dont() {
-    // Not a weapon: no DPS of its base to go beyond.
+    // Neither a weapon nor an armour piece: no DPS nor defence of its base to go beyond.
     let stats = LineStats::default();
     for (property, expected) in [
         (Property::GemLevel, RulesOut::OfTheBase),
@@ -1043,6 +1307,8 @@ fn a_property_of_a_waystone_or_of_a_gem_compares_the_item_the_others_dont() {
         (Property::RequiredLevel, RulesOut::OfTheLeague),
         (Property::PhysicalDps, RulesOut::OfTheLeague),
         (Property::ElementalDps, RulesOut::OfTheLeague),
+        (Property::Defence(Defence::Armour), RulesOut::OfTheLeague),
+        (Property::Defence(Defence::Block), RulesOut::OfTheLeague),
     ] {
         assert_eq!(
             stats.property_rules_out(property, Some(1.0)),

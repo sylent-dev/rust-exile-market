@@ -19,6 +19,7 @@
 )]
 
 mod copied;
+mod defences;
 mod gem;
 mod labels;
 mod modifier;
@@ -31,6 +32,7 @@ mod waystone;
 mod weapon;
 
 pub use copied::CopiedItem;
+pub use defences::{Defence, DefenceLines, Defences, base_defence};
 pub use gem::{
     MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, TOP_GEM_LEVEL, TOP_GEM_QUALITY, read_gem_level,
 };
@@ -46,7 +48,7 @@ pub use waystone::{
     MAX_WAYSTONE_TIER, WaystoneProperty, WaystonePropertyError, WaystoneValue, base_and_tier,
     waystone_property, without_tier,
 };
-pub use weapon::{BaseDps, DamageKind, Weapon, WeaponLines, whole_dps};
+pub use weapon::{BaseDps, DamageKind, Dps, Weapon, WeaponLines, whole_dps};
 
 use crate::language::Language;
 
@@ -71,8 +73,8 @@ impl Rarity {
         matches!(self, Self::Magic | Self::Rare | Self::Unique)
     }
 
-    /// Whether the item is searched by its base type, item level and DPS among its filters:
-    /// a rare, magic or normal item, or a jewel.
+    /// Whether the item is searched by its base type, item level, defences and DPS among its
+    /// filters: a rare, magic or normal item, or a jewel.
     #[must_use]
     pub fn has_item_filters(self) -> bool {
         matches!(self, Self::Normal | Self::Magic | Self::Rare)
@@ -144,18 +146,6 @@ impl Catalyst {
 pub struct Stack {
     pub size: u32,
     pub max: u32,
-}
-
-/// The defences of an armour piece or a shield.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Defences {
-    pub armour: Option<u32>,
-    pub evasion: Option<u32>,
-    pub energy_shield: Option<u32>,
-    /// The chance to block, in percent.
-    pub block: Option<u32>,
-    /// The Runic Ward of a runeforged base, a defence without attribute.
-    pub runic_ward: Option<u32>,
 }
 
 /// What a character needs to use the item.
@@ -286,20 +276,7 @@ impl Item {
     /// quality, the modifiers and the runes.
     #[must_use]
     pub fn defences(&self) -> Defences {
-        let labels = labels::Labels::of(self.language);
-        let value = |name: &str| {
-            self.properties
-                .iter()
-                .find(|property| property.name == name)
-                .and_then(|property| leading_number(&property.value))
-        };
-        Defences {
-            armour: value(labels.armour),
-            evasion: value(labels.evasion),
-            energy_shield: value(labels.energy_shield),
-            block: value(labels.block),
-            runic_ward: value(labels.runic_ward),
-        }
+        Defences::read(&self.properties, labels::Labels::of(self.language))
     }
 
     /// The language of the game client that copied the item.
@@ -428,7 +405,6 @@ impl Item {
     }
 
     /// The states written at the end of the item, in their order.
-    #[cfg(test)]
     #[must_use]
     pub fn states(&self) -> &[ItemState] {
         &self.states
@@ -500,12 +476,4 @@ impl Item {
     pub fn has_unrevealed_modifiers(&self) -> bool {
         self.modifiers.iter().any(|modifier| modifier.is_unrevealed)
     }
-}
-
-/// The number at the start of a property value, e.g. 26 in `26%`.
-fn leading_number(value: &str) -> Option<u32> {
-    let end = value
-        .find(|character: char| !character.is_ascii_digit())
-        .unwrap_or(value.len());
-    value.get(..end)?.parse().ok()
 }
