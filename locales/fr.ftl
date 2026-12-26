@@ -99,6 +99,10 @@ age-days = il y a { $days }j
 # Par exemple « 8s », « 4m ».
 wait-seconds = { $seconds }s
 wait-minutes = { $minutes }m
+# L'unité du compte à rebours du bloc d'attente, dessinée en capitales sous son nombre (« 8 » sur « SEC ») : trois
+# lettres, les mêmes dans toutes les langues.
+countdown-seconds = sec
+countdown-minutes = min
 
 ## Avertissements
 

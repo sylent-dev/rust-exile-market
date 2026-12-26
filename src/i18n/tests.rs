@@ -687,6 +687,21 @@ fn an_age_is_rounded_down_to_its_largest_unit() {
 }
 
 #[test]
+fn the_countdown_tells_the_number_of_the_sentence_over_its_unit() {
+    let english = Translator::new(Language::English);
+    let countdown = |millis| english.countdown(Duration::from_millis(millis));
+    let (sec, min) = ("sec".to_owned(), "min".to_owned());
+
+    assert_eq!(countdown(8_200), (9, sec.clone()));
+    assert_eq!(countdown(59_000), (59, sec.clone()));
+    assert_eq!(countdown(60_000), (1, min.clone()));
+    assert_eq!(countdown(181_000), (4, min));
+    // The same three letters in every language.
+    let french = Translator::new(Language::French);
+    assert_eq!(french.countdown(Duration::from_secs(52)), (52, sec));
+}
+
+#[test]
 fn a_wait_is_rounded_up_so_that_it_never_ends_too_soon() {
     let english = Translator::new(Language::English);
     assert_eq!(english.wait(Duration::from_millis(8_200)), "9s");

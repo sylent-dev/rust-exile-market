@@ -32,7 +32,7 @@ Si une recherche échoue ou est refusée pendant les tests (le réseau, le site 
    ✅ Dans le journal, la ligne « Trade site: first search asked by the hotkey », puis « Trade site: N offers found (stat filters: K) ».
 
 2. **Une attente la retient** : moins de 10 secondes après, **Ctrl+D** sur B. Regarde la fenêtre pendant 20 secondes sans rien toucher. Puis refais **Ctrl+D** sur B.
-   ✅ B s'affiche avec le décompte dans le bloc (« 8s »), la ligne « Search the offers below to estimate its price. » sous les tirets, et rien ne part. À la fin du décompte, la loupe blanche revient et **rien ne part tout seul** : pas de roue, pas de nouvelle ligne « first search asked by the hotkey » dans le journal.
+   ✅ B s'affiche avec le décompte dans le bloc (« 8 » au-dessus de « SEC »), la ligne « Search the offers below to estimate its price. » sous les tirets, et rien ne part. À la fin du décompte, la loupe blanche revient et **rien ne part tout seul** : pas de roue, pas de nouvelle ligne « first search asked by the hotkey » dans le journal.
    ✅ Au second Ctrl+D sur B, sa recherche part toute seule, comme au test 1.
 
 3. **Ce qui ne part jamais tout seul** : attends 10 secondes après la recherche du test 2, pour qu'aucune attente ne retienne rien. **Ctrl+D** sur A ; puis sur l'unique ; puis sur le joyau rare. Enfin, dans la fenêtre principale (pas celle par-dessus le jeu), copie C avec **Ctrl+C**.

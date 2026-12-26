@@ -99,6 +99,10 @@ age-days = { $days }d ago
 # E.g. "8s", "4m".
 wait-seconds = { $seconds }s
 wait-minutes = { $minutes }m
+# The unit of the countdown of the waiting block, drawn in capitals under its number ("8" over "SEC"): three letters,
+# the same in every language.
+countdown-seconds = sec
+countdown-minutes = min
 
 ## Warnings
 

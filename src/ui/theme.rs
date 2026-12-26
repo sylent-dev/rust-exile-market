@@ -357,11 +357,20 @@ pub mod text {
     /// The extra space between the letters of the titles of the columns.
     pub const COLUMN_LETTER_SPACING: f32 = 0.9;
 
-    /// The countdown of the waiting block.
+    /// The number of the countdown of the waiting block.
     #[must_use]
-    pub fn countdown() -> FontId {
-        fonts::text(13.0, Weight::SemiBold)
+    pub fn countdown_number() -> FontId {
+        fonts::text(16.0, Weight::ExtraBold)
     }
+
+    /// The unit of the countdown, in capitals under its number.
+    #[must_use]
+    pub fn countdown_unit() -> FontId {
+        fonts::text(7.5, Weight::Regular)
+    }
+
+    /// The extra space between the letters of the unit of the countdown.
+    pub const COUNTDOWN_UNIT_LETTER_SPACING: f32 = 0.6;
 
     /// The keys to press, drawn as key caps.
     #[must_use]

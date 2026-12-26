@@ -28,6 +28,9 @@ const BLOCK_SIZE: f32 = HEAD_HEIGHT;
 /// The space between the count and the action block, and before the count.
 const COUNT_GAP: f32 = 12.0;
 
+/// The space between the number of the countdown and its unit under it.
+const COUNTDOWN_GAP: f32 = 2.0;
+
 /// The icons of the search and refresh blocks.
 const SEARCH_ICON: f32 = 22.0;
 const REFRESH_ICON: f32 = 18.0;
@@ -113,6 +116,34 @@ impl Head {
             count: None,
             block,
         }
+    }
+}
+
+/// Paints the countdown of `wait` in the middle of `rect`, the waiting block: its number
+/// over its unit in capitals, each on a line as high as its font, both in the weak color of
+/// a block that takes no click.
+fn paint_countdown(ui: &Ui, i18n: &Translator, rect: Rect, wait: Duration) {
+    let (count, unit) = i18n.countdown(wait);
+    let (number_font, unit_font) = (text::countdown_number(), text::countdown_unit());
+    let (number_height, unit_height) = (number_font.size, unit_font.size);
+    let number = widgets::text_line(ui, count.to_string(), number_font);
+    let unit = widgets::spaced_line(
+        ui,
+        unit.to_uppercase(),
+        unit_font,
+        text::COUNTDOWN_UNIT_LETTER_SPACING,
+    );
+    let top = rect.center().y - (number_height + COUNTDOWN_GAP + unit_height) / 2.0;
+    for (galley, line_top, line_height) in [
+        (number, top, number_height),
+        (unit, top + number_height + COUNTDOWN_GAP, unit_height),
+    ] {
+        let size = galley.size();
+        let at = pos2(
+            rect.center().x - size.x / 2.0,
+            line_top + (line_height - size.y) / 2.0,
+        );
+        ui.painter().galley(at, galley, color::WEAK);
     }
 }
 
@@ -436,10 +467,7 @@ impl OffersBlock<'_> {
             Block::Waiting(wait) => {
                 painter.rect_filled(rect, 0.0, color::CONTROL);
                 if let Some(wait) = wait {
-                    let galley = widgets::text_line(ui, i18n.wait(wait), text::countdown());
-                    let size = galley.size();
-                    ui.painter()
-                        .galley(rect.center() - size / 2.0, galley, color::WEAK);
+                    paint_countdown(ui, i18n, rect, wait);
                 }
             }
         }

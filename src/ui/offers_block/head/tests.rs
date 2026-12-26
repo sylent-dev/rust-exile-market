@@ -258,8 +258,8 @@ impl TitleRow {
         }
     }
 
-    /// One frame after `events`: each time the line was drawn, where and whether cut.
-    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(Rect, bool)> {
+    /// One frame after `events`, and all it drew.
+    fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         self.time += 0.1;
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(self.width, 400.0))),
@@ -269,9 +269,14 @@ impl TitleRow {
         };
         let waiting = Block::Waiting(Some(Self::WAIT));
         let head = Head::of((self.line.clone(), color::WARNING), waiting);
-        let output = crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
+        crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
             self.copied.block(true).head(ui, &head);
-        });
+        })
+    }
+
+    /// One frame after `events`: each time the line was drawn, where and whether cut.
+    fn line(&mut self, events: Vec<egui::Event>) -> Vec<(Rect, bool)> {
+        let output = self.frame(events);
         crate::ui::fixtures::drawn_text_shapes(&output.shapes)
             .into_iter()
             .filter(|shape| shape.galley.text() == self.line)
@@ -282,12 +287,12 @@ impl TitleRow {
     /// Whether the line is cut each time it is drawn once the pointer has stayed over it
     /// for a second: in the row, then in its tooltip if it has one.
     fn cut_under_the_pointer(&mut self) -> Vec<bool> {
-        let [(in_the_row, _)] = self.frame(vec![])[..] else {
+        let [(in_the_row, _)] = self.line(vec![])[..] else {
             panic!("the line, drawn once");
         };
-        let mut drawn = self.frame(vec![egui::Event::PointerMoved(in_the_row.center())]);
+        let mut drawn = self.line(vec![egui::Event::PointerMoved(in_the_row.center())]);
         for _ in 0..10 {
-            drawn = self.frame(vec![]);
+            drawn = self.line(vec![]);
         }
         drawn.into_iter().map(|(_, is_cut)| is_cut).collect()
     }
@@ -308,4 +313,35 @@ fn a_line_of_the_title_row_cut_shows_whole_under_the_pointer() {
     // A line that fits is whole in the row already: no tooltip repeats it.
     assert_eq!(cut_under_the_pointer(Language::French, 420.0), [false]);
     assert_eq!(cut_under_the_pointer(Language::English, 360.0), [false]);
+}
+
+/// The mock-up section "The countdown of the wait": 28 minutes left.
+#[test]
+fn the_countdown_is_a_number_over_its_unit_in_the_gray_of_the_waiting_block() {
+    let width = 420.0;
+    let output = TitleRow::new(Language::French, width).frame(vec![]);
+    let drawn = |words: &str| {
+        crate::ui::fixtures::drawn_text(&output.shapes, |text| text == words)
+            .unwrap_or_else(|| panic!("{words} drawn"))
+    };
+    let (number, unit) = (drawn("28"), drawn("MIN"));
+
+    // Not clickable: never the white of what is.
+    assert_eq!(number.fallback_color, color::WEAK);
+    assert_eq!(unit.fallback_color, color::WEAK);
+    let (number, unit) = (number.visual_bounding_rect(), unit.visual_bounding_rect());
+    assert!(number.bottom() <= unit.top(), "{number:?} over {unit:?}");
+    // Both in the middle of the block, the square at the right end of the row.
+    let block = Rect::from_min_size(Pos2::new(width - BLOCK_SIZE, 0.0), Vec2::splat(BLOCK_SIZE));
+    for text in [number, unit] {
+        assert!(
+            (text.center().x - block.center().x).abs() <= 1.0,
+            "{text:?}"
+        );
+    }
+    let stack = number.union(unit);
+    assert!(
+        (stack.center().y - block.center().y).abs() <= 1.5,
+        "{stack:?}"
+    );
 }

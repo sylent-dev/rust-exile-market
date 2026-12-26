@@ -239,6 +239,9 @@ messages! {
     OffersSearchHint => "offers-search-hint",
     OffersLeftToClick => "offers-left-to-click",
     OffersSearchTooltip => "offers-search-tooltip",
+    /// The unit of the countdown of the waiting block, under its number.
+    CountdownSeconds => "countdown-seconds",
+    CountdownMinutes => "countdown-minutes",
     OffersSearching => "offers-searching",
     OffersColumnPrice => "offers-column-price",
     OffersColumnPerUnit => "offers-column-per-unit",
