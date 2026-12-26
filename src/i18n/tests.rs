@@ -1,6 +1,6 @@
 use super::*;
 use crate::item::{CopiedItem, Item};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn file_ids(language: Language) -> BTreeSet<String> {
     let resource =
@@ -241,107 +241,221 @@ fn every_message_of_a_dialog_of_the_system_formats_without_errors() {
     }
 }
 
+/// The arguments each message of `file` names, a selector included. A message starts at the
+/// start of a line, and the next lines of its text are indented, or close a selector.
+fn named_arguments(file: &str) -> BTreeMap<&str, BTreeSet<&str>> {
+    let mut arguments = BTreeMap::<_, BTreeSet<_>>::new();
+    let mut id = "";
+    for line in file.lines().filter(|line| !line.starts_with('#')) {
+        if line.starts_with(|first: char| first.is_ascii_alphabetic()) {
+            id = line.split([' ', '=']).next().unwrap_or(line);
+        }
+        let names = line.split('$').skip(1).filter_map(|rest| {
+            rest.split(|end: char| !end.is_ascii_alphanumeric() && end != '-')
+                .next()
+        });
+        arguments.entry(id).or_default().extend(names);
+    }
+    arguments
+}
+
 #[test]
-fn every_message_formats_without_errors() {
-    // The errors fail the `debug_assert` of `format`.
+fn the_arguments_of_a_message_are_read_in_its_selectors_and_not_in_the_comments() {
+    let file = "\
+# $other is in a comment.
+rate = 1 = { $amount } { $count ->
+    [one] orb of { $league }
+   *[other] orbs
+}
+close = Close
+";
+    assert_eq!(
+        named_arguments(file),
+        BTreeMap::from([
+            ("rate", BTreeSet::from(["amount", "count", "league"])),
+            ("close", BTreeSet::new()),
+        ])
+    );
+}
+
+#[test]
+fn a_message_names_the_same_arguments_in_every_language() {
+    // With the calls below: an argument the code doesn't give is written "{$name}".
+    let english = named_arguments(messages(Language::English));
+    for language in Language::ALL {
+        assert_eq!(named_arguments(messages(language)), english, "{language:?}");
+    }
+}
+
+/// Checks that `text` holds each of `arguments`, the ones it was formatted with. An argument
+/// its message names and the code doesn't give fails the `debug_assert` of `format` before.
+#[track_caller]
+fn assert_holds(text: &str, arguments: &[&str]) {
+    for argument in arguments {
+        assert!(text.contains(argument), "no {argument} in {text}");
+    }
+}
+
+#[test]
+fn every_message_of_the_window_formats_without_errors() {
     for language in Language::ALL {
         let translator = Translator::new(language);
         for &message in Message::ALL {
             assert_ne!(translator.text(message), "", "{message:?} in {language:?}");
         }
-        assert_ne!(translator.status_bar("A", "B"), "", "{language:?}");
-        assert_ne!(translator.league_tooltip("A"), "", "{language:?}");
-        assert!(
-            translator
-                .bug_report_log_session("Session")
-                .contains("Session"),
-            "{language:?}"
-        );
-        assert!(
-            translator.checked_tiers_spoken("T1").ends_with("T1"),
-            "{language:?}"
-        );
+        assert_holds(&translator.status_bar("A", "B"), &["A", "B"]);
+        assert_holds(&translator.league_tooltip("Softcore"), &["Softcore"]);
+        assert_holds(&translator.made_by(), &[crate::AUTHOR]);
+        assert_holds(&translator.status_update("0.2.0"), &["0.2.0"]);
+        assert_holds(&translator.hotkey_taken("Ctrl+D"), &["Ctrl+D"]);
+        assert_holds(&translator.hotkey_taken_settings("Ctrl+C"), &["Ctrl+C"]);
+        assert_holds(&translator.bug_report_log_session("Session"), &["Session"]);
+        assert_holds(&translator.checked_tiers_spoken("T1"), &["T1"]);
+        assert_holds(&translator.filter_start_share(90), &["90"]);
+        assert_holds(&translator.filter_start_spoken(90), &["90"]);
         for age in [0, 60, 3600, 86_400] {
             assert_ne!(translator.age(Duration::from_secs(age)), "", "{language:?}");
         }
+        for index in 0..DOWNLOAD_QUOTE_COUNT {
+            assert_ne!(translator.download_quote(index), "", "{language:?}");
+        }
+    }
+}
+
+#[test]
+fn every_message_of_an_item_formats_without_errors() {
+    for language in Language::ALL {
+        let translator = Translator::new(language);
         for tag in [NumberTag::Quality, NumberTag::Sockets, NumberTag::ItemLevel] {
             for value in [0, 1, 2, 20] {
-                let text = translator.tag(tag, value);
-                assert!(text.contains(&value.to_string()), "{text} in {language:?}");
+                assert_holds(&translator.tag(tag, value), &[&value.to_string()]);
             }
         }
-        assert!(translator.stack_tag(7, 20).contains("7/20"), "{language:?}");
-        assert!(translator.granted_skill("Skill").contains("Skill"));
-        let lines = ["+38 to Armour", "+35 to Evasion"];
-        let with = translator.hybrid_with(&lines);
-        assert!(
-            with.contains(lines[0]) && with.contains(lines[1]),
-            "{with} in {language:?}"
-        );
-        let part = translator.hybrid_part("75–79", "258% increased");
-        assert!(
-            part.contains("75–79") && part.contains("258% increased"),
-            "{part} in {language:?}"
-        );
-        for count in [0, 1, 4, 23] {
-            assert!(translator.offers(count).contains(&count.to_string()));
-            let offers = translator.low_reliability_offers(count);
-            let trades = translator.low_reliability_trades(count);
-            assert!(
-                count == 0
-                    || offers.contains(&count.to_string()) && trades.contains(&count.to_string()),
-                "{offers}, {trades} in {language:?}"
-            );
-        }
-        assert!(translator.stack_of(7).contains('7'));
-        for count in [1, 3, 5, 18] {
-            assert!(translator.similar(count).contains(&count.to_string()));
-        }
-        for count in [1, 4] {
-            assert!(
-                translator
-                    .low_reliability_similar(count)
-                    .contains(&count.to_string())
-            );
-            assert_ne!(translator.estimate_median(count, None, None), "");
-        }
-        assert!(
-            translator
-                .estimate_median_cheapest(5, None, None)
-                .contains('5')
-        );
-        assert!(translator.show_stats(1).contains('1'));
-        assert!(translator.show_stats(6).contains('6'));
-        assert!(translator.affix_fill(2, 3).contains('2'));
-        assert!(translator.affix_fill(2, 3).contains('3'));
-        assert!(translator.open_places(4).contains('4'));
-        assert!(translator.open_places_up_to(4).contains('4'));
-        assert!(translator.open_places_or_more(4).contains('4'));
-        for affix in [Affix::Prefix, Affix::Suffix] {
-            assert!(translator.open_affixes_or_more(affix, 4).contains('4'));
-        }
-        assert!(translator.active_filters(1).contains('1'));
-        assert!(translator.active_filters(3).contains('3'));
-        assert!(translator.filter_rolls("-7.5", "60").contains("-7.5"));
-        assert!(translator.filter_rolls("-7.5", "60").contains("60"));
-        assert!(translator.unit_price("prices").contains("prices"));
-        for direction in [Direction::Rise, Direction::Fall, Direction::Stable] {
-            assert!(translator.trend(direction, 4, 7).contains('7'));
-        }
-        assert!(translator.prices_downloading("League").contains("League"));
-        assert!(translator.no_price_found("League").contains("League"));
+        assert_holds(&translator.stack_tag(7, 20), &["7/20"]);
+        assert_holds(&translator.granted_skill("Skill"), &["Skill"]);
         for requirement in [
             Requirement::Level,
             Requirement::Strength,
             Requirement::Dexterity,
             Requirement::Intelligence,
         ] {
-            assert!(translator.requirement(requirement, 65).contains("65"));
+            assert_holds(&translator.requirement(requirement, 65), &["65"]);
         }
-        for index in 0..DOWNLOAD_QUOTE_COUNT {
-            assert_ne!(translator.download_quote(index), "", "{language:?}");
+        let lines = ["+38 to Armour", "+35 to Evasion"];
+        assert_holds(&translator.hybrid_with(&lines), &lines);
+        assert_holds(
+            &translator.hybrid_part("75–79", "258% increased"),
+            &["75–79", "258% increased"],
+        );
+        for count in [1, 6] {
+            assert_holds(&translator.show_stats(count), &[&count.to_string()]);
         }
-        assert!(translator.made_by().contains(crate::AUTHOR), "{language:?}");
+        assert_holds(&translator.affix_fill(2, 3), &["2", "3"]);
+        assert_holds(&translator.open_places(4), &["4"]);
+        assert_holds(&translator.open_places_up_to(4), &["4"]);
+    }
+}
+
+#[test]
+fn every_message_of_the_filters_formats_without_errors() {
+    let properties = [
+        Property::ItemLevel,
+        Property::Sockets,
+        Property::Quality,
+        Property::RequiredLevel,
+        Property::PhysicalDps,
+        Property::ElementalDps,
+        Property::WaystoneTier,
+        Property::GemLevel,
+        Property::GemSockets,
+    ];
+    let defences = [
+        Defence::Armour,
+        Defence::Evasion,
+        Defence::EnergyShield,
+        Defence::Block,
+        Defence::RunicWard,
+    ];
+    let pseudos = [
+        Pseudo::ElementalResistance,
+        Pseudo::ChaosResistance,
+        Pseudo::Life,
+        Pseudo::Mana,
+        Pseudo::Strength,
+        Pseudo::Dexterity,
+        Pseudo::Intelligence,
+        Pseudo::AllAttributes,
+        Pseudo::UnrevealedModifiers,
+    ];
+    for language in Language::ALL {
+        let translator = Translator::new(language);
+        for property in properties
+            .into_iter()
+            .chain(defences.map(Property::Defence))
+            .chain(WaystoneProperty::ALL.map(Property::Waystone))
+        {
+            assert_holds(&translator.filter_property(property, "81"), &["81"]);
+        }
+        for pseudo in pseudos {
+            assert_holds(&translator.filter_pseudo(pseudo, "83"), &["83"]);
+        }
+        assert_holds(&translator.filter_base_type("Gemini Bow"), &["Gemini Bow"]);
+        assert_holds(&translator.filter_item_class("Bows"), &["Bows"]);
+        assert_holds(&translator.filter_share(90, "76"), &["90", "76"]);
+        assert_holds(&translator.filter_rolls("-7.5", "60"), &["-7.5", "60"]);
+        assert_holds(&translator.compared_quality(20), &["20"]);
+        assert_holds(&translator.compared_quality_tooltip(20), &["20"]);
+        for count in [1, 3] {
+            assert_holds(&translator.active_filters(count), &[&count.to_string()]);
+        }
+        assert_holds(&translator.open_places_or_more(4), &["4"]);
+        for affix in [Affix::Prefix, Affix::Suffix] {
+            assert_holds(&translator.open_affixes_or_more(affix, 4), &["4"]);
+        }
+    }
+}
+
+#[test]
+fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
+    for language in Language::ALL {
+        let translator = Translator::new(language);
+        for count in [0, 1, 4, 23] {
+            assert_holds(&translator.offers(count), &[&count.to_string()]);
+        }
+        for count in [1, 4, 23] {
+            let written = count.to_string();
+            assert_holds(&translator.low_reliability_offers(count), &[&written]);
+            assert_holds(&translator.low_reliability_trades(count), &[&written]);
+        }
+        for count in [1, 3, 5, 18] {
+            assert_holds(&translator.similar(count), &[&count.to_string()]);
+        }
+        for count in [1, 4] {
+            assert_holds(
+                &translator.low_reliability_similar(count),
+                &[&count.to_string()],
+            );
+            assert_ne!(translator.estimate_median(count, None, None), "");
+        }
+        assert_holds(&translator.estimate_median_cheapest(5, None, None), &["5"]);
+        assert_holds(&translator.stack_of(7), &["7"]);
+        assert_holds(&translator.unit_price("prices"), &["prices"]);
+        for amount in ["1", "712", "4.1K"] {
+            assert_holds(&translator.orb_rate_in_exalted(amount), &[amount]);
+            assert_holds(&translator.orb_rate_for_divine(amount), &[amount]);
+        }
+        for direction in [Direction::Rise, Direction::Fall, Direction::Stable] {
+            assert_holds(&translator.trend(direction, 4, 7), &["7"]);
+        }
+        assert_holds(&translator.prices_downloading("League"), &["League"]);
+        assert_holds(&translator.no_price_found("League"), &["League"]);
+        assert_holds(&translator.status_trade("age"), &["age"]);
+        assert_holds(&translator.offers_searched("age"), &["age"]);
+        let wait = Duration::from_mins(5);
+        assert_holds(
+            &translator.offers_forbidden(wait),
+            &[&translator.wait(wait)],
+        );
     }
 }
 
@@ -869,6 +983,7 @@ fn the_hint_of_a_failed_search_holds_its_link_in_each_language() {
     for language in Language::ALL {
         let translator = Translator::new(language);
         for (hint, words) in [
+            (translator.offers_forbidden_hint(), OFFERS_REPORT),
             (translator.offers_refused_hint(), OFFERS_REPORT),
             (translator.offers_unreadable_hint(), OFFERS_REPORT_START),
         ] {
