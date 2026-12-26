@@ -7,8 +7,8 @@ use super::rolls::{comparable_limit, decimals, floored_minimum};
 use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
 use crate::item::{
-    Item, MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, MAX_WAYSTONE_TIER, Range, Rarity,
-    USUAL_QUALITY, WaystoneProperty, whole_dps,
+    Defence, Item, MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, MAX_WAYSTONE_TIER, Range,
+    Rarity, USUAL_QUALITY, WaystoneProperty, whole_dps,
 };
 use crate::settings::FilterStart;
 use crate::trade::link;
@@ -330,10 +330,16 @@ pub(super) fn dps_filters(
 /// The group of the defences of an armour piece or a shield, its title and its filters: each
 /// defence the item has at the number the trade site compares ([`ComparedQuality`]; the block,
 /// which no quality raises, as the item shows it), with a minimum at the share `start` of that
-/// number (90 % by default), rounded down ([`floored_minimum`]), unchecked. Its title says the
-/// quality its numbers were brought to: none on an item compared at its own quality, nor on a
-/// shield with its block alone.
-pub(super) fn defence_group(item: &Item, start: FilterStart) -> (Group, Vec<Stat<'static>>) {
+/// number (90 % by default), rounded down ([`floored_minimum`]). Its armour, its evasion and
+/// its energy shield start checked ([`may_start_checked`]), but, on a rare or magic item, one
+/// whose minimum any item of its base reaches, which compares nothing
+/// ([`LineStats::property_compares`]). Its title says the quality its numbers were brought to:
+/// none on an item compared at its own quality, nor on a shield with its block alone.
+pub(super) fn defence_group(
+    item: &Item,
+    line_stats: &LineStats,
+    start: FilterStart,
+) -> (Group, Vec<Stat<'static>>) {
     let quality = ComparedQuality::of(item);
     let defences: Vec<_> = item.defences().listed().collect();
     let raised_to_quality = quality.raised_to().filter(|_| {
@@ -350,12 +356,26 @@ pub(super) fn defence_group(item: &Item, start: FilterStart) -> (Group, Vec<Stat
                 shown
             };
             let compared = f64::from(compared);
-            let limit =
-                Limit::minimum(floored_minimum(compared, start)).with_share_of(start, compared);
-            property_filter(Property::Defence(defence), compared, limit, false)
+            let property = Property::Defence(defence);
+            let minimum = floored_minimum(compared, start);
+            // A normal item is priced by its base: its defences are.
+            let checked = may_start_checked(defence)
+                && (!item.is_priced_by_stats() || line_stats.property_compares(property, minimum));
+            let limit = Limit::minimum(minimum).with_share_of(start, compared);
+            property_filter(property, compared, limit, checked)
         })
         .collect();
     (Group::Defences { raised_to_quality }, filters)
+}
+
+/// Whether the filter of `defence` may start checked: the armour, the evasion and the energy
+/// shield, which the modifiers of an armour piece roll on; neither the block of a shield nor
+/// the Runic Ward of a runeforged base (owner, 2026-12-26).
+fn may_start_checked(defence: Defence) -> bool {
+    match defence {
+        Defence::Armour | Defence::Evasion | Defence::EnergyShield => true,
+        Defence::Block | Defence::RunicWard => false,
+    }
 }
 
 /// The filter of `property`, of the value `value`, with the limit `limit`.

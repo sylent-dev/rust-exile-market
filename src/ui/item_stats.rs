@@ -19,17 +19,18 @@
 //! "not allowed" sign in place of its checkbox. A line better lower is searched with a
 //! maximum, any other with a minimum.
 //!
-//! The DPS of a weapon and the pseudo totals start checked: the physical DPS, the elemental
-//! one when it is at least the physical one or in its place. On a rare or magic item, those
-//! any item of its base reaches start unchecked, since they compare nothing
-//! ([`LineStats::pseudo_compares`], [`LineStats::property_compares`]): its implicits at their
-//! best roll, with a catalyst on a ring, an amulet or a jewel, its runes and its enchantments,
-//! its damage at the usual quality. A line that a DPS or a total checked at first counts starts
-//! unchecked (the damage and the attack speed of a weapon, a line a total adds up). Every
-//! modifier of a rare starts unchecked, like Exiled Exchange 2: its value lies in the few
-//! modifiers the buyer needs, which the application can't tell, and several checked at once
-//! leave few offers; but, when the player sets it so, the lines of its prefixes and suffixes
-//! whose tier is among the best ([`CheckedTiers`]).
+//! The DPS of a weapon, the defences of an armour piece and the pseudo totals start checked:
+//! the physical DPS, the elemental one when it is at least the physical one or in its place;
+//! the armour, the evasion and the energy shield, never the block nor the Runic Ward. On a rare
+//! or magic item, those any item of its base reaches start unchecked, since they compare
+//! nothing ([`LineStats::pseudo_compares`], [`LineStats::property_compares`]): its implicits at
+//! their best roll, with a catalyst on a ring, an amulet or a jewel, its runes and its
+//! enchantments, its damage and its defences at the usual quality. A line that a DPS or a total
+//! checked at first counts starts unchecked (the damage and the attack speed of a weapon, a
+//! line a total adds up). Every modifier of a rare starts unchecked, like Exiled Exchange 2:
+//! its value lies in the few modifiers the buyer needs, which the application can't tell, and
+//! several checked at once leave few offers; but, when the player sets it so, the lines of its
+//! prefixes and suffixes whose tier is among the best ([`CheckedTiers`]).
 //!
 //! A desecrated modifier not revealed yet is a line of its group without filter, on a band of
 //! the desecrated green; its item gets a filter of its number of unrevealed modifiers, and
@@ -255,46 +256,47 @@ fn rows<'a>(
         tier_rolls,
     } = facts;
     let mut rows = Vec::new();
-    let mut dps = if item.rarity().has_item_filters() {
+    // The groups of the sums of the item, which count lines of its modifiers.
+    let mut sums = Vec::new();
+    if item.rarity().has_item_filters() {
         push_group(&mut rows, Group::Item, item_filters(item, base_type));
         push_group(
             &mut rows,
             Group::Waystone,
             waystone_filters(item, base_type, settings.start),
         );
-        let (defences, defence_filters) = defence_group(item, settings.start);
-        push_group(&mut rows, defences, defence_filters);
-        dps_filters(item, line_stats, settings.start)
+        sums.push(defence_group(item, line_stats, settings.start));
+        sums.push((Group::Weapon, dps_filters(item, line_stats, settings.start)));
     } else {
         push_group(&mut rows, Group::Gem, gem_filters(item));
-        Vec::new()
-    };
-    let mut pseudo = if settings.pseudo_totals == PseudoTotals::Shown
+    }
+    if settings.pseudo_totals == PseudoTotals::Shown
         && matches!(item.rarity(), Rarity::Magic | Rarity::Rare)
     {
-        line_stats
+        let pseudo = line_stats
             .pseudo_totals()
             .iter()
             .map(|total| pseudo_filter(total, line_stats, settings.start))
-            .collect()
-    } else {
-        Vec::new()
-    };
+            .collect();
+        sums.push((Group::Pseudo, pseudo));
+    }
     // An unrevealed modifier can change the item: its other stats start unchecked.
     if item.has_unrevealed_modifiers() {
-        uncheck(&mut dps);
-        uncheck(&mut pseudo);
+        for (_, filters) in &mut sums {
+            uncheck(filters);
+        }
     }
     let context = LineContext {
         copied_lines,
         line_stats,
         tier_rolls,
-        checked_totals: checked_keys(dps.iter().chain(&pseudo)),
+        checked_totals: checked_keys(sums.iter().flat_map(|(_, filters)| filters)),
         lines_start: lines_start(item, settings.checked_tiers),
         start: settings.start,
     };
-    push_group(&mut rows, Group::Weapon, dps);
-    push_group(&mut rows, Group::Pseudo, pseudo);
+    for (group, filters) in sums {
+        push_group(&mut rows, group, filters);
+    }
     if item.rarity() == Rarity::Unique {
         rows.extend(unique_rows(item, &context));
     } else {

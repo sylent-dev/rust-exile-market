@@ -993,7 +993,8 @@ struct TierChecks {
     lines: u32,
     /// The rares with such a line.
     rares: u32,
-    /// The rares that start with four stat filters or more: a total, a DPS or a line checked.
+    /// The rares that start with four stat filters or more: a total, a DPS, a defence or a
+    /// line checked.
     rares_of_four_filters: u32,
 }
 
@@ -1152,19 +1153,19 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
     assert_eq!(
         as_copied,
         [
-            recorded(0, 0, 0),
-            recorded(30, 16, 7),
-            recorded(42, 23, 14),
-            recorded(63, 31, 21),
+            recorded(0, 0, 10),
+            recorded(30, 16, 16),
+            recorded(42, 23, 21),
+            recorded(63, 31, 25),
         ]
     );
     assert_eq!(
         as_written_again,
         [
-            recorded(0, 0, 0),
-            recorded(6, 5, 2),
-            recorded(19, 14, 7),
-            recorded(36, 21, 12),
+            recorded(0, 0, 9),
+            recorded(6, 5, 10),
+            recorded(19, 14, 15),
+            recorded(36, 21, 17),
         ]
     );
 }

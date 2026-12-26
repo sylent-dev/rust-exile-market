@@ -1,11 +1,13 @@
 //! What any item of the base of the copied item reaches on the trade site, which the filter of
-//! a total or of a DPS must go beyond to compare the item
+//! a total, of a DPS or of a defence must go beyond to compare the item
 //! ([`super::LineStats::pseudo_rules_out`], [`super::LineStats::property_rules_out`]): what
-//! each line gives it ([`line_reach`]), an implicit at its best roll ([`ImplicitRolls`]), and
-//! the DPS of a weapon ([`base_dps`]).
+//! each line gives it ([`line_reach`]), an implicit at its best roll ([`ImplicitRolls`]), the
+//! DPS of a weapon ([`base_dps`]) and the defences of an armour piece ([`base_defences`]).
 
 use super::{Line, SearchedLine, Source, TradeValue};
-use crate::item::{BaseDps, Item, Range, USUAL_QUALITY, WeaponLines};
+use crate::item::{
+    BaseDps, Defence, DefenceLines, Item, Range, USUAL_QUALITY, WeaponLines, base_defence,
+};
 
 /// The stat of the game of the increased physical damage of a weapon, which its physical DPS
 /// counts.
@@ -33,35 +35,112 @@ pub(super) const ELEMENTAL_DPS: [&str; 4] = [
     ATTACK_SPEED,
 ];
 
+/// The stat of the game of the increased armour, evasion and energy shield of an armour piece,
+/// which each of the three counts.
+const INCREASED_DEFENCES: &str = "local_armour_and_evasion_and_energy_shield_+%";
+/// The stat of the game of the increased armour and evasion of an armour piece.
+const INCREASED_ARMOUR_AND_EVASION: &str = "local_armour_and_evasion_+%";
+/// The stat of the game of the increased armour and energy shield of an armour piece.
+const INCREASED_ARMOUR_AND_ENERGY_SHIELD: &str = "local_armour_and_energy_shield_+%";
+/// The stat of the game of the increased evasion and energy shield of an armour piece.
+const INCREASED_EVASION_AND_ENERGY_SHIELD: &str = "local_evasion_and_energy_shield_+%";
+
+/// The stats of the game of the lines a defence of an armour piece counts: the one that adds to
+/// it, and those that increase it, a hybrid being counted by each of its defences.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct DefenceStats {
+    pub(super) added: &'static str,
+    pub(super) increased: &'static [&'static str],
+}
+
+impl DefenceStats {
+    /// The stats of the lines `defence` counts; none for the block of a shield, which compares
+    /// nothing and never starts checked.
+    pub(super) fn of(defence: Defence) -> Option<Self> {
+        let (added, increased): (_, &[_]) = match defence {
+            Defence::Armour => (
+                "local_base_physical_damage_reduction_rating",
+                &[
+                    "local_physical_damage_reduction_rating_+%",
+                    INCREASED_ARMOUR_AND_EVASION,
+                    INCREASED_ARMOUR_AND_ENERGY_SHIELD,
+                    INCREASED_DEFENCES,
+                ],
+            ),
+            Defence::Evasion => (
+                "local_base_evasion_rating",
+                &[
+                    "local_evasion_rating_+%",
+                    INCREASED_ARMOUR_AND_EVASION,
+                    INCREASED_EVASION_AND_ENERGY_SHIELD,
+                    INCREASED_DEFENCES,
+                ],
+            ),
+            Defence::EnergyShield => (
+                "local_energy_shield",
+                &[
+                    "local_energy_shield_+%",
+                    INCREASED_ARMOUR_AND_ENERGY_SHIELD,
+                    INCREASED_EVASION_AND_ENERGY_SHIELD,
+                    INCREASED_DEFENCES,
+                ],
+            ),
+            Defence::RunicWard => ("local_ward", &["local_ward_+%"]),
+            Defence::Block => return None,
+        };
+        Some(Self { added, increased })
+    }
+}
+
+/// What the lines of `lines` from one of `sources` whose stat may be one of the game stats
+/// `ids` add up to on the trade site.
+fn sum(lines: &[Line], sources: &[Source], ids: &[&str]) -> f64 {
+    lines
+        .iter()
+        .filter(|line| sources.contains(&line.source) && line.is_one_of(ids))
+        .filter_map(|line| Some(line.trade_value()?.trade))
+        .sum()
+}
+
+/// The lines the properties of an item count beyond its base: its modifiers and its runes;
+/// never an implicit, which they count as the base's.
+const COUNTED: [Source; 2] = [Source::Modifier, Source::Added];
+/// The lines among them any item of the base may have: its runes.
+const KEPT: [Source; 1] = [Source::Added];
+
 /// The DPS the base of `item`, a weapon whose modifier lines are `lines`, reaches with its
 /// runes, which any item of the base may have, and without its modifiers; the physical one
 /// at the usual quality ([`Weapon::base_dps`](crate::item::Weapon::base_dps)). None for
 /// another item.
 pub(super) fn base_dps(item: &Item, lines: &[Line]) -> Option<BaseDps> {
     let weapon = item.weapon()?;
-    // What the lines from one of `sources` add; never those of an implicit, which the
-    // properties count as the base's.
-    let sum = |sources: &[Source]| {
-        let of = |ids: &[&str]| -> f64 {
-            lines
-                .iter()
-                .filter(|line| sources.contains(&line.source) && line.is_one_of(ids))
-                .filter_map(|line| Some(line.trade_value()?.trade))
-                .sum()
-        };
-        WeaponLines {
-            increased_physical: of(&[INCREASED_PHYSICAL]),
-            added_physical: of(&[ADDED_PHYSICAL]),
-            added_elemental: of(&ADDED_ELEMENTAL),
-            attack_speed: of(&[ATTACK_SPEED]),
-        }
+    let from = |sources: &[Source]| WeaponLines {
+        increased_physical: sum(lines, sources, &[INCREASED_PHYSICAL]),
+        added_physical: sum(lines, sources, &[ADDED_PHYSICAL]),
+        added_elemental: sum(lines, sources, &ADDED_ELEMENTAL),
+        attack_speed: sum(lines, sources, &[ATTACK_SPEED]),
     };
     let quality = f64::from(item.quality().unwrap_or(0));
-    Some(weapon.base_dps(
-        quality,
-        sum(&[Source::Modifier, Source::Added]),
-        sum(&[Source::Added]),
-    ))
+    Some(weapon.base_dps(quality, from(&COUNTED), from(&KEPT)))
+}
+
+/// What the base of `item`, whose modifier lines are `lines`, reaches of each defence the item
+/// has but its block, with its runes, which any item of the base may have, and without its
+/// modifiers, at the usual quality ([`base_defence`]).
+pub(super) fn base_defences(item: &Item, lines: &[Line]) -> Vec<(Defence, f64)> {
+    let quality = item.quality().unwrap_or(0);
+    item.defences()
+        .listed()
+        .filter_map(|(defence, shown)| {
+            let stats = DefenceStats::of(defence)?;
+            let from = |sources: &[Source]| DefenceLines {
+                added: sum(lines, sources, &[stats.added]),
+                increased: sum(lines, sources, stats.increased),
+            };
+            let reach = base_defence(shown, quality, from(&COUNTED), from(&KEPT));
+            Some((defence, reach))
+        })
+        .collect()
 }
 
 /// What tells the best roll of an implicit of the copied item on any item of its base.

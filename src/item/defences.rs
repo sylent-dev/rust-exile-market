@@ -1,7 +1,13 @@
-//! The defences of an armour piece or a shield, read from its properties.
+//! The defences of an armour piece or a shield, read from its properties, and what its base
+//! reaches of them.
 
-use super::Property;
 use super::labels::Labels;
+use super::{Property, USUAL_QUALITY};
+use crate::format;
+
+/// The decimals the defence a base reaches is exact to, without the noise of its product: a
+/// `f64` may give 58 / 1.2 × 1.2 a little under 58, which a minimum of 58 would then be beyond.
+const REACH_DECIMALS: u8 = 3;
 
 /// A defence of an armour piece or a shield.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -74,6 +80,31 @@ impl Defences {
     }
 }
 
+/// What lines of an armour piece give a defence of its base: what they add to it, and their
+/// increased defence in percent.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DefenceLines {
+    pub added: f64,
+    pub increased: f64,
+}
+
+/// The defence the base of an armour piece reaches with the lines it `keeps` (its runes, which
+/// any item of the base may have), from the item at `quality` (in percent) that shows `shown`,
+/// whose `lines` (its modifiers and runes) the property counts; at the usual quality, or at its
+/// own when higher. The property counts what the lines add first, then their increased
+/// defence, then the quality apart, as the physical damage of a weapon: the reading that gives
+/// the armour pieces of the test items a whole base (`docs/game-data.md`).
+#[must_use]
+pub fn base_defence(shown: u32, quality: u32, lines: DefenceLines, keeps: DefenceLines) -> f64 {
+    let percent = |value: f64| 1.0 + value / 100.0;
+    let base =
+        f64::from(shown) / (percent(lines.increased) * percent(f64::from(quality))) - lines.added;
+    let reached = (base + keeps.added).max(0.0)
+        * percent(keeps.increased)
+        * percent(f64::from(quality.max(USUAL_QUALITY)));
+    format::rounded(reached, REACH_DECIMALS)
+}
+
 /// The number at the start of a property value, e.g. 26 in `26%`.
 fn leading_number(value: &str) -> Option<u32> {
     let end = value
@@ -130,5 +161,53 @@ mod tests {
         ];
         assert!(raised.into_iter().all(Defence::is_raised_by_quality));
         assert!(!Defence::Block.is_raised_by_quality());
+    }
+
+    /// Lines that add `added` to a defence and increase it by `increased` percent.
+    fn lines(added: f64, increased: f64) -> DefenceLines {
+        DefenceLines { added, increased }
+    }
+
+    #[test]
+    fn the_base_of_an_item_reaches_its_defence_without_its_lines_at_the_usual_quality() {
+        let none = DefenceLines::default();
+        // A crown of 333 of armour with 69 % increased: 197.04 at its base, 236.45 at 20 %.
+        assert_eq!(base_defence(333, 0, lines(0.0, 69.0), none), 236.45);
+        // A body armour of 479 with +23 and 47 % increased: 302.85 at its base.
+        assert_eq!(base_defence(479, 0, lines(23.0, 47.0), none), 363.42);
+        // Boots with nothing but their base: their 58, at 20 %.
+        assert_eq!(base_defence(58, 0, none, none), 69.6);
+        // At 10 % of quality, 110 is 100 at its base.
+        assert_eq!(base_defence(110, 10, none, none), 120.0);
+    }
+
+    #[test]
+    fn the_base_of_an_item_at_the_usual_quality_or_above_reaches_it_at_that_quality() {
+        let none = DefenceLines::default();
+        // Nothing but its base: the very number it shows, without the noise of the product.
+        for shown in 1..=2000 {
+            assert_eq!(base_defence(shown, 20, none, none), f64::from(shown));
+            assert_eq!(base_defence(shown, 27, none, none), f64::from(shown));
+        }
+        // A tiara of 511 at 20 %, with +69 and 139 % increased: 109.173 at its base.
+        assert_eq!(base_defence(511, 20, lines(69.0, 139.0), none), 131.008);
+    }
+
+    #[test]
+    fn the_base_of_an_item_keeps_its_runes() {
+        // The crown with a rune of 20 % more: 333 / 1.89 at its base, its rune and the usual
+        // quality then, each apart.
+        let with_rune = lines(0.0, 89.0);
+        assert_eq!(base_defence(333, 0, with_rune, lines(0.0, 20.0)), 253.714);
+        // A rune that adds 30 to a base of 100, with 50 % increased: (100 + 30) × 1.2.
+        assert_eq!(
+            base_defence(195, 0, lines(30.0, 50.0), lines(30.0, 0.0)),
+            156.0
+        );
+        // Lines that add more than the item shows leave nothing to its base.
+        assert_eq!(
+            base_defence(10, 0, lines(50.0, 0.0), DefenceLines::default()),
+            0.0
+        );
     }
 }

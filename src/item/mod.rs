@@ -32,7 +32,7 @@ mod waystone;
 mod weapon;
 
 pub use copied::CopiedItem;
-pub use defences::{Defence, Defences};
+pub use defences::{Defence, DefenceLines, Defences, base_defence};
 pub use gem::{
     MAX_GEM_LEVEL, MAX_GEM_QUALITY, MAX_GEM_SOCKETS, TOP_GEM_LEVEL, TOP_GEM_QUALITY, read_gem_level,
 };

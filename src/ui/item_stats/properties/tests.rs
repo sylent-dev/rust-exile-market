@@ -9,8 +9,8 @@ use crate::language::Language;
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
 use crate::ui::item_stats::fixtures::{
-    base_type, default_checks, default_checks_with, parse, rare_item, row_texts, rows, rows_with,
-    starting_at, texts,
+    base_type, default_checks, default_checks_with, parse, rare_item, row_texts, rows, rows_of,
+    rows_with, starting_at, texts, totals_hidden,
 };
 use crate::ui::item_stats::model::{Group, Row};
 use crate::ui::item_stats::{LineFacts, Stats};
@@ -1301,13 +1301,13 @@ const CROWN: &str = include_str!("../../../item/test-items/en-owner-rare-helmet-
 #[test]
 fn the_defences_under_the_usual_quality_are_searched_as_the_trade_site_compares_them() {
     // 332.5 × 1.2 = 399 and 92.5 × 1.2 = 111, the lowest the numbers shown can stand for at
-    // 20 % of quality, each from 90 % of it, rounded down; unchecked.
+    // 20 % of quality, each from 90 % of it, rounded down.
     assert_eq!(
         defence_rows(&parse(CROWN)),
         [
             "Defences { raised_to_quality: Some(20) }",
-            "□ Defence(Armour): 399 ≥359",
-            "□ Defence(EnergyShield): 111 ≥99",
+            "■ Defence(Armour): 399 ≥359",
+            "■ Defence(EnergyShield): 111 ≥99",
         ]
     );
     // The same crown runeforged, 314, 88 and 56: its Runic Ward is raised too, and comes last.
@@ -1318,8 +1318,8 @@ fn the_defences_under_the_usual_quality_are_searched_as_the_trade_site_compares_
         defence_rows(&runeforged),
         [
             "Defences { raised_to_quality: Some(20) }",
-            "□ Defence(Armour): 376 ≥338",
-            "□ Defence(EnergyShield): 105 ≥94",
+            "■ Defence(Armour): 376 ≥338",
+            "■ Defence(EnergyShield): 105 ≥94",
             "□ Defence(RunicWard): 66 ≥59",
         ]
     );
@@ -1331,8 +1331,8 @@ fn the_defences_under_the_usual_quality_are_searched_as_the_trade_site_compares_
         defence_rows(&hybrid),
         [
             "Defences { raised_to_quality: Some(20) }",
-            "□ Defence(Armour): 574 ≥516",
-            "□ Defence(Evasion): 520 ≥468",
+            "■ Defence(Armour): 574 ≥516",
+            "■ Defence(Evasion): 520 ≥468",
         ]
     );
     // Boots without a line of defence, 58 of energy shield.
@@ -1358,7 +1358,7 @@ fn the_defences_compared_at_the_quality_of_the_item_are_searched_as_it_shows_the
         defence_rows(&tiara),
         [
             "Defences { raised_to_quality: None }",
-            "□ Defence(EnergyShield): 511 ≥459",
+            "■ Defence(EnergyShield): 511 ≥459",
         ]
     );
     // The crown corrupted, without quality: nothing can raise it any more.
@@ -1368,8 +1368,8 @@ fn the_defences_compared_at_the_quality_of_the_item_are_searched_as_it_shows_the
         defence_rows(&corrupted),
         [
             "Defences { raised_to_quality: None }",
-            "□ Defence(Armour): 333 ≥299",
-            "□ Defence(EnergyShield): 93 ≥83",
+            "■ Defence(Armour): 333 ≥299",
+            "■ Defence(EnergyShield): 93 ≥83",
         ]
     );
 }
@@ -1385,8 +1385,8 @@ fn the_block_of_a_shield_is_searched_as_the_item_shows_it_whatever_its_quality()
         defence_rows(&shield),
         [
             "Defences { raised_to_quality: Some(20) }",
-            "□ Defence(Armour): 133 ≥119",
-            "□ Defence(Evasion): 121 ≥108",
+            "■ Defence(Armour): 133 ≥119",
+            "■ Defence(Evasion): 121 ≥108",
             "□ Defence(Block): 25 ≥22",
         ]
     );
@@ -1448,16 +1448,16 @@ fn a_defence_starts_at_the_share_of_the_number_compared_rounded_down_and_tells_i
     assert_eq!(
         defences(100),
         [
-            "□ Defence(Armour): 399 ≥399",
-            "□ Defence(EnergyShield): 111 ≥111"
+            "■ Defence(Armour): 399 ≥399",
+            "■ Defence(EnergyShield): 111 ≥111"
         ]
     );
     // 279.3 and 77.7, rounded down.
     assert_eq!(
         defences(70),
         [
-            "□ Defence(Armour): 399 ≥279",
-            "□ Defence(EnergyShield): 111 ≥77"
+            "■ Defence(Armour): 399 ≥279",
+            "■ Defence(EnergyShield): 111 ≥77"
         ]
     );
     // The tooltip of its field tells the number compared, the one its row shows.
@@ -1468,14 +1468,14 @@ fn a_defence_starts_at_the_share_of_the_number_compared_rounded_down_and_tells_i
     assert_eq!(
         shares,
         [
-            "□ Defence(Armour): 399 ≥359 · of 399",
-            "□ Defence(EnergyShield): 111 ≥99 · of 111"
+            "■ Defence(Armour): 399 ≥359 · of 399",
+            "■ Defence(EnergyShield): 111 ≥99 · of 111"
         ]
     );
 }
 
 #[test]
-fn a_defence_the_player_checks_is_searched_among_the_equipment_filters() {
+fn the_defences_checked_are_searched_among_the_equipment_filters() {
     let item = parse(CROWN);
     let lines = CopiedLines::default();
     let line_stats = LineStats::new(&item, item.modifiers(), None);
@@ -1491,7 +1491,7 @@ fn a_defence_the_player_checks_is_searched_among_the_equipment_filters() {
         target.base_type(),
         crate::settings::FilterSettings::default(),
     );
-    let query = |filters: &Filters| {
+    let searched = |filters: &Filters| {
         let crate::trade::query::Query::Items(query) = link::query(
             &item,
             &target,
@@ -1500,34 +1500,178 @@ fn a_defence_the_player_checks_is_searched_among_the_equipment_filters() {
         ) else {
             panic!("an item search");
         };
-        query.to_json()
+        query.to_json()["query"]["filters"]["equipment_filters"].clone()
     };
 
-    // As the crown starts, its defences unchecked: none is sent.
+    // As the crown starts, its armour and its energy shield checked: each from the number its
+    // field holds.
     let mut filters = Filters::default();
-    let json = query(&filters);
-    assert!(
-        json["query"]["filters"].get("equipment_filters").is_none(),
-        "{json}"
+    assert_eq!(
+        searched(&filters),
+        serde_json::json!({ "filters": { "ar": { "min": 359.0 }, "es": { "min": 99.0 } } })
     );
-    // Its armour checked: from 359, the number its field holds.
-    let key = FilterKey::Property(Property::Defence(Defence::Armour));
-    let (_, armour) = stats
+    // Its energy shield unchecked by the player: its armour alone.
+    let key = FilterKey::Property(Property::Defence(Defence::EnergyShield));
+    let (_, energy_shield) = stats
         .filters(&filters)
         .into_iter()
         .find(|(filter, _)| *filter == key)
-        .expect("the filter of the armour");
+        .expect("the filter of the energy shield");
     filters.set(
         key,
         Filter {
-            checked: true,
-            ..armour
+            checked: false,
+            ..energy_shield
         },
     );
     assert_eq!(
-        query(&filters)["query"]["filters"]["equipment_filters"],
+        searched(&filters),
         serde_json::json!({ "filters": { "ar": { "min": 359.0 } } })
     );
+}
+
+/// A rare Divine Crown, 197 of armour at its base, as the in-game trade copies it: its
+/// `armour` and its modifier `lines`.
+fn crown(armour: u32, lines: &str) -> Item {
+    rare_item(
+        "Divine Crown",
+        "Helmets",
+        &format!("Armour: {armour} (augmented)\n--------\n"),
+        lines,
+    )
+}
+
+#[test]
+fn a_defence_any_item_of_the_base_reaches_starts_unchecked() {
+    // Boots without a line of defence: the energy shield of their base, at 100 % too.
+    let boots = parse(include_str!(
+        "../../../item/test-items/fr-1-0-rare-boots.txt"
+    ));
+    assert_eq!(
+        defence_rows(&boots)[1..],
+        ["□ Defence(EnergyShield): 69 ≥62"]
+    );
+    let at_the_value: Vec<String> =
+        row_texts(rows_with(&boots, base_type(&boots), starting_at(100)))
+            .into_iter()
+            .filter(|text| text.contains("Defence("))
+            .collect();
+    assert_eq!(at_the_value, ["□ Defence(EnergyShield): 69 ≥69"]);
+    // Boots of two defences, 41 and 35, an essence on a line that raises neither.
+    let essence = parse(include_str!(
+        "../../../item/test-items/fr-1-0-rare-boots-essence.txt"
+    ));
+    assert_eq!(
+        defence_rows(&essence)[1..],
+        ["□ Defence(Armour): 48 ≥43", "□ Defence(Evasion): 41 ≥36"]
+    );
+    // A crown whose armour comes from a rune alone, which any crown may have: 197 × 1.2.
+    let rune = "20% increased Armour, Evasion and Energy Shield (rune)";
+    let rune_alone = crown(236, &format!("{rune}\n--------\n{RARITY}"));
+    assert_eq!(
+        defence_rows(&rune_alone)[1..],
+        ["□ Defence(Armour): 282 ≥253"]
+    );
+    // A small line on top, 5 % more: its minimum of 264 within the 283.4 the base reaches
+    // with its rune at 20 % of quality.
+    let small = crown(246, &format!("{rune}\n--------\n5% increased Armour"));
+    assert_eq!(defence_rows(&small)[1..], ["□ Defence(Armour): 294 ≥264"]);
+    // A prefix of 69 % on top: its minimum of 400 beyond the 283.4 of the base.
+    let strong = crown(372, &format!("{rune}\n--------\n69% increased Armour"));
+    assert_eq!(defence_rows(&strong)[1..], ["■ Defence(Armour): 445 ≥400"]);
+}
+
+#[test]
+fn whether_a_defence_compares_the_item_is_told_at_the_share_its_filter_starts_at() {
+    // A crown of 197 × 1.25: its base reaches 236.2 at 20 % of quality, beyond the minimum
+    // of 220 at 75 %, under the 264 of 90 %.
+    let crown = crown(246, "25% increased Armour");
+    let armour = |percent| -> Vec<String> {
+        row_texts(rows_with(&crown, base_type(&crown), starting_at(percent)))
+            .into_iter()
+            .filter(|text| text.contains("Defence("))
+            .collect()
+    };
+    assert_eq!(armour(75), ["□ Defence(Armour): 294 ≥220"]);
+    assert_eq!(armour(90), ["■ Defence(Armour): 294 ≥264"]);
+}
+
+#[test]
+fn the_block_and_the_runic_ward_never_start_checked() {
+    // A runeforged crown whose prefix raises its Runic Ward beyond the one of its base: it
+    // compares the item once the player checks it, and starts unchecked.
+    let runeforged = rare_item(
+        "Runeforged Divine Crown",
+        "Helmets",
+        "Armour: 197\nRunic Ward: 78 (augmented)\n--------\n",
+        "40% increased Runic Ward",
+    );
+    assert_eq!(
+        defence_rows(&runeforged)[1..],
+        [
+            "□ Defence(Armour): 235 ≥211",
+            "□ Defence(RunicWard): 93 ≥83"
+        ]
+    );
+    let line_stats = LineStats::new(&runeforged, runeforged.modifiers(), None);
+    assert!(line_stats.property_compares(Property::Defence(Defence::RunicWard), 83.0));
+    // A shield whose block a line raised: its armour alone is checked.
+    let shield = rare_item(
+        "Mammoth Targe",
+        "Shields",
+        "Block chance: 31% (augmented)\nArmour: 170 (augmented)\n--------\n",
+        "24% increased Block chance\n52% increased Armour",
+    );
+    assert_eq!(
+        defence_rows(&shield)[1..],
+        ["■ Defence(Armour): 203 ≥182", "□ Defence(Block): 31 ≥27"]
+    );
+}
+
+#[test]
+fn the_defences_of_a_normal_item_start_checked_and_those_of_a_magic_one_by_its_lines() {
+    // A normal item is priced by its base: its armour and its evasion, which the base
+    // reaches, are what it is compared by.
+    let shield = parse(include_str!(
+        "../../../item/test-items/fr-normal-exceptional-shield.txt"
+    ));
+    assert_eq!(
+        defence_rows(&shield)[1..],
+        [
+            "■ Defence(Armour): 133 ≥119",
+            "■ Defence(Evasion): 121 ≥108",
+            "□ Defence(Block): 25 ≥22",
+        ]
+    );
+    // A magic item is priced by its lines, as a rare.
+    let magic = |energy_shield: &str, line: &str| {
+        parse(&format!(
+            "Item Class: Boots\nRarity: Magic\nStudded Sandals of the Yeti\n--------\n\
+             Energy Shield: {energy_shield}\n--------\nItem Level: 56\n--------\n{line}"
+        ))
+    };
+    let bare = magic("58", "+24% to Cold Resistance");
+    let rolled = magic("93 (augmented)", "+35 to maximum Energy Shield");
+    let texts = |item: &Item| -> Vec<String> {
+        row_texts(rows_of(item, Some("Studded Sandals")))
+            .into_iter()
+            .filter(|text| text.contains("Defence("))
+            .collect()
+    };
+    assert_eq!(texts(&bare), ["□ Defence(EnergyShield): 69 ≥62"]);
+    assert_eq!(texts(&rolled), ["■ Defence(EnergyShield): 111 ≥99"]);
+}
+
+#[test]
+fn a_rare_whose_defence_alone_is_checked_is_compared_by_it() {
+    use crate::ui::StatChecks::{Checked, Unchecked};
+
+    // No line the player would check at first, its totals hidden: its armour alone.
+    let rolled = crown(333, "69% increased Armour");
+    assert_eq!(default_checks_with(&rolled, totals_hidden()), Checked);
+    // The armour of its base: nothing compares it until the player checks a line.
+    let bare = crown(197, RARITY);
+    assert_eq!(default_checks_with(&bare, totals_hidden()), Unchecked);
 }
 
 #[test]

@@ -133,8 +133,8 @@ fn written_range(estimate: &Estimate) -> Option<WrittenRange> {
 /// Whether the filters of the item, as the player left them, compare its stats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatChecks {
-    /// A filter that compares the item is checked: a line of a modifier, a pseudo total or
-    /// a DPS beyond what its base reaches, a property of a waystone or of a gem.
+    /// A filter that compares the item is checked: a line of a modifier, a pseudo total, a
+    /// DPS or a defence beyond what its base reaches, a property of a waystone or of a gem.
     Checked,
     /// Some can be checked, none is.
     Unchecked,
