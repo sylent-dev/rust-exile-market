@@ -7,10 +7,6 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
-  // The defences searched (22x), to decide (sections/defences.js).
-  dfName: { label: "Group", options: { defences: "1 · Defences", armour: "2 · Armour" }, fallback: "defences" },
-  dfQuality: { label: "Quality said", options: { line: "3 · Under each line", title: "4 · In the title", tooltip: "5 · In the tooltip" }, fallback: "title" },
-  dfCheck: { label: "Checked at first", options: { all: "6 · Beyond the base", highest: "7 · The highest", none: "8 · None" }, fallback: "all" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.

@@ -41,9 +41,9 @@ const CA_TEXT = {
     all: "Check all", none: "Uncheck all", reset: "Reset",
     count: n => `${n} filter${n === 1 ? "" : "s"}`,
     tips: {
-      none: "Unchecks every stat: modifiers, totals and DPS. The base and the rarity stay.",
+      none: "Unchecks every stat: modifiers, totals, DPS and defences. The base and the rarity stay.",
       tier: "Unchecks every stat: properties and modifiers. The tier and the rarity stay.",
-      all: "Checks every stat: modifiers, totals and DPS.",
+      all: "Checks every stat: modifiers, totals, DPS and defences.",
       reset: "Back to the filters this item started with, its numbers too.",
     },
   },
@@ -51,9 +51,9 @@ const CA_TEXT = {
     all: "Tout cocher", none: "Tout décocher", reset: "Rétablir",
     count: n => `${n} filtre${n > 1 ? "s" : ""}`,
     tips: {
-      none: "Décoche toutes les stats : modificateurs, totaux et DPS. La base et la rareté restent.",
+      none: "Décoche toutes les stats : modificateurs, totaux, DPS et défenses. La base et la rareté restent.",
       tier: "Décoche toutes les stats : propriétés et modificateurs. Le palier et la rareté restent.",
-      all: "Coche toutes les stats : modificateurs, totaux et DPS.",
+      all: "Coche toutes les stats : modificateurs, totaux, DPS et défenses.",
       reset: "Revient aux filtres de départ de cet objet, ses nombres aussi.",
     },
   },
