@@ -50,6 +50,31 @@ Model: Opus 5.6.
 
 Much later, after the polish and the players' reports (owner, 2026-11-17): after the release v0.7.0 and the post on Reddit, while the answer of SignPath is awaited, with the reports of the players of the post too (owner, 2026-12-19), the same sorting on the lessons written since the first one, with the players' reports as well (the automatic updates and the installers of step 21 above all, for the template).
 
+## 27. The minimum of a stat set on its bar
+
+Model: Opus 5.6; the probe of the drag over the game on Fable 5.2.
+
+Owner, 2026-12-26; the headline of v0.8.0, after the market and the post on Reddit: a comfort of the search, not what brings a player, and the rest of the version is picked once v0.7.0 is out. Its reasons: a limit set without the keyboard, which a click in a min–max field takes from the game today (`specs.md`, Keyboard); a limit set in tiers, which the bar of a line already spans, where the field holds a number; and Exiled Exchange 2 has sliders (the owner: bars on the full width, ugly), to read in its source before the mock-up, to aim above it.
+
+Decided with the owner that day:
+
+- **One handle, of the minimum**, on the bar of a line: dragged, it snaps to the tiers of the line (from tier to tier, no free value); on a unique, whose bar spans the rolls of the line, to its rolls.
+- **A click on the bar** jumps the same way: the fallback too, should a drag not hold over the game.
+- **Either checks the filter and fills its field**; the maximum stays in the field.
+
+Set aside: a second handle for the maximum (a maximum leaves out the offers better than the item, as the owner ruled for the defences on 2026-12-13, and two handles overlap on a bar of 96 px); a free drag (0.6 px a point of Life on that bar).
+
+Open, in this order:
+
+1. **A throwaway probe** of a drag in the window over the game, on one screen and on two, in each display mode: on one screen the game takes the pointer back a second or two after it becomes the active window (`specs.md`, Window over the game, On a single screen), and what that does to a drag under way isn't known.
+2. **How Exiled Exchange 2 does it**, read in its source.
+3. **The mock-up**, two or three leads: the size of the bar and the look of the handle (at rest, hovered, dragged); where the handle sits while the minimum starts at 90 %, between two tiers; a line better lower, whose limit is its maximum; the keyboard, each filter being one stop today, its checkbox.
+4. **The lines of two numbers** (`Adds 12 to 26 Physical Damage`): their bar is the average of two places and their field the average of two numbers; snapped to a tier, the minimum would be the average of the lowest of each number. In the step if the mock-up reads well, in `backlog.md` otherwise.
+
+Left to `backlog.md` (Features): the filters without a bar, the totals, the DPS and the defences, those that start checked on a rare.
+
+Size, read on 2026-12-26 and to measure again at its start: `roll_bar` in `src/ui/item_stats/view.rs` draws the bar in 12 lines and senses nothing, in a file of 665 lines (the handle in a file of its own); `StatRoll` holds a share and no scale; the bounds of each tier are already worked out for the bar (`src/ui/item_stats/affixes.rs`). About 150 to 250 lines, tests aside, in two or three sub-steps (the probe and the reading; the mock-up and `specs.md`; the code), one hand test (the drag over the game), the touch of Windows left to the tester.
+
 ## 1.0b2, the copies of the stash and of the in-game trade
 
 Model: Fable 5.2; when the owner copies them, which holds no release back.
