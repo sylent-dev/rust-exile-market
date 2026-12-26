@@ -2,7 +2,7 @@
 //! reaches of them.
 
 use super::labels::Labels;
-use super::{Property, USUAL_QUALITY};
+use super::{Property, quality_of_the_base};
 use crate::format;
 
 /// The decimals the defence a base reaches is exact to, without the noise of its product: a
@@ -101,7 +101,7 @@ pub fn base_defence(shown: u32, quality: u32, lines: DefenceLines, keeps: Defenc
         f64::from(shown) / (percent(lines.increased) * percent(f64::from(quality))) - lines.added;
     let reached = (base + keeps.added).max(0.0)
         * percent(keeps.increased)
-        * percent(f64::from(quality.max(USUAL_QUALITY)));
+        * percent(f64::from(quality_of_the_base(quality)));
     format::rounded(reached, REACH_DECIMALS)
 }
 

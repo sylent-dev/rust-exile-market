@@ -18,6 +18,7 @@
     )
 )]
 
+mod base_reach;
 mod copied;
 mod defences;
 mod gem;
@@ -31,6 +32,7 @@ pub mod trade_copy;
 mod waystone;
 mod weapon;
 
+pub use base_reach::quality_of_the_base;
 pub use copied::CopiedItem;
 pub use defences::{Defence, DefenceLines, Defences, base_defence};
 pub use gem::{
