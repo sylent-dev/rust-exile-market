@@ -50,6 +50,23 @@ pub(super) struct AffixFill {
     /// The room they fill; none for a corrupted waystone, its count alone
     /// ([`crate::game_data::AffixLimits::counted_only`]).
     pub(super) room: Option<AffixRoom>,
+    /// Whether the search can ask for the places open in that room, a filter
+    /// ([`OpenPlaces`](super::open_places::OpenPlaces)): on an item that can still be crafted.
+    pub(super) can_search_open: bool,
+}
+
+impl AffixFill {
+    /// The places it has open, when one is open or may be: none in a room that is full, nor
+    /// without room.
+    pub(super) fn open(self) -> Option<OpenCount> {
+        let AffixRoom { max, open_at_most } = self.room?;
+        let open = match open_at_most {
+            None => OpenCount::Exactly(max.saturating_sub(self.filled)),
+            Some(most) => OpenCount::AtMost(most),
+        };
+        let (OpenCount::Exactly(count) | OpenCount::AtMost(count)) = open;
+        (count > 0).then_some(open)
+    }
 }
 
 /// The room an item has for its prefixes, or for its suffixes.
@@ -61,6 +78,16 @@ pub(super) struct AffixRoom {
     /// which take places the fill doesn't count; none when every modifier has its affix, the
     /// places left being then all open.
     pub(super) open_at_most: Option<u32>,
+}
+
+/// The places an affix has open, one at least: after its fill, "2 of 3 · 1 open".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum OpenCount {
+    /// Every place left, each modifier of the item having its affix known: "2 open".
+    Exactly(u32),
+    /// A most, while modifiers without affix known take places the fill doesn't count: "up to
+    /// 2 open".
+    AtMost(u32),
 }
 
 /// The word after the roll of a modifier: its origin, as the game writes it, or the currency

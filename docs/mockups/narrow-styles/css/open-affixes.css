@@ -1,0 +1,13 @@
+/* Section Open affixes searched (22ae). */
+/* The filter the title of a group holds, drawn as its tags alone. */
+.oa-group > :is(.check, input) { display: none; }
+/* The words of the open places, lighter than the count; a tag on an item that can be crafted, lit in white, the color
+   of what is chosen. */
+.oa-open { color: var(--accent); }
+.oa-tag { position: relative; display: inline-flex; align-items: center; padding: 0 6px; margin: -2px 0 -2px 3px; color: var(--accent); font-size: 11px; line-height: 17px; cursor: pointer; transition: background .15s, color .15s; }
+.oa-tag + .oa-tag { margin-left: 4px; }
+.oa-tag:hover { background: var(--control-line); }
+.oa-tag.is-on { background: var(--accent); color: var(--on-accent); }
+.oa-tag.is-on:hover { background: #fff; }
+.oa-tag .app-tip { top: calc(100% + 6px); left: 0; right: auto; font-weight: 400; }
+.oa-tag:hover .app-tip { display: block; }

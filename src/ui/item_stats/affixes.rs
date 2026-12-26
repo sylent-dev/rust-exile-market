@@ -1,6 +1,7 @@
 //! The rows of a rare, magic or normal item: its enchantments, runes and implicits, then its
 //! prefixes and suffixes with a bar over every tier of their modifier on the base, their tier
-//! and the ranges of that tier.
+//! and the ranges of that tier; the title of an affix without a modifier too, when its open
+//! places are a filter.
 
 use super::model::{
     AffixFill, AffixRoom, Filtering, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter,
@@ -9,6 +10,7 @@ use super::model::{
 use super::modifier_stats::{
     LineContext, added_stat, is_enchant, is_implicit, is_rune, stats_of_kind, varies,
 };
+use super::open_places::{self, OpenPlaces};
 use super::push_group;
 use super::rolls::{bar, copied_ranges, magnitudes, value_bounds, varying_share};
 use super::split_lines::{hybrid_tier_row, other_lines, split_tier_rows};
@@ -56,10 +58,21 @@ pub(super) fn affix_rows<'a>(item: &'a Item, context: &LineContext<'_>) -> Vec<R
             line_varies,
         ),
     );
-    push_group(&mut rows, Group::Prefixes(prefix_fill), prefixes);
-    push_group(&mut rows, Group::Suffixes(suffix_fill), suffixes);
+    push_affixes(&mut rows, Group::Prefixes(prefix_fill), prefixes);
+    push_affixes(&mut rows, Group::Suffixes(suffix_fill), suffixes);
     push_group(&mut rows, Group::Explicit, affix_stats(item, None, context));
     rows
+}
+
+/// Adds the title of the prefixes or of the suffixes, `group`, and their stats; without a
+/// modifier, the title alone when its open places are a filter, which would show nowhere else
+/// ("Prefixes 0 of 1 · 1 open" over the suffix of a magic ring).
+fn push_affixes<'a>(rows: &mut Vec<Row<'a>>, group: Group, stats: Vec<Stat<'a>>) {
+    if stats.is_empty() && OpenPlaces::of_group(group).is_some() {
+        rows.push(Row::Group(group));
+    } else {
+        push_group(rows, group, stats);
+    }
 }
 
 /// The fill of the prefixes of `item`, then of its suffixes: how many it has of the most it can
@@ -69,6 +82,9 @@ pub(super) fn affix_rows<'a>(item: &'a Item, context: &LineContext<'_>) -> Vec<R
 /// each affix has at most the places it has left, and at most the places both have left less
 /// one, these modifiers making one modifier at least (two prefixes and no suffix left, two
 /// lines in doubt: one prefix open at most).
+///
+/// The places open are a filter of the search on an item that can still take a modifier
+/// ([`open_places::are_searched_on`]).
 fn affix_fills(item: &Item, context: &LineContext<'_>) -> (AffixFill, AffixFill) {
     let limits = context.line_stats.affix_limits(item);
     let filled = |affix| -> u32 {
@@ -82,12 +98,14 @@ fn affix_fills(item: &Item, context: &LineContext<'_>) -> (AffixFill, AffixFill)
     let suffixes_left = limits.suffixes.saturating_sub(suffixes);
     let is_room_shared = item.modifiers().iter().any(takes_uncounted_place);
     let left_for_one = (prefixes_left + suffixes_left).saturating_sub(1);
+    let can_search_open = open_places::are_searched_on(item);
     let fill = |filled: u32, limit: u32, left: u32| AffixFill {
         filled,
         room: (!limits.counted_only).then_some(AffixRoom {
             max: limit,
             open_at_most: is_room_shared.then_some(left.min(left_for_one)),
         }),
+        can_search_open,
     };
     (
         fill(prefixes, limits.prefixes, prefixes_left),

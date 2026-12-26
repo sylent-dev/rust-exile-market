@@ -6,8 +6,8 @@ use crate::filters::Filter;
 use crate::item::{self, Affix, AffixTier, NoTier, PartTier};
 use crate::settings::{FilterSettings, FilterStart};
 use crate::ui::item_stats::fixtures::{
-    base_type, checked_lines, checking, default_checks, default_checks_with, limit, parse, part,
-    read_again, row_texts, rows, rows_with, starting_at, texts, totals_hidden,
+    base_type, checked_lines, checking, default_checks, default_checks_with, last_stat, limit,
+    parse, part, read_again, row_texts, rows, rows_with, starting_at, texts, totals_hidden,
 };
 use crate::ui::item_stats::model::Filled;
 
@@ -265,6 +265,7 @@ fn the_attack_speed_of_an_item_that_isnt_a_weapon_stays_checked() {
             "Item",
             "■ Base: Quick Broadhead Quiver",
             "■ Rarity: Magic",
+            "Prefixes 0/1",
             "Suffixes 1/1",
             "■ 8% increased Attack Speed ≥7 [T4 7–9]",
         ]
@@ -302,6 +303,7 @@ fn a_line_better_lower_is_searched_with_a_maximum() {
             "■ Rarity: Rare",
             "Implicit",
             "□ 12% increased Charm Charges used ≤13 [10–15 0.40]",
+            "Prefixes 0/3",
             "Suffixes 1/3",
             "□ 18% reduced Movement Speed ≤20 [T2 15–25]",
         ]
@@ -381,7 +383,7 @@ fn a_limit_brought_back_within_the_rolls_doesnt_tell_a_share() {
              {{ Implicit Modifier }}\n+{strength}(10-15) to Strength"
         ))
     };
-    let implicit = |item: &Item| limit(rows(item).last().expect("its implicit"));
+    let implicit = |item: &Item| limit(last_stat(&rows(item)));
 
     // 90 % of 14, 12.6, within the rolls: written 13, its share told.
     let within = implicit(&ring(14));

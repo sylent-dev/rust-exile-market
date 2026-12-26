@@ -10,7 +10,8 @@ use crate::item::{CopiedItem, ItemState, RollsSource};
 use crate::trade::pseudo::Pseudo;
 use crate::ui::item_stats::fixtures::{
     base_type, checking, default_checks, default_checks_with, explicit_rows, parse, rare_item,
-    read_again, rows, rows_of, rows_with, starting_at, texts, with_soul_tether_rolls,
+    read_again, rows, rows_of, rows_with, starting_at, stats_of, stats_with, texts,
+    with_soul_tether_rolls,
 };
 use crate::ui::item_stats::model::StatRoll;
 
@@ -395,6 +396,7 @@ fn a_weapon_with_an_unrevealed_modifier_starts_with_its_dps_unchecked() {
             "□ ElementalDps: 30 ≥27",
             "Prefixes 1/3",
             "Unrevealed Prefix",
+            "Suffixes 0/3",
             "Unrevealed note",
         ]
     );
@@ -620,20 +622,6 @@ fn the_active_filters_count_the_choices_of_the_player() {
     assert_eq!(stats.active_filters(&filters), 4);
 }
 
-/// The stats of `item`, their filters shaped by the `settings`.
-fn stats_with(item: &Item, settings: FilterSettings) -> Stats<'_> {
-    Stats {
-        item,
-        base_type: base_type(item),
-        rows: rows_with(item, base_type(item), settings),
-    }
-}
-
-/// The stats of `item`, their filters shaped by the settings of the first launch.
-fn stats_of(item: &Item) -> Stats<'_> {
-    stats_with(item, FilterSettings::default())
-}
-
 /// The keys of the filters of the `stats` checked in `filters`.
 fn checked_keys_of(stats: &Stats<'_>, filters: &Filters) -> Vec<FilterKey> {
     let checked = stats.checked(filters);
@@ -773,11 +761,18 @@ fn a_skill_gem_and_a_normal_item_without_line_nor_dps_have_no_stat_to_uncheck() 
             true,
         ),
     ] {
-        assert_eq!(
-            stats_of(&parse(text)).has_stat_filters(),
-            has_stats,
-            "{text}"
-        );
+        let item = parse(text);
+        let stats = stats_of(&item);
+        // Every filter of the item checked: its stats among them, when it has any.
+        let mut filters = Filters::default();
+        for (key, filter) in stats.filters(&filters) {
+            let checked = Filter {
+                checked: true,
+                ..filter
+            };
+            filters.set(key, checked);
+        }
+        assert_eq!(stats.has_checked_stats(&filters), has_stats, "{text}");
     }
 }
 
@@ -879,7 +874,8 @@ fn checked_lines_of(stats: &Stats<'_>, filters: &Filters) -> Vec<String> {
             FilterKey::BaseType
             | FilterKey::Rarity
             | FilterKey::Property(_)
-            | FilterKey::Pseudo(_) => None,
+            | FilterKey::Pseudo(_)
+            | FilterKey::OpenPlaces(_) => None,
         })
         .collect()
 }
@@ -897,7 +893,8 @@ fn set_checked(stats: &Stats<'_>, filters: &mut Filters, text: &str, checked: bo
             FilterKey::BaseType
             | FilterKey::Rarity
             | FilterKey::Property(_)
-            | FilterKey::Pseudo(_) => false,
+            | FilterKey::Pseudo(_)
+            | FilterKey::OpenPlaces(_) => false,
         })
         .unwrap_or_else(|| panic!("{text}: a line of the item"));
     filters.set(key, Filter { checked, ..filter });

@@ -430,7 +430,8 @@ impl LineStats {
             )
             | FilterKey::Stat(_)
             | FilterKey::BaseType
-            | FilterKey::Rarity => false,
+            | FilterKey::Rarity
+            | FilterKey::OpenPlaces(_) => false,
         }
     }
 
@@ -591,23 +592,31 @@ impl LineStats {
             FilterKey::BaseType
             | FilterKey::Rarity
             | FilterKey::Property(_)
-            | FilterKey::Pseudo(_) => None,
+            | FilterKey::Pseudo(_)
+            | FilterKey::OpenPlaces(_) => None,
         });
-        // A pseudo total is written as the trade site writes it.
-        let pseudo = checked().filter_map(|(key, filter)| match key {
-            FilterKey::Pseudo(pseudo) => {
-                let (minimum, maximum) = filter.limits();
-                Some(StatFilter {
-                    ids: vec![pseudo.trade_id().to_owned()],
-                    minimum: minimum.map(written),
-                    maximum: maximum.map(written),
-                    rules_out: self.pseudo_rules_out(*pseudo, minimum),
-                })
-            }
-            FilterKey::Stat(_)
-            | FilterKey::BaseType
-            | FilterKey::Rarity
-            | FilterKey::Property(_) => None,
+        // A pseudo stat is written as the trade site writes it.
+        let pseudo = checked().filter_map(|(key, filter)| {
+            let (minimum, maximum) = filter.limits();
+            let (id, rules_out) = match key {
+                FilterKey::Pseudo(pseudo) => {
+                    (pseudo.trade_id(), self.pseudo_rules_out(*pseudo, minimum))
+                }
+                // Any item of any base may have a place open.
+                FilterKey::OpenPlaces(affix) => {
+                    (pseudo::open_places_trade_id(*affix), RulesOut::Nothing)
+                }
+                FilterKey::Stat(_)
+                | FilterKey::BaseType
+                | FilterKey::Rarity
+                | FilterKey::Property(_) => return None,
+            };
+            Some(StatFilter {
+                ids: vec![id.to_owned()],
+                minimum: minimum.map(written),
+                maximum: maximum.map(written),
+                rules_out,
+            })
         });
         SearchFilters {
             any_base: filters
@@ -628,7 +637,8 @@ impl LineStats {
                     FilterKey::Stat(_)
                     | FilterKey::BaseType
                     | FilterKey::Rarity
-                    | FilterKey::Pseudo(_) => None,
+                    | FilterKey::Pseudo(_)
+                    | FilterKey::OpenPlaces(_) => None,
                 })
                 .collect(),
             stats: pseudo.chain(self.stat_filters(stats)).collect(),

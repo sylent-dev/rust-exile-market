@@ -2,8 +2,10 @@
 //! and range field, the tooltips, the bars and the tiers under a line.
 //!
 //! The `range_field` draws the field of a filter; the `tooltips`, the tooltips of its field and
-//! of the "not allowed" sign of a line the trade site can't search.
+//! of the "not allowed" sign of a line the trade site can't search; the `open_tags`, the tags
+//! of the open places in the title of the prefixes and suffixes.
 
+mod open_tags;
 mod range_field;
 mod tooltips;
 
@@ -15,9 +17,10 @@ use egui::{
 
 use super::Stats;
 use super::model::{
-    AffixFill, AffixRoom, Filtering, Group, Limit, ModifierTier, Origin, Row, Stat, StatFilter,
+    AffixFill, Filtering, Group, Limit, ModifierTier, OpenCount, Origin, Row, Stat, StatFilter,
     StatRoll, StatText, TierRow, WordTip, radius_word, rarity_words, tier_word,
 };
+use super::open_places::OpenPlaces;
 use super::rolls::ranges_text;
 use crate::filters::{Filters, Window};
 use crate::i18n::{Message, Translator};
@@ -92,7 +95,7 @@ impl Stats<'_> {
                 Row::Group(group) => {
                     let shows_range = std::mem::take(&mut shows_range_title);
                     ui.horizontal(|ui| {
-                        group_title(ui, *group, i18n);
+                        group_title(ui, *group, filters, i18n);
                         if shows_range {
                             range_title(ui, i18n);
                         }
@@ -114,9 +117,10 @@ fn note(ui: &mut Ui, words: String) {
     ui.label(RichText::new(words).font(text::note()).color(color::FAINT));
 }
 
-/// A small title, in a row, with the fill of the prefixes and suffixes: lighter while one is
-/// open, the count alone without most.
-fn group_title(ui: &mut Ui, group: Group, i18n: &Translator) {
+/// A small title, in a row, with the fill of the prefixes and suffixes, then their open places:
+/// the tags of their filter in `filters` on an item whose search can ask for them, lighter
+/// words otherwise.
+fn group_title(ui: &mut Ui, group: Group, filters: &mut Filters, i18n: &Translator) {
     let (message, fill) = match group {
         Group::Item => (Message::GroupItem, None),
         Group::Weapon => (Message::GroupWeapon, None),
@@ -133,28 +137,43 @@ fn group_title(ui: &mut Ui, group: Group, i18n: &Translator) {
     };
     ui.spacing_mut().item_spacing.x = TITLE_GAP;
     widgets::small_title(ui, &i18n.text(message), color::FAINT);
-    if let Some(fill) = fill {
-        let (words, can_be_open) = fill_words(fill, i18n);
-        let tint = if can_be_open {
-            color::ACCENT
-        } else {
-            color::WEAK
-        };
-        ui.label(RichText::new(words).font(text::label()).color(tint));
+    let Some(fill) = fill else {
+        return;
+    };
+    let (count, open) = fill_words(fill, i18n);
+    let separator = text::SEPARATOR;
+    if let Some(filter) = OpenPlaces::of_group(group) {
+        // The space after the dot is the one before the first tag.
+        fill_label(ui, format!("{count}{}", separator.trim_end()), color::WEAK);
+        open_tags::show(ui, filter, filters, i18n);
+    } else if let Some(open) = open {
+        fill_label(ui, format!("{count}{separator}{open}"), color::ACCENT);
+    } else {
+        fill_label(ui, count, color::WEAK);
     }
 }
 
-/// The words of `fill` in `i18n`, and whether a place can be open: "2 of 3 · 1 open"; "1 of 3 ·
-/// up to 1 open" while modifiers without affix known take places it doesn't count; the count
-/// alone without most.
-fn fill_words(fill: AffixFill, i18n: &Translator) -> (String, bool) {
-    let AffixFill { filled, room } = fill;
-    let Some(AffixRoom { max, open_at_most }) = room else {
-        return (filled.to_string(), false);
+/// The `words` of the fill of an affix, after the title of its group.
+fn fill_label(ui: &mut Ui, words: String, tint: Color32) {
+    ui.label(RichText::new(words).font(text::label()).color(tint));
+}
+
+/// The words of `fill` in `i18n`: its count, "2 of 3", alone without most, then its open
+/// places when one can be open, "1 open", or "up to 1 open" while modifiers without affix
+/// known take places the count doesn't show.
+fn fill_words(fill: AffixFill, i18n: &Translator) -> (String, Option<String>) {
+    let count = match fill.room {
+        Some(room) => i18n.affix_fill(fill.filled, room.max),
+        None => fill.filled.to_string(),
     };
-    match open_at_most {
-        None => (i18n.affix_fill(filled, max), filled < max),
-        Some(open) => (i18n.affix_fill_up_to(filled, max, open), open > 0),
+    (count, fill.open().map(|open| open_words(open, i18n)))
+}
+
+/// The words of the places an affix has `open`: "1 open", "up to 1 open".
+fn open_words(open: OpenCount, i18n: &Translator) -> String {
+    match open {
+        OpenCount::Exactly(open) => i18n.open_places(open),
+        OpenCount::AtMost(open) => i18n.open_places_up_to(open),
     }
 }
 

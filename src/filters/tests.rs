@@ -39,6 +39,9 @@ fn the_choices_on_the_lines_are_forgotten_when_the_item_is_read_again() {
     };
     filters.set(line, unchecked());
     filters.set(FilterKey::BaseType, unchecked());
+    // The tag of the open prefixes, off at first, lit for one place.
+    let prefixes = FilterKey::OpenPlaces(Affix::Prefix);
+    filters.set(prefixes, filter("1", "", None));
     filters.toggle_state(ItemState::Corrupted);
 
     filters.forget_stats();
@@ -48,6 +51,11 @@ fn the_choices_on_the_lines_are_forgotten_when_the_item_is_read_again() {
         !filters
             .get(FilterKey::BaseType, || filter("", "", None))
             .checked
+    );
+    assert_eq!(
+        filters.get(prefixes, unchecked),
+        filter("1", "", None),
+        "the tag stays lit"
     );
     assert!(filters.is_lit(ItemState::Corrupted));
 }
@@ -259,4 +267,23 @@ fn the_half_left_unsettled_is_settled_when_its_field_disappears() {
         filter("", "", None)
     });
     assert_eq!(unsettled.minimum, "99");
+}
+
+#[test]
+fn a_filter_unchecked_keeps_its_numbers() {
+    let mut filters = Filters::default();
+    let level = FilterKey::Property(Property::ItemLevel);
+    let choice = filter("1", "", None);
+    filters.set(level, choice.clone());
+
+    filters.uncheck(level, choice);
+
+    // Not as the item starts it.
+    assert_eq!(
+        filters.get(level, || filter("2", "", None)),
+        Filter {
+            checked: false,
+            ..filter("1", "", None)
+        }
+    );
 }

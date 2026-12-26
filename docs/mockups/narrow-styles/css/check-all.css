@@ -1,10 +1,14 @@
 /* 22z: every filter checked or unchecked at once (owner, 2026-12-14; chosen on 2026-12-17). */
-/* The links of the whole item, at the right end of the row of the stats pill: gray, white under the pointer, as
-   the links of the status bar; faint when they have nothing to do, not drawn when the item has nothing they could reach. */
-.app-ca-actions { margin-left: auto; display: flex; gap: 14px; }
-.app-ca-action { color: var(--weak); font-weight: 600; white-space: nowrap; cursor: pointer; }
-.app-ca-action:hover { color: var(--text); }
-.app-ca-action.is-off, .app-ca-action.is-off:hover { color: var(--faint); cursor: default; }
+/* The two buttons of the whole item, at the right end of the row of the stats pill, pills of its height (22ae): one with
+   nothing to do isn't drawn, so that what shows can be clicked, and what shows is always at the edge. */
+.app-ca-actions { flex: none; margin-left: auto; display: flex; gap: 6px; }
+.app-ca-action.is-off { display: none; }
+.app-ca-action { user-select: none; }
+/* The count of the filters, on one line; not drawn when the row has no room for it (`caSync`). */
+.app-ca-win .stats-toggle .filters { white-space: nowrap; }
+.app-ca-win .stats-toggle .filters.app-ca-no-room { display: none; }
+/* The narrowest window. */
+.app-ca-win.app-ca-narrow { width: 360px; }
 /* Rejected (5): the box of a group, in its title: where the checkboxes of its filters are, the title then above their
    texts; a dash when some of them are checked. A group of fewer than two filters has none. */
 .app-ca-box { display: inline-grid; vertical-align: -3px; margin-right: 13px; cursor: pointer; }

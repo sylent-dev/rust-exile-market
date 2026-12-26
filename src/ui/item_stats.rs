@@ -41,12 +41,14 @@
 //! modifier lines share (`modifier_stats`), the rows of a unique (`uniques`) or of a rare, magic
 //! or normal item (`affixes`); the tiers under a line that adds up two modifiers
 //! (`split_lines`); a stat on several lines in one row (`joined_lines`); the arithmetic of the
-//! `rolls`. The `view` draws them.
+//! `rolls`; the filter of the `open_places` of its prefixes and suffixes, in the title of their
+//! group. The `view` draws them.
 
 use affixes::affix_rows;
 use joined_lines::join_stat_lines;
 use model::{Filtering, Group, Row, Stat};
 use modifier_stats::{LineContext, LinesStart};
+use open_places::OpenPlaces;
 use properties::{dps_filters, gem_filters, item_filters, pseudo_filter, waystone_filters};
 use uniques::unique_rows;
 
@@ -64,6 +66,7 @@ mod fixtures;
 mod joined_lines;
 mod model;
 mod modifier_stats;
+mod open_places;
 mod properties;
 mod rolls;
 mod split_lines;
@@ -138,7 +141,8 @@ impl<'a> Stats<'a> {
         count_of(&self.checked(filters)).saturating_add(count_of(&lit))
     }
 
-    /// The filters of the search, checked or not, as the player set them or else by default.
+    /// The filters of the search, checked or not, as the player set them or else by default:
+    /// those of the stats, and of the open places in the title of the prefixes and suffixes.
     #[must_use]
     pub fn filters(&self, filters: &Filters) -> Vec<(FilterKey, Filter)> {
         self.rows
@@ -147,8 +151,10 @@ impl<'a> Stats<'a> {
                 Row::Stat(Stat { key, filtering, .. }) => filtering
                     .filter()
                     .map(|filter| (*key, filters.get(*key, || filter.default_choice()))),
-                Row::Group(_)
-                | Row::UnrevealedNote
+                Row::Group(group) => {
+                    OpenPlaces::of_group(*group).map(|open| (open.key(), open.choice(filters)))
+                }
+                Row::UnrevealedNote
                 | Row::TradeCopyNote
                 | Row::UncertainTierNote
                 | Row::SanctifiedNote
@@ -165,31 +171,19 @@ impl<'a> Stats<'a> {
         checked
     }
 
-    /// A stat of the item is a filter, which [`Self::uncheck_stats`] can reach: none on a skill
-    /// gem, nor on a normal item without a line nor a DPS.
-    #[must_use]
-    pub fn has_stat_filters(&self) -> bool {
-        self.filters(&Filters::default())
-            .iter()
-            .any(|(key, _)| !key.tells_what_the_item_is())
-    }
-
-    /// A stat of the item is checked, which [`Self::uncheck_stats`] would uncheck.
+    /// A stat of the item is checked, which [`Self::uncheck_stats`] would uncheck: never on a
+    /// skill gem, nor on a normal item without a line nor a DPS, which have none.
     #[must_use]
     pub fn has_checked_stats(&self, filters: &Filters) -> bool {
         !self.checked_stats(filters).is_empty()
     }
 
     /// Unchecks every stat of the item in `filters`, its numbers kept: its modifiers, its
-    /// totals, its DPS, the properties of a waystone. What the item is stays as it was
-    /// ([`FilterKey::tells_what_the_item_is`]), its state tags too.
+    /// totals, its DPS, the properties of a waystone, its open prefixes and suffixes. What the
+    /// item is stays as it was ([`FilterKey::tells_what_the_item_is`]), its state tags too.
     pub fn uncheck_stats(&self, filters: &mut Filters) {
         for (key, filter) in self.checked_stats(filters) {
-            let unchecked = Filter {
-                checked: false,
-                ..filter
-            };
-            filters.set(key, unchecked);
+            filters.uncheck(key, filter);
         }
     }
 

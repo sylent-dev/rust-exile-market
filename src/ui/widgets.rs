@@ -267,25 +267,6 @@ pub fn link(ui: &mut Ui, label: &str, url: &str) {
     }
 }
 
-/// `label`, in the face of the pills, as an action written like a [`link`]; not `enabled`, with
-/// nothing to do, faint and without effect (the mock-up, section "Check or uncheck all (22z)").
-pub fn text_action(ui: &mut Ui, label: &str, enabled: bool) -> Response {
-    let galley = text_line(ui, label, text::pill());
-    let response = if enabled {
-        clickable_text(ui, galley)
-    } else {
-        galley_label(ui, galley, color::FAINT)
-    };
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
-    response
-}
-
-/// The width of the [`text_action`] of `label`, to make room for it.
-#[must_use]
-pub fn text_action_width(ui: &Ui, label: &str) -> f32 {
-    text_line(ui, label, text::pill()).size().x
-}
-
 /// The text of `galley` that a click acts on: gray, white under the pointer or with the keyboard.
 fn clickable_text(ui: &mut Ui, galley: Arc<Galley>) -> Response {
     let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
@@ -449,7 +430,7 @@ fn tinted_control_pill(ui: &mut Ui, label: &str, tint: Color32, lit_tint: Color3
 }
 
 /// The space around the text of a pill.
-const PILL_PADDING: Vec2 = vec2(10.0, 4.0);
+pub(super) const PILL_PADDING: Vec2 = vec2(10.0, 4.0);
 
 /// The check mark of a "Copied" pill, as in the mock-up.
 mod copied {

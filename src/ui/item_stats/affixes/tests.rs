@@ -6,13 +6,10 @@ use super::*;
 
 use crate::filters::Half;
 use crate::item::AffixTier;
-use crate::roll_difference::CopiedLines;
 use crate::settings::FilterStart;
-use crate::tier_rolls::{TierRolls, TierSpan};
-use crate::trade::stat_filters::LineStats;
-use crate::ui::item_stats::LineFacts;
+use crate::tier_rolls::TierSpan;
 use crate::ui::item_stats::fixtures::{
-    explicit_rows, limit, parse, part, read_again, row_texts, rows, rows_of, texts,
+    explicit_rows, last_stat, limit, parse, part, read_again, row_texts, rows, rows_of, texts,
 };
 use crate::ui::item_stats::model::{Filled, Limit, ShareOf};
 
@@ -66,7 +63,10 @@ fn a_modifier_of_one_tier_only_shows_its_ranges_without_tier() {
     );
     assert_eq!(
         jewel,
-        ["□ Minions have 11% increased maximum Life ≥10 [0.75 8–12]"]
+        [
+            "□ Minions have 11% increased maximum Life ≥10 [0.75 8–12]",
+            "Suffixes 0/2",
+        ]
     );
 
     // The Genesis tree, written without tier, next to a modifier of several tiers.
@@ -83,6 +83,7 @@ fn a_modifier_of_one_tier_only_shows_its_ranges_without_tier() {
         [
             "□ Minions have 21% increased maximum Life ≥19 [0.67 19–22]",
             "□ +76 to maximum Mana ≥68 [0.39 T7 65–79]",
+            "Suffixes 0/3",
         ]
     );
 
@@ -107,33 +108,14 @@ fn a_modifier_of_one_tier_only_shows_its_ranges_without_tier() {
          Instant Recovery\n50(50)% reduced Amount Recovered",
     );
     // The base of a magic item, from the names of the trade site.
-    let base = Some("Ultimate Life Flask");
-    let lines = CopiedLines::new(
-        flask.language(),
-        flask.modifiers(),
-        &LineStats::default(),
-        None,
-    );
-    let stats = LineStats::new(&flask, flask.modifiers(), None);
-    let tiers = TierRolls::new(
-        flask.language(),
-        flask.modifiers(),
-        base,
-        flask.item_level(),
-    );
-    let flask = row_texts(crate::ui::item_stats::rows(
-        &flask,
-        LineFacts {
-            copied_lines: &lines,
-            line_stats: &stats,
-            tier_rolls: &tiers,
-        },
-        base,
-        crate::settings::FilterSettings::default(),
-    ));
+    let flask = row_texts(rows_of(&flask, Some("Ultimate Life Flask")));
     assert_eq!(
-        flask[flask.len() - 2..],
-        ["■ Instant Recovery", "■ 50% reduced Amount Recovered"]
+        flask[flask.len() - 3..],
+        [
+            "■ Instant Recovery",
+            "■ 50% reduced Amount Recovered",
+            "Suffixes 0/1",
+        ]
     );
 
     // Copied from the in-game trade: its tier found from its value.
@@ -295,10 +277,11 @@ fn a_minion_modifier_of_the_genesis_tree_found_from_its_value_shows_no_tier_and_
 
     let texts = texts(&ring);
     assert_eq!(
-        texts[texts.len() - 3..],
+        texts[texts.len() - 4..],
         [
             "Prefixes 1/3",
             "□ Minions have 21% increased maximum Life ≥19 [0.67 19–22]",
+            "Suffixes 0/3",
             "Trade copy note",
         ]
     );
@@ -499,6 +482,8 @@ fn a_fixed_implicit_of_a_rare_is_a_filter_without_bar_after_those_that_vary() {
             // of the tables rolls these ranges.
             "□ +20 to Evasion Rating ≥18",
             "□ +10% increased Evasion Rating ≥9 [T5 15–25 · 8–12]",
+            // Without a modifier, for its open places.
+            "Suffixes 0/3",
         ]
     );
 }
@@ -610,7 +595,8 @@ fn a_jewel_has_two_prefixes_and_two_suffixes_at_most() {
             "■ Base: Ruby",
             "■ Rarity: Rare",
             "Prefixes 1/2",
-            "□ Minions have 11% increased maximum Life ≥10 [0.75 8–12]"
+            "□ Minions have 11% increased maximum Life ≥10 [0.75 8–12]",
+            "Suffixes 0/2",
         ]
     );
     assert_eq!(
@@ -620,7 +606,8 @@ fn a_jewel_has_two_prefixes_and_two_suffixes_at_most() {
             "■ Base: Rubis",
             "■ Rarity: Rare",
             "Prefixes 1/2",
-            "□ Les Créatures ont 11% d'Augmentation de Vie maximale ≥10 [0.75 8–12]"
+            "□ Les Créatures ont 11% d'Augmentation de Vie maximale ≥10 [0.75 8–12]",
+            "Suffixes 0/2",
         ]
     );
 }
@@ -746,7 +733,7 @@ fn a_limit_stays_within_the_range_of_its_stat() {
         max: 15.0,
     });
     assert_eq!(
-        limit(rows(&boots).last().expect("its implicit")),
+        limit(last_stat(&rows(&boots))),
         Limit {
             value: 10.0,
             filled: Filled::Half(Half::Minimum),
@@ -882,20 +869,23 @@ fn a_tablet_shows_its_modifiers_over_their_ranges() {
         "../../../item/test-items/en-owner-magic-tablet.txt"
     ));
     let french = parse(include_str!("../../../item/test-items/fr-magic-tablet.txt"));
-    let last_two = |rows: Vec<String>| rows[rows.len() - 2..].to_vec();
+    let last_three = |rows: Vec<String>| rows[rows.len() - 3..].to_vec();
 
+    // The title of its suffixes without a modifier, for its open place.
     assert_eq!(
-        last_two(row_texts(rows_of(&english, Some("Irradiated Tablet")))),
+        last_three(row_texts(rows_of(&english, Some("Irradiated Tablet")))),
         [
             "Prefixes 1/1",
-            "■ 30% increased Gold found in Map ≥27 [0.50 25–35]"
+            "■ 30% increased Gold found in Map ≥27 [0.50 25–35]",
+            "Suffixes 0/1",
         ]
     );
     assert_eq!(
-        last_two(row_texts(rows_of(&french, Some("Tablette irradiée")))),
+        last_three(row_texts(rows_of(&french, Some("Tablette irradiée")))),
         [
             "Prefixes 1/1",
-            "■ 30% d'Augmentation de l'Or trouvé dans la Carte ≥27 [0.50 25–35]"
+            "■ 30% d'Augmentation de l'Or trouvé dans la Carte ≥27 [0.50 25–35]",
+            "Suffixes 0/1",
         ]
     );
 
@@ -936,6 +926,7 @@ fn a_french_line_finds_the_table_of_its_english_stat() {
     assert_eq!(
         explicit_rows(gloves),
         [
+            "Prefixes 0/3",
             "Suffixes 1/3",
             "□ 15% d'Augmentation de la Rareté des Objets cédés ≥14 [0.75 T1 15–18]",
             "Trade copy note",
@@ -959,6 +950,7 @@ fn a_french_line_finds_the_table_of_its_english_stat() {
         [
             "Prefixes 1/2",
             "□ 9% d'Augmentation de la Rareté des Objets trouvés dans la Carte ≥8 [0.25 8–12]",
+            "Suffixes 0/2",
             "Trade copy note",
         ]
     );
@@ -975,6 +967,7 @@ fn a_french_line_finds_the_table_of_its_english_stat() {
         [
             "Prefixes 1/3",
             "□ 25% d'Augmentation de Taux de Récupération de Mana des Flacons ≥23 [0.57 T3 23–28]",
+            "Suffixes 0/3",
             "Trade copy note",
         ]
     );
@@ -986,6 +979,7 @@ fn a_french_line_finds_the_table_of_its_english_stat() {
     assert_eq!(
         explicit_rows(jewel),
         [
+            "Prefixes 0/2",
             "Suffixes 1/2",
             "□ 10% d'Augmentation de la Récupération de Mana des Flacons ≥9 [0.50 8–12]",
             "Trade copy note",

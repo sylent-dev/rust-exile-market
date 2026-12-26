@@ -199,14 +199,28 @@ group-gem = Gemme
 group-pseudo = Pseudo
 # À côté de Préfixes et Suffixes : combien l'objet en a, sur le maximum possible.
 affix-fill = { $filled } sur { $max }
-affix-fill-open = { $filled } sur { $max } · { $open ->
+# Après lui, les places qu'il reste à l'objet pour un préfixe, ou pour un suffixe : « 2 sur 3 · 1 libre ». Sur un objet qui peut encore être fabriqué, une étiquette, un filtre de la recherche : éteinte au départ, allumée par un clic, les offres avec au moins autant de places libres.
+open-places = { $open ->
     [one] { $open } libre
    *[other] { $open } libres
 }
 # De même tant qu'un modificateur de l'objet n'a pas d'affixe connu (une ligne en doute, un préfixe ou un suffixe) : il prend une place que le compte ne montre pas, donc les places libres sont un maximum.
-affix-fill-up-to = { $filled } sur { $max } · jusqu'à { $open ->
+open-places-up-to = jusqu'à { $open ->
     [one] { $open } libre
    *[other] { $open } libres
+}
+# L'étiquette de moins de places libres que l'objet n'en a, à côté de celle du dessus une fois allumée : « 1 ou plus » à côté de « 2 libres ».
+open-places-or-more = { $least } ou plus
+# L'infobulle de ces étiquettes : filtre éteint, les offres avec ou sans place libre ; allumé, ce que chaque étiquette recherche.
+open-prefix-or-not = Avec un préfixe libre ou non
+open-suffix-or-not = Avec un suffixe libre ou non
+open-prefixes-or-more = { $least ->
+    [one] { $least } préfixe libre ou plus
+   *[other] { $least } préfixes libres ou plus
+}
+open-suffixes-or-more = { $least ->
+    [one] { $least } suffixe libre ou plus
+   *[other] { $least } suffixes libres ou plus
 }
 # La pilule d'un objet sans modificateurs, qui n'a que des filtres, et une fois dépliée.
 show-filters = Afficher les filtres
@@ -216,11 +230,11 @@ active-filters = { $count ->
     [one] { $count } filtre
    *[other] { $count } filtres
 }
-# À droite de la ligne de la pilule, une fois dépliée : décoche toutes les stats, sans toucher à ce qu'est l'objet ; puis l'infobulle, et celle d'une pierre de téléportation.
+# Une pilule à droite de la ligne de la pilule des stats, une fois dépliée, affichée tant qu'une stat est cochée : décoche toutes les stats, sans toucher à ce qu'est l'objet ; puis l'infobulle, et celle d'une pierre de téléportation.
 uncheck-all = Tout décocher
 uncheck-all-tooltip = Décoche toutes les stats : modificateurs, totaux et DPS. La base et la rareté restent.
 uncheck-all-waystone-tooltip = Décoche toutes les stats : propriétés et modificateurs. Le palier et la rareté restent.
-# Après lui : ramène tous les filtres à ceux du départ de l'objet, et son infobulle.
+# Une pilule à sa gauche, ou seule à sa place, affichée dès qu'un filtre a changé : ramène tous les filtres à ceux du départ de l'objet, et son infobulle.
 reset-filters = Rétablir
 reset-filters-tooltip = Revient aux filtres de départ de cet objet, ses nombres aussi.
 # À droite du premier petit titre, au-dessus des champs des filtres.

@@ -182,7 +182,7 @@ fn searched_base(item: &Item, base_type: &str, filters: &SearchFilters) -> Optio
 /// Exchange 2.
 fn states(item: &Item, lit_tags: &[ItemState]) -> StateFilters {
     let only = |state| (item.has_state(state) && lit_tags.contains(&state)).then_some(true);
-    let crafted = craftable(item).then_some(false);
+    let crafted = item.can_be_crafted().then_some(false);
     StateFilters {
         corrupted: only(ItemState::Corrupted).or((!item.is_corrupted()).then_some(false)),
         twice_corrupted: only(ItemState::TwiceCorrupted),
@@ -190,15 +190,6 @@ fn states(item: &Item, lit_tags: &[ItemState]) -> StateFilters {
         fractured: only(ItemState::Fractured),
         mirrored: only(ItemState::Mirrored).or(crafted),
     }
-}
-
-/// `item` is a normal, magic or rare item that can still be crafted: neither corrupted,
-/// sanctified nor mirrored.
-fn craftable(item: &Item) -> bool {
-    matches!(item.rarity(), Rarity::Normal | Rarity::Magic | Rarity::Rare)
-        && !item.is_corrupted()
-        && !item.has_state(ItemState::Sanctified)
-        && !item.has_state(ItemState::Mirrored)
 }
 
 /// The category of the trade site searched in place of `base_type`, the base type of `item`

@@ -417,6 +417,16 @@ impl Item {
         self.has_state(ItemState::Corrupted) || self.has_state(ItemState::TwiceCorrupted)
     }
 
+    /// A normal, magic or rare item that can still be crafted: neither corrupted, sanctified
+    /// nor mirrored.
+    #[must_use]
+    pub fn can_be_crafted(&self) -> bool {
+        matches!(self.rarity(), Rarity::Normal | Rarity::Magic | Rarity::Rare)
+            && !self.is_corrupted()
+            && !self.has_state(ItemState::Sanctified)
+            && !self.has_state(ItemState::Mirrored)
+    }
+
     /// The states written at the end of the item, in their order.
     #[cfg(test)]
     #[must_use]

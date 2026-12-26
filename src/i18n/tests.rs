@@ -59,8 +59,11 @@ fn the_code_and_every_file_have_the_same_messages() {
             REQUIREMENT_INTELLIGENCE,
             SHOW_STATS,
             AFFIX_FILL,
-            AFFIX_FILL_OPEN,
-            AFFIX_FILL_UP_TO,
+            OPEN_PLACES,
+            OPEN_PLACES_UP_TO,
+            OPEN_PLACES_OR_MORE,
+            OPEN_PREFIXES_OR_MORE,
+            OPEN_SUFFIXES_OR_MORE,
             LORD_PREFIX,
             LORD_SUFFIX,
             ACTIVE_FILTERS,
@@ -302,8 +305,14 @@ fn every_message_formats_without_errors() {
         );
         assert!(translator.show_stats(1).contains('1'));
         assert!(translator.show_stats(6).contains('6'));
-        assert!(translator.affix_fill(3, 3).contains('3'));
-        assert!(translator.affix_fill(2, 3).contains('1'));
+        assert!(translator.affix_fill(2, 3).contains('2'));
+        assert!(translator.affix_fill(2, 3).contains('3'));
+        assert!(translator.open_places(4).contains('4'));
+        assert!(translator.open_places_up_to(4).contains('4'));
+        assert!(translator.open_places_or_more(4).contains('4'));
+        for affix in [Affix::Prefix, Affix::Suffix] {
+            assert!(translator.open_affixes_or_more(affix, 4).contains('4'));
+        }
         assert!(translator.active_filters(1).contains('1'));
         assert!(translator.active_filters(3).contains('3'));
         assert!(translator.filter_rolls("-7.5", "60").contains("-7.5"));
@@ -375,12 +384,13 @@ fn a_price_database_that_cant_be_read_is_told_apart_from_one_that_cant_be_reache
 }
 
 #[test]
-fn the_open_affixes_agree_in_number_in_french() {
+fn the_open_places_agree_in_number_in_french() {
     let french = Translator::new(Language::French);
 
-    assert_eq!(french.affix_fill(2, 3), "2 sur 3 · 1 libre");
-    assert_eq!(french.affix_fill(1, 3), "1 sur 3 · 2 libres");
-    assert_eq!(french.affix_fill(3, 3), "3 sur 3");
+    assert_eq!(french.open_places(1), "1 libre");
+    assert_eq!(french.open_places(2), "2 libres");
+    assert_eq!(french.open_places_up_to(1), "jusqu'à 1 libre");
+    assert_eq!(french.open_places_up_to(2), "jusqu'à 2 libres");
 }
 
 #[test]
@@ -439,29 +449,58 @@ fn every_sentence_cut_around_an_argument_holds_it_in_every_language() {
 }
 
 #[test]
-fn the_fill_of_the_affixes_tells_the_open_ones() {
-    let english = Translator::new(Language::English);
-
-    assert_eq!(english.affix_fill(3, 3), "3 of 3");
-    assert_eq!(english.affix_fill(2, 3), "2 of 3 · 1 open");
-}
-
-#[test]
-fn the_fill_of_the_affixes_tells_the_most_places_open_while_some_are_taken_unseen() {
+fn the_fill_of_the_affixes_and_their_open_places_are_written_in_each_language() {
     let english = Translator::new(Language::English);
     let french = Translator::new(Language::French);
 
-    assert_eq!(english.affix_fill_up_to(1, 3, 2), "1 of 3 · up to 2 open");
+    assert_eq!(english.affix_fill(2, 3), "2 of 3");
+    assert_eq!(french.affix_fill(2, 3), "2 sur 3");
+    assert_eq!(english.open_places(1), "1 open");
+    assert_eq!(english.open_places(2), "2 open");
+    // While modifiers without affix known take places unseen: a most.
+    assert_eq!(english.open_places_up_to(2), "up to 2 open");
+    // The tag of fewer places than the item has.
+    assert_eq!(english.open_places_or_more(1), "1 or more");
+    assert_eq!(french.open_places_or_more(1), "1 ou plus");
+}
+
+#[test]
+fn a_tag_of_the_open_places_says_what_it_searches_of_its_affix() {
+    let english = Translator::new(Language::English);
+    let french = Translator::new(Language::French);
+    let said = |translator: &Translator, least| {
+        [Affix::Prefix, Affix::Suffix].map(|affix| translator.open_affixes_or_more(affix, least))
+    };
+
     assert_eq!(
-        french.affix_fill_up_to(1, 3, 2),
-        "1 sur 3 · jusqu'à 2 libres"
+        said(&english, 1),
+        ["1 open prefix or more", "1 open suffix or more"]
     );
     assert_eq!(
-        french.affix_fill_up_to(1, 3, 1),
-        "1 sur 3 · jusqu'à 1 libre"
+        said(&english, 2),
+        ["2 open prefixes or more", "2 open suffixes or more"]
     );
-    // None can be open: the count alone, as for a full affix.
-    assert_eq!(english.affix_fill_up_to(2, 3, 0), "2 of 3");
+    assert_eq!(
+        said(&french, 1),
+        ["1 préfixe libre ou plus", "1 suffixe libre ou plus"]
+    );
+    assert_eq!(
+        said(&french, 2),
+        ["2 préfixes libres ou plus", "2 suffixes libres ou plus"]
+    );
+    // Off: the offers with or without one.
+    let off = [Message::OpenPrefixOrNot, Message::OpenSuffixOrNot];
+    assert_eq!(
+        off.map(|message| english.text(message)),
+        ["With an open prefix or not", "With an open suffix or not"]
+    );
+    assert_eq!(
+        off.map(|message| french.text(message)),
+        [
+            "Avec un préfixe libre ou non",
+            "Avec un suffixe libre ou non"
+        ]
+    );
 }
 
 #[test]
