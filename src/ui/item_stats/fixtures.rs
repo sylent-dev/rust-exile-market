@@ -3,12 +3,12 @@
 
 use super::model::{
     AffixFill, AffixRoom, Filled, Filtering, Group, Limit, ModifierTier, Row, Stat, StatFilter,
-    StatRoll, StatText, TierRow, WordTip,
+    StatRoll, StatText, TierRow, TierWord, WordTip,
 };
 use super::rolls::ranges_text;
 use super::{LineFacts, Stats};
 use crate::filters::{FilterKey, Filters, Half};
-use crate::item::{Affix, CopiedItem, Item, PartTier, Range, Rarity, StatLine};
+use crate::item::{Affix, CopiedItem, Item, NoTier, PartTier, Range, Rarity, StatLine};
 use crate::roll_difference::CopiedLines;
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals};
 use crate::tier_rolls::TierRolls;
@@ -286,9 +286,15 @@ fn tier_row_text(row: &TierRow) -> String {
         Some(better) => format!("T{better}/{tier}"),
         None => tier,
     };
-    let word = row.word.map(|word| match row.lord {
-        Some(lord) => format!("{} {word:?}", lord.name()),
-        None => format!("{word:?}"),
+    let word = row.word.map(|word| match word {
+        TierWord::Affix { affix, lord, .. } => {
+            let lord = lord.map(|lord| format!("{} ", lord.name()));
+            format!("{}Affix{affix:?}", lord.unwrap_or_default())
+        }
+        TierWord::Hybrid(Some(affix)) => format!("Hybrid{affix:?}"),
+        TierWord::Hybrid(None) => "Hybrid".to_owned(),
+        TierWord::NoTier(NoTier::InDoubt) => "TierUncertain".to_owned(),
+        TierWord::NoTier(NoTier::NoModifier) => "TierNotFound".to_owned(),
     });
     let tip = row.tip.as_ref().map(|tip| match tip {
         WordTip::Text(message) => format!("{message:?}"),
@@ -305,7 +311,7 @@ fn tier_row_text(row: &TierRow) -> String {
         .collect::<Vec<_>>()
         .join(" ");
     // A tier written in the style of its word, between braces.
-    if row.is_tier_in_word {
+    if row.is_tier_in_word() {
         format!("{{{text}}}")
     } else {
         text

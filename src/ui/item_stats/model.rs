@@ -210,21 +210,72 @@ pub(super) struct TierRow<'a> {
     pub(super) tier: ModifierTier,
     /// The better of two neighbouring tiers the modifier may be: `T1/T2`.
     pub(super) better: Option<u32>,
-    /// In gray after the ranges: the affix of the tier ("Prefix"), or "Hybrid"; alone, why a
-    /// line has no tier ("Uncertain tier").
-    pub(super) word: Option<Message>,
-    /// The lord of the Abyss named before the affix: "Amanamu Prefix".
-    pub(super) lord: Option<Lord>,
-    /// Whether its tier is written in the style of its word, "T2 Suffix": only for an affix of a
-    /// line in doubt without range (a fixed value), set by [`Self::affix`]; the other rows keep
-    /// the color of their tier ("T1 Hybrid suffix" under the other line of a hybrid split from a
-    /// summed line, whose T1 the summed line writes too).
-    pub(super) is_tier_in_word: bool,
+    /// In gray after the ranges, or alone for a line without tier.
+    pub(super) word: Option<TierWord>,
     /// The tooltip of that word.
     pub(super) tip: Option<WordTip<'a>>,
     /// The currency that adds the part of a line that adds up two modifiers, an essence or an
     /// alloy, named last, as after the ranges of any modifier it adds.
     pub(super) currency: Option<Currency>,
+}
+
+/// The word after the ranges of a tier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum TierWord {
+    /// The affix of the tier, "Prefix".
+    Affix {
+        affix: Affix,
+        /// The lord of the Abyss whose modifier it is, named before the affix: "Amanamu Prefix".
+        lord: Option<Lord>,
+        /// Whether the tier is written with the word, in its style, "T2 Suffix": for a line in
+        /// doubt without range (a fixed value), so that it reads as one with them (owner's
+        /// choice on 2026-10-30). Any other word leaves its tier in its color ("T1 Hybrid
+        /// suffix" under the other line of a hybrid split from a summed line, whose T1 the
+        /// summed line writes too).
+        holds_tier: bool,
+    },
+    /// A hybrid whose part a line adds up with another modifier, on that line and under its
+    /// other lines, "Hybrid"; with its affix when that modifier is of the other one, "Hybrid
+    /// prefix".
+    Hybrid(Option<Affix>),
+    /// Why a line has no tier, "Uncertain tier".
+    NoTier(NoTier),
+}
+
+impl TierWord {
+    /// The word of `affix` alone, after the ranges of its tier.
+    pub(super) fn of_affix(affix: Affix) -> Self {
+        Self::Affix {
+            affix,
+            lord: None,
+            holds_tier: false,
+        }
+    }
+
+    /// The word in `i18n`, without the tier it may hold.
+    fn text(self, i18n: &Translator) -> String {
+        let message = match self {
+            Self::Affix {
+                affix,
+                lord: Some(lord),
+                ..
+            } => return i18n.lord_affix(affix, lord),
+            Self::Affix {
+                affix: Affix::Prefix,
+                ..
+            } => Message::AffixPrefix,
+            Self::Affix {
+                affix: Affix::Suffix,
+                ..
+            } => Message::AffixSuffix,
+            Self::Hybrid(None) => Message::Hybrid,
+            Self::Hybrid(Some(Affix::Prefix)) => Message::HybridPrefix,
+            Self::Hybrid(Some(Affix::Suffix)) => Message::HybridSuffix,
+            Self::NoTier(NoTier::InDoubt) => Message::TierUncertain,
+            Self::NoTier(NoTier::NoModifier) => Message::TierNotFound,
+        };
+        i18n.text(message)
+    }
 }
 
 /// The tooltip of the word after the ranges of a tier.
@@ -247,8 +298,6 @@ impl<'a> TierRow<'a> {
             tier,
             better: None,
             word: None,
-            lord: None,
-            is_tier_in_word: false,
             tip: None,
             currency: None,
         }
@@ -258,15 +307,12 @@ impl<'a> TierRow<'a> {
     /// "Uncertain tier" for a line in doubt, which the note under the stats explains, or "No
     /// tier found" for a value no modifier holds, rarer, with its tooltip.
     pub(super) fn no_tier(why: NoTier) -> Self {
-        let (word, tip) = match why {
-            NoTier::InDoubt => (Message::TierUncertain, None),
-            NoTier::NoModifier => (
-                Message::TierNotFound,
-                Some(WordTip::Text(Message::TierNotFoundWhy)),
-            ),
+        let tip = match why {
+            NoTier::InDoubt => None,
+            NoTier::NoModifier => Some(WordTip::Text(Message::TierNotFoundWhy)),
         };
         Self {
-            word: Some(word),
+            word: Some(TierWord::NoTier(why)),
             tip,
             ..Self::plain(ModifierTier {
                 number: None,
@@ -279,16 +325,15 @@ impl<'a> TierRow<'a> {
     /// without number for a modifier of one tier only, or whose tier the game doesn't write.
     pub(super) fn affix(found: &AffixTier) -> Self {
         Self {
-            tier: ModifierTier {
+            word: Some(TierWord::Affix {
+                affix: found.affix,
+                lord: found.lord,
+                holds_tier: found.ranges.is_empty(),
+            }),
+            ..Self::plain(ModifierTier {
                 number: found.written(),
                 ranges: found.ranges.clone(),
-            },
-            better: None,
-            word: Some(affix_word(found.affix)),
-            lord: found.lord,
-            is_tier_in_word: found.ranges.is_empty(),
-            tip: None,
-            currency: None,
+            })
         }
     }
 
@@ -296,7 +341,7 @@ impl<'a> TierRow<'a> {
     /// they are two, with `word` and its `tip`.
     pub(super) fn part(
         part: &PartTier,
-        word: Option<Message>,
+        word: Option<TierWord>,
         tip: Option<WordTip<'a>>,
     ) -> Option<Self> {
         Self::tiers(part, part.ranges.clone(), word, tip)
@@ -308,7 +353,7 @@ impl<'a> TierRow<'a> {
     pub(super) fn tiers(
         part: &PartTier,
         ranges: Vec<Range>,
-        word: Option<Message>,
+        word: Option<TierWord>,
         tip: Option<WordTip<'a>>,
     ) -> Option<Self> {
         let worse = part.worst()?;
@@ -323,36 +368,27 @@ impl<'a> TierRow<'a> {
                 .copied()
                 .filter(|&better| better != worse),
             word,
-            lord: None,
-            is_tier_in_word: false,
             tip,
             currency: part.currency,
         })
     }
-}
 
-/// The words after the ranges of the tier of `row`, in `i18n`: its affix, after the lord whose
-/// modifier it is ("Amanamu Prefix"); after its tier written as they are ("T2 Suffix") under a
-/// line in doubt without range (a fixed value), so that it reads as one with them (owner's choice
-/// on 2026-10-30).
-pub(super) fn tier_word(row: &TierRow, i18n: &Translator) -> Option<String> {
-    let word = row.word?;
-    let text = match (row.lord, word) {
-        (Some(lord), Message::AffixPrefix) => i18n.lord_affix(Affix::Prefix, lord),
-        (Some(lord), Message::AffixSuffix) => i18n.lord_affix(Affix::Suffix, lord),
-        _ => i18n.text(word),
-    };
-    Some(match row.tier.number.filter(|_| row.is_tier_in_word) {
-        Some(number) => format!("T{number} {text}"),
-        None => text,
-    })
-}
+    /// Whether its tier is written with its word, in its style ([`TierWord::Affix`]).
+    pub(super) fn is_tier_in_word(&self) -> bool {
+        match self.word {
+            Some(TierWord::Affix { holds_tier, .. }) => holds_tier,
+            Some(TierWord::Hybrid(_) | TierWord::NoTier(_)) | None => false,
+        }
+    }
 
-/// The word of an affix after the ranges of its tier.
-pub(super) fn affix_word(affix: Affix) -> Message {
-    match affix {
-        Affix::Prefix => Message::AffixPrefix,
-        Affix::Suffix => Message::AffixSuffix,
+    /// The words after its ranges, in `i18n`: its word, after its tier when it holds it, "T2
+    /// Suffix".
+    pub(super) fn words(&self, i18n: &Translator) -> Option<String> {
+        let word = self.word?.text(i18n);
+        Some(match self.tier.number.filter(|_| self.is_tier_in_word()) {
+            Some(number) => format!("T{number} {word}"),
+            None => word,
+        })
     }
 }
 
