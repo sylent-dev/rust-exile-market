@@ -59,7 +59,8 @@ impl Defences {
         }
     }
 
-    /// The defences the item has, each with its value, in the order its filters list them.
+    /// The defences the item has, each with its value, in the order the item block and its
+    /// filters list them.
     pub fn listed(self) -> impl Iterator<Item = (Defence, u32)> {
         [
             (Defence::Armour, self.armour),

@@ -20,7 +20,7 @@ use super::widgets;
 use crate::filters::Filters;
 use crate::i18n::{Message, NumberTag, Translator};
 use crate::item::{
-    self, DamageKind, Item, ItemState, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty,
+    self, DamageKind, Defence, Item, ItemState, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty,
     whole_dps,
 };
 
@@ -164,13 +164,8 @@ fn state_tag(state: ItemState) -> Option<StateTag> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum BaseValue {
     Dps(DamageKind, u32),
-    Armour(u32),
-    Evasion(u32),
-    EnergyShield(u32),
-    /// The chance to block, in percent.
-    Block(u32),
-    /// The defence of a runeforged base, without attribute.
-    RunicWard(u32),
+    /// A defence; the block, a chance in percent.
+    Defence(Defence, u32),
     /// A property of a waystone, in percent but for the revives.
     Waystone(WaystoneProperty, i32),
 }
@@ -182,11 +177,13 @@ impl BaseValue {
             Self::Dps(DamageKind::Physical, _) => Message::DpsPhysical,
             Self::Dps(DamageKind::Elemental, _) => Message::DpsElemental,
             Self::Dps(DamageKind::Chaos, _) => Message::DpsChaos,
-            Self::Armour(_) => Message::DefenceArmour,
-            Self::Evasion(_) => Message::DefenceEvasion,
-            Self::EnergyShield(_) => Message::DefenceEnergyShield,
-            Self::Block(_) => Message::DefenceBlock,
-            Self::RunicWard(_) => Message::DefenceRunicWard,
+            Self::Defence(defence, _) => match defence {
+                Defence::Armour => Message::DefenceArmour,
+                Defence::Evasion => Message::DefenceEvasion,
+                Defence::EnergyShield => Message::DefenceEnergyShield,
+                Defence::Block => Message::DefenceBlock,
+                Defence::RunicWard => Message::DefenceRunicWard,
+            },
             Self::Waystone(property, _) => match property {
                 WaystoneProperty::Revives => Message::WaystoneRevives,
                 WaystoneProperty::ItemRarity => Message::WaystoneItemRarity,
@@ -207,11 +204,7 @@ impl BaseValue {
             Self::Dps(..) => Message::DpsTooltip,
             Self::Waystone(WaystoneProperty::Revives, _) => Message::WaystoneRevivesFull,
             Self::Waystone(WaystoneProperty::DropChance, _) => Message::WaystoneDropChanceFull,
-            Self::Armour(_)
-            | Self::Evasion(_)
-            | Self::EnergyShield(_)
-            | Self::Block(_)
-            | Self::RunicWard(_)
+            Self::Defence(..)
             | Self::Waystone(
                 WaystoneProperty::ItemRarity
                 | WaystoneProperty::PackSize
@@ -228,26 +221,26 @@ impl BaseValue {
     /// game; a sky blue of its own for the Runic Ward, which comes from none.
     fn label_color(self) -> Color32 {
         match self {
-            Self::Armour(_) => color::STRENGTH,
-            Self::Evasion(_) => color::DEXTERITY,
-            Self::EnergyShield(_) => color::INTELLIGENCE,
-            Self::RunicWard(_) => color::RUNIC_WARD,
-            Self::Dps(..) | Self::Block(_) | Self::Waystone(..) => color::WEAK,
+            Self::Defence(Defence::Armour, _) => color::STRENGTH,
+            Self::Defence(Defence::Evasion, _) => color::DEXTERITY,
+            Self::Defence(Defence::EnergyShield, _) => color::INTELLIGENCE,
+            Self::Defence(Defence::RunicWard, _) => color::RUNIC_WARD,
+            Self::Dps(..) | Self::Defence(Defence::Block, _) | Self::Waystone(..) => color::WEAK,
         }
     }
 
     /// The number of the value, as the game writes it.
     fn number(self) -> String {
         match self {
-            Self::Block(percent) => format!("{percent}%"),
+            Self::Defence(Defence::Block, percent) => format!("{percent}%"),
             // As the game writes it: `+11%`.
             Self::Waystone(property, value) if property.is_percent() => format!("{value:+}%"),
             Self::Waystone(_, value) => value.to_string(),
             Self::Dps(_, value)
-            | Self::Armour(value)
-            | Self::Evasion(value)
-            | Self::EnergyShield(value)
-            | Self::RunicWard(value) => value.to_string(),
+            | Self::Defence(
+                Defence::Armour | Defence::Evasion | Defence::EnergyShield | Defence::RunicWard,
+                value,
+            ) => value.to_string(),
         }
     }
 }
@@ -693,17 +686,11 @@ impl<'a> ItemBlock<'a> {
             .filter_map(|(kind, value)| Some(BaseValue::Dps(kind, whole_dps(value)?)))
             .collect();
         }
-        let defences = self.item().defences();
-        [
-            defences.armour.map(BaseValue::Armour),
-            defences.evasion.map(BaseValue::Evasion),
-            defences.energy_shield.map(BaseValue::EnergyShield),
-            defences.block.map(BaseValue::Block),
-            defences.runic_ward.map(BaseValue::RunicWard),
-        ]
-        .into_iter()
-        .flatten()
-        .collect()
+        self.item()
+            .defences()
+            .listed()
+            .map(|(defence, value)| BaseValue::Defence(defence, value))
+            .collect()
     }
 
     /// The skills the item grants, e.g. a staff.

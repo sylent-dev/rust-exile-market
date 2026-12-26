@@ -288,7 +288,10 @@ fn a_runeforged_base_ends_its_defences_with_its_runic_ward_in_sky_blue() {
             "Sauvegarde runique 56"
         ]
     );
-    assert_eq!(BaseValue::RunicWard(56).label_color(), color::RUNIC_WARD);
+    assert_eq!(
+        BaseValue::Defence(Defence::RunicWard, 56).label_color(),
+        color::RUNIC_WARD
+    );
 }
 
 #[test]
