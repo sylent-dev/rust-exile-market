@@ -1137,6 +1137,22 @@ fn a_defence_compares_the_item_beyond_what_its_base_reaches() {
 }
 
 #[test]
+fn a_defence_the_base_reaches_exactly_compares_nothing() {
+    // A crown at the usual quality whose lines leave its armour alone: its base reaches the
+    // 100 it shows, to the unit.
+    let crown = parse(
+        "Item Class: Helmets\nRarity: Rare\nGale Crest\nDivine Crown\n--------\n\
+         Quality: +20% (augmented)\nArmour: 100 (augmented)\n--------\nItem Level: 80\n\
+         --------\n+30 to maximum Mana",
+    );
+    let stats = line_stats(&crown);
+    assert_eq!(stats.defence_reach, [(Defence::Armour, 100.0)]);
+    let armour = |minimum| stats.property_rules_out(Property::Defence(Defence::Armour), minimum);
+    assert_eq!(armour(Some(100.0)), RulesOut::OfTheLeague);
+    assert_eq!(armour(Some(101.0)), RulesOut::OfTheBase);
+}
+
+#[test]
 fn the_block_of_a_shield_never_compares_the_item() {
     // A shield whose block a line raised: any minimum, any shield of the league.
     let shield = parse(
@@ -1286,6 +1302,27 @@ fn a_dps_without_minimum_compares_nothing() {
     assert_eq!(physical(Some(150.0)), RulesOut::OfTheLeague);
     assert_eq!(physical(Some(155.0)), RulesOut::OfTheBase);
     assert_eq!(physical(None), RulesOut::OfTheLeague);
+}
+
+#[test]
+fn the_dps_of_the_base_keeps_the_implicit_of_the_weapon() {
+    // An attack speed of its base, implicit: every Temple Maul has it, so the property counts
+    // it as the base's. A hit of 22.5 without its 10 % of physical damage, at the usual
+    // quality and the 1.10 attacks shown: 22.5 / 1.1 × 1.2 × 1.10 = 27, where the implicit
+    // taken for a line of the item would leave 24.545 (22.5 / 1.1 × 1.2), under the minimum
+    // of 25.
+    let maul = parse(
+        "Item Class: Two Hand Maces\nRarity: Rare\nDoom Bane\nTemple Maul\n--------\n\
+         Physical Damage: 17-28 (augmented)\nAttacks per Second: 1.10 (augmented)\n--------\n\
+         Item Level: 80\n--------\n10% increased Attack Speed (implicit)\n--------\n\
+         10% increased Physical Damage",
+    );
+    let stats = line_stats(&maul);
+    assert_eq!(stats.dps_reach.expect("a weapon").physical, 27.0);
+    assert_eq!(
+        stats.property_rules_out(Property::PhysicalDps, Some(25.0)),
+        RulesOut::OfTheLeague
+    );
 }
 
 #[test]

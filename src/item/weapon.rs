@@ -3,8 +3,9 @@
 //! The properties already count the quality and the modifiers of the weapon (`augmented`):
 //! its DPS is the average of each damage range times its attacks per second.
 
+use super::Property;
+use super::base_reach::{PropertyLines, reached_by_the_base};
 use super::labels::Labels;
-use super::{Property, USUAL_QUALITY};
 use crate::format;
 
 /// The decimals a DPS is exact to: the average of a whole damage is a multiple of a half, and
@@ -90,6 +91,16 @@ pub struct WeaponLines {
     pub attack_speed: f64,
 }
 
+impl WeaponLines {
+    /// What they give the physical damage of the base.
+    fn physical(self) -> PropertyLines {
+        PropertyLines {
+            added: self.added_physical,
+            increased: self.increased_physical,
+        }
+    }
+}
+
 /// The damage per second the base of a weapon reaches, of the kinds a filter searches, rounded
 /// like [`Dps`] so that a weapon with nothing but its base reaches its own DPS exactly.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -173,29 +184,27 @@ impl Weapon {
 
     /// The DPS its base reaches with the lines it `keeps` (its runes, which any weapon of the
     /// base may have), from the weapon at `quality` (in percent) whose `lines` (its modifiers
-    /// and runes) the properties count; the physical one at the usual quality, or at its own
-    /// when higher. The properties count the added damage first, then the increased physical
-    /// damage of the lines, then the quality apart, which multiplies the physical damage, and
-    /// the attack speed apart: the only reading that gives the two copies of one base of the
-    /// test items, with other lines, the same whole damage (`docs/game-data.md`).
+    /// and runes) the properties count. The quality raises the physical damage alone, which
+    /// the base reaches as a defence of an armour piece ([`reached_by_the_base`]); the
+    /// elemental damage only loses what the lines add and keeps what its runes do, never
+    /// under zero, and the attack speed multiplies both apart.
     #[must_use]
-    pub fn base_dps(&self, quality: f64, lines: WeaponLines, keeps: WeaponLines) -> BaseDps {
+    pub fn base_dps(&self, quality: u32, lines: WeaponLines, keeps: WeaponLines) -> BaseDps {
         let percent = |value: f64| 1.0 + value / 100.0;
-        let physical = self.hit(DamageKind::Physical)
-            / (percent(lines.increased_physical) * percent(quality))
-            - lines.added_physical;
-        let elemental = self.hit(DamageKind::Elemental) - lines.added_elemental;
+        let physical = reached_by_the_base(
+            self.hit(DamageKind::Physical),
+            quality,
+            lines.physical(),
+            keeps.physical(),
+        );
+        let elemental = (self.hit(DamageKind::Elemental) - lines.added_elemental
+            + keeps.added_elemental)
+            .max(0.0);
         let speed =
             self.attacks_per_second / percent(lines.attack_speed) * percent(keeps.attack_speed);
-        let usual = f64::from(USUAL_QUALITY);
         BaseDps {
-            physical: without_noise(
-                (physical + keeps.added_physical).max(0.0)
-                    * percent(keeps.increased_physical)
-                    * percent(quality.max(usual))
-                    * speed,
-            ),
-            elemental: without_noise((elemental + keeps.added_elemental).max(0.0) * speed),
+            physical: without_noise(physical * speed),
+            elemental: without_noise(elemental * speed),
         }
     }
 }
@@ -252,9 +261,9 @@ mod tests {
             increased_physical: 20.0,
             ..none
         };
-        assert_eq!(weapon.base_dps(0.0, increased, none), base(15.0, 0.0));
+        assert_eq!(weapon.base_dps(0, increased, none), base(15.0, 0.0));
         // Its own quality, higher, multiplying apart: 15 / (1.2 × 1.3) × 1.3 = 12.5.
-        assert_eq!(weapon.base_dps(30.0, increased, none), base(12.5, 0.0));
+        assert_eq!(weapon.base_dps(30, increased, none), base(12.5, 0.0));
         // Added damage and attack speed: (40 - 10) × 1.2 × (1.2 / 1.2) = 36; no elemental
         // damage of the base under the 30 a modifier adds.
         let weapon = Weapon {
@@ -270,11 +279,21 @@ mod tests {
             attack_speed: 20.0,
             ..none
         };
-        assert_eq!(weapon.base_dps(0.0, lines, none), base(36.0, 0.0));
+        assert_eq!(weapon.base_dps(0, lines, none), base(36.0, 0.0));
+        // Lines that add more elemental damage than the weapon shows leave none to its base.
+        let more = WeaponLines {
+            added_elemental: 40.0,
+            ..lines
+        };
+        assert_eq!(weapon.base_dps(0, more, none), base(36.0, 0.0));
         // Runes kept, which any weapon of the base may have: their 10 added and their 20 %
         // of attack speed stay, (30 + 10) × 1.2 × 1.2 = 57.6, and their 30 of elemental
         // damage, 30 × 1.2 = 36; the quality raises the physical damage only.
-        assert_eq!(weapon.base_dps(0.0, lines, lines), base(57.6, 36.0));
+        assert_eq!(weapon.base_dps(0, lines, lines), base(57.6, 36.0));
+        // The lines that add 40 of elemental damage, 30 of them from the runes kept: the 20
+        // left over zero with them, (30 - 40 + 30) × 1.2 = 24, not the 30 of the runes over a
+        // damage brought back to zero.
+        assert_eq!(weapon.base_dps(0, more, lines), base(57.6, 24.0));
         // A rune that adds 20 and a rune of 20 % on a hit of 30 of the base, with a modifier of
         // 50 %: the base keeps what its runes add first, then their increase,
         // (30 + 20) × 1.2 × 1.2, not 30 × 1.2 + 20.
@@ -292,7 +311,7 @@ mod tests {
             added_physical: 20.0,
             ..none
         };
-        assert_eq!(weapon.base_dps(0.0, lines, runes), base(72.0, 0.0));
+        assert_eq!(weapon.base_dps(0, lines, runes), base(72.0, 0.0));
     }
 
     #[test]
@@ -313,7 +332,7 @@ mod tests {
         // quality, its base reaches the same 63.
         let maul = weapon(30, 60, 1.40);
         assert_eq!(maul.dps().physical, 63.0);
-        assert_eq!(maul.base_dps(20.0, none, none).physical, 63.0);
+        assert_eq!(maul.base_dps(20, none, none).physical, 63.0);
         // 12 % of increased physical damage divided out of 30-44 at 1.12 and 20 % quality: the
         // base reaches 37, not the 36.999… of the division in a `f64`.
         let increased = WeaponLines {
@@ -321,7 +340,7 @@ mod tests {
             ..none
         };
         let sword = weapon(30, 44, 1.12);
-        assert_eq!(sword.base_dps(20.0, increased, none).physical, 37.0);
+        assert_eq!(sword.base_dps(20, increased, none).physical, 37.0);
         // Every sum of the least and the most up to 1,600, a hit of 800, at every speed from
         // 0.80 to 2.50.
         for least_and_most in 2..=1600_u32 {
@@ -338,7 +357,7 @@ mod tests {
                     "{least_and_most} at {hundredths}"
                 );
                 assert_eq!(
-                    weapon.base_dps(20.0, none, none),
+                    weapon.base_dps(20, none, none),
                     BaseDps {
                         physical: exact,
                         elemental: exact

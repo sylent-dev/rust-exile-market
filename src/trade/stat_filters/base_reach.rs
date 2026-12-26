@@ -6,7 +6,7 @@
 
 use super::{Line, SearchedLine, Source, TradeValue};
 use crate::item::{
-    BaseDps, Defence, DefenceLines, Item, Range, USUAL_QUALITY, WeaponLines, base_defence,
+    BaseDps, Defence, Item, PropertyLines, Range, WeaponLines, base_defence, quality_of_the_base,
 };
 
 /// The stat of the game of the increased physical damage of a weapon, which its physical DPS
@@ -125,7 +125,7 @@ pub(super) fn base_dps(item: &Item, lines: &[Line]) -> Option<BaseDps> {
         added_elemental: sum(lines, sources, &ADDED_ELEMENTAL),
         attack_speed: sum(lines, sources, &[ATTACK_SPEED]),
     };
-    let quality = f64::from(item.quality().unwrap_or(0));
+    let quality = item.quality().unwrap_or(0);
     Some(weapon.base_dps(quality, from(&COUNTED), from(&KEPT)))
 }
 
@@ -138,7 +138,7 @@ pub(super) fn base_defences(item: &Item, lines: &[Line]) -> Vec<(Defence, f64)> 
         .listed()
         .filter_map(|(defence, shown)| {
             let stats = DefenceStats::of(defence)?;
-            let from = |sources: &[Source]| DefenceLines {
+            let from = |sources: &[Source]| PropertyLines {
                 added: sum(lines, sources, &[stats.added]),
                 increased: sum(lines, sources, stats.increased),
             };
@@ -165,7 +165,7 @@ impl ImplicitRolls {
     /// What `item` tells of the rolls of its implicits: how it was copied, and its catalyst.
     pub(super) fn of(item: &Item) -> Self {
         let quality = if item.takes_catalysts() {
-            item.quality().unwrap_or(0).max(USUAL_QUALITY)
+            quality_of_the_base(item.quality().unwrap_or(0))
         } else {
             0
         };
