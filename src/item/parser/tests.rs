@@ -1273,10 +1273,10 @@ fn reads_no_flavour_text_nor_description_as_a_line_without_header() {
     );
 }
 
-/// The id of the stat the game data finds on all the lines of `modifier` together.
+/// The first game id of the stat the game data finds on all the lines of `modifier` together.
 fn stat_id(modifier: &Modifier) -> Option<&'static str> {
     match game_data::modifier_stats(Language::English, modifier, None).as_slice() {
-        [found] => found.stat.as_ref()?.stat.id.as_deref(),
+        [found] => found.stat.as_ref()?.stat.game_ids().next(),
         _ => None,
     }
 }

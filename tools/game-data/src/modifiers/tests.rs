@@ -612,9 +612,9 @@ fn a_translation_without_text_is_a_line_that_cant_be_found_unless_its_value_is_0
 /// were found by comparing lists by hand.
 #[test]
 fn a_modifier_of_a_currency_not_listed_and_the_other_domains_are_noted() {
-    let source = |domain: &str, kind: &str, spawn: &str| -> SourceModifier {
+    let source = |domain: &str, generation_type: &str, spawn: &str| -> SourceModifier {
         serde_json::from_str(&format!(
-            r#"{{"domain": "{domain}", "generation_type": "{kind}", "type": "Life",
+            r#"{{"domain": "{domain}", "generation_type": "{generation_type}", "type": "Life",
                 "required_level": 1, "spawn_weights": {spawn}, "stats": []}}"#
         ))
         .expect("a modifier")

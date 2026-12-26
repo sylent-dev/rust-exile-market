@@ -20,7 +20,7 @@ use crate::report::Report;
 pub use currencies::CURRENCIES;
 use currencies::{Currency, CurrencyModifier, CurrencySpawn, currency_spawns};
 pub use lines::Templates;
-use lines::{Line, LineRanges, LineTranslator, Translation};
+use lines::{LeftOut, Line, LineRanges, LineTranslator, Translation};
 
 /// The domain of the modifiers of the equipment, which the application takes when none is
 /// written.
@@ -68,7 +68,7 @@ pub struct SourceModifier {
     generation_type: String,
     /// The modifiers of one type can't be on the same item: its tiers.
     #[serde(rename = "type")]
-    kind: String,
+    modifier_type: String,
     required_level: u32,
     spawn_weights: Vec<SpawnWeight>,
     stats: Vec<StatRange>,
@@ -155,7 +155,7 @@ pub struct SourceBase {
 #[derive(Serialize)]
 pub struct Table {
     #[serde(rename = "type")]
-    kind: String,
+    modifier_type: String,
     affix: String,
     /// The domain of the bases it rolls on, written when it isn't `item`: a tag of every base,
     /// `default`, rolls on the bases of its domain only (the charges of the flasks); a
@@ -225,7 +225,7 @@ struct Tier {
 /// The tables are sorted by it, field by field.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct TableKey {
-    kind: String,
+    modifier_type: String,
     affix: String,
     domain: String,
     lines: Vec<Line>,
@@ -294,9 +294,9 @@ pub fn reduce(
 }
 
 /// What the tables note once they are built: how many prefixes and suffixes of each domain
-/// roll on no released base; the lines without template and those a string without number
-/// writes with a value shown divided ([`Line::is_shown_divided`]), whose modifier is left out;
-/// and the lines known without the `+` of their number, with their template.
+/// roll on no released base; the lines a modifier is left out for ([`LeftOut`]), those without
+/// template and those shown divided; and the lines known without the `+` of their number, with
+/// their template.
 #[derive(Default)]
 struct TableNotes {
     on_no_released_base: BTreeMap<String, usize>,
@@ -307,6 +307,18 @@ struct TableNotes {
 }
 
 impl TableNotes {
+    /// Notes the lines a modifier is `left_out` for.
+    fn note_left_out(&mut self, left_out: &LeftOut<'_>) {
+        let templates = |lines: &[&Line]| -> Vec<String> {
+            lines.iter().map(|line| line.template.clone()).collect()
+        };
+        match left_out {
+            LeftOut::WithoutLine => {}
+            LeftOut::WithoutTemplate(lines) => self.without_template.extend(templates(lines)),
+            LeftOut::ShownDivided(lines) => self.shown_divided.extend(templates(lines)),
+        }
+    }
+
     /// Notes them in `report`.
     fn write_to(self, report: &mut Report) {
         report.note_counts(
@@ -335,9 +347,9 @@ impl TableNotes {
 }
 
 /// The table of the `tiers` grouped under `key`, or none when it is left out: it rolls on no base
-/// among `released` of its domains, its modifiers counted in `notes`, has no line, or has a line
-/// without template or one a string without number writes with a value shown divided, noted in
-/// `notes` with its lines known without the `+` of their number.
+/// among `released` of its domains, its modifiers counted in `notes`, or its lines leave it out
+/// ([`LeftOut`]), noted in `notes`, as are the lines of a table known without the `+` of their
+/// number.
 fn table(
     key: TableKey,
     mut tiers: Vec<Tier>,
@@ -352,19 +364,8 @@ fn table(
         *notes.on_no_released_base.entry(key.domain).or_default() += tiers.len();
         return None;
     }
-    // A modifier without line, its values all 0 (`TrapThrowSpeed`), is never written.
-    if key.lines.is_empty() {
-        return None;
-    }
-    // A line without template can't be found, nor its modifier.
-    let is_unknown = |line: &Line| !line.is_known;
-    if note_lines(&key.lines, is_unknown, &mut notes.without_template) {
-        return None;
-    }
-    // Nor one whose string without number gives a value the tiers show divided: the
-    // application compares the two as they are.
-    let is_shown_divided = |line: &Line| line.is_shown_divided;
-    if note_lines(&key.lines, is_shown_divided, &mut notes.shown_divided) {
+    if let Some(left_out) = LeftOut::of(&key.lines) {
+        notes.note_left_out(&left_out);
         return None;
     }
     notes
@@ -378,7 +379,7 @@ fn table(
     // T1, as the game writes it).
     tiers.sort();
     Some(Table {
-        kind: key.kind,
+        modifier_type: key.modifier_type,
         affix: key.affix,
         domain: key.domain,
         lines: key.lines,
@@ -387,17 +388,6 @@ fn table(
         lord,
         tiers,
     })
-}
-
-/// Notes in `noted` the templates of those of `lines` that `is_left_out`; whether one is.
-fn note_lines(
-    lines: &[Line],
-    is_left_out: impl Fn(&Line) -> bool,
-    noted: &mut BTreeSet<String>,
-) -> bool {
-    let left_out: Vec<&Line> = lines.iter().filter(|line| is_left_out(line)).collect();
-    noted.extend(left_out.iter().map(|line| line.template.clone()));
-    !left_out.is_empty()
 }
 
 /// The lord of the Abyss whose modifier rolls with `spawn`, by the first of his tags that rolls.
@@ -512,7 +502,7 @@ fn table_tier(
         .map(|currency_spawn| Source::from(currency_spawn.currency))
         .or_else(|| grown_by_genesis.then_some(Source::Genesis));
     let key = TableKey {
-        kind: modifier.kind.clone(),
+        modifier_type: modifier.modifier_type.clone(),
         affix: modifier.generation_type.clone(),
         domain: modifier.domain.clone(),
         lines,

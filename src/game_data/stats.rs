@@ -98,8 +98,9 @@ pub struct Stat {
     #[serde(rename = "ref")]
     pub reference: String,
     /// Its id in the files of the game, e.g. `base_maximum_life`; none for a stat of the trade
-    /// site only, such as a pseudo stat.
-    pub id: Option<String>,
+    /// site only, such as a pseudo stat. Read outside the game data by [`Self::game_ids`]
+    /// alone, with those of the stats merged into it.
+    pub(super) id: Option<String>,
     /// The game ids of the other stats written the same, which the generator merges into it:
     /// `# to all Attributes` is `base_all_attributes` on a weapon and
     /// `additional_all_attributes` elsewhere, which the copied text doesn't tell apart.

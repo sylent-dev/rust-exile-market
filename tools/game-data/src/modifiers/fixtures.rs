@@ -36,10 +36,11 @@ pub(super) fn tables(
     (serde_json::to_value(tables).expect("written"), base_spawns)
 }
 
-/// A modifier of `mods.json`, rolling where `spawn` says, with `stats`.
-pub(super) fn modifier(kind: &str, level: u32, spawn: &str, stats: &str) -> String {
+/// A modifier of `mods.json` of the type `modifier_type`, rolling where `spawn` says, with
+/// `stats`.
+pub(super) fn modifier(modifier_type: &str, level: u32, spawn: &str, stats: &str) -> String {
     format!(
-        r#"{{"domain": "item", "generation_type": "suffix", "type": "{kind}", "required_level": {level}, "spawn_weights": {spawn}, "stats": {stats}}}"#
+        r#"{{"domain": "item", "generation_type": "suffix", "type": "{modifier_type}", "required_level": {level}, "spawn_weights": {spawn}, "stats": {stats}}}"#
     )
 }
 
