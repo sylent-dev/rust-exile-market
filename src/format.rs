@@ -1,5 +1,6 @@
-//! The amounts of currency as the window writes them, the same in every language: a point
-//! before the decimals, no thousands separator, `K` and `M` for the large amounts.
+//! The amounts of currency, the numbers and the tiers as the window writes them, the same in
+//! every language: a point before the decimals, no thousands separator, `K` and `M` for the
+//! large amounts, `T` before a tier.
 
 use crate::price::Orb;
 
@@ -72,6 +73,13 @@ pub const NUMBER_DECIMALS: u8 = 2;
 #[must_use]
 pub fn number(value: f64) -> String {
     trimmed(rounded(value, NUMBER_DECIMALS), NUMBER_DECIMALS)
+}
+
+/// The tier `number` of a modifier or of a waystone: `T2`. Not a message of `locales/`, being
+/// the same in every language.
+#[must_use]
+pub fn tier(number: u32) -> String {
+    format!("T{number}")
 }
 
 /// `value` rounded to `decimals` decimals.

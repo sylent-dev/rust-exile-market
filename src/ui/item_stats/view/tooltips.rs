@@ -70,7 +70,11 @@ pub(super) fn field_lines(limit: Limit, i18n: &Translator) -> Vec<TooltipLine> {
         )
     });
     let tiers = limit.rolls.and(limit.tiers).map(|tiers| TooltipLine {
-        text: format!("T{}–T{}", tiers.lowest, tiers.highest),
+        text: format!(
+            "{}–{}",
+            format::tier(tiers.lowest),
+            format::tier(tiers.highest)
+        ),
         tint: color::FAINT,
         is_small: true,
     });

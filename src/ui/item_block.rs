@@ -18,6 +18,7 @@ use super::requirements;
 use super::theme::{color, size, text};
 use super::widgets;
 use crate::filters::Filters;
+use crate::format;
 use crate::i18n::{Message, NumberTag, Translator};
 use crate::item::{
     self, DamageKind, Defence, Item, ItemState, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty,
@@ -386,7 +387,7 @@ impl<'a> ItemBlock<'a> {
             widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
             widgets::append(
                 &mut job,
-                &format!("T{tier}"),
+                &format::tier(tier),
                 &text::base_value(),
                 game_colors::waystone_tier(tier),
             );

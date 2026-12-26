@@ -386,7 +386,7 @@ impl<'a> TierRow<'a> {
     pub(super) fn words(&self, i18n: &Translator) -> Option<String> {
         let word = self.word?.text(i18n);
         Some(match self.tier.number.filter(|_| self.is_tier_in_word()) {
-            Some(number) => format!("T{number} {word}"),
+            Some(number) => format!("{} {word}", format::tier(number)),
             None => word,
         })
     }
