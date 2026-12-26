@@ -204,6 +204,13 @@ mod tests {
             base_defence(195, 0, lines(30.0, 50.0), lines(30.0, 0.0)),
             156.0
         );
+        // A rune that adds 30 and a rune of 20 % on a base of 100, with a prefix of 50 %: the
+        // base keeps what its runes add first, then their increase, (100 + 30) × 1.2 × 1.2, not
+        // 100 × 1.2 + 30.
+        assert_eq!(
+            base_defence(221, 0, lines(30.0, 70.0), lines(30.0, 20.0)),
+            187.2
+        );
         // Lines that add more than the item shows leave nothing to its base.
         assert_eq!(
             base_defence(10, 0, lines(50.0, 0.0), DefenceLines::default()),

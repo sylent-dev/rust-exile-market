@@ -973,6 +973,9 @@ fn the_lines_that_raise_a_defence_of_an_armour_piece_are_known_in_every_language
          23% d'Augmentation de l'Armure et de l'Évasion\n\
          69% d'Augmentation de l'Armure et du Bouclier d'énergie\n\
          36% d'Augmentation de l'Armure, de l'Évasion et du Bouclier d'énergie\n\
+         30% d'Augmentation de l'Armure\n\
+         30% d'Augmentation de l'Évasion et du Bouclier d'énergie\n\
+         +25 à la Sauvegarde runique maximale\n40% d'Augmentation de Sauvegarde runique\n\
          18% d'Augmentation du Taux de recharge du Bouclier d'énergie",
     );
     assert_eq!(
@@ -986,6 +989,10 @@ fn the_lines_that_raise_a_defence_of_an_armour_piece_are_known_in_every_language
             vec![Armour, Evasion],
             vec![Armour, EnergyShield],
             vec![Armour, Evasion, EnergyShield],
+            vec![Armour],
+            vec![Evasion, EnergyShield],
+            vec![RunicWard],
+            vec![RunicWard],
             vec![],
         ]
     );

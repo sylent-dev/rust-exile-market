@@ -132,14 +132,14 @@ impl Weapon {
         })
     }
 
-    /// The weapon with each bound of its physical damage turned into `bound` of it: what it
+    /// The weapon with each bound of its physical damage turned into `raised` of it: what it
     /// deals at another quality, which raises its physical damage alone.
     #[must_use]
-    pub fn with_physical_damage(&self, bound: impl Fn(u32) -> u32) -> Self {
+    pub fn with_physical_damage(&self, raised: impl Fn(u32) -> u32) -> Self {
         let damage = self.damage.iter().map(|&range| match range.kind {
             DamageKind::Physical => DamageRange {
-                min: bound(range.min),
-                max: bound(range.max),
+                min: raised(range.min),
+                max: raised(range.max),
                 ..range
             },
             DamageKind::Elemental | DamageKind::Chaos => range,
@@ -275,6 +275,24 @@ mod tests {
         // of attack speed stay, (30 + 10) × 1.2 × 1.2 = 57.6, and their 30 of elemental
         // damage, 30 × 1.2 = 36; the quality raises the physical damage only.
         assert_eq!(weapon.base_dps(0.0, lines, lines), base(57.6, 36.0));
+        // A rune that adds 20 and a rune of 20 % on a hit of 30 of the base, with a modifier of
+        // 50 %: the base keeps what its runes add first, then their increase,
+        // (30 + 20) × 1.2 × 1.2, not 30 × 1.2 + 20.
+        let weapon = Weapon {
+            damage: vec![range(DamageKind::Physical, 70, 100)],
+            attacks_per_second: 1.0,
+        };
+        let lines = WeaponLines {
+            increased_physical: 70.0,
+            added_physical: 20.0,
+            ..none
+        };
+        let runes = WeaponLines {
+            increased_physical: 20.0,
+            added_physical: 20.0,
+            ..none
+        };
+        assert_eq!(weapon.base_dps(0.0, lines, runes), base(72.0, 0.0));
     }
 
     #[test]
