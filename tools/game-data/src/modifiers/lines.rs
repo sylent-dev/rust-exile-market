@@ -220,38 +220,19 @@ impl<'a> LineTranslator<'a> {
         let mut written: Vec<&Translation> = Vec::new();
         for stat in &modifier.stats {
             let translation = by_stat.get(stat.id.as_str()).copied();
-            if translation.is_some_and(|translation| translation.hidden == Some(true)) {
-                continue;
-            }
-            let text = match translation.map(|found| ModifierTranslation::new(modifier, found)) {
-                Some(Some(text)) => text,
-                // Without translation, a stat is one the game doesn't write, e.g.
-                // `dummy_stat_display_nothing`, unless it rolls: a translation RePoE doesn't
-                // have (`minion_area_of_effect_+%` of a hybrid of the Abyss on the jewels).
-                None if !stat.rolls() => continue,
-                // With a translation without its text, it is a line the game writes, whatever
-                // its value but 0 (`block_%_damage_taken_while_active_blocking` of a desecrated
-                // suffix of the shields, in the export 1.0.0.5.3).
-                Some(None) if stat.is_zero() => continue,
-                // A line the game writes, which can't be found without its text.
-                None | Some(None) => {
+            let text = match StatText::of(modifier, stat, translation) {
+                StatText::Written(text) => text,
+                StatText::NotWritten => continue,
+                StatText::WithoutText => {
                     lines.push(Line::unknown(stat.id.clone()));
                     ranges.push(Vec::new());
                     continue;
                 }
             };
-            // The game writes no line of values all 0: the `0% increased Quantity of Waystones
-            // found in Map` RePoE gives the additional Essence of a tablet.
-            let all_zero = text
-                .translation
-                .ids
-                .iter()
-                .filter_map(|id| modifier.stat(id))
-                .all(StatRange::is_zero);
             let already_written = written
                 .iter()
                 .any(|&before| std::ptr::eq(before, text.translation));
-            if all_zero || already_written {
+            if already_written {
                 continue;
             }
             written.push(text.translation);
@@ -387,6 +368,61 @@ fn by_stat<'a>(files: &[&'a [Translation]]) -> HashMap<&'a str, &'a Translation>
         }
     }
     by_stat
+}
+
+/// What the game writes of a stat of a modifier.
+enum StatText<'t> {
+    /// A line, by the text of its translation.
+    Written(ModifierTranslation<'t>),
+    /// No line: a hidden stat, one without translation that doesn't roll, or values all 0.
+    NotWritten,
+    /// A line whose text RePoE doesn't have: named by its stat, it can't be found.
+    WithoutText,
+}
+
+impl<'t> StatText<'t> {
+    /// What the game writes of `stat` of `modifier`, whose translation is `translation` when
+    /// RePoE has one.
+    fn of(
+        modifier: &'t SourceModifier,
+        stat: &StatRange,
+        translation: Option<&'t Translation>,
+    ) -> Self {
+        let Some(translation) = translation else {
+            // Without translation, a stat is one the game doesn't write, e.g.
+            // `dummy_stat_display_nothing`, unless it rolls: a translation RePoE doesn't
+            // have (`minion_area_of_effect_+%` of a hybrid of the Abyss on the jewels).
+            return if stat.rolls() {
+                Self::WithoutText
+            } else {
+                Self::NotWritten
+            };
+        };
+        if translation.hidden == Some(true) {
+            return Self::NotWritten;
+        }
+        let Some(text) = ModifierTranslation::new(modifier, translation) else {
+            // With a translation without its text, it is a line the game writes, whatever
+            // its value but 0 (`block_%_damage_taken_while_active_blocking` of a desecrated
+            // suffix of the shields, in the export 1.0.0.5.3).
+            return if stat.is_zero() {
+                Self::NotWritten
+            } else {
+                Self::WithoutText
+            };
+        };
+        // The game writes no line of values all 0: the `0% increased Quantity of Waystones
+        // found in Map` RePoE gives the additional Essence of a tablet.
+        let all_zero = translation
+            .ids
+            .iter()
+            .filter_map(|id| modifier.stat(id))
+            .all(StatRange::is_zero);
+        if all_zero {
+            return Self::NotWritten;
+        }
+        Self::Written(text)
+    }
 }
 
 /// A translation of the stats of a modifier, and its string that writes the most values, whose
