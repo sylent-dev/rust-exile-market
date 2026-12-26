@@ -186,8 +186,8 @@ impl Weapon {
     /// base may have), from the weapon at `quality` (in percent) whose `lines` (its modifiers
     /// and runes) the properties count. The quality raises the physical damage alone, which
     /// the base reaches as a defence of an armour piece ([`reached_by_the_base`]); the
-    /// elemental damage only loses what the lines add, and the attack speed multiplies both
-    /// apart.
+    /// elemental damage only loses what the lines add and keeps what its runes do, never
+    /// under zero, and the attack speed multiplies both apart.
     #[must_use]
     pub fn base_dps(&self, quality: u32, lines: WeaponLines, keeps: WeaponLines) -> BaseDps {
         let percent = |value: f64| 1.0 + value / 100.0;
@@ -290,6 +290,10 @@ mod tests {
         // of attack speed stay, (30 + 10) × 1.2 × 1.2 = 57.6, and their 30 of elemental
         // damage, 30 × 1.2 = 36; the quality raises the physical damage only.
         assert_eq!(weapon.base_dps(0, lines, lines), base(57.6, 36.0));
+        // The lines that add 40 of elemental damage, 30 of them from the runes kept: the 20
+        // left over zero with them, (30 - 40 + 30) × 1.2 = 24, not the 30 of the runes over a
+        // damage brought back to zero.
+        assert_eq!(weapon.base_dps(0, more, lines), base(57.6, 24.0));
         // A rune that adds 20 and a rune of 20 % on a hit of 30 of the base, with a modifier of
         // 50 %: the base keeps what its runes add first, then their increase,
         // (30 + 20) × 1.2 × 1.2, not 30 × 1.2 + 20.

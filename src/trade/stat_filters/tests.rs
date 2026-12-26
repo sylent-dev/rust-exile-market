@@ -1309,7 +1309,8 @@ fn the_dps_of_the_base_keeps_the_implicit_of_the_weapon() {
     // An attack speed of its base, implicit: every Temple Maul has it, so the property counts
     // it as the base's. A hit of 22.5 without its 10 % of physical damage, at the usual
     // quality and the 1.10 attacks shown: 22.5 / 1.1 × 1.2 × 1.10 = 27, where the implicit
-    // taken for a line of the item would leave 24.5.
+    // taken for a line of the item would leave 24.545 (22.5 / 1.1 × 1.2), under the minimum
+    // of 25.
     let maul = parse(
         "Item Class: Two Hand Maces\nRarity: Rare\nDoom Bane\nTemple Maul\n--------\n\
          Physical Damage: 17-28 (augmented)\nAttacks per Second: 1.10 (augmented)\n--------\n\
