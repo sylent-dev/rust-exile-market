@@ -345,7 +345,8 @@ impl OffersBlock<'_> {
     }
 
     /// The label and the line under it, the count on the right, then the action block in
-    /// the top right corner; whether the block was clicked.
+    /// the top right corner; whether the block was clicked. A line too long for its place is
+    /// cut, and told whole by its tooltip.
     pub(super) fn head(&self, ui: &mut Ui, head: &Head) -> bool {
         let (rect, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), HEAD_HEIGHT), Sense::hover());
@@ -369,21 +370,23 @@ impl OffersBlock<'_> {
             );
         }
         let label = label(ui, self.i18n);
-        // Cut with "…" in a window too narrow for it.
+        // Cut with "…" in a window too narrow for it, and then whole under the pointer.
         let line = widgets::truncated_line(
             ui,
             head.line.as_str(),
             text::small(),
             (line_right - left).max(0.0),
         );
-        let painter = ui.painter();
         let top = rect.center().y - (label.size().y + TITLE_GAP + line.size().y) / 2.0;
+        let line_rect =
+            Rect::from_min_size(pos2(left, top + label.size().y + TITLE_GAP), line.size());
+        if line.elided {
+            ui.interact(line_rect, ui.scope_id().with("offers-line"), Sense::hover())
+                .on_hover_text(head.line.as_str());
+        }
+        let painter = ui.painter();
         painter.galley(pos2(left, top), label.clone(), color::WEAK);
-        painter.galley(
-            pos2(left, top + label.size().y + TITLE_GAP),
-            line,
-            head.line_color,
-        );
+        painter.galley(line_rect.min, line, head.line_color);
         self.action_block(ui, block_rect, head.block)
     }
 

@@ -63,10 +63,8 @@ fn found_in(galley: &Galley, rects: &[Rect]) -> Vec<String> {
 
 #[test]
 fn the_link_of_a_hint_is_found_on_each_row_it_wraps_on() {
-    let ctx = egui::Context::default();
-    crate::ui::install(&ctx);
     let mut checked = 0;
-    crate::ui::fixtures::run_frame(&ctx, egui::RawInput::default(), |ui| {
+    crate::ui::fixtures::run_frame(&context(), egui::RawInput::default(), |ui| {
         for language in Language::ALL {
             let i18n = Translator::new(language);
             // The link inside the sentence, after accented letters in French, and first
@@ -91,35 +89,68 @@ fn the_link_of_a_hint_is_found_on_each_row_it_wraps_on() {
     assert_eq!(checked, 8);
 }
 
-/// Draws the hint of a refused search, one frame per call, in a window that has the bug
-/// report or not.
-struct HintWindow {
-    ctx: egui::Context,
-    hint: Linked,
-    has_bug_report: bool,
+/// What the offers block of a test window reads: a bow copied, nothing searched yet.
+struct Copied {
     item: Item,
     offers: Offers,
     lines: CopiedLines,
     i18n: Translator,
 }
 
+impl Copied {
+    fn new(language: Language) -> Self {
+        let text = include_str!("../../../item/test-items/en-rare-bow-fractured.txt");
+        Self {
+            item: Item::parse(&crate::item::CopiedItem::from_text(text).unwrap()).unwrap(),
+            offers: Offers::default(),
+            lines: CopiedLines::default(),
+            i18n: Translator::new(language),
+        }
+    }
+
+    /// Its offers block, in a window that has the bug report or not.
+    fn block(&self, has_bug_report: bool) -> OffersBlock<'_> {
+        OffersBlock {
+            offers: &self.offers,
+            kind: SearchKind::Items,
+            reference: None,
+            estimate_worth: None,
+            item: &self.item,
+            lines: &self.lines,
+            has_bug_report,
+            first_search_asked_since_copy: None,
+            hotkey_searches: false,
+            i18n: &self.i18n,
+        }
+    }
+}
+
+/// A context with the fonts of the application.
+fn context() -> egui::Context {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    ctx
+}
+
+/// Draws the hint of a refused search, one frame per call, in a window that has the bug
+/// report or not.
+struct HintWindow {
+    ctx: egui::Context,
+    hint: Linked,
+    has_bug_report: bool,
+    copied: Copied,
+}
+
 impl HintWindow {
     const WIDTH: f32 = 300.0;
 
     fn new(has_bug_report: bool) -> Self {
-        let ctx = egui::Context::default();
-        crate::ui::install(&ctx);
-        let text = include_str!("../../../item/test-items/en-rare-bow-fractured.txt");
-        let item = Item::parse(&crate::item::CopiedItem::from_text(text).unwrap()).unwrap();
-        let i18n = Translator::new(Language::English);
+        let copied = Copied::new(Language::English);
         let window = Self {
-            ctx,
-            hint: i18n.offers_refused_hint(),
+            ctx: context(),
+            hint: copied.i18n.offers_refused_hint(),
             has_bug_report,
-            item,
-            offers: Offers::default(),
-            lines: CopiedLines::default(),
-            i18n,
+            copied,
         };
         window.frame(vec![]);
         window
@@ -160,18 +191,7 @@ impl HintWindow {
 
     /// The block of the offers of the window, which draws the hint.
     fn block(&self) -> OffersBlock<'_> {
-        OffersBlock {
-            offers: &self.offers,
-            kind: SearchKind::Items,
-            reference: None,
-            estimate_worth: None,
-            item: &self.item,
-            lines: &self.lines,
-            has_bug_report: self.has_bug_report,
-            first_search_asked_since_copy: None,
-            hotkey_searches: false,
-            i18n: &self.i18n,
-        }
+        self.copied.block(self.has_bug_report)
     }
 
     /// Whether a click at `at` clicked the link.
@@ -212,4 +232,80 @@ fn the_plain_hint_wraps_on_as_many_rows_as_the_linked_one() {
         one_row = widgets::text_line(ui, "Report", text::item_line()).size().y;
     });
     assert!(plain > one_row, "{plain} for a row of {one_row}");
+}
+
+/// Draws the title row of the offers during a long wait, its yellow line in `language`, in a
+/// window `width` wide: a frame per call, a tenth of a second after the last.
+struct TitleRow {
+    ctx: egui::Context,
+    time: f64,
+    width: f32,
+    line: String,
+    copied: Copied,
+}
+
+impl TitleRow {
+    const WAIT: Duration = Duration::from_mins(28);
+
+    fn new(language: Language, width: f32) -> Self {
+        let copied = Copied::new(language);
+        Self {
+            ctx: context(),
+            time: 0.0,
+            width,
+            line: copied.i18n.offers_limit(Self::WAIT),
+            copied,
+        }
+    }
+
+    /// One frame after `events`: each time the line was drawn, where and whether cut.
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(Rect, bool)> {
+        self.time += 0.1;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(self.width, 400.0))),
+            time: Some(self.time),
+            events,
+            ..Default::default()
+        };
+        let waiting = Block::Waiting(Some(Self::WAIT));
+        let head = Head::of((self.line.clone(), color::WARNING), waiting);
+        let output = crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
+            self.copied.block(true).head(ui, &head);
+        });
+        crate::ui::fixtures::drawn_text_shapes(&output.shapes)
+            .into_iter()
+            .filter(|shape| shape.galley.text() == self.line)
+            .map(|shape| (shape.visual_bounding_rect(), shape.galley.elided))
+            .collect()
+    }
+
+    /// Whether the line is cut each time it is drawn once the pointer has stayed over it
+    /// for a second: in the row, then in its tooltip if it has one.
+    fn cut_under_the_pointer(&mut self) -> Vec<bool> {
+        let [(in_the_row, _)] = self.frame(vec![])[..] else {
+            panic!("the line, drawn once");
+        };
+        let mut drawn = self.frame(vec![egui::Event::PointerMoved(in_the_row.center())]);
+        for _ in 0..10 {
+            drawn = self.frame(vec![]);
+        }
+        drawn.into_iter().map(|(_, is_cut)| is_cut).collect()
+    }
+}
+
+/// The mock-up section "The wait at the launch (22ag)", its two windows at the smallest width,
+/// and the French line at the default one.
+#[test]
+fn a_line_of_the_title_row_cut_shows_whole_under_the_pointer() {
+    let cut_under_the_pointer =
+        |language, width| TitleRow::new(language, width).cut_under_the_pointer();
+
+    // Cut in the row, whole in its tooltip.
+    assert_eq!(
+        cut_under_the_pointer(Language::French, 360.0),
+        [true, false]
+    );
+    // A line that fits is whole in the row already: no tooltip repeats it.
+    assert_eq!(cut_under_the_pointer(Language::French, 420.0), [false]);
+    assert_eq!(cut_under_the_pointer(Language::English, 360.0), [false]);
 }
