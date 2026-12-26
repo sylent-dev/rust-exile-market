@@ -4,14 +4,13 @@
 // and a refusal still running leaves the searches of the hotkey to a click, as one of the session does (22aa, F1).
 // Settled before: the lines of a limit (22aa, W1): the usual line under a short wait, the yellow one past a minute.
 // The code had kept the usual line past a minute too, before the first search: brought to W1 by this step.
-// Open: the line during the long wait of a refusal, whose block takes no click until its end. Claude Code's advice
-// first:
+// The line during the long wait of a refusal, whose block takes no click until its end. Chosen (owner, 2026-12-26): 1.
 // 1. The yellow line of any long wait, which says when to come back; then, from the last minute, the line of a
 //    refusal (F1), which says what to do. The two lines exist already.
 // 2. The line of a refusal from the launch to the end: "click to search" for 28 minutes, over a block that takes no
 //    click.
 // 3. The yellow line of a refusal without a limit (22c), which names the refusal; then F1 as in 1. It tells the player
-//    more, but the same wait reads "Trade site limit" in the status bar and over a list of offers.
+//    more, but the same wait reads "Trade site limit" over a list of offers.
 
 const LW_REFUSED = {
   en: wait => `Refused by the trade site: next search in ${wait}.`,
@@ -36,14 +35,14 @@ const lwWin = (line, wait, { lang = "en", long = true } = {}) => {
 };
 
 SECTIONS.unshift(["The wait at the launch (22ag): the application launched again while the trade site asks to wait", [
-  ["Today · a refusal asks 28min more: the block looks ready, the wait only shows once clicked", win(topBar(), item(BOW_RARE), ecPrice("en"), offers({ state: "idle" }), LW_FOOT.en(""))],
-  ["To decide · 1 (advice) · a refusal, 28min left: the line of any long wait, when to come back", lwWin(LW_LIMIT.en("28min"), "28min")],
-  ["To decide · 1 (advice) · its last minute, then until a click is answered: what to do", lwWin(AS_TEXT.en.leftToClick, "52s", { long: false })],
-  ["To decide · 2 · a refusal, 28min left: « click to search » from the launch, over a block that takes no click", lwWin(AS_TEXT.en.leftToClick, "28min")],
-  ["To decide · 3 · a refusal, 28min left: the refusal named, then the last minute as in 1", lwWin(LW_REFUSED.en("28min"), "28min")],
-  ["1 · en français", lwWin(LW_LIMIT.fr("28min"), "28min", { lang: "fr" })],
-  ["2 · en français", lwWin(AS_TEXT.fr.leftToClick, "28min", { lang: "fr" })],
-  ["3 · en français", lwWin(LW_REFUSED.fr("28min"), "28min", { lang: "fr" })],
+  ["Before · a refusal asks 28min more: the block looks ready, the wait only shows once clicked", win(topBar(), item(BOW_RARE), ecPrice("en"), offers({ state: "idle" }), LW_FOOT.en(""))],
+  ["Chosen · 1 · a refusal, 28min left: the line of any long wait, when to come back", lwWin(LW_LIMIT.en("28min"), "28min")],
+  ["Chosen · 1 · its last minute, then until a click is answered: what to do", lwWin(AS_TEXT.en.leftToClick, "52s", { long: false })],
+  ["Rejected · 2 · a refusal, 28min left: « click to search » from the launch, over a block that takes no click", lwWin(AS_TEXT.en.leftToClick, "28min")],
+  ["Rejected · 3 · a refusal, 28min left: the refusal named, then the last minute as in 1", lwWin(LW_REFUSED.en("28min"), "28min")],
+  ["Chosen · 1 · en français", lwWin(LW_LIMIT.fr("28min"), "28min", { lang: "fr" })],
+  ["Rejected · 2 · en français", lwWin(AS_TEXT.fr.leftToClick, "28min", { lang: "fr" })],
+  ["Rejected · 3 · en français", lwWin(LW_REFUSED.fr("28min"), "28min", { lang: "fr" })],
   ["Settled in 22aa · a limit of the trade site, not a refusal, 4min left: the same yellow line", lwWin(LW_LIMIT.en("4min"), "4min")],
   ["Settled in 22aa · launched again 2s after a search: the usual line, the countdown", lwWin(AS_TEXT.en.hint, "8s", { long: false })],
   ["The rule", ssCard("What a launch keeps of a wait", [
