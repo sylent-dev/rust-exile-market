@@ -18,7 +18,7 @@ use egui::{
 use super::Stats;
 use super::model::{
     AffixFill, Filtering, Group, Limit, ModifierTier, OpenCount, Origin, Row, Stat, StatFilter,
-    StatRoll, StatText, TierRow, WordTip, radius_word, rarity_words, tier_word,
+    StatRoll, StatText, TierRow, WordTip, radius_word, rarity_words,
 };
 use super::open_places::OpenPlaces;
 use super::rolls::ranges_text;
@@ -542,12 +542,11 @@ fn waystone_tier_share(tier: u32) -> f32 {
 /// A tier and its ranges ([`tier_label`]), then the word after them in gray, with its
 /// tooltip ([`tooltips::wrapped`]).
 fn tier_row(ui: &mut Ui, row: &TierRow, i18n: &Translator) {
-    let word = tier_word(row, i18n);
-    if !row.is_tier_in_word {
+    if !row.is_tier_in_word() {
         tier_label(ui, &row.tier, row.better);
     }
-    if let Some(word) = word {
-        let response = small_word(ui, word, color::WEAK);
+    if let Some(words) = row.words(i18n) {
+        let response = small_word(ui, words, color::WEAK);
         if let Some(tip) = &row.tip {
             let text = match tip {
                 WordTip::Text(message) => i18n.text(*message),

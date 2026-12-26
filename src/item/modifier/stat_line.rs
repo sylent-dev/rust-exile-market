@@ -46,10 +46,11 @@ impl Range {
         })
     }
 
-    /// Whether the range holds one value only, `2–2`.
+    /// Whether the range holds one value only, `2–2`: also one whose ends are infinite, a number
+    /// of a copied text too long for a `f64`, where their difference would tell nothing.
     #[must_use]
     pub fn is_one_value(self) -> bool {
-        (self.max - self.min).abs() < f64::EPSILON
+        self.max <= self.min
     }
 
     /// The ranges of `rolls`, values each with its range without sign, as written under a line:
@@ -191,6 +192,20 @@ mod tests {
             value,
             range: range.map(|(min, max)| Range { min, max }),
         }
+    }
+
+    #[test]
+    fn a_range_is_of_one_value_when_its_ends_are_the_same_even_infinite() {
+        let is_one_value = |min, max| Range { min, max }.is_one_value();
+
+        assert!(is_one_value(2.0, 2.0));
+        assert!(is_one_value(-0.6, -0.6));
+        assert!(!is_one_value(2.0, 3.0));
+        assert!(!is_one_value(0.5, 0.51));
+        let endless = "9".repeat(400);
+        let line = StatLine::parse(&format!("5({endless}-{endless})% increased Armour"));
+        let range = line.rolls.first().and_then(|roll| roll.range);
+        assert!(range.expect("a range").is_one_value());
     }
 
     #[test]

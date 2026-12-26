@@ -356,18 +356,18 @@ fn affix_stat<'a>(
     let share = over
         .as_ref()
         .and_then(|over| varying_share(&magnitudes(&counted, &over.ranges)));
+    let roll = (share.is_some() || tier.is_some() || origin.is_some()).then_some(StatRoll::Affix {
+        share,
+        tier: tier.map(Box::new),
+        origin,
+    });
+    let filter = StatFilter {
+        checked: starts_checked,
+        limit,
+    };
     Stat {
-        key: FilterKey::Stat(key),
-        text: StatText::line(&line.text),
-        filtering: Filtering::Filter(StatFilter {
-            checked: starts_checked,
-            limit,
-        }),
-        roll: (share.is_some() || tier.is_some() || origin.is_some()).then_some(StatRoll::Affix {
-            share,
-            tier: tier.map(Box::new),
-            origin,
-        }),
+        roll,
+        ..Stat::with_filter(FilterKey::Stat(key), StatText::line(&line.text), filter)
     }
 }
 
@@ -376,16 +376,15 @@ fn affix_stat<'a>(
 fn implicit_stat<'a>(key: StatKey, line: &'a StatLine, context: &LineContext<'_>) -> Stat<'a> {
     let counted = context.counted(key, line);
     let ranges = copied_ranges(&counted);
+    let filter = StatFilter {
+        checked: context.implicit_starts_checked(key),
+        limit: varies(&counted)
+            .then(|| context.limit_of_line(key, &counted, value_bounds(&counted, &ranges)))
+            .flatten(),
+    };
     Stat {
-        key: FilterKey::Stat(key),
-        text: StatText::line(&line.text),
-        filtering: Filtering::Filter(StatFilter {
-            checked: context.implicit_starts_checked(key),
-            limit: varies(&counted)
-                .then(|| context.limit_of_line(key, &counted, value_bounds(&counted, &ranges)))
-                .flatten(),
-        }),
         roll: bar(magnitudes(&counted, &ranges), None),
+        ..Stat::with_filter(FilterKey::Stat(key), StatText::line(&line.text), filter)
     }
 }
 
@@ -410,7 +409,7 @@ fn affix_varies(counted: &StatLine, over: Option<&LineRolls>) -> bool {
             over.ranges
                 .iter()
                 .flatten()
-                .any(|range| range.max > range.min)
+                .any(|range| !range.is_one_value())
         },
     )
 }

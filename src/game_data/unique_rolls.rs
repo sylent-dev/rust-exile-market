@@ -43,7 +43,7 @@ impl Rolled<'_> {
 
     /// Whether its range is of one value: a number that never varies.
     fn is_fixed(&self) -> bool {
-        self.range.max - self.range.min < SAME_VALUE
+        self.range.is_one_value()
     }
 }
 

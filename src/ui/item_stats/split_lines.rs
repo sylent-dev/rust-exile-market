@@ -1,7 +1,7 @@
 //! The tiers under a line that adds up two modifiers, the prefix first, and under the other
 //! lines of a hybrid whose part such a line adds up.
 
-use super::model::{TierRow, WordTip, affix_word};
+use super::model::{TierRow, TierWord, WordTip};
 use super::rolls::{copied_ranges, magnitudes};
 use crate::i18n::Message;
 use crate::item::{Affix, Modifier, PartTier, Range, StatLine};
@@ -30,7 +30,7 @@ pub(super) fn split_tier_rows<'a>(
                 )
             } else {
                 (
-                    both.then(|| affix_word(part.affix)),
+                    both.then(|| TierWord::of_affix(part.affix)),
                     (both && part.affix == Affix::Suffix)
                         .then_some(WordTip::Text(Message::AddedUpWithPrefix)),
                 )
@@ -43,12 +43,8 @@ pub(super) fn split_tier_rows<'a>(
 /// The word after the ranges of the hybrid `whole` whose part a line adds up with `added`,
 /// on that line and under its other lines: "Hybrid", with its affix when `added` is of the
 /// other affix ("Hybrid prefix"), the line then in Explicit.
-fn hybrid_word(whole: &PartTier, added: &PartTier) -> Message {
-    match whole.affix {
-        _ if whole.affix == added.affix => Message::Hybrid,
-        Affix::Prefix => Message::HybridPrefix,
-        Affix::Suffix => Message::HybridSuffix,
-    }
+fn hybrid_word(whole: &PartTier, added: &PartTier) -> TierWord {
+    TierWord::Hybrid((whole.affix != added.affix).then_some(whole.affix))
 }
 
 /// The lines of `modifier` other than its line `summed`, with their indexes: the other lines

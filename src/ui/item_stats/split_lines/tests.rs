@@ -264,43 +264,42 @@ fn a_line_that_adds_up_the_middle_line_of_a_hybrid_has_its_tier_under_the_last_o
     );
 }
 
-/// The rows of the parts `whole` and `added` of a split line: the tier, the word and its
-/// tooltip of each, the ranges left out.
-fn split_texts(whole: Affix, added: Affix) -> Vec<String> {
-    split_tier_rows(&part(whole), &part(added), &[])
-        .iter()
-        .map(|row| {
-            format!(
-                "{:?} {:?} {:?}",
-                row.tier.number.unwrap_or_default(),
-                row.word,
-                row.tip
-            )
-        })
+/// The tier, the word and its tooltip of each of the `rows` of a split line.
+fn tiers_and_words<'a>(
+    rows: &[TierRow<'a>],
+) -> Vec<(Option<u32>, Option<TierWord>, Option<WordTip<'a>>)> {
+    rows.iter()
+        .map(|row| (row.tier.number, row.word, row.tip.clone()))
         .collect()
 }
 
 #[test]
 fn the_parts_of_a_split_line_show_the_prefix_first_then_the_pure_one() {
+    let prefix = Some(TierWord::of_affix(Affix::Prefix));
     // A pure prefix with a suffix hybrid: the prefix first, though it is the added part.
+    let rows = split_tier_rows(&part(Affix::Suffix), &part(Affix::Prefix), &[]);
     assert_eq!(
-        split_texts(Affix::Suffix, Affix::Prefix),
+        tiers_and_words(&rows),
         [
-            "1 Some(AffixPrefix) None",
-            "1 Some(AffixSuffix) Some(Text(AddedUpWithPrefix))",
+            (Some(1), prefix, None),
+            (
+                Some(1),
+                Some(TierWord::of_affix(Affix::Suffix)),
+                Some(WordTip::Text(Message::AddedUpWithPrefix))
+            ),
         ]
     );
     // A pure prefix with a hybrid suffix: "Hybrid suffix" in place of "Suffix", its tooltip
     // naming the other line.
     let others = ["+10% to Light Radius"];
     let rows = split_tier_rows(&part(Affix::Suffix), &part(Affix::Prefix), &others);
-    let words: Vec<_> = rows.iter().map(|row| (row.word, row.tip.clone())).collect();
     assert_eq!(
-        words,
+        tiers_and_words(&rows),
         [
-            (Some(Message::AffixPrefix), None),
+            (Some(1), prefix, None),
             (
-                Some(Message::HybridSuffix),
+                Some(1),
+                Some(TierWord::Hybrid(Some(Affix::Suffix))),
                 Some(WordTip::HybridLines(others.to_vec()))
             ),
         ]
@@ -309,8 +308,10 @@ fn the_parts_of_a_split_line_show_the_prefix_first_then_the_pure_one() {
     added.tiers = vec![2];
     // Two suffixes: the pure part (`added`) first, though of a worse tier, without words.
     let rows = split_tier_rows(&part(Affix::Suffix), &added, &[]);
-    let tiers: Vec<_> = rows.iter().map(|row| (row.tier.number, row.word)).collect();
-    assert_eq!(tiers, [(Some(2), None), (Some(1), None)]);
+    assert_eq!(
+        tiers_and_words(&rows),
+        [(Some(2), None, None), (Some(1), None, None)]
+    );
 }
 
 #[test]
