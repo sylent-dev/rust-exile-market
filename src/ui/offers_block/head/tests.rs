@@ -90,14 +90,14 @@ fn the_link_of_a_hint_is_found_on_each_row_it_wraps_on() {
 }
 
 /// What the offers block of a test window reads: a bow copied, nothing searched yet.
-struct Copied {
+struct CopiedBow {
     item: Item,
     offers: Offers,
     lines: CopiedLines,
     i18n: Translator,
 }
 
-impl Copied {
+impl CopiedBow {
     fn new(language: Language) -> Self {
         let text = include_str!("../../../item/test-items/en-rare-bow-fractured.txt");
         Self {
@@ -138,14 +138,14 @@ struct HintWindow {
     ctx: egui::Context,
     hint: Linked,
     has_bug_report: bool,
-    copied: Copied,
+    copied: CopiedBow,
 }
 
 impl HintWindow {
     const WIDTH: f32 = 300.0;
 
     fn new(has_bug_report: bool) -> Self {
-        let copied = Copied::new(Language::English);
+        let copied = CopiedBow::new(Language::English);
         let window = Self {
             ctx: context(),
             hint: copied.i18n.offers_refused_hint(),
@@ -234,28 +234,37 @@ fn the_plain_hint_wraps_on_as_many_rows_as_the_linked_one() {
     assert!(plain > one_row, "{plain} for a row of {one_row}");
 }
 
-/// Draws the title row of the offers during a long wait, its yellow line in `language`, in a
-/// window `width` wide: a frame per call, a tenth of a second after the last.
+/// Draws the title row of the offers while `wait` is left, the yellow line of a limit in
+/// `language` under its label, in a window `width` wide: a frame per call, a tenth of a
+/// second after the last.
 struct TitleRow {
     ctx: egui::Context,
     time: f64,
     width: f32,
+    wait: Duration,
     line: String,
-    copied: Copied,
+    copied: CopiedBow,
 }
 
 impl TitleRow {
-    const WAIT: Duration = Duration::from_mins(28);
-
-    fn new(language: Language, width: f32) -> Self {
-        let copied = Copied::new(language);
+    fn new(language: Language, width: f32, wait: Duration) -> Self {
+        let copied = CopiedBow::new(language);
         Self {
             ctx: context(),
             time: 0.0,
             width,
-            line: copied.i18n.offers_limit(Self::WAIT),
+            wait,
+            line: copied.i18n.offers_limit(wait),
             copied,
         }
+    }
+
+    /// The waiting block, the square at the right end of the row.
+    fn block(&self) -> Rect {
+        Rect::from_min_size(
+            Pos2::new(self.width - BLOCK_SIZE, 0.0),
+            Vec2::splat(BLOCK_SIZE),
+        )
     }
 
     /// One frame after `events`, and all it drew.
@@ -267,7 +276,7 @@ impl TitleRow {
             events,
             ..Default::default()
         };
-        let waiting = Block::Waiting(Some(Self::WAIT));
+        let waiting = Block::Waiting(Some(self.wait));
         let head = Head::of((self.line.clone(), color::WARNING), waiting);
         crate::ui::fixtures::run_frame(&self.ctx, input, |ui| {
             self.copied.block(true).head(ui, &head);
@@ -275,7 +284,7 @@ impl TitleRow {
     }
 
     /// One frame after `events`: each time the line was drawn, where and whether cut.
-    fn line(&mut self, events: Vec<egui::Event>) -> Vec<(Rect, bool)> {
+    fn line_draws(&mut self, events: Vec<egui::Event>) -> Vec<(Rect, bool)> {
         let output = self.frame(events);
         crate::ui::fixtures::drawn_text_shapes(&output.shapes)
             .into_iter()
@@ -287,12 +296,12 @@ impl TitleRow {
     /// Whether the line is cut each time it is drawn once the pointer has stayed over it
     /// for a second: in the row, then in its tooltip if it has one.
     fn cut_under_the_pointer(&mut self) -> Vec<bool> {
-        let [(in_the_row, _)] = self.line(vec![])[..] else {
+        let [(in_the_row, _)] = self.line_draws(vec![])[..] else {
             panic!("the line, drawn once");
         };
-        let mut drawn = self.line(vec![egui::Event::PointerMoved(in_the_row.center())]);
+        let mut drawn = self.line_draws(vec![egui::Event::PointerMoved(in_the_row.center())]);
         for _ in 0..10 {
-            drawn = self.line(vec![]);
+            drawn = self.line_draws(vec![]);
         }
         drawn.into_iter().map(|(_, is_cut)| is_cut).collect()
     }
@@ -302,8 +311,9 @@ impl TitleRow {
 /// and the French line at the default one.
 #[test]
 fn a_line_of_the_title_row_cut_shows_whole_under_the_pointer() {
-    let cut_under_the_pointer =
-        |language, width| TitleRow::new(language, width).cut_under_the_pointer();
+    let cut_under_the_pointer = |language, width| {
+        TitleRow::new(language, width, Duration::from_mins(28)).cut_under_the_pointer()
+    };
 
     // Cut in the row, whole in its tooltip.
     assert_eq!(
@@ -315,33 +325,81 @@ fn a_line_of_the_title_row_cut_shows_whole_under_the_pointer() {
     assert_eq!(cut_under_the_pointer(Language::English, 360.0), [false]);
 }
 
+/// A text drawn in the waiting block: its words, the room its layout takes, its ink and its
+/// color.
+struct Drawn {
+    text: String,
+    room: Rect,
+    ink: Rect,
+    color: Color32,
+}
+
+impl TitleRow {
+    /// The texts of the waiting block in one frame, from left to right and top to bottom:
+    /// the digits of the countdown, then its unit.
+    fn countdown(&mut self) -> Vec<Drawn> {
+        let (output, block) = (self.frame(vec![]), self.block());
+        crate::ui::fixtures::drawn_text_shapes(&output.shapes)
+            .into_iter()
+            .map(|shape| Drawn {
+                text: shape.galley.text().to_owned(),
+                room: Rect::from_min_size(shape.pos, shape.galley.size()),
+                ink: shape.visual_bounding_rect(),
+                color: shape.fallback_color,
+            })
+            .filter(|drawn| block.contains(drawn.ink.center()))
+            .collect()
+    }
+}
+
 /// The mock-up section "The countdown of the wait": 28 minutes left.
 #[test]
 fn the_countdown_is_a_number_over_its_unit_in_the_gray_of_the_waiting_block() {
-    let width = 420.0;
-    let output = TitleRow::new(Language::French, width).frame(vec![]);
-    let drawn = |words: &str| {
-        crate::ui::fixtures::drawn_text(&output.shapes, |text| text == words)
-            .unwrap_or_else(|| panic!("{words} drawn"))
+    let mut row = TitleRow::new(Language::French, 420.0, Duration::from_mins(28));
+    let block = row.block();
+    let drawn = row.countdown();
+    let [two, eight, unit] = &drawn[..] else {
+        panic!("two digits and a unit: {}", drawn.len());
     };
-    let (number, unit) = (drawn("28"), drawn("MIN"));
 
+    assert_eq!(
+        [&two.text, &eight.text, &unit.text],
+        ["2", "8", "MIN"],
+        "the number, then its unit in capitals"
+    );
     // Not clickable: never the white of what is.
-    assert_eq!(number.fallback_color, color::WEAK);
-    assert_eq!(unit.fallback_color, color::WEAK);
-    let (number, unit) = (number.visual_bounding_rect(), unit.visual_bounding_rect());
-    assert!(number.bottom() <= unit.top(), "{number:?} over {unit:?}");
-    // Both in the middle of the block, the square at the right end of the row.
-    let block = Rect::from_min_size(Pos2::new(width - BLOCK_SIZE, 0.0), Vec2::splat(BLOCK_SIZE));
-    for text in [number, unit] {
-        assert!(
-            (text.center().x - block.center().x).abs() <= 1.0,
-            "{text:?}"
-        );
-    }
-    let stack = number.union(unit);
+    assert!(drawn.iter().all(|drawn| drawn.color == color::WEAK));
+    let number = two.ink.union(eight.ink);
+    assert!(
+        number.bottom() <= unit.ink.top(),
+        "{number:?} over its unit"
+    );
+    // Both in the middle of the block.
+    let centered = |room: Rect| (room.center().x - block.center().x).abs() <= 1.0;
+    assert!(centered(two.room.union(eight.room)) && centered(unit.room));
+    let stack = number.union(unit.ink);
     assert!(
         (stack.center().y - block.center().y).abs() <= 1.5,
         "{stack:?}"
     );
+}
+
+/// The "1" of the font is narrower than its other digits: each digit still has the same
+/// room, so that the number doesn't move sideways from one second to the next.
+#[test]
+fn the_digits_of_the_countdown_keep_their_place_as_it_counts_down() {
+    let digit_centers = |seconds| -> Vec<f32> {
+        let wait = Duration::from_secs(seconds);
+        let drawn = TitleRow::new(Language::English, 420.0, wait).countdown();
+        let [tens, units, _unit] = &drawn[..] else {
+            panic!("two digits and a unit: {}", drawn.len());
+        };
+        vec![tens.room.center().x, units.room.center().x]
+    };
+    let (eleven, twenty) = (digit_centers(11), digit_centers(20));
+
+    for (narrow, wide) in eleven.iter().zip(&twenty) {
+        // Half a pixel: a text is drawn on a whole pixel.
+        assert!((narrow - wide).abs() <= 0.5, "{eleven:?} and {twenty:?}");
+    }
 }

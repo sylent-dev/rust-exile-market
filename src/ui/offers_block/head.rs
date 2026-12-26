@@ -121,30 +121,39 @@ impl Head {
 
 /// Paints the countdown of `wait` in the middle of `rect`, the waiting block: its number
 /// over its unit in capitals, each on a line as high as its font, both in the weak color of
-/// a block that takes no click.
+/// a block that takes no click. Each digit has a cell as wide as the widest one, so that the
+/// number doesn't move sideways as it counts down: the "1" of the font is narrower.
 fn paint_countdown(ui: &Ui, i18n: &Translator, rect: Rect, wait: Duration) {
-    let (count, unit) = i18n.countdown(wait);
+    let (number, unit) = i18n.countdown(wait);
     let (number_font, unit_font) = (text::countdown_number(), text::countdown_unit());
     let (number_height, unit_height) = (number_font.size, unit_font.size);
-    let number = widgets::text_line(ui, count.to_string(), number_font);
+    let top = rect.center().y - (number_height + COUNTDOWN_GAP + unit_height) / 2.0;
+    // In the middle of a line `height` high, around `center`.
+    let paint = |galley: Arc<Galley>, center: f32, line_top: f32, height: f32| {
+        let size = galley.size();
+        let at = pos2(center - size.x / 2.0, line_top + (height - size.y) / 2.0);
+        ui.painter().galley(at, galley, color::WEAK);
+    };
+    let digit_line = |digit: char| widgets::text_line(ui, digit, number_font.clone());
+    let cell = ('0'..='9')
+        .map(|digit| digit_line(digit).size().x)
+        .fold(0.0, f32::max);
+    let digits = number.to_string();
+    #[expect(clippy::cast_precision_loss, reason = "four digits at most")]
+    let left = rect.center().x - cell * digits.len() as f32 / 2.0;
+    let mut center = left + cell / 2.0;
+    for digit in digits.chars() {
+        paint(digit_line(digit), center, top, number_height);
+        center += cell;
+    }
     let unit = widgets::spaced_line(
         ui,
         unit.to_uppercase(),
         unit_font,
         text::COUNTDOWN_UNIT_LETTER_SPACING,
     );
-    let top = rect.center().y - (number_height + COUNTDOWN_GAP + unit_height) / 2.0;
-    for (galley, line_top, line_height) in [
-        (number, top, number_height),
-        (unit, top + number_height + COUNTDOWN_GAP, unit_height),
-    ] {
-        let size = galley.size();
-        let at = pos2(
-            rect.center().x - size.x / 2.0,
-            line_top + (line_height - size.y) / 2.0,
-        );
-        ui.painter().galley(at, galley, color::WEAK);
-    }
+    let unit_top = top + number_height + COUNTDOWN_GAP;
+    paint(unit, rect.center().x, unit_top, unit_height);
 }
 
 /// The line of the title row after a search that failed for `failure`, and what to do under
