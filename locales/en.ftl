@@ -224,11 +224,11 @@ active-filters = { $count ->
     [one] { $count } filter
    *[other] { $count } filters
 }
-# At the right end of the row of the pill, once unfolded: unchecks every stat, what the item is left as it was; then the tooltip, and the one of a waystone.
+# A pill at the right end of the row of the pill of the stats, once unfolded, shown while a stat is checked: unchecks every stat, what the item is left as it was; then the tooltip, and the one of a waystone.
 uncheck-all = Uncheck all
 uncheck-all-tooltip = Unchecks every stat: modifiers, totals and DPS. The base and the rarity stay.
 uncheck-all-waystone-tooltip = Unchecks every stat: properties and modifiers. The tier and the rarity stay.
-# After it: brings every filter back to how the item started, and its tooltip.
+# A pill on its left, or in its place alone, shown once a filter changed: brings every filter back to how the item started, and its tooltip.
 reset-filters = Reset
 reset-filters-tooltip = Back to the filters this item started with, its numbers too.
 # On the right of the first small title, above the range fields of the filters.

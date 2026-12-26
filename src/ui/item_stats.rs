@@ -171,16 +171,8 @@ impl<'a> Stats<'a> {
         checked
     }
 
-    /// A stat of the item is a filter, which [`Self::uncheck_stats`] can reach: none on a skill
-    /// gem, nor on a normal item without a line nor a DPS.
-    #[must_use]
-    pub fn has_stat_filters(&self) -> bool {
-        self.filters(&Filters::default())
-            .iter()
-            .any(|(key, _)| !key.tells_what_the_item_is())
-    }
-
-    /// A stat of the item is checked, which [`Self::uncheck_stats`] would uncheck.
+    /// A stat of the item is checked, which [`Self::uncheck_stats`] would uncheck: never on a
+    /// skill gem, nor on a normal item without a line nor a DPS, which have none.
     #[must_use]
     pub fn has_checked_stats(&self, filters: &Filters) -> bool {
         !self.checked_stats(filters).is_empty()

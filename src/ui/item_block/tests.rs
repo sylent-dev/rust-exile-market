@@ -544,8 +544,10 @@ fn the_item_block_draws_the_pseudo_totals_of_its_stats_only_when_they_are_shown(
             "",
         ]
     );
-    // The totals were the only filters checked with the rarity.
+    // The totals were the only filters checked with the rarity: without them, no stat is left
+    // for "Uncheck all", drawn after the number of filters.
     shown[count] = "1 filter".to_owned();
+    assert_eq!(shown.remove(count + 1), "Uncheck all");
     assert_eq!(shown, drawn(PseudoTotals::Hidden));
 }
 
@@ -813,37 +815,85 @@ fn the_keyboard_stays_on_the_first_tag_when_the_one_of_fewer_places_turns_the_fi
     assert_eq!(ring.focused(), first);
 }
 
+/// Unchecks the first stat checked of the item of `block`, so that both buttons of its filters
+/// have something to do.
+fn uncheck_one_stat(block: &mut UnfoldedBlock) {
+    block.with_stats(|stats, filters| {
+        let (key, filter) = stats
+            .checked(filters)
+            .into_iter()
+            .find(|(key, _)| !key.tells_what_the_item_is())
+            .expect("a stat checked");
+        filters.uncheck(key, filter);
+    });
+}
+
 #[test]
 fn a_click_unchecks_every_stat_and_another_brings_the_filters_back() {
     let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
     assert_eq!(ring.active_filters(), 5);
-    assert_eq!(ring.color_of("Uncheck all"), Some(color::WEAK));
-    assert_eq!(ring.color_of("Reset"), Some(color::FAINT));
-
-    // Nothing to bring back yet.
-    ring.click("Reset");
-    assert_eq!(ring.active_filters(), 5);
+    // As the item starts: nothing to bring back.
+    assert!(ring.find("Uncheck all").is_some());
+    assert_eq!(ring.find("Reset"), None);
 
     ring.click("Uncheck all");
     // The base and the rarity.
     assert_eq!(ring.active_filters(), 2);
-    assert_eq!(ring.color_of("Uncheck all"), Some(color::FAINT));
-    assert_eq!(ring.color_of("Reset"), Some(color::WEAK));
+    assert_eq!(ring.find("Uncheck all"), None);
 
     ring.click("Reset");
     assert_eq!(ring.active_filters(), 5);
-    assert_eq!(ring.color_of("Uncheck all"), Some(color::WEAK));
-    assert_eq!(ring.color_of("Reset"), Some(color::FAINT));
+    assert!(ring.find("Uncheck all").is_some());
+    assert_eq!(ring.find("Reset"), None);
 }
 
 #[test]
-fn a_link_is_white_under_the_pointer_only_with_something_to_do() {
+fn both_buttons_show_once_a_stat_is_unchecked_while_others_stay_checked() {
     let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
-    for (label, tint) in [("Uncheck all", color::ACCENT), ("Reset", color::FAINT)] {
-        let (link, _) = ring.find(label).expect(label);
-        ring.frame(vec![egui::Event::PointerMoved(link.center())]);
-        assert_eq!(ring.color_of(label), Some(tint), "{label}");
+    uncheck_one_stat(&mut ring);
+    assert_eq!(ring.active_filters(), 4);
+    assert!(ring.find("Uncheck all").is_some());
+    assert!(ring.find("Reset").is_some());
+
+    ring.click("Reset");
+    assert_eq!(ring.active_filters(), 5);
+    assert_eq!(ring.find("Reset"), None);
+}
+
+#[test]
+fn a_button_of_the_filters_is_a_pill_lit_under_the_pointer() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    uncheck_one_stat(&mut ring);
+    for label in ["Uncheck all", "Reset"] {
+        // As the pill of the stats beside it.
+        assert_eq!(ring.color_of(label), ring.color_of("Hide stats"), "{label}");
+        assert_eq!(ring.color_of(label), Some(color::TEXT), "{label}");
+        let (pill, _) = ring.find(label).expect(label);
+        ring.frame(vec![egui::Event::PointerMoved(pill.center())]);
+        assert_eq!(ring.color_of(label), Some(color::ACCENT), "{label}");
     }
+}
+
+#[test]
+fn the_second_click_of_a_double_click_leaves_the_button_that_took_its_place() {
+    let mut ring = UnfoldedBlock::new(BREACH_RING, Language::English, 420.0);
+    let (uncheck, _) = ring.find("Uncheck all").expect("Uncheck all");
+    let [moved, pressed, released] = click_frames(uncheck.center());
+    ring.frame(moved);
+    ring.frame(pressed.clone());
+    ring.frame(released.clone());
+    assert_eq!(ring.active_filters(), 2);
+
+    // "Reset" is under the pointer by then: the second click must not undo the first.
+    ring.frame(pressed);
+    ring.frame(released);
+    assert_eq!(ring.active_filters(), 2);
+    let (reset, _) = ring.find("Reset").expect("Reset");
+    assert!(reset.x_range().contains(uncheck.center().x));
+
+    // A click of its own brings the filters back.
+    ring.click("Reset");
+    assert_eq!(ring.active_filters(), 5);
 }
 
 #[test]
@@ -865,12 +915,13 @@ fn enter_pressed_again_on_uncheck_all_leaves_the_stats_of_a_unique_unchecked() {
     let unique = include_str!("../../item/test-items/en-unique-focus.txt");
     let mut unique = UnfoldedBlock::new(unique, Language::English, 420.0);
     assert_ne!(unique.active_filters(), 0);
-    // The pill, then the link.
+    // The pill of the stats, then the one that unchecks them.
     unique.press(egui::Key::Tab);
     unique.press(egui::Key::Tab);
     assert_eq!(unique.color_of("Uncheck all"), Some(color::ACCENT));
 
-    // The number of filters, gone at 0, must not hand the keyboard to "Reset".
+    // Neither the number of filters, gone at 0, nor "Uncheck all", gone once done, must hand
+    // the keyboard to "Reset", drawn in its place.
     for _ in 0..2 {
         unique.press(egui::Key::Enter);
         assert_eq!(unique.active_filters(), 0);
@@ -915,8 +966,8 @@ fn a_number_being_typed_is_dropped_by_reset_and_kept_by_uncheck_all() {
             ring.frame(vec![egui::Event::Text("5".to_owned())]);
             assert!(ring.ctx.text_edit_focused());
             assert_ne!(mana(&mut ring), start, "typed in");
-            let (link, _) = ring.find(label).expect(label);
-            ring.click_at(link.center(), in_one_frame);
+            let (pill, _) = ring.find(label).expect(label);
+            ring.click_at(pill.center(), in_one_frame);
             assert!(!ring.ctx.text_edit_focused());
             ring
         };
@@ -939,10 +990,23 @@ fn a_number_being_typed_is_dropped_by_reset_and_kept_by_uncheck_all() {
 }
 
 #[test]
-fn the_links_show_with_the_stats_unfolded_and_uncheck_all_on_an_item_with_stats() {
+fn the_buttons_show_with_the_stats_unfolded_and_something_to_do() {
+    // A skill gem as it starts: neither.
     let gem = include_str!("../../item/test-items/en-owner-skill-gem.txt");
     let mut gem = UnfoldedBlock::new(gem, Language::English, 420.0);
-    assert!(gem.find("Uncheck all").is_none());
+    assert_eq!(gem.find("Uncheck all"), None);
+    assert_eq!(gem.find("Reset"), None);
+    // One of its filters changed: "Reset" comes; "Uncheck all" never, which could reach
+    // nothing of a gem.
+    gem.with_stats(|stats, filters| {
+        let (key, filter) = stats.filters(filters).swap_remove(0);
+        let changed = Filter {
+            checked: !filter.checked,
+            ..filter
+        };
+        filters.set(key, changed);
+    });
+    assert_eq!(gem.find("Uncheck all"), None);
     assert!(gem.find("Reset").is_some());
 
     // Folded: the pill and the number of filters alone.
@@ -965,34 +1029,65 @@ fn the_links_show_with_the_stats_unfolded_and_uncheck_all_on_an_item_with_stats(
 }
 
 #[test]
-fn the_links_end_at_the_right_edge_after_the_number_of_filters() {
-    for (text, language, width, labels) in [
+fn the_buttons_end_at_the_right_edge_and_the_number_of_filters_leaves_them_its_room() {
+    let french_focus = include_str!("../../item/test-items/fr-rare-focus-kurgal.txt");
+    for (text, language, width, labels, has_room) in [
         (
             BREACH_RING,
             Language::English,
             crate::WINDOW_SIZE[0],
-            ["filters", "Uncheck all", "Reset"],
+            ["filters", "Reset", "Uncheck all"],
+            true,
         ),
         (
-            include_str!("../../item/test-items/fr-rare-focus-kurgal.txt"),
+            french_focus,
+            Language::French,
+            crate::WINDOW_SIZE[0],
+            ["filtres", "Rétablir", "Tout décocher"],
+            true,
+        ),
+        // The narrowest window: the number of filters isn't drawn, the pills are whole.
+        (
+            french_focus,
             Language::French,
             crate::MIN_WINDOW_SIZE[0],
-            ["filtres", "Tout décocher", "Rétablir"],
+            ["filtres", "Rétablir", "Tout décocher"],
+            false,
         ),
     ] {
         let mut block = UnfoldedBlock::new(text, language, width);
+        uncheck_one_stat(&mut block);
         let drawn = block.frame(vec![]);
         let place = |label: &str| {
             drawn
                 .iter()
                 .find(|(text, ..)| text.ends_with(label))
                 .map(|(_, rect, _)| *rect)
-                .expect(label)
         };
-        let [count, uncheck, reset] = labels.map(place);
-        assert!(count.right() + FILTERS_GAP <= uncheck.left());
-        assert!(uncheck.right() < reset.left());
-        assert!((reset.right() - (width - size::BAND_PADDING)).abs() < 1.5);
+        let [count, reset, uncheck] = labels.map(place);
+        let (reset, uncheck) = (reset.expect("Reset"), uncheck.expect("Uncheck all"));
+        // The words of a pill, its padding on each side.
+        let padding = widgets::PILL_PADDING.x;
+        let edge = width - size::BAND_PADDING;
+        assert!((uncheck.right() + padding - edge).abs() < 1.5, "{width}");
+        let between = uncheck.left() - reset.right() - 2.0 * padding;
+        assert!((between - FILTER_BUTTONS_GAP).abs() < 1.5, "{width}");
+        assert_eq!(count.is_some(), has_room, "{width}");
+        if let Some(count) = count {
+            assert!(count.right() + FILTERS_GAP <= reset.left() - padding + 1.5);
+        }
+        // Nothing runs over the pill of the stats.
+        let stats_pill = place(labels_of_the_pill(language)).expect("the pill of the stats");
+        let after_pill = count.map_or(reset.left() - padding, |count| count.left());
+        assert!(stats_pill.right() + padding < after_pill, "{width}");
+    }
+}
+
+/// The words of the pill of the stats once unfolded, in `language`.
+fn labels_of_the_pill(language: Language) -> &'static str {
+    match language {
+        Language::English => "Hide stats",
+        Language::French => "Masquer les stats",
     }
 }
 

@@ -761,11 +761,18 @@ fn a_skill_gem_and_a_normal_item_without_line_nor_dps_have_no_stat_to_uncheck() 
             true,
         ),
     ] {
-        assert_eq!(
-            stats_of(&parse(text)).has_stat_filters(),
-            has_stats,
-            "{text}"
-        );
+        let item = parse(text);
+        let stats = stats_of(&item);
+        // Every filter of the item checked: its stats among them, when it has any.
+        let mut filters = Filters::default();
+        for (key, filter) in stats.filters(&filters) {
+            let checked = Filter {
+                checked: true,
+                ..filter
+            };
+            filters.set(key, checked);
+        }
+        assert_eq!(stats.has_checked_stats(&filters), has_stats, "{text}");
     }
 }
 
