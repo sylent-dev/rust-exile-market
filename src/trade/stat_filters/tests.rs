@@ -647,6 +647,42 @@ fn a_pseudo_stat_is_searched_by_its_id_before_the_lines() {
 }
 
 #[test]
+fn the_open_places_are_searched_by_their_pseudo_stat_and_rule_nothing_out() {
+    let item = rare_ring(Language::English);
+    let filters = [
+        (FilterKey::OpenPlaces(Affix::Prefix), filter("2", "")),
+        (FilterKey::OpenPlaces(Affix::Suffix), filter("1", "")),
+    ];
+    let open = |id: &str, minimum| StatFilter {
+        rules_out: RulesOut::Nothing,
+        ..stat(id, Some(minimum), None)
+    };
+
+    let search = line_stats(&item).search_filters(&filters);
+
+    assert_eq!(
+        search.stats,
+        [
+            open("pseudo.pseudo_number_of_empty_prefix_mods", 2.0),
+            open("pseudo.pseudo_number_of_empty_suffix_mods", 1.0),
+        ]
+    );
+    // Any item of any base may have a place open: neither a stat that compares the item, nor
+    // a filter that narrows the search of a base unchecked.
+    assert!(!search.compares_stats());
+    assert!(!search.narrows());
+    // Unchecked, nothing is asked.
+    let unchecked = filters.map(|(key, filter)| {
+        let filter = Filter {
+            checked: false,
+            ..filter
+        };
+        (key, filter)
+    });
+    assert_eq!(line_stats(&item).search_filters(&unchecked).stats, []);
+}
+
+#[test]
 fn the_filters_of_a_search_are_those_checked_and_any_base_when_it_is_unchecked() {
     let item = unique("+52 to maximum Life\n+12 to Strength");
     let stats = line_stats(&item);

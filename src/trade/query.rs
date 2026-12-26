@@ -173,10 +173,10 @@ pub struct SearchFilters {
 
 impl SearchFilters {
     /// Something other than the base type narrows the search: a stat that rules out items of
-    /// the league (not the count of its unrevealed modifiers, which any item may have), or a
-    /// property with a limit. Never the rarity ([`Self::searches_rarity`]), so that a base the
-    /// game data doesn't know isn't searched among every rare item of the league (`specs.md`,
-    /// Normal items, sockets and quality).
+    /// the league (not the count of its unrevealed modifiers nor of its open prefixes or
+    /// suffixes, which any item may have), or a property with a limit. Never the rarity
+    /// ([`Self::searches_rarity`]), so that a base the game data doesn't know isn't searched
+    /// among every rare item of the league (`specs.md`, Normal items, sockets and quality).
     #[must_use]
     pub fn narrows(&self) -> bool {
         self.stats
@@ -218,7 +218,7 @@ pub enum RulesOut {
     /// base, its item level…; it narrows a search of any base.
     OfTheLeague,
     /// No stat, and no item of the league it alone rules out: the count of the unrevealed
-    /// modifiers, which any base may have.
+    /// modifiers, or of the places open for a prefix or a suffix, which any base may have.
     Nothing,
 }
 

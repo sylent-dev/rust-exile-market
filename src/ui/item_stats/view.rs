@@ -148,7 +148,7 @@ fn group_title(ui: &mut Ui, group: Group, i18n: &Translator) {
 /// up to 1 open" while modifiers without affix known take places it doesn't count; the count
 /// alone without most.
 fn fill_words(fill: AffixFill, i18n: &Translator) -> (String, bool) {
-    let AffixFill { filled, room } = fill;
+    let AffixFill { filled, room, .. } = fill;
     let Some(AffixRoom { max, open_at_most }) = room else {
         return (filled.to_string(), false);
     };

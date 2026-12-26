@@ -78,7 +78,14 @@ fn the_bar_of_the_tier_of_a_waystone_goes_from_tier_1_to_tier_16() {
 #[test]
 fn the_fill_of_an_affix_is_lit_while_a_place_can_be_open() {
     let i18n = Translator::new(crate::language::Language::English);
-    let words = |room| fill_words(AffixFill { filled: 2, room }, &i18n);
+    let words = |room| {
+        let fill = AffixFill {
+            filled: 2,
+            room,
+            can_search_open: false,
+        };
+        fill_words(fill, &i18n)
+    };
     let room = |max, open_at_most| Some(AffixRoom { max, open_at_most });
 
     assert_eq!(words(room(3, None)), ("2 of 3 · 1 open".to_owned(), true));

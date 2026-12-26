@@ -260,3 +260,26 @@ fn the_half_left_unsettled_is_settled_when_its_field_disappears() {
     });
     assert_eq!(unsettled.minimum, "99");
 }
+
+#[test]
+fn a_filter_unchecked_keeps_its_numbers_but_the_tag_of_open_places_which_is_as_it_started() {
+    let mut filters = Filters::default();
+    let level = FilterKey::Property(Property::ItemLevel);
+    let prefixes = FilterKey::OpenPlaces(Affix::Prefix);
+    for key in [level, prefixes] {
+        let choice = filter("1", "", None);
+        filters.set(key, choice.clone());
+        filters.uncheck(key, choice);
+    }
+
+    // As the item starts it, whatever it is.
+    let start = || filter("2", "", None);
+    assert_eq!(
+        filters.get(level, start),
+        Filter {
+            checked: false,
+            ..filter("1", "", None)
+        }
+    );
+    assert_eq!(filters.get(prefixes, start), start());
+}

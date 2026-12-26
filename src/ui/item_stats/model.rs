@@ -50,6 +50,9 @@ pub(super) struct AffixFill {
     /// The room they fill; none for a corrupted waystone, its count alone
     /// ([`crate::game_data::AffixLimits::counted_only`]).
     pub(super) room: Option<AffixRoom>,
+    /// Whether the search can ask for the places open in that room, a filter
+    /// ([`OpenPlaces`](super::open_places::OpenPlaces)): on an item that can still be crafted.
+    pub(super) can_search_open: bool,
 }
 
 /// The room an item has for its prefixes, or for its suffixes.

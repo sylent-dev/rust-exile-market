@@ -1,6 +1,7 @@
 //! The filters of the offers search, as the player sets them: whether each stat of the item,
 //! or each of its other filters ([`FilterKey`]: its base type, its rarity, its properties, its
-//! pseudo totals), is searched, its minimum and its maximum, and the state tags the player lit.
+//! pseudo totals, its open prefixes and suffixes), is searched, its minimum and its maximum, and
+//! the state tags the player lit.
 //! They belong to the item copied, and are remembered with it when another item is copied
 //! ([`crate::recent_items`]); a stat the player didn't touch keeps the choice made for it by
 //! default.
@@ -11,7 +12,7 @@
 use std::collections::HashMap;
 
 use crate::format;
-use crate::item::{Item, ItemState, Range, WaystoneProperty};
+use crate::item::{Affix, Item, ItemState, Range, WaystoneProperty};
 use crate::trade::pseudo::Pseudo;
 
 /// A line of a modifier of the item: the index of its modifier among the modifiers of the
@@ -35,6 +36,9 @@ pub enum FilterKey {
     Property(Property),
     /// A total the trade site adds up from several lines.
     Pseudo(Pseudo),
+    /// The places the offers have open for a prefix, or for a suffix, with a minimum: a tag in
+    /// the title of the prefixes or of the suffixes, off at first, without range field.
+    OpenPlaces(Affix),
 }
 
 impl FilterKey {
@@ -46,7 +50,7 @@ impl FilterKey {
     pub fn tells_what_the_item_is(self) -> bool {
         match self {
             Self::BaseType | Self::Rarity => true,
-            Self::Stat(_) => false,
+            Self::Stat(_) | Self::OpenPlaces(_) => false,
             Self::Pseudo(pseudo) => !pseudo.is_total(),
             Self::Property(property) => match property {
                 Property::ItemLevel
@@ -230,6 +234,27 @@ impl Filters {
     /// Keeps `filter` as the player set it for `key`.
     pub fn set(&mut self, key: FilterKey, filter: Filter) {
         self.changed.insert(key, filter);
+    }
+
+    /// Unchecks the filter of `key`, `filter` as the player set it. Its numbers stay, in its
+    /// range field; the tag of open places has none, and is off as the item started.
+    pub fn uncheck(&mut self, key: FilterKey, filter: Filter) {
+        match key {
+            FilterKey::OpenPlaces(_) => {
+                self.changed.remove(&key);
+            }
+            FilterKey::Stat(_)
+            | FilterKey::BaseType
+            | FilterKey::Rarity
+            | FilterKey::Property(_)
+            | FilterKey::Pseudo(_) => self.set(
+                key,
+                Filter {
+                    checked: false,
+                    ..filter
+                },
+            ),
+        }
     }
 
     /// The states of `item` whose tag the player lit: those searched, and counted among the

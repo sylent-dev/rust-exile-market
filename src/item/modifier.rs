@@ -31,7 +31,7 @@ pub enum ModifierKind {
 }
 
 /// The two kinds of explicit modifiers of a magic or rare item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Affix {
     Prefix,
     Suffix,

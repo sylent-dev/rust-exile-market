@@ -114,6 +114,20 @@ pub(super) fn rows_with<'a>(
     )
 }
 
+/// The stats of `item`, their filters shaped by the `settings`.
+pub(super) fn stats_with(item: &Item, settings: FilterSettings) -> Stats<'_> {
+    Stats {
+        item,
+        base_type: base_type(item),
+        rows: rows_with(item, base_type(item), settings),
+    }
+}
+
+/// The stats of `item`, their filters shaped by the settings of the first launch.
+pub(super) fn stats_of(item: &Item) -> Stats<'_> {
+    stats_with(item, FilterSettings::default())
+}
+
 /// The base type the search of `item` looks for, among its filters: none for a unique.
 pub(super) fn base_type(item: &Item) -> Option<&str> {
     (item.rarity() != Rarity::Unique).then(|| item.base_type())
@@ -138,7 +152,7 @@ pub(super) fn row_texts<'a>(rows: impl IntoIterator<Item = Row<'a>>) -> Vec<Stri
     // `2/3`, the count alone, `6`, or with the most places open while modifiers without affix
     // take some: `1/3 ≤1`.
     let fill = |fill: AffixFill| {
-        let AffixFill { filled, room } = fill;
+        let AffixFill { filled, room, .. } = fill;
         match room {
             None => filled.to_string(),
             Some(AffixRoom {
@@ -328,6 +342,13 @@ pub(super) fn with_soul_tether_rolls(mut item: Item) -> Item {
     );
     item.set_modifiers(modifiers);
     item
+}
+
+/// The last stat of `rows`, before the titles without a modifier and the notes.
+pub(super) fn last_stat<'r, 'a>(rows: &'r [Row<'a>]) -> &'r Row<'a> {
+    rows.iter()
+        .rfind(|row| matches!(row, Row::Stat(_)))
+        .expect("a stat")
 }
 
 /// The limit of the filter of `row`.

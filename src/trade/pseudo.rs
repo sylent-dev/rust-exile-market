@@ -1,17 +1,30 @@
 //! The pseudo stats of the trade site: a total it adds up from the modifier lines of an item
 //! of every group (implicit, explicit, rune, enchantment…), such as the total elemental
-//! resistance, or a count, such as the number of unrevealed modifiers. A rare or magic item is
-//! searched by its totals in place of the lines they add up, so that the offers found have the
-//! same total from other modifiers, like Exiled Exchange 2.
+//! resistance, or a count, such as the number of unrevealed modifiers or of the places open for
+//! a prefix. A rare or magic item is searched by its totals in place of the lines they add up,
+//! so that the offers found have the same total from other modifiers, like Exiled Exchange 2.
 //!
 //! The rules are those of Exiled Exchange 2, checked on the trade site on 2026-10-27: its
 //! total maximum life counts each point of strength twice, its total maximum mana each point
 //! of intelligence, also from `+# to all Attributes`.
 
 use crate::filters::StatKey;
+use crate::item::Affix;
 
-/// A pseudo stat of the trade site: a total it adds up, or the number of unrevealed
-/// modifiers.
+/// The id on the trade site of the pseudo stat that counts the places an offer has open for
+/// `affix`, the prefixes or the suffixes it can still take. It counts them as the application
+/// does, with a rune or an implicit that adds or takes a place away, on a jewel, on a magic
+/// item and with an unrevealed modifier (measured on 2026-12-25, `docs/trade-site-usage.md`).
+#[must_use]
+pub fn open_places_trade_id(affix: Affix) -> &'static str {
+    match affix {
+        Affix::Prefix => "pseudo.pseudo_number_of_empty_prefix_mods",
+        Affix::Suffix => "pseudo.pseudo_number_of_empty_suffix_mods",
+    }
+}
+
+/// A pseudo stat of the trade site that is a filter of a row of its own: a total it adds up,
+/// or the number of unrevealed modifiers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Pseudo {
     /// Fire, cold and lightning, each element of a line counted.
