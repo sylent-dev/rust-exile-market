@@ -261,7 +261,7 @@ fn linked_hint(ui: &mut Ui, hint: &Linked, width: f32, tooltip: &str) -> bool {
             response.widget_info(|| WidgetInfo::labeled(Role::Link, true, words));
         }
         let response = response.on_hover_text(tooltip);
-        lit |= response.hovered() || response.has_focus();
+        lit |= widgets::is_pointed_at(&response);
         clicked |= response.clicked();
         if response.hovered() {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
