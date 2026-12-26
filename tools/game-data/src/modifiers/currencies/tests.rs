@@ -23,11 +23,11 @@ fn essence_tables(modifiers: &str, essences: &[CurrencyModifier]) -> Result<serd
     Ok(serde_json::to_value(tables).expect("written"))
 }
 
-/// A modifier of `kind` of `+value to Level of all Spell Skills`, rolling where `spawn`
-/// says.
-fn spell_levels(kind: &str, level: u32, spawn: &str, value: u32) -> String {
+/// A modifier of the type `modifier_type` of `+value to Level of all Spell Skills`, rolling
+/// where `spawn` says.
+fn spell_levels(modifier_type: &str, level: u32, spawn: &str, value: u32) -> String {
     modifier(
-        kind,
+        modifier_type,
         level,
         spawn,
         &format!(r#"[{{"id": "spell_skill_gem_level_+", "min": {value}, "max": {value}}}]"#),
@@ -90,7 +90,7 @@ fn a_modifier_of_an_essence_missing_rolling_or_mistyped_stops_the_generator() {
     let on_bows = r#"[{"tag": "bow", "weight": 1}, {"tag": "default", "weight": 0}]"#;
     let error = |spawn: &str, essences: &[CurrencyModifier]| {
         essence_tables(
-            &format!(r#"{{"Essence": {}}}"#, spell_levels("Kind", 72, spawn, 3)),
+            &format!(r#"{{"Essence": {}}}"#, spell_levels("Type", 72, spawn, 3)),
             essences,
         )
         .err()
@@ -126,7 +126,7 @@ fn a_modifier_of_an_alloy_without_line_stops_the_generator() {
     let modifiers = format!(
         r#"{{"Alloy": {}}}"#,
         modifier(
-            "Kind",
+            "Type",
             1,
             r#"[{"tag": "default", "weight": 0}]"#,
             r#"[{"id": "spell_skill_gem_level_+", "min": 0, "max": 0}]"#
@@ -155,7 +155,7 @@ fn a_modifier_of_an_essence_with_a_line_without_template_stops_the_generator() {
     let modifiers = format!(
         r#"{{"Essence": {}}}"#,
         modifier(
-            "Kind",
+            "Type",
             72,
             nowhere,
             r#"[{"id": "spell_skill_gem_level_+", "min": 3, "max": 3}, {"id": "other", "min": 1, "max": 1}]"#
@@ -188,7 +188,7 @@ fn a_modifier_of_an_alloy_with_a_line_shown_divided_stops_the_generator() {
     let modifiers = format!(
         r#"{{"Alloy": {}}}"#,
         modifier(
-            "Kind",
+            "Type",
             25,
             r#"[{"tag": "default", "weight": 0}]"#,
             r#"[{"id": "rage_loss_delay_ms_+", "min": 1000, "max": 2000}]"#

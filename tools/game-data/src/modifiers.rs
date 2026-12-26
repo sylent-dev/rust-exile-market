@@ -68,7 +68,7 @@ pub struct SourceModifier {
     generation_type: String,
     /// The modifiers of one type can't be on the same item: its tiers.
     #[serde(rename = "type")]
-    kind: String,
+    modifier_type: String,
     required_level: u32,
     spawn_weights: Vec<SpawnWeight>,
     stats: Vec<StatRange>,
@@ -155,7 +155,7 @@ pub struct SourceBase {
 #[derive(Serialize)]
 pub struct Table {
     #[serde(rename = "type")]
-    kind: String,
+    modifier_type: String,
     affix: String,
     /// The domain of the bases it rolls on, written when it isn't `item`: a tag of every base,
     /// `default`, rolls on the bases of its domain only (the charges of the flasks); a
@@ -225,7 +225,7 @@ struct Tier {
 /// The tables are sorted by it, field by field.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct TableKey {
-    kind: String,
+    modifier_type: String,
     affix: String,
     domain: String,
     lines: Vec<Line>,
@@ -379,7 +379,7 @@ fn table(
     // T1, as the game writes it).
     tiers.sort();
     Some(Table {
-        kind: key.kind,
+        modifier_type: key.modifier_type,
         affix: key.affix,
         domain: key.domain,
         lines: key.lines,
@@ -502,7 +502,7 @@ fn table_tier(
         .map(|currency_spawn| Source::from(currency_spawn.currency))
         .or_else(|| grown_by_genesis.then_some(Source::Genesis));
     let key = TableKey {
-        kind: modifier.kind.clone(),
+        modifier_type: modifier.modifier_type.clone(),
         affix: modifier.generation_type.clone(),
         domain: modifier.domain.clone(),
         lines,

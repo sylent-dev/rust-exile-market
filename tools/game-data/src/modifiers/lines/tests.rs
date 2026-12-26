@@ -224,7 +224,7 @@ fn one_table(stats: &[&str], translation: &str, templates: &[(&str, &str)]) -> s
             format!(
                 r#""Tier{index}": {}"#,
                 modifier(
-                    "Kind",
+                    "Type",
                     10 * u32::try_from(index).expect("small"),
                     weapon,
                     stats
