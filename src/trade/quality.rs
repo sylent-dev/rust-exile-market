@@ -25,10 +25,7 @@ impl ComparedQuality {
     #[must_use]
     pub fn of(item: &Item) -> Self {
         let own = item.quality().unwrap_or(0);
-        let keeps_its_numbers = item.is_corrupted()
-            || item.has_state(ItemState::Sanctified)
-            || item.has_state(ItemState::Mirrored);
-        if own >= USUAL_QUALITY || keeps_its_numbers {
+        if own >= USUAL_QUALITY || item.states().iter().copied().any(keeps_its_numbers) {
             Self::Own
         } else {
             Self::Usual { own }
@@ -82,6 +79,18 @@ impl ComparedQuality {
     }
 }
 
+/// Whether the trade site compares an item in `state` at its own quality: corrupted, as
+/// measured; sanctified or mirrored, read as a corrupted one.
+fn keeps_its_numbers(state: ItemState) -> bool {
+    match state {
+        ItemState::Corrupted
+        | ItemState::TwiceCorrupted
+        | ItemState::Sanctified
+        | ItemState::Mirrored => true,
+        ItemState::Fractured | ItemState::Unidentified => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,6 +119,13 @@ mod tests {
             ComparedQuality::Usual { own: 10 }
         );
         assert_eq!(ComparedQuality::of(&ten).raised_to(), Some(20));
+        // A fractured item can still be raised.
+        let fractured = crown("", "\n--------\nFractured Item");
+        assert!(fractured.has_state(ItemState::Fractured));
+        assert_eq!(
+            ComparedQuality::of(&fractured),
+            ComparedQuality::Usual { own: 0 }
+        );
     }
 
     #[test]

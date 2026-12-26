@@ -425,7 +425,7 @@ impl LineStats {
             FilterKey::Property(Property::ElementalDps) => has(&ELEMENTAL_DPS),
             FilterKey::Property(Property::Defence(defence)) => DefenceStats::of(defence)
                 .zip(self.line(key))
-                .is_some_and(|(stats, line)| stats.count(line)),
+                .is_some_and(|(stats, line)| stats.counts(line)),
             FilterKey::Pseudo(pseudo) => self
                 .pseudo
                 .iter()

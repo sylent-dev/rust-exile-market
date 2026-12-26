@@ -73,8 +73,8 @@ impl Rarity {
         matches!(self, Self::Magic | Self::Rare | Self::Unique)
     }
 
-    /// Whether the item is searched by its base type, item level and DPS among its filters:
-    /// a rare, magic or normal item, or a jewel.
+    /// Whether the item is searched by its base type, item level, defences and DPS among its
+    /// filters: a rare, magic or normal item, or a jewel.
     #[must_use]
     pub fn has_item_filters(self) -> bool {
         matches!(self, Self::Normal | Self::Magic | Self::Rare)
@@ -405,7 +405,6 @@ impl Item {
     }
 
     /// The states written at the end of the item, in their order.
-    #[cfg(test)]
     #[must_use]
     pub fn states(&self) -> &[ItemState] {
         &self.states

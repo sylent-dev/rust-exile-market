@@ -18,7 +18,7 @@ fn limit_at(line: &StatLine, start: FilterStart) -> Option<Limit> {
         copied_lines: &CopiedLines::default(),
         line_stats: &LineStats::default(),
         tier_rolls: &TierRolls::default(),
-        checked_totals: Vec::new(),
+        checked_sums: Vec::new(),
         lines_start: LinesStart::ByTier(CheckedTiers::None),
         start,
     };

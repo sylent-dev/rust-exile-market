@@ -1022,7 +1022,7 @@ impl TierChecks {
             .collect();
         let is_checked =
             |stat: &Stat<'_>| stat.filtering.filter().is_some_and(|filter| filter.checked);
-        let checked_totals: Vec<FilterKey> = stats
+        let checked_sums: Vec<FilterKey> = stats
             .iter()
             .filter(|stat| is_checked(stat) && !matches!(stat.key, FilterKey::Stat(_)))
             .map(|stat| stat.key)
@@ -1040,9 +1040,9 @@ impl TierChecks {
                 && numbers
                     .iter()
                     .all(|number| number.is_some_and(|number| tiers.holds(number)));
-            let is_counted = checked_totals
+            let is_counted = checked_sums
                 .iter()
-                .any(|&total| line_stats.counts_in(key, total));
+                .any(|&sum| line_stats.counts_in(key, sum));
             if is_checked(stat) != (starts_by_tier && are_among && !is_counted) {
                 let how = if is_checked(stat) {
                     "checked"

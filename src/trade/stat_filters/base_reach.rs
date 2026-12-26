@@ -92,7 +92,7 @@ impl DefenceStats {
     }
 
     /// Whether the stat of `line` may be one of them.
-    pub(super) fn count(self, line: &Line) -> bool {
+    pub(super) fn counts(self, line: &Line) -> bool {
         line.is_one_of(&[self.added]) || line.is_one_of(self.increased)
     }
 }

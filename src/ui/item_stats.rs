@@ -291,7 +291,7 @@ fn rows<'a>(
         copied_lines,
         line_stats,
         tier_rolls,
-        checked_totals: checked_keys(sums.iter().flat_map(|(_, filters)| filters)),
+        checked_sums: checked_keys(sums.iter().flat_map(|(_, filters)| filters)),
         lines_start: lines_start(item, settings.checked_tiers),
         start: settings.start,
     };

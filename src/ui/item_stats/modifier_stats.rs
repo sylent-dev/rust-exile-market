@@ -23,7 +23,7 @@ pub(super) struct LineContext<'r> {
     pub(super) tier_rolls: &'r TierRolls,
     /// The DPS, the defences and the pseudo totals checked at first, which count lines of the
     /// item.
-    pub(super) checked_totals: Vec<FilterKey>,
+    pub(super) checked_sums: Vec<FilterKey>,
     /// How the lines none of them counts start.
     pub(super) lines_start: LinesStart,
     /// The share of the values of a rare, magic or normal item the filters of its lines start
@@ -111,9 +111,9 @@ impl LineContext<'_> {
 
     /// A DPS, a defence or a pseudo total checked at first counts the line `key`.
     fn is_counted(&self, key: StatKey) -> bool {
-        self.checked_totals
+        self.checked_sums
             .iter()
-            .any(|&total| self.line_stats.counts_in(key, total))
+            .any(|&sum| self.line_stats.counts_in(key, sum))
     }
 
     /// The half of the range field the stat `key` fills: the maximum for a line better lower.
