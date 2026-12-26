@@ -12,7 +12,7 @@ use crate::ui::item_stats::fixtures::{
     base_type, default_checks, default_checks_with, parse, rare_item, row_texts, rows, rows_of,
     rows_with, starting_at, texts, totals_hidden,
 };
-use crate::ui::item_stats::model::{Group, Row};
+use crate::ui::item_stats::model::{Filtering, Group, Row};
 use crate::ui::item_stats::{LineFacts, Stats};
 
 #[test]

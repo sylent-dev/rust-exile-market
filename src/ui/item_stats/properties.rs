@@ -2,7 +2,7 @@
 //! properties of a waystone or a gem, the DPS of a weapon, the defences of an armour piece and
 //! the pseudo totals; with the values of the game they stay within.
 
-use super::model::{Filtering, Group, Limit, Stat, StatFilter, StatRoll, StatText};
+use super::model::{Group, Limit, Stat, StatFilter, StatRoll, StatText};
 use super::rolls::{comparable_limit, decimals, floored_minimum};
 use crate::filters::{FilterKey, Half, Property};
 use crate::game_data::{self, Category};
@@ -71,30 +71,27 @@ const UNREVEALED_MODIFIERS: Range = Range { min: 0.0, max: 6.0 };
 /// required level when they are filters, and the number of its unrevealed modifiers, checked
 /// with that number as its minimum.
 pub(super) fn item_filters<'a>(item: &'a Item, base_type: Option<&'a str>) -> Vec<Stat<'a>> {
+    let checked_filter = StatFilter {
+        checked: true,
+        limit: None,
+    };
     let base_type_filter = base_type
         .filter(|&base_type| link::searched_tier(item, base_type).is_none())
-        .map(|base_type| Stat {
-            key: FilterKey::BaseType,
-            text: StatText::BaseType {
+        .map(|base_type| {
+            let text = StatText::BaseType {
                 base_type,
                 class: link::searched_category(item, base_type)
                     .is_some()
                     .then(|| item.class()),
-            },
-            filtering: Filtering::Filter(StatFilter {
-                checked: true,
-                limit: None,
-            }),
-            roll: None,
+            };
+            Stat::with_filter(FilterKey::BaseType, text, checked_filter)
         });
-    let rarity = RarityFilter::of(item.rarity()).map(|_| Stat {
-        key: FilterKey::Rarity,
-        text: StatText::Rarity(item.rarity()),
-        filtering: Filtering::Filter(StatFilter {
-            checked: true,
-            limit: None,
-        }),
-        roll: None,
+    let rarity = RarityFilter::of(item.rarity()).map(|_| {
+        Stat::with_filter(
+            FilterKey::Rarity,
+            StatText::Rarity(item.rarity()),
+            checked_filter,
+        )
     });
     let item_level = item.item_level().map(|level| {
         let level = f64::from(level);
@@ -206,15 +203,14 @@ fn unrevealed_filter(item: &Item) -> Option<Stat<'static>> {
     let count = item.unrevealed_modifiers();
     (count > 0).then(|| {
         let count = f64::from(count);
-        Stat {
-            key: FilterKey::Pseudo(Pseudo::UnrevealedModifiers),
-            text: StatText::Pseudo(Pseudo::UnrevealedModifiers, count),
-            filtering: Filtering::Filter(StatFilter {
+        Stat::with_filter(
+            FilterKey::Pseudo(Pseudo::UnrevealedModifiers),
+            StatText::Pseudo(Pseudo::UnrevealedModifiers, count),
+            StatFilter {
                 checked: true,
                 limit: Some(Limit::minimum(count).within(UNREVEALED_MODIFIERS)),
-            }),
-            roll: None,
-        }
+            },
+        )
     })
 }
 
@@ -249,15 +245,14 @@ fn quality_filter(item: &Item, category: Option<Category>) -> Option<Stat<'_>> {
         max: f64::from(max),
     });
     if let Some(kind) = item.quality_kind() {
-        return Some(Stat {
-            key: FilterKey::Property(Property::Quality),
-            text: StatText::CatalystQuality(kind, f64::from(quality)),
-            filtering: Filtering::Filter(StatFilter {
+        return Some(Stat::with_filter(
+            FilterKey::Property(Property::Quality),
+            StatText::CatalystQuality(kind, f64::from(quality)),
+            StatFilter {
                 checked: false,
                 limit: Some(limit),
-            }),
-            roll: None,
-        });
+            },
+        ));
     }
     let checked = match category {
         Some(Category::Charm) => quality >= CHARM_QUALITY,
@@ -415,15 +410,14 @@ fn may_start_checked(defence: Defence) -> bool {
 
 /// The filter of `property`, of the value `value`, with the limit `limit`.
 fn property_filter(property: Property, value: f64, limit: Limit, checked: bool) -> Stat<'static> {
-    Stat {
-        key: FilterKey::Property(property),
-        text: StatText::Property(property, value),
-        filtering: Filtering::Filter(StatFilter {
+    Stat::with_filter(
+        FilterKey::Property(property),
+        StatText::Property(property, value),
+        StatFilter {
             checked,
             limit: Some(limit),
-        }),
-        roll: None,
-    }
+        },
+    )
 }
 
 /// The filter of a pseudo total, with a minimum at the share `start` of its value (90 % by
@@ -436,16 +430,14 @@ pub(super) fn pseudo_filter(
     start: FilterStart,
 ) -> Stat<'static> {
     let minimum = comparable_limit(total.value, decimals(total.value), Half::Minimum, start);
-    let compares = line_stats.pseudo_compares(total.pseudo, minimum);
-    Stat {
-        key: FilterKey::Pseudo(total.pseudo),
-        text: StatText::Pseudo(total.pseudo, total.value),
-        filtering: Filtering::Filter(StatFilter {
-            checked: compares,
+    Stat::with_filter(
+        FilterKey::Pseudo(total.pseudo),
+        StatText::Pseudo(total.pseudo, total.value),
+        StatFilter {
+            checked: line_stats.pseudo_compares(total.pseudo, minimum),
             limit: Some(Limit::minimum(minimum).with_share_of(start, total.value)),
-        }),
-        roll: None,
-    }
+        },
+    )
 }
 
 #[cfg(test)]

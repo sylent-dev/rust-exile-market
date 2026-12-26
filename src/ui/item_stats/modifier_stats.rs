@@ -3,7 +3,7 @@
 //! enchantment and the limit that finds comparable items, and the stats gathered by kind of
 //! modifier, the ones that vary first.
 
-use super::model::{Filtering, Limit, Stat, StatFilter, StatText};
+use super::model::{Limit, Stat, StatFilter, StatText};
 use super::rolls::{comparable_limit, decimals, searched_value};
 use crate::filters::{FilterKey, Half, StatKey};
 use crate::item::{Item, Modifier, ModifierKind, Range, StatLine, TierFromValues};
@@ -209,15 +209,14 @@ pub(super) fn added_stat<'a>(
 ) -> Stat<'a> {
     let half = context.half(key);
     let counted = context.counted(key, line);
-    Stat {
-        key: FilterKey::Stat(key),
-        text: StatText::line(&line.text),
-        filtering: Filtering::Filter(StatFilter {
+    Stat::with_filter(
+        FilterKey::Stat(key),
+        StatText::line(&line.text),
+        StatFilter {
             checked: false,
             limit: searched_value(&counted).map(|value| Limit::new(value, half, None, &counted)),
-        }),
-        roll: None,
-    }
+        },
+    )
 }
 
 /// The stats of the modifiers of `item` whose kind passes `keep`, made by `stat`: the

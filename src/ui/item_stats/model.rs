@@ -692,6 +692,19 @@ pub(super) struct Stat<'a> {
     pub(super) roll: Option<StatRoll<'a>>,
 }
 
+impl<'a> Stat<'a> {
+    /// The stat `key`, of the text `text`, that the search filters by `filter`; without roll,
+    /// which a line that has one adds.
+    pub(super) fn with_filter(key: FilterKey, text: StatText<'a>, filter: StatFilter) -> Self {
+        Self {
+            key,
+            text,
+            filtering: Filtering::Filter(filter),
+            roll: None,
+        }
+    }
+}
+
 /// A row of the stats.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Row<'a> {
