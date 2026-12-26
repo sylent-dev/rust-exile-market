@@ -33,13 +33,23 @@ fn a_weapon_mostly_elemental_is_searched_by_its_elemental_dps_too() {
     };
     let strong = "100% increased Physical Damage";
 
+    // Without quality, its physical DPS of 30 is compared at 35: as much elemental DPS.
+    assert_eq!(
+        dps(&weapon(
+            "20-40",
+            "1-69",
+            &format!("{strong}\nAdds 1 to 69 Lightning Damage")
+        )),
+        ["■ PhysicalDps: 35 ≥31", "■ ElementalDps: 35 ≥31"]
+    );
+    // As much as the physical DPS it shows, and less than the one the trade site compares.
     assert_eq!(
         dps(&weapon(
             "20-40",
             "1-59",
             &format!("{strong}\nAdds 1 to 59 Lightning Damage")
         )),
-        ["■ PhysicalDps: 30 ≥27", "■ ElementalDps: 30 ≥27"]
+        ["■ PhysicalDps: 35 ≥31", "□ ElementalDps: 30 ≥27"]
     );
     // 90 % of a small DPS, of 2.5 and not of the 3 shown, rounded down: the weapon
     // passes its own filter.
@@ -49,23 +59,23 @@ fn a_weapon_mostly_elemental_is_searched_by_its_elemental_dps_too() {
             "1-4",
             &format!("{strong}\nAdds 1 to 4 Lightning Damage")
         )),
-        ["■ PhysicalDps: 30 ≥27", "□ ElementalDps: 3 ≥2"]
+        ["■ PhysicalDps: 35 ≥31", "□ ElementalDps: 3 ≥2"]
     );
-    // A small line of physical damage: its base reaches 15 at 20 % quality, beyond the
-    // minimum, so that every weapon of it may pass; the elemental one, smaller, is checked in
-    // its place.
+    // A small line of physical damage: its base reaches 15 at 20 % quality, which its minimum
+    // doesn't go beyond, so that every weapon of it may pass; the elemental one, smaller, is
+    // checked in its place.
     assert_eq!(
         dps(&weapon(
             "10-20",
             "1-4",
             "20% increased Physical Damage\nAdds 1 to 4 Lightning Damage"
         )),
-        ["□ PhysicalDps: 15 ≥13", "■ ElementalDps: 3 ≥2"]
+        ["□ PhysicalDps: 17 ≥15", "■ ElementalDps: 3 ≥2"]
     );
     // Without a line of damage nor of attack speed: the DPS of its base, unchecked.
     assert_eq!(
         dps(&weapon("10-20", "1-59", "+20 to Strength")),
-        ["□ PhysicalDps: 15 ≥13", "□ ElementalDps: 30 ≥27"]
+        ["□ PhysicalDps: 17 ≥15", "□ ElementalDps: 30 ≥27"]
     );
 }
 
@@ -606,21 +616,23 @@ fn the_dps_and_the_percentages_of_a_waystone_start_at_the_share_rounded_down() {
     };
     let maul = parse(
         "Item Class: Two Hand Maces\nRarity: Rare\nStorm Fall\nTemple Maul\n--------\n\
-         Physical Damage: 20-40 (augmented)\nLightning Damage: 1-59 (lightning)\n\
+         Physical Damage: 20-40 (augmented)\nLightning Damage: 1-69 (lightning)\n\
          Attacks per Second: 1.00\n--------\nItem Level: 80\n--------\n\
-         100% increased Physical Damage\nAdds 1 to 59 Lightning Damage",
+         100% increased Physical Damage\nAdds 1 to 69 Lightning Damage",
     );
     let waystone = parse(include_str!(
         "../../../item/test-items/en-owner-rare-waystone.txt"
     ));
 
+    // Its physical DPS of 30, compared at 35, and as much elemental DPS.
     assert_eq!(
         limited(&maul, 100),
-        ["■ PhysicalDps: 30 ≥30", "■ ElementalDps: 30 ≥30"]
+        ["■ PhysicalDps: 35 ≥35", "■ ElementalDps: 35 ≥35"]
     );
+    // 24.5, rounded down.
     assert_eq!(
         limited(&maul, 70),
-        ["■ PhysicalDps: 30 ≥21", "■ ElementalDps: 30 ≥21"]
+        ["■ PhysicalDps: 35 ≥24", "■ ElementalDps: 35 ≥24"]
     );
     // The revives keep their number.
     assert_eq!(
@@ -690,11 +702,12 @@ fn shares_of(item: &Item) -> Vec<String> {
         .collect()
 }
 
-/// A Temple Maul of 30.5 physical DPS, shown 31.
+/// A Temple Maul of 30.5 physical DPS, shown 31, at 20 % of quality: compared as it is.
 fn maul_of_a_dps_with_decimals() -> Item {
     parse(
         "Item Class: Two Hand Maces\nRarity: Rare\nStorm Fall\nTemple Maul\n--------\n\
-         Physical Damage: 20-41 (augmented)\nAttacks per Second: 1.00\n--------\n\
+         Quality: +20% (augmented)\nPhysical Damage: 20-41 (augmented)\n\
+         Attacks per Second: 1.00\n--------\n\
          Item Level: 80\n--------\n100% increased Physical Damage",
     )
 }
@@ -742,7 +755,7 @@ fn the_filters_at_a_share_of_the_item_tell_its_value_and_the_others_dont() {
         shares_of(&maul),
         [
             "□ ItemLevel: 80 ≥80 · -",
-            "■ PhysicalDps: 30 ≥27 · of 30",
+            "■ PhysicalDps: 35 ≥31 · of 35",
             "■ ElementalResistance: 12 ≥11 · of 12",
             "□ 100% increased Physical Damage ≥90 · of 100",
             "□ +12% to Fire Resistance ≥11 · of 12",
@@ -1204,15 +1217,15 @@ fn whether_a_total_or_a_dps_compares_the_item_is_told_at_the_share_its_filters_s
         "+8(7-10)% to all Elemental Resistances",
         &format!("+16% to Cold Resistance\n{RARITY}"),
     );
-    // A Temple Maul whose base reaches 26.4 of DPS with its attack speed: its DPS of 28.6 has
-    // a minimum of 25 at 90 %, of 28 at 100 %.
+    // A Temple Maul whose base reaches 27 of DPS with its attack speed: its DPS, compared at
+    // 28.6, has a minimum of 25 at 90 %, of 28 at 100 %.
     let maul = rare_item(
         "Temple Maul",
         "Two Hand Maces",
-        "Physical Damage: 20-32 (augmented)\nAttacks per Second: 1.10 (augmented)\n--------\n",
+        "Physical Damage: 17-28 (augmented)\nAttacks per Second: 1.10 (augmented)\n--------\n",
         &format!(
             "10% increased Attack Speed (implicit)\n--------\n\
-             30% increased Physical Damage\n{RARITY}"
+             10% increased Physical Damage\n{RARITY}"
         ),
     );
 
@@ -1242,12 +1255,13 @@ fn a_dps_that_the_base_of_a_weapon_reaches_compares_nothing() {
     );
     assert_eq!(default_checks(&small), Unchecked);
     // An attack speed of its base, implicit: every Temple Maul has it. Its DPS reaches
-    // 20 × 1.2 × 1.10 = 26.4, beyond the minimum of 25 (24 with its implicit left out).
+    // 22.5 / 1.1 × 1.2 × 1.10 = 27, beyond the minimum of 25 (24.5 with its implicit left
+    // out).
     let fast = maul(
-        "Physical Damage: 20-32 (augmented)\nAttacks per Second: 1.10 (augmented)",
+        "Physical Damage: 17-28 (augmented)\nAttacks per Second: 1.10 (augmented)",
         &format!(
             "10% increased Attack Speed (implicit)\n--------\n\
-             30% increased Physical Damage\n{RARITY}"
+             10% increased Physical Damage\n{RARITY}"
         ),
     );
     assert_eq!(default_checks(&fast), Unchecked);
@@ -1282,17 +1296,110 @@ fn a_dps_that_the_base_of_a_weapon_reaches_compares_nothing() {
     assert_eq!(default_checks(&strong_modifier), Checked);
 }
 
-/// The group of the defences of `item`, its title then its filters; nothing without the group.
-fn defence_rows(item: &Item) -> Vec<String> {
+/// The group of `item` that `is_group` tells, its title then its filters; nothing without the
+/// group.
+fn group_rows(item: &Item, is_group: fn(Group) -> bool) -> Vec<String> {
     let mut rows = rows(item)
         .into_iter()
-        .skip_while(|row| !matches!(row, Row::Group(Group::Defences { .. })));
+        .skip_while(|row| !matches!(row, Row::Group(group) if is_group(*group)));
     let title = rows.next();
     row_texts(
         title
             .into_iter()
             .chain(rows.take_while(|row| matches!(row, Row::Stat(_)))),
     )
+}
+
+/// The group of the DPS of `item`, a weapon.
+fn weapon_rows(item: &Item) -> Vec<String> {
+    group_rows(item, |group| matches!(group, Group::Weapon { .. }))
+}
+
+/// The owner's rare mace, without quality: 118 to 175 of physical damage and 2 to 6 of cold
+/// damage, at 1.10 attacks per second.
+const MACE: &str =
+    include_str!("../../../item/test-items/en-owner-rare-two-hand-mace-fractured.txt");
+
+#[test]
+fn the_physical_dps_under_the_usual_quality_is_searched_as_the_trade_site_compares_it() {
+    // 117.5 × 1.2 = 141 and 174.5 × 1.2 = 209.4: a hit of 175 at 1.10, 192.5 a second where
+    // the mace shows 161, from 90 % of it, rounded down; its elemental DPS, 4.4, has no
+    // quality.
+    assert_eq!(
+        weapon_rows(&parse(MACE)),
+        [
+            "Weapon at 20%",
+            "■ PhysicalDps: 193 ≥173",
+            "□ ElementalDps: 4 ≥3",
+        ]
+    );
+    // A French crossbow, 72 to 201 at 1.50: 85 to 240, 243.75 a second.
+    let crossbow = parse(include_str!(
+        "../../../item/test-items/fr-1-0-rare-crossbow.txt"
+    ));
+    assert_eq!(
+        weapon_rows(&crossbow),
+        ["Weapon at 20%", "■ PhysicalDps: 244 ≥219"]
+    );
+    // A maul at 10 % of quality, 20 to 40 at 1.00: 19.5 × 120 / 110 = 21.3 and
+    // 39.5 × 120 / 110 = 43.1, a hit of 32.
+    let maul = rare_item(
+        "Temple Maul",
+        "Two Hand Maces",
+        "Quality: +10% (augmented)\nPhysical Damage: 20-40 (augmented)\n\
+         Attacks per Second: 1.00\n--------\n",
+        &format!("100% increased Physical Damage\n{RARITY}"),
+    );
+    assert_eq!(
+        weapon_rows(&maul),
+        ["Weapon at 20%", "■ PhysicalDps: 32 ≥28"]
+    );
+}
+
+#[test]
+fn the_physical_dps_compared_at_the_quality_of_the_weapon_is_searched_as_it_shows_it() {
+    // A bow at 20 % of quality, 99.225 a second: its own number, and nothing after the title.
+    let bow = parse(include_str!(
+        "../../../item/test-items/en-owner-1-0-rare-bow-fractured.txt"
+    ));
+    assert_eq!(
+        weapon_rows(&bow),
+        ["Weapon", "■ PhysicalDps: 99 ≥89", "□ ElementalDps: 11 ≥10",]
+    );
+    // The mace corrupted, without quality: nothing can raise it any more.
+    let corrupted = parse(&format!("{}\n--------\nCorrupted", MACE.trim_end()));
+    assert!(corrupted.is_corrupted());
+    assert_eq!(
+        weapon_rows(&corrupted),
+        ["Weapon", "■ PhysicalDps: 161 ≥145", "□ ElementalDps: 4 ≥3"]
+    );
+    // A mirrored bow at 30 % of quality.
+    let mirrored = parse(include_str!(
+        "../../../item/test-items/en-owner-trade-rare-bow-mirrored.txt"
+    ));
+    assert_eq!(
+        weapon_rows(&mirrored),
+        ["Weapon", "■ PhysicalDps: 720 ≥648"]
+    );
+}
+
+#[test]
+fn a_weapon_without_physical_damage_says_no_quality_after_its_title() {
+    // A maul of fire damage alone, without quality: no number of its group was brought to
+    // 20 %.
+    let maul = rare_item(
+        "Temple Maul",
+        "Two Hand Maces",
+        "Fire Damage: 26-47 (fire)\nAttacks per Second: 1.30\n--------\n",
+        &format!("Adds 26 to 47 Fire Damage\n{RARITY}"),
+    );
+    assert_eq!(maul.quality(), None);
+    assert_eq!(weapon_rows(&maul), ["Weapon", "■ ElementalDps: 47 ≥42"]);
+}
+
+/// The group of the defences of `item`.
+fn defence_rows(item: &Item) -> Vec<String> {
+    group_rows(item, |group| matches!(group, Group::Defences { .. }))
 }
 
 /// The owner's rare crown, without quality: 333 of armour and 93 of energy shield.
@@ -1305,7 +1412,7 @@ fn the_defences_under_the_usual_quality_are_searched_as_the_trade_site_compares_
     assert_eq!(
         defence_rows(&parse(CROWN)),
         [
-            "Defences { raised_to_quality: Some(20) }",
+            "Defences at 20%",
             "■ Defence(Armour): 399 ≥359",
             "■ Defence(EnergyShield): 111 ≥99",
         ]
@@ -1317,7 +1424,7 @@ fn the_defences_under_the_usual_quality_are_searched_as_the_trade_site_compares_
     assert_eq!(
         defence_rows(&runeforged),
         [
-            "Defences { raised_to_quality: Some(20) }",
+            "Defences at 20%",
             "■ Defence(Armour): 376 ≥338",
             "■ Defence(EnergyShield): 105 ≥94",
             "□ Defence(RunicWard): 66 ≥59",
@@ -1330,7 +1437,7 @@ fn the_defences_under_the_usual_quality_are_searched_as_the_trade_site_compares_
     assert_eq!(
         defence_rows(&hybrid),
         [
-            "Defences { raised_to_quality: Some(20) }",
+            "Defences at 20%",
             "■ Defence(Armour): 574 ≥516",
             "■ Defence(Evasion): 520 ≥468",
         ]
@@ -1341,10 +1448,7 @@ fn the_defences_under_the_usual_quality_are_searched_as_the_trade_site_compares_
     ));
     assert_eq!(
         defence_rows(&boots),
-        [
-            "Defences { raised_to_quality: Some(20) }",
-            "□ Defence(EnergyShield): 69 ≥62",
-        ]
+        ["Defences at 20%", "□ Defence(EnergyShield): 69 ≥62",]
     );
 }
 
@@ -1356,10 +1460,7 @@ fn the_defences_compared_at_the_quality_of_the_item_are_searched_as_it_shows_the
     ));
     assert_eq!(
         defence_rows(&tiara),
-        [
-            "Defences { raised_to_quality: None }",
-            "■ Defence(EnergyShield): 511 ≥459",
-        ]
+        ["Defences", "■ Defence(EnergyShield): 511 ≥459",]
     );
     // The crown corrupted, without quality: nothing can raise it any more.
     let corrupted = parse(&format!("{}\n--------\nCorrupted", CROWN.trim_end()));
@@ -1367,7 +1468,7 @@ fn the_defences_compared_at_the_quality_of_the_item_are_searched_as_it_shows_the
     assert_eq!(
         defence_rows(&corrupted),
         [
-            "Defences { raised_to_quality: None }",
+            "Defences",
             "■ Defence(Armour): 333 ≥299",
             "■ Defence(EnergyShield): 93 ≥83",
         ]
@@ -1384,7 +1485,7 @@ fn the_block_of_a_shield_is_searched_as_the_item_shows_it_whatever_its_quality()
     assert_eq!(
         defence_rows(&shield),
         [
-            "Defences { raised_to_quality: Some(20) }",
+            "Defences at 20%",
             "■ Defence(Armour): 133 ≥119",
             "■ Defence(Evasion): 121 ≥108",
             "□ Defence(Block): 25 ≥22",
@@ -1397,10 +1498,7 @@ fn the_block_of_a_shield_is_searched_as_the_item_shows_it_whatever_its_quality()
     );
     assert_eq!(
         defence_rows(&block_alone),
-        [
-            "Defences { raised_to_quality: None }",
-            "□ Defence(Block): 25 ≥22",
-        ]
+        ["Defences", "□ Defence(Block): 25 ≥22",]
     );
 }
 
@@ -1414,7 +1512,7 @@ fn the_group_of_the_defences_comes_right_under_the_item_group() {
         titles,
         [
             "Item",
-            "Defences { raised_to_quality: Some(20) }",
+            "Defences at 20%",
             "Pseudo",
             "Prefixes 2/3",
             "Suffixes 3/3",

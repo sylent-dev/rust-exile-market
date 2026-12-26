@@ -686,9 +686,9 @@ fn a_magic_item_has_one_prefix_and_one_suffix_at_most() {
             "■ Base: Crackling Temple Maul of the Brute",
             "■ Rarity: Magic",
             "□ ItemLevel: 32 ≥32",
-            "Weapon",
+            "Weapon at 20%",
             // The physical DPS of its base, which every maul passes.
-            "□ PhysicalDps: 64 ≥57",
+            "□ PhysicalDps: 76 ≥68",
             "■ ElementalDps: 31 ≥27",
             "Pseudo",
             "■ Strength: 8 ≥7",

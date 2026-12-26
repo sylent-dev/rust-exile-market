@@ -291,21 +291,25 @@ fn required_level_filter(item: &Item) -> Option<Stat<'static>> {
     ))
 }
 
-/// The filters of the DPS of a weapon, each kind it deals, shown whole as the item block shows
-/// it ([`whole_dps`]), with a minimum at the share `start` of its DPS (90 % by default) rounded
-/// down ([`floored_minimum`]): the physical one checked, the elemental one when it is at least
-/// the physical one, so that a weapon mostly elemental is compared with elemental ones, or in
-/// its place. On a rare or magic item, a DPS whose minimum any weapon of its base reaches
-/// compares nothing ([`LineStats::property_compares`]): unchecked.
-pub(super) fn dps_filters(
+/// The group of the DPS of a weapon, its title and its filters: each kind it deals, as the
+/// trade site compares it ([`ComparedQuality::compared_dps`]), shown whole as the item block
+/// shows a DPS ([`whole_dps`]), with a minimum at the share `start` of it (90 % by default)
+/// rounded down ([`floored_minimum`]): the physical one checked, the elemental one when it is
+/// at least the physical one, so that a weapon mostly elemental is compared with elemental
+/// ones, or in its place. On a rare or magic item, a DPS whose minimum any weapon of its base
+/// reaches compares nothing ([`LineStats::property_compares`]): unchecked. Its title says the
+/// quality its physical DPS was brought to: none on a weapon compared at its own quality, nor
+/// on one without a physical DPS to show.
+pub(super) fn weapon_group(
     item: &Item,
     line_stats: &LineStats,
     start: FilterStart,
-) -> Vec<Stat<'static>> {
-    let Some(weapon) = item.weapon() else {
-        return Vec::new();
-    };
-    let dps = weapon.dps();
+) -> (Group, Vec<Stat<'static>>) {
+    let quality = ComparedQuality::of(item);
+    let dps = item
+        .weapon()
+        .map(|weapon| quality.compared_dps(weapon))
+        .unwrap_or_default();
     // A normal item is priced by its base: its DPS is.
     let compares = |property, dps| {
         !item.is_priced_by_stats()
@@ -314,7 +318,7 @@ pub(super) fn dps_filters(
     let physical = compares(Property::PhysicalDps, dps.physical);
     let elemental = compares(Property::ElementalDps, dps.elemental)
         && (dps.elemental >= dps.physical || !physical);
-    [
+    let filters = [
         (Property::PhysicalDps, dps.physical, physical),
         (Property::ElementalDps, dps.elemental, elemental),
     ]
@@ -324,7 +328,11 @@ pub(super) fn dps_filters(
         let limit = Limit::minimum(floored_minimum(dps, start)).with_share_of(start, shown);
         Some(property_filter(property, shown, limit, checked))
     })
-    .collect()
+    .collect();
+    let raised_to_quality = quality
+        .raised_to()
+        .filter(|_| whole_dps(dps.physical).is_some());
+    (Group::Weapon { raised_to_quality }, filters)
 }
 
 /// The group of the defences of an armour piece or a shield, its title and its filters: each

@@ -22,7 +22,11 @@ pub(super) enum Group {
     /// ([`item_filters`](super::properties::item_filters)).
     Item,
     /// The DPS of a weapon.
-    Weapon,
+    Weapon {
+        /// The quality its physical DPS was brought to, in percent, said after its title:
+        /// none when it is the one of the item.
+        raised_to_quality: Option<u32>,
+    },
     /// The defences of an armour piece or a shield.
     Defences {
         /// The quality its numbers were brought to, in percent, said after its title: none

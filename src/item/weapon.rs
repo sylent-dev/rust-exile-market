@@ -38,18 +38,18 @@ impl DamageKind {
     }
 }
 
-/// A damage range of a weapon, e.g. `74-231`.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// A damage range of a weapon, e.g. `74-231`: whole numbers, which the game rounded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct DamageRange {
     kind: DamageKind,
-    min: f64,
-    max: f64,
+    min: u32,
+    max: u32,
 }
 
 impl DamageRange {
     /// The average damage of a hit in this range.
     fn average(self) -> f64 {
-        f64::midpoint(self.min, self.max)
+        f64::midpoint(f64::from(self.min), f64::from(self.max))
     }
 }
 
@@ -132,6 +132,24 @@ impl Weapon {
         })
     }
 
+    /// The weapon with each bound of its physical damage turned into `bound` of it: what it
+    /// deals at another quality, which raises its physical damage alone.
+    #[must_use]
+    pub fn with_physical_damage(&self, bound: impl Fn(u32) -> u32) -> Self {
+        let damage = self.damage.iter().map(|&range| match range.kind {
+            DamageKind::Physical => DamageRange {
+                min: bound(range.min),
+                max: bound(range.max),
+                ..range
+            },
+            DamageKind::Elemental | DamageKind::Chaos => range,
+        });
+        Self {
+            damage: damage.collect(),
+            attacks_per_second: self.attacks_per_second,
+        }
+    }
+
     /// The damage per second of each kind, without the noise of its product
     /// ([`without_noise`]).
     #[must_use]
@@ -206,7 +224,7 @@ fn damage_ranges(value: &str) -> Option<Vec<DamageRange>> {
 mod tests {
     use super::*;
 
-    fn range(kind: DamageKind, min: f64, max: f64) -> DamageRange {
+    fn range(kind: DamageKind, min: u32, max: u32) -> DamageRange {
         DamageRange { kind, min, max }
     }
 
@@ -227,7 +245,7 @@ mod tests {
         // 10-20, a hit of 15, with 20 % increased physical damage and no quality: 12.5 from
         // the base, 15 at 20 % quality.
         let weapon = Weapon {
-            damage: vec![range(DamageKind::Physical, 10.0, 20.0)],
+            damage: vec![range(DamageKind::Physical, 10, 20)],
             attacks_per_second: 1.0,
         };
         let increased = WeaponLines {
@@ -241,8 +259,8 @@ mod tests {
         // damage of the base under the 30 a modifier adds.
         let weapon = Weapon {
             damage: vec![
-                range(DamageKind::Physical, 30.0, 50.0),
-                range(DamageKind::Elemental, 1.0, 59.0),
+                range(DamageKind::Physical, 30, 50),
+                range(DamageKind::Elemental, 1, 59),
             ],
             attacks_per_second: 1.2,
         };
@@ -263,7 +281,7 @@ mod tests {
     fn the_dps_of_a_weapon_and_of_its_base_lose_the_noise_of_their_product() {
         let none = WeaponLines::default();
         // A weapon dealing `least` to `most` of each kind, at `speed` attacks per second.
-        let weapon = |least: f64, most: f64, speed: f64| Weapon {
+        let weapon = |least: u32, most: u32, speed: f64| Weapon {
             damage: [
                 DamageKind::Physical,
                 DamageKind::Elemental,
@@ -275,7 +293,7 @@ mod tests {
         };
         // 30-60 at 1.40: 63 a second, not the 62.999… of the product in a `f64`; at 20 %
         // quality, its base reaches the same 63.
-        let maul = weapon(30.0, 60.0, 1.40);
+        let maul = weapon(30, 60, 1.40);
         assert_eq!(maul.dps().physical, 63.0);
         assert_eq!(maul.base_dps(20.0, none, none).physical, 63.0);
         // 12 % of increased physical damage divided out of 30-44 at 1.12 and 20 % quality: the
@@ -284,15 +302,14 @@ mod tests {
             increased_physical: 12.0,
             ..none
         };
-        let sword = weapon(30.0, 44.0, 1.12);
+        let sword = weapon(30, 44, 1.12);
         assert_eq!(sword.base_dps(20.0, increased, none).physical, 37.0);
         // Every sum of the least and the most up to 1,600, a hit of 800, at every speed from
         // 0.80 to 2.50.
         for least_and_most in 2..=1600_u32 {
             for hundredths in 80..=250_u32 {
                 let exact = f64::from(least_and_most * hundredths) / 200.0;
-                let most = f64::from(least_and_most) - 1.0;
-                let weapon = weapon(1.0, most, f64::from(hundredths) / 100.0);
+                let weapon = weapon(1, least_and_most - 1, f64::from(hundredths) / 100.0);
                 assert_eq!(
                     weapon.dps(),
                     Dps {
@@ -318,30 +335,56 @@ mod tests {
     fn reads_the_ranges_and_their_kinds() {
         assert_eq!(
             damage_ranges("381-705"),
-            Some(vec![range(DamageKind::Physical, 381.0, 705.0)])
+            Some(vec![range(DamageKind::Physical, 381, 705)])
         );
         assert_eq!(
             damage_ranges("10-20 (fire), 1-30 (lightning)"),
             Some(vec![
-                range(DamageKind::Elemental, 10.0, 20.0),
-                range(DamageKind::Elemental, 1.0, 30.0)
+                range(DamageKind::Elemental, 10, 20),
+                range(DamageKind::Elemental, 1, 30)
             ])
         );
         assert_eq!(
             damage_ranges("12-24 (chaos)"),
-            Some(vec![range(DamageKind::Chaos, 12.0, 24.0)])
+            Some(vec![range(DamageKind::Chaos, 12, 24)])
         );
         assert_eq!(damage_ranges("5 (unknown)"), None);
         assert_eq!(damage_ranges("high"), None);
+        // A bound is a whole number in the game.
+        assert_eq!(damage_ranges("12.5-24"), None);
+    }
+
+    #[test]
+    fn the_physical_damage_alone_is_turned_into_what_the_weapon_deals_at_another_quality() {
+        let weapon = Weapon {
+            damage: vec![
+                range(DamageKind::Physical, 74, 231),
+                range(DamageKind::Elemental, 10, 273),
+                range(DamageKind::Chaos, 10, 30),
+            ],
+            attacks_per_second: 2.0,
+        };
+
+        assert_eq!(
+            weapon.with_physical_damage(|bound| bound + 10),
+            Weapon {
+                damage: vec![
+                    range(DamageKind::Physical, 84, 241),
+                    range(DamageKind::Elemental, 10, 273),
+                    range(DamageKind::Chaos, 10, 30),
+                ],
+                attacks_per_second: 2.0,
+            }
+        );
     }
 
     #[test]
     fn the_dps_is_the_average_damage_times_the_attacks_per_second() {
         let weapon = Weapon {
             damage: vec![
-                range(DamageKind::Physical, 74.0, 231.0),
-                range(DamageKind::Elemental, 10.0, 273.0),
-                range(DamageKind::Chaos, 10.0, 30.0),
+                range(DamageKind::Physical, 74, 231),
+                range(DamageKind::Elemental, 10, 273),
+                range(DamageKind::Chaos, 10, 30),
             ],
             attacks_per_second: 2.0,
         };

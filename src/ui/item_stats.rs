@@ -53,7 +53,7 @@ use model::{Filtering, Group, Row, Stat};
 use modifier_stats::{LineContext, LinesStart};
 use open_places::OpenPlaces;
 use properties::{
-    defence_group, dps_filters, gem_filters, item_filters, pseudo_filter, waystone_filters,
+    defence_group, gem_filters, item_filters, pseudo_filter, waystone_filters, weapon_group,
 };
 use uniques::unique_rows;
 
@@ -267,7 +267,7 @@ fn rows<'a>(
             waystone_filters(item, base_type, settings.start),
         );
         sums.push(defence_group(item, line_stats, settings.start));
-        sums.push((Group::Weapon, dps_filters(item, line_stats, settings.start)));
+        sums.push(weapon_group(item, line_stats, settings.start));
     } else {
         push_group(&mut rows, Group::Gem, gem_filters(item));
     }

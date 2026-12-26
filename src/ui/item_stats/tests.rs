@@ -354,7 +354,7 @@ fn an_unrevealed_modifier_is_a_line_of_its_group_and_unchecks_the_other_stats() 
             // Searched with its number as minimum.
             "■ UnrevealedModifiers: 1 ≥1",
             // Its 72 of energy shield, without quality, as the trade site compares them.
-            "Defences { raised_to_quality: Some(20) }",
+            "Defences at 20%",
             "□ Defence(EnergyShield): 85 ≥76",
             "Pseudo",
             "□ ElementalResistance: 42 ≥38",
@@ -393,9 +393,9 @@ fn a_weapon_with_an_unrevealed_modifier_starts_with_its_dps_unchecked() {
             "■ Rarity: Rare",
             "□ ItemLevel: 80 ≥80",
             "■ UnrevealedModifiers: 1 ≥1",
-            "Weapon",
+            "Weapon at 20%",
             // An unrevealed prefix can add damage.
-            "□ PhysicalDps: 15 ≥13",
+            "□ PhysicalDps: 17 ≥15",
             "□ ElementalDps: 30 ≥27",
             "Prefixes 1/3",
             "Unrevealed Prefix",

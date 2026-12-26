@@ -193,17 +193,17 @@ fn a_line_of_a_magic_item_starts_unchecked_only_when_a_checked_dps_or_total_coun
              {damage}\nAttacks per Second: 1.00\n--------\nItem Level: 80\n--------\n{lines}"
         ))
     };
-    // Its DPS, which its base reaches at 20 % quality, compares nothing: the line it would
-    // count is checked in its place, as the other modifiers of a magic item.
+    // Its DPS, whose minimum its base reaches (18 at 20 % quality), compares nothing: the
+    // line it would count is checked in its place, as the other modifiers of a magic item.
     let weak = maul(
-        "Physical Damage: 10-20 (augmented)",
-        "25% increased Physical Damage",
+        "Physical Damage: 11-22 (augmented)",
+        "10% increased Physical Damage",
     );
     assert_eq!(
-        rows(&weak, &["PhysicalDps", "25%"]),
+        rows(&weak, &["PhysicalDps", "10%"]),
         [
-            "□ PhysicalDps: 15 ≥13",
-            "■ 25% increased Physical Damage ≥23"
+            "□ PhysicalDps: 19 ≥16",
+            "■ 10% increased Physical Damage ≥9"
         ]
     );
     // Its physical DPS checked counts its physical damage; its elemental DPS, smaller, starts
@@ -215,7 +215,7 @@ fn a_line_of_a_magic_item_starts_unchecked_only_when_a_checked_dps_or_total_coun
     assert_eq!(
         rows(&strong, &["PhysicalDps", "ElementalDps", "100%", "Adds"]),
         [
-            "■ PhysicalDps: 30 ≥27",
+            "■ PhysicalDps: 35 ≥31",
             "□ ElementalDps: 3 ≥2",
             "□ 100% increased Physical Damage ≥90",
             "■ Adds 1 to 4 Lightning Damage ≥2",

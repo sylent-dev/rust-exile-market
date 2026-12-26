@@ -117,23 +117,22 @@ fn note(ui: &mut Ui, words: String) {
     ui.label(RichText::new(words).font(text::note()).color(color::FAINT));
 }
 
-/// A small title, in a row, and what follows it: the quality the numbers of the defences were
-/// brought to ([`compared_quality`]); the fill of the prefixes and suffixes, then their open
-/// places: the tags of their filter in `filters` on an item whose search can ask for them,
-/// lighter words otherwise.
+/// A small title, in a row, and what follows it: the quality the defences or the physical DPS
+/// were brought to ([`compared_quality`]); the fill of the prefixes and suffixes, then their
+/// open places: the tags of their filter in `filters` on an item whose search can ask for
+/// them, lighter words otherwise.
 fn group_title(ui: &mut Ui, group: Group, filters: &mut Filters, i18n: &Translator) {
     ui.spacing_mut().item_spacing.x = TITLE_GAP;
     widgets::small_title(ui, &i18n.text(title(group)), color::FAINT);
     let fill = match group {
         Group::Prefixes(fill) | Group::Suffixes(fill) => fill,
-        Group::Defences {
-            raised_to_quality: Some(quality),
-        } => return compared_quality(ui, quality, i18n),
-        Group::Defences {
-            raised_to_quality: None,
+        Group::Weapon { raised_to_quality } | Group::Defences { raised_to_quality } => {
+            if let Some(quality) = raised_to_quality {
+                compared_quality(ui, quality, i18n);
+            }
+            return;
         }
-        | Group::Item
-        | Group::Weapon
+        Group::Item
         | Group::Waystone
         | Group::Gem
         | Group::Pseudo
@@ -160,7 +159,7 @@ fn group_title(ui: &mut Ui, group: Group, filters: &mut Filters, i18n: &Translat
 fn title(group: Group) -> Message {
     match group {
         Group::Item => Message::GroupItem,
-        Group::Weapon => Message::GroupWeapon,
+        Group::Weapon { .. } => Message::GroupWeapon,
         Group::Defences { .. } => Message::GroupDefences,
         Group::Waystone => Message::GroupWaystone,
         Group::Gem => Message::GroupGem,

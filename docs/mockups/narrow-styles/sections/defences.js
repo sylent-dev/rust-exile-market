@@ -120,7 +120,8 @@ const dfShieldStatsFr = [
   { mod: "Base : Targe de mammouth", check: true }, rbCheckRow(true, { lang: "fr", rarity: "normal" }),
   { mod: "Niveau de l'objet : 82", check: true, min: 82 }, { mod: "Châsses : 2", check: true, min: 2 },
 ];
-// The bow of the samples without quality (made up): 245 of physical DPS is compared at 293.
+// The bow of the samples without quality (made up): 245 of physical DPS is compared at 293. The application works
+// it out from each bound of the damage brought to 20 %, the samples showing none: a point or two under (22x5).
 const DF_BOW = { ...CA_BOW, tags: ["ilvl 81", "2 sockets"] };
 const dfBowStats = values => caBowRows.flatMap(row => row.group === "Weapon" ? values : /DPS: /.test(row.mod || "") ? [] : [row]);
 

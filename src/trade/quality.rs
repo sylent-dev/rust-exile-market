@@ -7,7 +7,7 @@
 //! offer, read here as a corrupted one, so that its filter holds the number the item shows,
 //! too low at worst.
 
-use crate::item::{Item, ItemState, USUAL_QUALITY};
+use crate::item::{Dps, Item, ItemState, USUAL_QUALITY, Weapon};
 
 /// The quality the trade site compares the numbers of an item at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +61,23 @@ impl ComparedQuality {
                 let compared = halves * u64::from(100 + USUAL_QUALITY) / (2 * u64::from(100 + own));
                 u32::try_from(compared).unwrap_or(u32::MAX)
             }
+        }
+    }
+
+    /// The DPS the trade site compares `weapon` by, its physical one at the quality compared:
+    /// the numbers the game rounded being the bounds of its physical damage, each is brought
+    /// to it ([`Self::compared`]), and the DPS worked out from them as the trade site does,
+    /// their average times the attacks per second the weapon shows. On the ten weapons read
+    /// on 2026-12-26, the physical one was 0.57 to 3.2 under the number of the trade site,
+    /// never above; brought to the usual quality from the DPS itself, a product of rounded
+    /// numbers, it could be above. The elemental and the chaos DPS have no quality.
+    #[must_use]
+    pub fn compared_dps(self, weapon: &Weapon) -> Dps {
+        match self {
+            Self::Own => weapon.dps(),
+            Self::Usual { .. } => weapon
+                .with_physical_damage(|bound| self.compared(bound))
+                .dps(),
         }
     }
 }
@@ -207,6 +224,89 @@ mod tests {
         }
         // Brought to the usual quality: the same for 3, 1 under for 45, 2 under for 3.
         assert_eq!(under, [3, 45, 3]);
+    }
+
+    /// A rare maul with `properties`, its lines of quality, of damage and of attacks per second,
+    /// and `states`, the lines of its states.
+    fn maul(properties: &str, states: &str) -> Item {
+        let text = format!(
+            "Item Class: Two Hand Maces\nRarity: Rare\nStorm Fall\nTemple Maul\n--------\n\
+             {properties}\n--------\nItem Level: 80\n--------\n\
+             {{ Prefix Modifier }}\n100% increased Physical Damage{states}"
+        );
+        Item::parse(&CopiedItem::from_text(&text).expect("an item")).expect("read")
+    }
+
+    /// The DPS the trade site compares `weapon` by.
+    fn compared_dps(weapon: &Item) -> Dps {
+        ComparedQuality::of(weapon).compared_dps(weapon.weapon().expect("a weapon"))
+    }
+
+    #[test]
+    fn the_physical_damage_of_a_weapon_is_brought_to_the_usual_quality_bound_by_bound() {
+        let damage = "Physical Damage: 20-40 (augmented)\nLightning Damage: 1-59 (lightning)\n\
+                      Chaos Damage: 10-30 (chaos)\nAttacks per Second: 1.40";
+        // 19.5 × 1.2 = 23.4 and 39.5 × 1.2 = 47.4, rounded down: a hit of 35 at 1.40, where the
+        // weapon shows one of 30; its other damage as it is.
+        assert_eq!(
+            compared_dps(&maul(damage, "")),
+            Dps {
+                physical: 49.0,
+                elemental: 42.0,
+                chaos: 28.0
+            }
+        );
+        // At 10 % of quality, 19.5 × 120 / 110 = 21.3 and 39.5 × 120 / 110 = 43.1: a hit of 32.
+        let ten = maul(&format!("Quality: +10% (augmented)\n{damage}"), "");
+        assert_eq!(compared_dps(&ten).physical, 44.8);
+    }
+
+    #[test]
+    fn the_dps_of_a_weapon_compared_at_its_own_quality_is_the_one_it_shows() {
+        let damage = "Physical Damage: 20-40 (augmented)\nLightning Damage: 1-59 (lightning)\n\
+                      Attacks per Second: 1.40";
+        let shown = Dps {
+            physical: 42.0,
+            elemental: 42.0,
+            chaos: 0.0,
+        };
+        let at_the_usual_quality = maul(&format!("Quality: +20% (augmented)\n{damage}"), "");
+        assert_eq!(compared_dps(&at_the_usual_quality), shown);
+        let corrupted = maul(damage, "\n--------\nCorrupted");
+        assert_eq!(compared_dps(&corrupted), shown);
+    }
+
+    /// The weapons of the offers read on the trade site on 2026-12-26
+    /// (`docs/trade-site-usage.md`), none corrupted: the quality of the offer in percent, the
+    /// physical damage and the attacks per second it shows, the physical DPS the trade site
+    /// compares it by, and the one worked out here.
+    const MEASURED_WEAPONS: [(u32, &str, &str, f64, f64); 10] = [
+        (5, "58-269", "1.60", 300.0, 296.8),
+        (6, "87-250", "1.60", 305.6, 303.2),
+        (5, "174-286", "1.15", 302.45, 301.3),
+        (8, "119-270", "1.40", 302.4, 301.0),
+        (5, "137-321", "1.15", 300.72, 300.15),
+        (9, "119-276", "1.40", 304.5, 303.1),
+        (4, "159-262", "1.25", 303.13, 301.875),
+        (9, "155-261", "1.35", 309.15, 307.8),
+        (8, "89-235", "1.67", 300.6, 298.93),
+        (6, "214-326", "1.00", 306.0, 304.5),
+    ];
+
+    #[test]
+    fn the_physical_dps_compared_is_never_above_the_one_the_trade_site_measured() {
+        for (quality, damage, speed, measured, expected) in MEASURED_WEAPONS {
+            let weapon = maul(
+                &format!(
+                    "Quality: +{quality}% (augmented)\nPhysical Damage: {damage} (augmented)\n\
+                     Attacks per Second: {speed}"
+                ),
+                "",
+            );
+            let compared = compared_dps(&weapon).physical;
+            assert_eq!(compared, expected, "{damage} at {speed}");
+            assert!(compared <= measured, "{damage} at {speed}");
+        }
     }
 
     #[test]

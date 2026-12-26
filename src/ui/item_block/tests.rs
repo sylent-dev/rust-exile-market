@@ -1233,10 +1233,11 @@ fn the_tooltip_of_the_text_of_a_filter_still_shows_under_the_pointer() {
 }
 
 #[test]
-fn the_title_of_the_defences_says_the_quality_compared_and_its_tooltip_why() {
-    // The owner's crown, without quality: its numbers were brought to 20 %.
+fn the_title_of_the_defences_and_of_a_weapon_says_the_quality_compared_and_its_tooltip_why() {
+    // The owner's crown and mace, without quality: their numbers were brought to 20 %.
     let crown = include_str!("../../item/test-items/en-owner-rare-helmet-amanamu.txt");
-    for (language, words, tooltip) in [
+    let mace = include_str!("../../item/test-items/en-owner-rare-two-hand-mace-fractured.txt");
+    let said = [
         (
             Language::English,
             "at 20% quality",
@@ -1248,23 +1249,37 @@ fn the_title_of_the_defences_says_the_quality_compared_and_its_tooltip_why() {
             "Le site d'échange compare chaque offre à 20% de qualité, ou à la sienne si elle \
              est plus haute.",
         ),
-    ] {
-        let mut crown = UnfoldedBlock::new(crown, language, 420.0);
-        let (place, tint) = crown.find(words).expect(words);
-        // In the style of the fill of the prefixes.
-        assert_eq!(tint, color::WEAK);
-        assert!(crown.find(tooltip).is_none());
+    ];
+    for item in [crown, mace] {
+        for (language, words, tooltip) in said {
+            let mut block = UnfoldedBlock::new(item, language, 420.0);
+            let (place, tint) = block.find(words).expect(words);
+            // In the style of the fill of the prefixes.
+            assert_eq!(tint, color::WEAK);
+            assert!(block.find(tooltip).is_none());
 
-        let output = crown.hover(place.center(), 1.0);
-        let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
-        assert!(texts.iter().any(|text| text == tooltip), "{texts:?}");
+            let output = block.hover(place.center(), 1.0);
+            let texts = crate::ui::fixtures::drawn_texts(&output.shapes);
+            assert!(texts.iter().any(|text| text == tooltip), "{texts:?}");
+        }
     }
-    // A tiara at 20 % of quality shows its own number: its title alone.
+    assert!(
+        UnfoldedBlock::new(mace, Language::English, 420.0)
+            .find("Physical DPS: 193")
+            .is_some()
+    );
+    // A tiara and a bow at 20 % of quality show their own numbers: their title alone.
     let tiara = include_str!("../../item/test-items/en-owner-trade-rare-helmet-fractured.txt");
-    let mut tiara = UnfoldedBlock::new(tiara, Language::English, 420.0);
-    assert!(tiara.find("DEFENCES").is_some());
-    assert!(tiara.find("Energy Shield: 511").is_some());
-    assert!(tiara.find("at 20% quality").is_none());
+    let bow = include_str!("../../item/test-items/en-owner-1-0-rare-bow-fractured.txt");
+    for (item, title, number) in [
+        (tiara, "DEFENCES", "Energy Shield: 511"),
+        (bow, "WEAPON", "Physical DPS: 99"),
+    ] {
+        let mut block = UnfoldedBlock::new(item, Language::English, 420.0);
+        assert!(block.find(title).is_some(), "{title}");
+        assert!(block.find(number).is_some(), "{number}");
+        assert!(block.find("at 20% quality").is_none(), "{title}");
+    }
 }
 
 #[test]

@@ -138,7 +138,8 @@ pub(super) fn texts(item: &Item) -> Vec<String> {
     row_texts(rows(item))
 }
 
-/// The rows as texts: a title (`Prefixes 2/3`), a note, or a stat,
+/// The rows as texts: a title (`Prefixes 2/3`; `Defences at 20%` when its numbers were brought
+/// to that quality), a note, or a stat,
 /// first `■ ` for a checked filter, `□ ` for an unchecked one or `⊘ ` for a line the trade
 /// site can't search, then its minimum or its maximum and its roll (`■ +55 to maximum Life
 /// ≥55 [40–60 0.75]`, `■ 18% reduced Movement Speed ≤18`, a line of a prefix or suffix
@@ -165,10 +166,18 @@ pub(super) fn row_texts<'a>(rows: impl IntoIterator<Item = Row<'a>>) -> Vec<Stri
             }) => format!("{filled}/{max} ≤{open}"),
         }
     };
+    let raised = |title: &str, quality: Option<u32>| match quality {
+        Some(quality) => format!("{title} at {quality}%"),
+        None => title.to_owned(),
+    };
     rows.into_iter()
         .map(|row| match row {
             Row::Group(Group::Prefixes(filled)) => format!("Prefixes {}", fill(filled)),
             Row::Group(Group::Suffixes(filled)) => format!("Suffixes {}", fill(filled)),
+            Row::Group(Group::Weapon { raised_to_quality }) => raised("Weapon", raised_to_quality),
+            Row::Group(Group::Defences { raised_to_quality }) => {
+                raised("Defences", raised_to_quality)
+            }
             Row::Group(group) => format!("{group:?}"),
             Row::UnrevealedNote => "Unrevealed note".to_owned(),
             Row::TradeCopyNote => "Trade copy note".to_owned(),
