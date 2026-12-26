@@ -323,14 +323,17 @@ fn log_job(lines: &[LogLine]) -> LayoutJob {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bug_report::fixtures::report_of_two_sessions;
     use crate::bug_report::{ANOTHER_WINDOW, short_lines};
+    use crate::language::Language;
+    use crate::ui::fixtures::{click_frames, drawn_text, run_frame};
 
     /// `label` laid out on one line past `width`: its text drawn, and whether it is cut.
     fn laid_out(label: &str, width: f32) -> (String, bool) {
         let ctx = egui::Context::default();
         crate::ui::install(&ctx);
         let mut drawn = (String::new(), false);
-        crate::ui::fixtures::run_frame(&ctx, egui::RawInput::default(), |ui| {
+        run_frame(&ctx, egui::RawInput::default(), |ui| {
             let job = LayoutJob::simple_singleline(label.to_owned(), text::bubble(), color::TEXT);
             let galley = ui.painter().layout_job(one_line(job, width));
             // The characters drawn, the "…" of a text cut with them.
@@ -380,5 +383,60 @@ mod tests {
         assert!(hidden.format.italics);
         assert_eq!(hidden.format.color, color::FAINT);
         assert_eq!(job.sections[3].format.color, color::WARNING);
+    }
+
+    /// The preview of `report` drawn in `ctx` with `events`: what the player did, and what it
+    /// drew.
+    fn drawn(
+        ctx: &egui::Context,
+        report: &Report,
+        events: Vec<egui::Event>,
+    ) -> (Option<BugReportAction>, egui::FullOutput) {
+        let i18n = Translator::new(Language::English);
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        let mut action = None;
+        let output = run_frame(ctx, input, |ui| {
+            action = BugReportPanel::new(report, &i18n).show(ui);
+        });
+        (action, output)
+    }
+
+    #[test]
+    fn each_pill_of_the_log_chooses_the_session_it_names() {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        let mut report = report_of_two_sessions();
+        let click = |report: &Report, pill: &str| {
+            let (_, output) = drawn(&ctx, report, vec![]);
+            let at = drawn_text(&output.shapes, |text| text == pill)
+                .map(|text| text.pos + text.galley.size() / 2.0)
+                .expect("the pill");
+            let [_, _, (action, _)] = click_frames(at).map(|events| drawn(&ctx, report, events));
+            action
+        };
+        let shows = |report: &Report, log: &str| {
+            let (_, output) = drawn(&ctx, report, vec![]);
+            drawn_text(&output.shapes, |text| text.ends_with(log)).is_some()
+        };
+        let (this, previous) = ("This session", "The previous one");
+
+        // The pill of the session shown does nothing: it is the one chosen.
+        assert!(shows(&report, "Log of this session"));
+        assert_eq!(click(&report, this), None);
+        assert_eq!(
+            click(&report, previous),
+            Some(BugReportAction::Choose(LogSession::Previous))
+        );
+
+        report.choose(LogSession::Previous);
+        assert!(shows(&report, "Log of the previous one"));
+        assert_eq!(click(&report, previous), None);
+        assert_eq!(
+            click(&report, this),
+            Some(BugReportAction::Choose(LogSession::This))
+        );
     }
 }
