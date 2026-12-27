@@ -305,6 +305,22 @@ fn three_open_places_bring_a_tag_for_two_and_for_one_once_one_is_lit() {
 }
 
 #[test]
+fn a_forged_number_of_open_places_brings_a_few_tags() {
+    let ring = ring(
+        "\n--------\n+2147483647 Prefix Modifiers allowed (rune)\n\
+         +2147483647 Suffix Modifiers allowed (rune)",
+    );
+    let stats = stats_of(&ring);
+
+    // Three places and the ten added at most, less the prefix and the two suffixes of the ring.
+    for (key, open) in [(PREFIXES, 12), (SUFFIXES, 11)] {
+        let mut expected = vec![(open, true)];
+        expected.extend((1..open).rev().map(|least| (least, false)));
+        assert_eq!(tags(&stats, &lit(&stats, key, open), key), expected);
+    }
+}
+
+#[test]
 fn in_doubt_it_asks_for_one_open_place_whatever_their_number() {
     let shield = "+69 to maximum Energy Shield";
     // Copied from the in-game trade, a line no modifier holds: two prefixes open at most, and

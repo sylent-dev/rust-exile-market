@@ -790,6 +790,21 @@ fn the_affixes_two_lines_allow_add_up() {
 }
 
 #[test]
+fn a_forged_line_allows_ten_affixes_at_most() {
+    // The first saturates the count of the affixes, the second reads as an infinite number.
+    for number in ["2147483647", &"9".repeat(400)] {
+        let ring = parse(&format!(
+            "Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\n\
+             Item Level: 80\n--------\n+{number} Prefix Modifiers allowed (rune)\n\
+             -{number} Suffix Modifiers allowed (rune)"
+        ));
+        let stats = LineStats::new(&ring, ring.modifiers(), None);
+        assert_eq!(stats.affixes_allowed(Affix::Prefix), 10, "{number}");
+        assert_eq!(stats.affixes_allowed(Affix::Suffix), -10, "{number}");
+    }
+}
+
+#[test]
 fn a_tablet_and_a_corrupted_waystone_have_their_own_affix_limits() {
     let limits = |text: &str| {
         let item = parse(text);
