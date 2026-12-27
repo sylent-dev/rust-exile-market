@@ -3,7 +3,7 @@
 What comes next, in the order it is done, one version after the other, then what is done. The features are described in [specs.md](specs.md). Each step is delivered in its own pull request, which checks its box.
 
 - A step keeps the number it got when it was written, wherever it moves: the archive, the guides and the code name it. The order is the one of this page, not of the numbers.
-- The steps of the version under way are detailed here. The later ones have one line here and their section in [Details of the steps to come](docs/roadmap-details.md), read when the step starts: its text then moves to its line here, with its commits, and to the [archive](docs/roadmap-archive.md) once merged.
+- The steps of the version under way are detailed here. The later ones have one line here and their section in [Details of the steps to come](docs/roadmap-details.md), read when the step starts: its text then moves to its line here, with its commits. Once merged, a step keeps its title and its pull request, which tells the rest; at the release, its line goes to the [archive](docs/roadmap-archive.md).
 - A new idea goes to [backlog.md](backlog.md). The v0.5.0 planned on 2026-12-19 had taken in the volume of the currencies, then the market, while the data of 1.0 were ready: split in three versions on 2026-12-24 (owner).
 
 ## v0.6.0, the search
@@ -15,12 +15,14 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **Q4, the texts and the small rules of the interface** (#374)
   - [x] **Q5, the comments, then the moves of the interface** (#375)
   - [x] **Q6, the desktop: tests, then moves** (#376)
-  - [x] **Q7, the desktop: one rule, one place** (Opus 5.6): commits: (1) on Windows, the focus given back to the game by one taker, where it depends on the order of two calls, and one signature for `Veil::follow`; (2) the darkness of the veil and the waits of X11, each written twice, as one constant; (3) the six operations the `Keyboard` of X11 writes twice; (4) a fix: a window reopened unpinned by a second press of the hotkey asks again where the pointer is, where it stays open until the next move of a pointer already gone. Done on 2026-12-27 (#377): that the player left the window is asked by `Activation::follow_overlay` alone, on every system, and `Veil::follow_overlay` has one signature, so that `OverlayWindow::follow` no longer tells the systems apart; `VEIL_DARKNESS` is in `src/overlay.rs`, the waits in `src/overlay/x11.rs`; the operations of the `Keyboard` of X11 are written in its `impl Server` alone, `src/hotkey/x11/copy.rs` down from 558 lines to 521. What differed: for the fix, what is watched of the pointer carries the number of the opening (`Watched::PressesAndMoves`), in place of the flag the area review proposed, so that nothing has to be raised nor reset, and both sides have their test. Code review on Opus 5.6, short and targeted (8 minutes, 217,000 tokens): no high finding, one medium, two texts, and two low, one applied, the other left to Q8.
+  - [x] **Q7, the desktop: one rule, one place** (#377)
   - [ ] **Q8, the loop of the application** (Opus 5.6): commits: (1) `OverlayWindow::show`, 89 lines, and the half of `ExileMarketApp::logic` that follows the game, their parts named; (2) the view and its bug report as one state, where two fields cross; (3) the nine fakes of the tests of the pointer as one; (4) a fix, found by the code review of Q7 (owner, 2026-12-27): the place of a window opened again worked out again as soon as the height of its item is known, at the end of `show`, unless it is pinned, with its test and its sentence in `specs.md` (Closing by moving away): with the main window minimized, the pointer is judged with the height of the item before, so that the window may stay open until the next move or, very rarely, close wrongly.
+- [ ] **D1, lighter documents: the rules, the lessons, the backlog** (owner, 2026-12-27; Opus 5.6; before Q8; no code): commits: (1) this line; (2) `CLAUDE.md` halved, no rule lost, with the rule of how a document is written; (3) the lessons already sorted removed; (4) the backlog at 40 words an entry, then what the owner agrees to remove.
 - [ ] **Release v0.6.0** (Opus 5.6)
 
 ## v0.7.0, the market
 
+- [ ] **D2, lighter documents: `specs.md`** (Opus 5.6): section by section, the rules of today without their history; the titles named by the code stay. Heaviest first: Stat filters, Offers block, Item block, Window over the game.
 - [ ] **26a, the structure, the probe and what poe2scout gives** (with 25a1; drawing on Opus 5.6, probe on Fable 5.2)
 - [ ] **26b, the wireframes, the mock-up and `specs.md`** (Opus 5.6; the market and the pill of 25a in one mock-up)
 - [ ] **26c, the favorites and the search** (Opus 5.6)
