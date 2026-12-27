@@ -2,7 +2,7 @@
 
 ## Publish a version
 
-1. Run the `security-auditor` subagent on `main` and fix the findings the owner approves (a critical or high one blocks the release), and run the guides of `docs/tests/` again ([the list](tests/README.md)).
+1. Run the `security-auditor` subagent on `main` and fix the findings the owner approves (a critical or high one blocks the release), and run the guides of `docs/tests/linux/` again ([the list](tests/README.md)); those of Windows may run once the version is online.
 2. Update `version` in `Cargo.toml` (then run `cargo build` to update `Cargo.lock`), write the notes of the version in `docs/release-notes/v<version>.md` (for the players: the download, the display mode the game needs, what changed, the known limits) and its [patch notes](#the-patch-notes) in English and French, and merge them into `main`.
 3. Run the Release workflow by hand on `main` (Actions, Release, Run workflow) and wait for its builds on every system: a tag can't be moved, so a build that fails at the tag costs a version number.
 4. Tag the merged commit with the same version and push the tag:
