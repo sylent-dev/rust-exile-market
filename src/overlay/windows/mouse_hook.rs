@@ -14,7 +14,7 @@
 //! where the pointer is and to read the orders of the application: `PostThreadMessage`, which
 //! would wake it at once, and `DispatchMessage` are `unsafe` in `winsafe`. The moves are read at
 //! the tick rather than noted by the hook, which is called for each one: the application takes
-//! them in at each tick all the same, and the hook does no more than before.
+//! them in at each tick all the same, and the hook stays quick.
 //!
 //! While the window over the game is pinned, the hook also takes from the game the click on the
 //! veil, which the clicks go through: it answers Windows that it handled the press, and its

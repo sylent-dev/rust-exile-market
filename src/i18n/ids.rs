@@ -1,6 +1,7 @@
 //! The identifiers of the messages of `locales/`: the messages without arguments, the variants
-//! of [`Message`], and those with arguments, each read by its own method of
-//! [`Translator`](super::Translator).
+//! of [`Message`], and those read by a method of [`Translator`](super::Translator), which have
+//! arguments, but for [`AGE_NOW`], [`ALREADY_OPEN_WHERE`], [`OFFERS_REPORT`],
+//! [`OFFERS_REPORT_START`] and [`DOWNLOAD_QUOTES`].
 
 /// Declares [`Message`], its list for the tests and the identifier of each message in the
 /// `.ftl` files, from one table, so that a message without arguments is declared once.
@@ -275,7 +276,7 @@ messages! {
     WhisperCopyFailed => "whisper-copy-failed",
 }
 
-/// The identifiers of the messages with arguments, each read by its own method.
+/// The identifiers of the messages read by a method of the translator.
 pub(super) const STATUS_BAR: &str = "status-bar";
 pub(super) const LEAGUE_TOOLTIP: &str = "league-tooltip";
 pub(super) const STATUS_MADE_BY: &str = "status-made-by";
@@ -419,7 +420,7 @@ pub(super) const OFFERS_FORBIDDEN: &str = "offers-forbidden";
 pub(super) const OFFERS_FORBIDDEN_HINT: &str = "offers-forbidden-hint";
 pub(super) const OFFERS_REFUSED_HINT: &str = "offers-refused-hint";
 pub(super) const OFFERS_UNREADABLE_HINT: &str = "offers-unreadable-hint";
-/// The words of the two hints above that open the bug report, inside a sentence and first.
+/// The words of the three hints above that open the bug report, inside a sentence and first.
 pub(super) const OFFERS_REPORT: &str = "offers-report";
 pub(super) const OFFERS_REPORT_START: &str = "offers-report-start";
 /// The sentences under the bar of the download of the prices, one drawn at random per

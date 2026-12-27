@@ -2,7 +2,9 @@
 //!
 //! The code never names a message by a string: the messages without arguments are the
 //! variants of [`Message`], and each message with arguments has its own method of
-//! [`Translator`], the only place that knows the names of its arguments.
+//! [`Translator`], the only place that knows the names of its arguments. A few messages
+//! without arguments are read by such a method too, which chooses them or puts them in a
+//! longer text (`ids.rs`).
 
 use std::ops::Range;
 use std::time::Duration;

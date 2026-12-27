@@ -201,8 +201,8 @@ pub struct Activation<S: Screen = XScreen> {
     /// when no item comes (an empty cell), the window becomes it again. Forgotten once no press
     /// waits for its item.
     carry: bool,
-    /// The player leaves the window without a click that the desktop sees (Esc, the pointer
-    /// moved away, a click on the veil): the game becomes the active window again. Never after
+    /// The player leaves the window without a click that the desktop sees
+    /// (`Overlay::close_and_give_back`): the game becomes the active window again. Never after
     /// any other click, where the desktop activates the window clicked.
     back_to_game: bool,
     /// A field of the window was edited at the last frame.
@@ -248,8 +248,8 @@ impl<S: Screen> Activation<S> {
         self.carry = self.state.game().is_some();
     }
 
-    /// The player left the window without a click that the desktop sees (Esc, the pointer
-    /// moved away, a click on the veil): the game becomes the active window again when the
+    /// The player left the window without a click that the desktop sees
+    /// (`Overlay::close_and_give_back`): the game becomes the active window again when the
     /// window closes, at the next [`Self::follow`].
     fn back_to_game(&mut self) {
         self.back_to_game = true;
@@ -282,11 +282,11 @@ impl<S: Screen> Activation<S> {
     }
 
     /// Follows `overlay`, the window over the game, at each frame, once it took in what happened
-    /// since the last one: left without a click that the desktop sees (Esc, the pointer moved
-    /// away, a click on the veil), where the desktop would choose the active window or keep the
-    /// one it has, the game becomes it again; `pending` while a press of
-    /// the hotkey is on its way or waits for its item, read after the active window. When the
-    /// next frame should come, while the window waits for something.
+    /// since the last one: left without a click that the desktop sees
+    /// (`Overlay::close_and_give_back`), where the desktop would choose the active window or keep
+    /// the one it has, the game becomes it again; `pending` while a press of the hotkey is on its
+    /// way or waits for its item, read after the active window. When the next frame should come,
+    /// while the window waits for something.
     pub fn follow_overlay(
         &mut self,
         overlay: &mut Overlay,

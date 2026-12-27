@@ -193,7 +193,7 @@ group-suffixes = Suffixes
 group-explicit = Explicite
 # Les modificateurs d'un unique, sans préfixe ni suffixe.
 group-unique = Unique
-# Les filtres du type de base, du niveau d'objet, des châsses, de la qualité et du niveau requis d'un objet rare, magique ou normal.
+# Les filtres du type de base, de la rareté, du niveau d'objet, des châsses, de la qualité, du niveau requis et des modificateurs non révélés d'un objet rare, magique ou normal.
 group-item = Objet
 group-weapon = Arme
 # L'armure, l'évasion, le bouclier d'énergie, le blocage et la sauvegarde runique d'une pièce d'armure ou d'un bouclier.
