@@ -203,7 +203,7 @@ pub struct Activation<S: Screen = XScreen> {
     carry: bool,
     /// The player leaves the window without a click that the desktop sees
     /// (`Overlay::close_and_give_back`): the game becomes the active window again. Never after
-    /// any other click, where the desktop activates the window clicked.
+    /// a click that the desktop sees, where it activates the window clicked.
     back_to_game: bool,
     /// A field of the window was edited at the last frame.
     editing: bool,

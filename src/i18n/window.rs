@@ -1,4 +1,5 @@
-//! The texts of the window around the item: the status bar, the bubbles, the settings, the bug
+//! The texts of the window around the item: the status bar (the states it joins are in
+//! [`prices`](super::prices) and [`offers`](super::offers)), the bubbles, the settings, the bug
 //! report, and the dialogs of the system in place of the window.
 
 use fluent_bundle::FluentArgs;

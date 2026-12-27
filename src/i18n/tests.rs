@@ -266,12 +266,6 @@ fn every_message_of_the_window_formats_without_errors() {
         assert_holds(&translator.checked_tiers_spoken("T1"), &["T1"]);
         assert_holds(&translator.filter_start_share(90), &["90"]);
         assert_holds(&translator.filter_start_spoken(90), &["90"]);
-        for age in [0, 60, 3600, 86_400] {
-            assert_ne!(translator.age(Duration::from_secs(age)), "", "{language:?}");
-        }
-        for index in 0..DOWNLOAD_QUOTE_COUNT {
-            assert_ne!(translator.download_quote(index), "", "{language:?}");
-        }
     }
 }
 
@@ -294,23 +288,11 @@ fn every_message_of_an_item_formats_without_errors() {
         ] {
             assert_holds(&translator.requirement(requirement, 65), &["65"]);
         }
-        let lines = ["+38 to Armour", "+35 to Evasion"];
-        assert_holds(&translator.hybrid_with(&lines), &lines);
-        assert_holds(
-            &translator.hybrid_part("75–79", "258% increased"),
-            &["75–79", "258% increased"],
-        );
-        for count in [1, 6] {
-            assert_holds(&translator.show_stats(count), &[&count.to_string()]);
-        }
-        assert_holds(&translator.affix_fill(2, 3), &["2", "3"]);
-        assert_holds(&translator.open_places(4), &["4"]);
-        assert_holds(&translator.open_places_up_to(4), &["4"]);
     }
 }
 
 #[test]
-fn every_message_of_the_filters_formats_without_errors() {
+fn every_message_of_the_stats_and_of_the_filters_formats_without_errors() {
     let properties = [
         Property::ItemLevel,
         Property::Sockets,
@@ -361,6 +343,18 @@ fn every_message_of_the_filters_formats_without_errors() {
         for count in [1, 3] {
             assert_holds(&translator.active_filters(count), &[&count.to_string()]);
         }
+        let lines = ["+38 to Armour", "+35 to Evasion"];
+        assert_holds(&translator.hybrid_with(&lines), &lines);
+        assert_holds(
+            &translator.hybrid_part("75–79", "258% increased"),
+            &["75–79", "258% increased"],
+        );
+        for count in [1, 6] {
+            assert_holds(&translator.show_stats(count), &[&count.to_string()]);
+        }
+        assert_holds(&translator.affix_fill(2, 3), &["2", "3"]);
+        assert_holds(&translator.open_places(4), &["4"]);
+        assert_holds(&translator.open_places_up_to(4), &["4"]);
         assert_holds(&translator.open_places_or_more(4), &["4"]);
         for affix in [Affix::Prefix, Affix::Suffix] {
             assert_holds(&translator.open_affixes_or_more(affix, 4), &["4"]);
@@ -372,6 +366,12 @@ fn every_message_of_the_filters_formats_without_errors() {
 fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
     for language in Language::ALL {
         let translator = Translator::new(language);
+        for age in [0, 60, 3600, 86_400] {
+            assert_ne!(translator.age(Duration::from_secs(age)), "", "{language:?}");
+        }
+        for index in 0..DOWNLOAD_QUOTE_COUNT {
+            assert_ne!(translator.download_quote(index), "", "{language:?}");
+        }
         for count in [0, 1, 4, 23] {
             assert_holds(&translator.offers(count), &[&count.to_string()]);
         }

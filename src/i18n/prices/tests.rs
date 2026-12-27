@@ -165,8 +165,4 @@ fn the_note_of_an_estimate_names_the_kind_of_quality_searched() {
         french.estimate_median(3, Some(Catalyst::Attack), None),
         "Médiane des 3 offres similaires de qualité d'attaque."
     );
-    assert_eq!(
-        french.offer_quality_kind(Catalyst::Caster),
-        "Qualité de sorts"
-    );
 }

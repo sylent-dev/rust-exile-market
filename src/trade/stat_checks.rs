@@ -1,5 +1,6 @@
 //! Whether the filters of the copied item, as the player left them, compare its stats: what its
-//! price needs to be estimated from a search.
+//! price needs to be estimated from a search. Its three answers are pinned on real items in
+//! `src/ui/item_stats/tests.rs`, which reads the filters an item starts with.
 
 use super::query::SearchFilters;
 use super::stat_filters::LineStats;

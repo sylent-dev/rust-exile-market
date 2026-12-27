@@ -11,6 +11,16 @@ fn the_gold_fee_of_an_offer_is_written_in_each_language() {
 }
 
 #[test]
+fn the_kind_of_quality_of_an_offer_is_written_in_french() {
+    let french = Translator::new(Language::French);
+
+    assert_eq!(
+        french.offer_quality_kind(Catalyst::Caster),
+        "Qualité de sorts"
+    );
+}
+
+#[test]
 fn the_hint_of_a_failed_search_holds_its_link_in_each_language() {
     for language in Language::ALL {
         let translator = Translator::new(language);
@@ -33,8 +43,6 @@ fn the_hint_of_a_failed_search_holds_its_link_in_each_language() {
 
 #[test]
 fn the_count_and_no_offer_say_online_only_among_the_sellers_in_person() {
-    use crate::trade::query::Sellers;
-
     for (language, count, online, none, none_online) in [
         (
             Language::English,
