@@ -9,7 +9,7 @@ What comes next, in the order it is done, one version after the other, then what
 ## v0.6.1, the total of the item rarity
 
 - [x] **22ah, the total of a stat two modifiers give** (#382)
-- [ ] **Release v0.6.1** (Opus 5.6)
+- [x] **Release v0.6.1** (#383; Opus 5.6), its security audit kept to the changes since v0.6.0 (owner, 2026-12-27)
 
 ## v0.7.0, the market
 
