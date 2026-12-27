@@ -106,7 +106,12 @@ pub enum Watched {
     /// The presses of the buttons: the window stays until a click outside it.
     Presses,
     /// The presses and the moves: the window closes when the pointer moves away.
-    PressesAndMoves,
+    PressesAndMoves {
+        /// Which opening of the window. Opened again on another item, it is asked for anew, so
+        /// that the thread tells where the pointer is: away from the new item already, maybe,
+        /// without a move to come that would say so.
+        opening: u64,
+    },
     /// The presses of the buttons, with where the veil is: the window is pinned, and stays
     /// until a click outside it, which never reaches the game on the veil.
     PressesWithVeil(VeilZone),
@@ -484,7 +489,9 @@ impl Overlay {
             return Some(Watched::PressesWithVeil(veil));
         }
         Some(if self.shown?.state.closes_by_moving_away() {
-            Watched::PressesAndMoves
+            Watched::PressesAndMoves {
+                opening: self.openings,
+            }
         } else {
             Watched::Presses
         })

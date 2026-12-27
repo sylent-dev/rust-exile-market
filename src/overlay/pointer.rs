@@ -135,8 +135,8 @@ impl PointerWatch {
     /// closed. Asked at each frame, once what the pointer did is taken in ([`Self::receive`]):
     /// the thread is told when what is watched changed, and after each press it told, changed
     /// or not, which answers that press. An interface that no longer runs never answers.
-    /// Each time it is told that the moves are asked for, the thread first tells where the
-    /// pointer is.
+    /// Each time it is told that the moves are asked for, the window opened again on another
+    /// item included, the thread first tells where the pointer is.
     pub fn watch(&mut self, watched: Option<Watched>) {
         let answers = std::mem::take(&mut self.press_unanswered);
         if answers || self.watched != watched {
@@ -296,7 +296,7 @@ fn once_released(source: &mut impl PointerSource, until: Instant, now: Instant) 
 /// Where the veil is, by what is `watched`: while the window is pinned.
 fn veil(watched: Watched) -> Option<VeilZone> {
     match watched {
-        Watched::Presses | Watched::PressesAndMoves => None,
+        Watched::Presses | Watched::PressesAndMoves { .. } => None,
         Watched::PressesWithVeil(veil) => Some(veil),
     }
 }
@@ -309,7 +309,7 @@ fn events(tick: Tick, watched: Watched, told: &mut Option<Point>) -> Vec<Pointer
     let mut events: Vec<_> = tick.presses.into_iter().map(PointerEvent::Press).collect();
     let moved = match watched {
         Watched::Presses | Watched::PressesWithVeil(_) => None,
-        Watched::PressesAndMoves => tick.pointer.filter(|pointer| *told != Some(*pointer)),
+        Watched::PressesAndMoves { .. } => tick.pointer.filter(|pointer| *told != Some(*pointer)),
     };
     if let Some(pointer) = moved {
         *told = Some(pointer);

@@ -17,6 +17,9 @@ impl PolledPointer for FakePointer {
 const AT: Point = Point { x: 4000, y: 500 };
 const OTHER: Point = Point { x: 10, y: 20 };
 
+/// The presses and the moves watched, the window opened once.
+const MOVES: Watched = Watched::PressesAndMoves { opening: 1 };
+
 /// The veil of a pinned window over a game of 1920 × 1080.
 const VEIL: VeilZone = VeilZone {
     game: ScreenRect {
@@ -177,10 +180,10 @@ fn the_source_keeps_running_while_what_is_watched_changes() {
     let mut seen = Vec::new();
     watch.watch(Some(Watched::Presses));
     record_until_read(&recorded, &mut seen, 1);
-    watch.watch(Some(Watched::PressesAndMoves));
+    watch.watch(Some(MOVES));
     watch.watch(Some(Watched::Presses));
     watch.watch(None);
-    watch.watch(Some(Watched::PressesAndMoves));
+    watch.watch(Some(MOVES));
     record_until_read(&recorded, &mut seen, 2);
     assert_eq!(seen, ["start", "tick", "stop", "start", "tick"]);
 }
@@ -218,7 +221,7 @@ fn the_moves_are_told_between_the_presses_in_order() {
         tick(&[], AT),
     ];
     assert_eq!(
-        events_of(ToldTicks::of(ticks), Watched::PressesAndMoves),
+        events_of(ToldTicks::of(ticks), MOVES),
         [
             PointerEvent::Move(AT),
             PointerEvent::Press(OTHER),
@@ -233,7 +236,7 @@ fn the_moves_are_told_between_the_presses_in_order() {
 fn a_tick_tells_its_presses_then_where_the_pointer_went() {
     let mut told = Some(AT);
 
-    let events = events(tick(&[AT], OTHER), Watched::PressesAndMoves, &mut told);
+    let events = events(tick(&[AT], OTHER), MOVES, &mut told);
 
     assert_eq!(events, [PointerEvent::Press(AT), PointerEvent::Move(OTHER)]);
     assert_eq!(told, Some(OTHER));
@@ -243,10 +246,7 @@ fn a_tick_tells_its_presses_then_where_the_pointer_went() {
 fn a_pointer_that_stays_where_it_was_told_is_no_move() {
     let mut told = Some(AT);
 
-    assert_eq!(
-        events(tick(&[], AT), Watched::PressesAndMoves, &mut told),
-        []
-    );
+    assert_eq!(events(tick(&[], AT), MOVES, &mut told), []);
     assert_eq!(told, Some(AT));
 }
 
@@ -259,7 +259,7 @@ fn a_pointer_that_cant_be_read_is_no_move() {
     let mut told = Some(AT);
 
     assert_eq!(
-        events(unread, Watched::PressesAndMoves, &mut told),
+        events(unread, MOVES, &mut told),
         [PointerEvent::Press(OTHER)]
     );
     assert_eq!(told, Some(AT));
@@ -307,7 +307,7 @@ fn the_place_of_the_pointer_is_told_again_each_time_its_moves_are_asked_for() {
             let _ = woken.send(());
         },
     );
-    watch.watch(Some(Watched::PressesAndMoves));
+    watch.watch(Some(MOVES));
     ticks.send(tick(&[], AT)).unwrap();
     wakes
         .recv_timeout(Duration::from_secs(5))
@@ -321,7 +321,7 @@ fn the_place_of_the_pointer_is_told_again_each_time_its_moves_are_asked_for() {
     // comes after the order that asks for the moves again.
     watch.watch(Some(Watched::Presses));
     ticks.send(tick(&[], AT)).unwrap();
-    watch.watch(Some(Watched::PressesAndMoves));
+    watch.watch(Some(MOVES));
     ticks.send(tick(&[], AT)).unwrap();
     ticks.send(tick(&[], AT)).unwrap();
     // No more ticks: the thread then tells that the pointer can't be read, after every event
@@ -333,6 +333,24 @@ fn the_place_of_the_pointer_is_told_again_each_time_its_moves_are_asked_for() {
             .expect("woken up by a move or by the end of the ticks");
     }
     assert_eq!(events, [PointerEvent::Move(AT), PointerEvent::Move(AT)]);
+}
+
+#[test]
+fn opened_again_on_another_item_the_place_of_the_pointer_is_told_without_a_move() {
+    // The window neither pinned nor closed in between: only its opening changed.
+    let mut driven = Driven::start();
+    driven.watch.watch(Some(MOVES));
+    driven.tell(tick(&[], AT));
+    assert_eq!(driven.told(), [PointerEvent::Move(AT)]);
+
+    // The thread may take a tick before the order sent just before it: the pointer staying at
+    // the same place, one move is told whichever tick comes after the order.
+    driven
+        .watch
+        .watch(Some(Watched::PressesAndMoves { opening: 2 }));
+    driven.tell(tick(&[], AT));
+    driven.tell(tick(&[], AT));
+    assert_eq!(driven.told(), [PointerEvent::Move(AT)]);
 }
 
 #[test]
@@ -349,7 +367,7 @@ fn a_source_that_cant_start_tells_the_clicks_unreadable() {
             let _ = woken.send(());
         },
     );
-    watch.watch(Some(Watched::PressesAndMoves));
+    watch.watch(Some(MOVES));
     wakes
         .recv_timeout(Duration::from_secs(5))
         .expect("woken up when the thread stops");
@@ -488,7 +506,7 @@ fn the_source_is_told_where_the_veil_is_each_time_what_is_watched_changes() {
     // Opened, pinned, its content grown, then opened again on another item.
     let mut mode = Mode::Idle;
     for watched in [
-        Watched::PressesAndMoves,
+        MOVES,
         Watched::PressesWithVeil(VEIL),
         Watched::PressesWithVeil(grown),
         Watched::Presses,
@@ -581,9 +599,9 @@ fn the_window_opened_again_while_a_release_is_owed_leaves_the_source_running() {
         until: now + RELEASE_WAIT,
     };
 
-    let mode = switch(&mut source, owed, Some(Watched::PressesAndMoves), now).unwrap();
+    let mode = switch(&mut source, owed, Some(MOVES), now).unwrap();
 
-    assert_eq!(mode, Mode::Watching(Watched::PressesAndMoves));
+    assert_eq!(mode, Mode::Watching(MOVES));
     assert_eq!(source.calls, [Call::Veil(None)]);
 }
 
@@ -860,7 +878,7 @@ fn a_move_told_is_no_press_to_answer() {
     // Answered, a move would be told again, the thread telling where the pointer is at each
     // order that asks for the moves, and that one answered in its turn: an order a tick.
     let mut driven = Driven::start();
-    let moves = Some(Watched::PressesAndMoves);
+    let moves = Some(MOVES);
     driven.watch.watch(moves);
     assert_eq!(
         [driven.next_call(), driven.next_call(), driven.next_call()],
