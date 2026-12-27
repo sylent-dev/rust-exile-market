@@ -324,7 +324,7 @@ fn left_by_a_click_on_the_veil_while_a_field_is_edited_the_game_gets_the_focus_b
     let mut focus = opened();
     editing(&mut focus);
 
-    assert_eq!(focus.back_to_game(), Gave::Given);
+    assert_eq!(back_to_game(&mut focus.desktop), Gave::Given);
 
     assert_eq!(focus.desktop.activated, [GAME]);
     // The window then hides, and a click in it once it opens again is given back as any other.
@@ -339,11 +339,11 @@ fn left_by_a_click_on_the_veil_while_a_field_is_edited_the_game_gets_the_focus_b
 fn left_while_the_game_or_another_window_has_the_focus_nothing_is_given() {
     // The usual case: the game kept the focus, the window pinned by a click given back since.
     let mut focus = opened();
-    assert_eq!(focus.back_to_game(), Gave::Nothing);
+    assert_eq!(back_to_game(&mut focus.desktop), Gave::Nothing);
 
     // A browser took it meanwhile: it keeps it.
     focus.desktop.foreground = 9;
-    assert_eq!(focus.back_to_game(), Gave::Nothing);
+    assert_eq!(back_to_game(&mut focus.desktop), Gave::Nothing);
 
     assert_eq!(focus.desktop.activated, [] as [u32; 0]);
 }
@@ -354,7 +354,7 @@ fn left_it_tells_a_game_that_cant_get_the_focus_back() {
     editing(&mut focus);
     focus.desktop.refuses = true;
 
-    assert_eq!(focus.back_to_game(), Gave::Failed);
+    assert_eq!(back_to_game(&mut focus.desktop), Gave::Failed);
 
     assert_eq!(focus.desktop.activated, [] as [u32; 0]);
 }

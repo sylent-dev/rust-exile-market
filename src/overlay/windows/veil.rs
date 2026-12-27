@@ -5,15 +5,13 @@
 //! game on Windows).
 
 use std::error::Error;
+use std::time::{Duration, Instant};
 
 use winsafe::{COLORREF, HWND, HwndPlace, POINT, SIZE, co};
 
 use super::is_ours;
-use crate::overlay::ScreenRect;
 use crate::overlay::layered_veil::{self, TITLE, VeilWindow};
-
-/// How opaque the veil is, of 255: 20 % of black (`specs.md`, Visual style).
-const OPACITY: u8 = 51;
+use crate::overlay::{Overlay, ScreenRect, VEIL_DARKNESS};
 
 /// The veil over the game on Windows, its window drawn by the application.
 pub type Veil = layered_veil::Veil<LayeredWindow>;
@@ -23,6 +21,19 @@ impl Veil {
     #[must_use]
     pub fn new() -> Self {
         Self::with(LayeredWindow)
+    }
+
+    /// Follows `overlay`, the window over the game, last drawn at `place`, at each frame, before
+    /// the application draws the veil: the veil shows while that window is pinned. Never waits
+    /// for a frame.
+    pub fn follow_overlay(
+        &mut self,
+        overlay: &Overlay,
+        place: Option<ScreenRect>,
+        _now: Instant,
+    ) -> Option<Duration> {
+        self.follow(overlay.is_pinned(), place);
+        None
     }
 }
 
@@ -41,7 +52,7 @@ impl VeilWindow for LayeredWindow {
         // While it is still hidden: set once it shows, the veil flashed opaque at its first
         // pin (the probe of step 20c5a). Set again at each pin, should eframe ever make the
         // window again, which would lose them.
-        veil.SetLayeredWindowAttributes(COLORREF::from_rgb(0, 0, 0), OPACITY, co::LWA::ALPHA)
+        veil.SetLayeredWindowAttributes(COLORREF::from_rgb(0, 0, 0), VEIL_DARKNESS, co::LWA::ALPHA)
             .map_err(|error| format!("its window can't be made translucent: {error}"))?;
         put_under_overlay(&veil, overlay);
         Ok(())

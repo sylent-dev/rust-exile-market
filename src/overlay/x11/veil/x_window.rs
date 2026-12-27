@@ -24,19 +24,17 @@ use x11rb::protocol::xproto::{
 use x11rb::wrapper::ConnectionExt as _;
 
 use super::Screen;
-use crate::overlay::ScreenRect;
 use crate::overlay::x11::is_button_held;
+use crate::overlay::{ScreenRect, VEIL_DARKNESS};
 use crate::x11::{self as shared, Result, Session};
 
 /// The depth of a visual with an alpha: 24 bits of color and 8 of alpha.
 const ALPHA_DEPTH: u8 = 32;
 /// The bits of the colors in a pixel of that visual, its alpha in the high byte above them.
 const COLORS: u32 = 0x00ff_ffff;
-/// The darkness of the veil, of 255: 20 % of black (`specs.md`, Visual style).
-const DARKNESS: u32 = 255 * 20 / 100;
 /// The pixel of the veil on a visual with an alpha: its darkness as the alpha, and no color,
 /// which black is once multiplied by its alpha, as a compositor expects a pixel.
-const PIXEL: u32 = DARKNESS << 24;
+const PIXEL: u32 = (VEIL_DARKNESS as u32) << 24;
 
 /// What a translucent veil is drawn with: a visual with an alpha, and the colormap that a
 /// window of another visual than its parent's needs.

@@ -58,7 +58,7 @@ impl<W: VeilWindow> Veil<W> {
     /// Follows the window over the game at each frame, before the veil is drawn: the veil shows
     /// while that window, last drawn at `overlay`, is pinned (`is_pinned`), once its own window
     /// is translucent, and hides as soon as it no longer is.
-    pub fn follow(&mut self, is_pinned: bool, overlay: Option<ScreenRect>) {
+    pub(super) fn follow(&mut self, is_pinned: bool, overlay: Option<ScreenRect>) {
         self.state = match (self.state, is_pinned) {
             (State::Hidden | State::GivenUp, false) => State::Hidden,
             (State::Shown, false) => {

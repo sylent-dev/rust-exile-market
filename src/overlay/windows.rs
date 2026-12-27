@@ -8,7 +8,6 @@ use std::sync::{Mutex, PoisonError};
 
 use winsafe::HWND;
 
-use super::Overlay;
 use super::game_focus::{self, Desktop, Frame, GameFocus, KeyboardBack};
 
 mod mouse_hook;
@@ -55,6 +54,14 @@ pub fn is_ours(window: &HWND) -> bool {
 pub fn give_keyboard_back() -> KeyboardBack {
     let held = with_game(|game| std::mem::take(&mut game.keyboard_held));
     game_focus::give_keyboard_back(&mut WindowsDesktop, held)
+}
+
+/// Once the player left the window over the game without a click that the desktop sees (a click on
+/// the veil, which the hook of the mouse takes from the game): the game gets the foreground back
+/// when the window has it ([`game_focus::back_to_game`]). Asked by the one that takes that the
+/// window was left, on every system (`Activation::follow_overlay`).
+pub(super) fn give_back_once_left() {
+    game_focus::back_to_game(&mut WindowsDesktop);
 }
 
 /// The windows of Windows, the game remembered in [`GAME`].
@@ -107,16 +114,6 @@ impl KeyboardFocus {
         Self {
             game: GameFocus::new(WindowsDesktop),
             held: false,
-        }
-    }
-
-    /// Follows `overlay`, the window over the game, at each frame, once it took in what happened
-    /// since the last one: left without a click that the desktop sees (a click on the veil,
-    /// which the hook of the mouse takes from the game), the game gets the foreground back when
-    /// the window has it ([`GameFocus::back_to_game`]).
-    pub fn follow_overlay(&mut self, overlay: &mut Overlay) {
-        if overlay.take_back_to_game() {
-            self.game.back_to_game();
         }
     }
 

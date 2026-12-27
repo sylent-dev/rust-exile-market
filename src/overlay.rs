@@ -75,6 +75,10 @@ pub const WIDTH: f32 = 420.0;
 /// Exiled Exchange 2 uses (`uiSidebarWidth` in `main/src/windowing/GameWindow.ts`).
 const PANEL_WIDTH_PER_HEIGHT: (i32, i32) = (370, 600);
 
+/// The darkness of the veil over the game, of 255: 20 % of black (`specs.md`, Visual style).
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+const VEIL_DARKNESS: u8 = 51;
+
 /// A point of the screen, in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Point {
@@ -102,7 +106,12 @@ pub enum Watched {
     /// The presses of the buttons: the window stays until a click outside it.
     Presses,
     /// The presses and the moves: the window closes when the pointer moves away.
-    PressesAndMoves,
+    PressesAndMoves {
+        /// Which opening of the window. Opened again on another item, it is asked for anew, so
+        /// that the thread tells where the pointer is: away from the new item already, maybe,
+        /// without a move to come that would say so.
+        opening: u64,
+    },
     /// The presses of the buttons, with where the veil is: the window is pinned, and stays
     /// until a click outside it, which never reaches the game on the veil.
     PressesWithVeil(VeilZone),
@@ -465,10 +474,8 @@ impl Overlay {
     /// Whether the player left the window since the last call without a click that the desktop
     /// sees ([`Self::close_and_give_back`]): where the window was the active one (a single screen
     /// on Linux; a field edited on Windows), the game becomes it again. Not after a click that
-    /// the desktop sees, where it activates the window clicked, nor once the game is left. Asked
-    /// by what gives the game back alone: the activation on Linux
-    /// ([`Activation::follow_overlay`]), the keyboard of the window on Windows
-    /// (`KeyboardFocus::follow_overlay`).
+    /// the desktop sees, where it activates the window clicked, nor once the game is left. Told
+    /// once, so asked by [`Activation::follow_overlay`] alone, on every system.
     fn take_back_to_game(&mut self) -> bool {
         std::mem::take(&mut self.back_to_game)
     }
@@ -482,7 +489,9 @@ impl Overlay {
             return Some(Watched::PressesWithVeil(veil));
         }
         Some(if self.shown?.state.closes_by_moving_away() {
-            Watched::PressesAndMoves
+            Watched::PressesAndMoves {
+                opening: self.openings,
+            }
         } else {
             Watched::Presses
         })
@@ -551,10 +560,7 @@ impl Overlay {
     /// item of another hotkey.
     #[cfg_attr(
         not(any(test, target_os = "linux")),
-        expect(
-            dead_code,
-            reason = "only the activation of Linux follows the openings"
-        )
+        expect(dead_code, reason = "only the activation of Linux asks for it")
     )]
     fn opened(&self) -> Option<u64> {
         self.shown.map(|_| self.openings)

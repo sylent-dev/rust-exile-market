@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use global_hotkey::HotKeyState;
 use x11rb::connection::{Connection, RequestConnection as _};
-use x11rb::protocol::xproto::{self, AtomEnum, ConnectionExt as _, KeyButMask, Keycode, Window};
+use x11rb::protocol::xproto::{self, ConnectionExt as _, KeyButMask, Keycode, Window};
 use x11rb::protocol::xtest::{self, ConnectionExt as _};
 
 use crate::hotkey::Shortcut;
@@ -139,21 +139,6 @@ impl Keyboard {
         Ok(Self { session })
     }
 
-    /// The keyboard mapping, read at each copy: the player may change the layout of the
-    /// keyboard meanwhile.
-    fn read_layout(&self) -> Result<Layout> {
-        let connection = self.session.connection();
-        let setup = connection.setup();
-        let mapping = connection
-            .get_keyboard_mapping(setup.min_keycode, setup.max_keycode - setup.min_keycode + 1)?
-            .reply()?;
-        Ok(Layout {
-            min_keycode: setup.min_keycode,
-            keysyms_per_keycode: mapping.keysyms_per_keycode,
-            keysyms: mapping.keysyms,
-        })
-    }
-
     /// The game, when `window` is the helper of the window over the game, made the active window
     /// again; `window` otherwise. Whether the desktop refused to make the game active.
     fn game_in_front(&self, window: Window) -> (Window, bool) {
@@ -172,31 +157,6 @@ impl Keyboard {
         }
     }
 
-    /// The active window, the game in place of the helper of the window over the game; whether
-    /// the desktop refused to make the game active again.
-    fn active_game(&self) -> (Result<Option<Window>>, bool) {
-        match self.session.active_window() {
-            Ok(Some(window)) => {
-                let (window, refused) = self.game_in_front(window);
-                (Ok(Some(window)), refused)
-            }
-            other => (other, false),
-        }
-    }
-
-    /// Just before the keys: the desktop may have activated the helper of the window over the
-    /// game meanwhile (the window becoming the active one as the hotkey was pressed), and the
-    /// window over the game taken the keyboard. The game is made active again and given the
-    /// keyboard back, so that the keys reach it.
-    fn game_in_front_again(&self) {
-        if let Ok(Some(active)) = self.session.active_window() {
-            let (game, _) = self.game_in_front(active);
-            if let Err(error) = self.give_back_keyboard(game) {
-                log::warn!("The keyboard can't be given back to the game: {error}");
-            }
-        }
-    }
-
     /// Asks the desktop to make `game` the active window, and waits until it is, up to
     /// [`ACTIVATION_WAIT`].
     fn bring_back(&self, game: Window) -> Result<()> {
@@ -211,9 +171,67 @@ impl Keyboard {
         }
         Err("the desktop didn't make it active in time".into())
     }
+}
 
+/// What the copy reads from the X server and sends to it: the server itself ([`Keyboard`]),
+/// or a fake one in the tests, the order of these calls being the rule (no test may send keys
+/// to the game).
+trait Server {
+    /// The active window, the game in place of the helper of the window over the game; whether
+    /// the desktop refused to make the game active again.
+    fn active_game(&self) -> (Result<Option<Window>>, bool);
+    /// The class of `window` (`WM_CLASS`).
+    fn window_class(&self, window: Window) -> Result<String>;
     /// Gives the keyboard back to `game`, the active window, when the window over the game has
     /// it, or no window has it (the window over the game just hid).
+    fn give_back_keyboard(&self, game: Window) -> Result<()>;
+    /// Where `window` is on the screen, without its frame; none when it has no size.
+    fn window_rect(&self, window: Window) -> Result<Option<ScreenRect>>;
+    /// Forgets the events received since the last copy.
+    fn drop_events(&self);
+    /// The keyboard mapping, read at each copy: the player may change the layout of the
+    /// keyboard meanwhile.
+    fn layout(&self) -> Result<Layout>;
+    /// Where the pointer is, and whether Ctrl is held.
+    fn pointer(&self) -> Result<Pointer>;
+    /// The keys held, a bit for each keycode, from keycode 0.
+    fn keys_held(&self) -> Result<Vec<u8>>;
+    /// Whether the veil over the game is the window under the pointer: the game doesn't see the
+    /// pointer through it.
+    fn pointer_on_veil(&self) -> Result<bool>;
+    /// Waits for `duration`.
+    fn pause(&self, duration: Duration);
+    /// Just before the keys: the desktop may have activated the helper of the window over the
+    /// game meanwhile (the window becoming the active one as the hotkey was pressed), and the
+    /// window over the game taken the keyboard. The game is made active again and given the
+    /// keyboard back, so that the keys reach it. It may wait up to [`ACTIVATION_WAIT`].
+    fn game_in_front_again(&self);
+    /// Presses or releases a key, `delay_ms` after the previous one.
+    fn fake_key(&self, key: Key<Keycode>, delay_ms: u32) -> Result<()>;
+}
+
+/// Where the pointer is, and whether Ctrl is held.
+#[derive(Debug, Clone, Copy)]
+struct Pointer {
+    position: Point,
+    control: bool,
+}
+
+impl Server for Keyboard {
+    fn active_game(&self) -> (Result<Option<Window>>, bool) {
+        match self.session.active_window() {
+            Ok(Some(window)) => {
+                let (window, refused) = self.game_in_front(window);
+                (Ok(Some(window)), refused)
+            }
+            other => (other, false),
+        }
+    }
+
+    fn window_class(&self, window: Window) -> Result<String> {
+        Ok(window_class(&self.session.window_class(window)?))
+    }
+
     fn give_back_keyboard(&self, game: Window) -> Result<()> {
         let focused = self.session.focused()?;
         let ours = || self.session.is_ours(focused);
@@ -224,7 +242,6 @@ impl Keyboard {
         Ok(())
     }
 
-    /// Where `window` is on the screen, without its frame; none when it has no size.
     fn window_rect(&self, window: Window) -> Result<Option<ScreenRect>> {
         let connection = self.session.connection();
         let geometry = connection.get_geometry(window)?.reply()?;
@@ -242,80 +259,21 @@ impl Keyboard {
         Ok((rect.width > 0 && rect.height > 0).then_some(rect))
     }
 
-    /// The class of `window` (`WM_CLASS`).
-    fn window_class(&self, window: Window) -> Result<String> {
-        let class = self
-            .session
-            .connection()
-            .get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)?
-            .reply()?
-            .value;
-        Ok(window_class(&class))
-    }
-}
-
-/// What the copy reads from the X server and sends to it: the server itself ([`Keyboard`]),
-/// or a fake one in the tests, the order of these calls being the rule (no test may send keys
-/// to the game).
-trait Server {
-    /// The active window, the game in place of the helper of the window over the game; whether
-    /// the desktop refused to make the game active again.
-    fn active_game(&self) -> (Result<Option<Window>>, bool);
-    /// The class of `window` (`WM_CLASS`).
-    fn window_class(&self, window: Window) -> Result<String>;
-    /// Gives the keyboard back to `game`, when the window over the game or no window has it.
-    fn give_back_keyboard(&self, game: Window) -> Result<()>;
-    /// Where `window` is on the screen, without its frame; none when it has no size.
-    fn window_rect(&self, window: Window) -> Result<Option<ScreenRect>>;
-    /// Forgets the events received since the last copy.
-    fn drop_events(&self);
-    /// The keyboard mapping, read at each copy.
-    fn layout(&self) -> Result<Layout>;
-    /// Where the pointer is, and whether Ctrl is held.
-    fn pointer(&self) -> Result<Pointer>;
-    /// The keys held, a bit for each keycode, from keycode 0.
-    fn keys_held(&self) -> Result<Vec<u8>>;
-    /// Whether the veil over the game is the window under the pointer: the game doesn't see the
-    /// pointer through it.
-    fn pointer_on_veil(&self) -> Result<bool>;
-    /// Waits for `duration`.
-    fn pause(&self, duration: Duration);
-    /// See [`Keyboard::game_in_front_again`]: it may wait up to [`ACTIVATION_WAIT`].
-    fn game_in_front_again(&self);
-    /// Presses or releases a key, `delay_ms` after the previous one.
-    fn fake_key(&self, key: Key<Keycode>, delay_ms: u32) -> Result<()>;
-}
-
-/// Where the pointer is, and whether Ctrl is held.
-#[derive(Debug, Clone, Copy)]
-struct Pointer {
-    position: Point,
-    control: bool,
-}
-
-impl Server for Keyboard {
-    fn active_game(&self) -> (Result<Option<Window>>, bool) {
-        Keyboard::active_game(self)
-    }
-
-    fn window_class(&self, window: Window) -> Result<String> {
-        Keyboard::window_class(self, window)
-    }
-
-    fn give_back_keyboard(&self, game: Window) -> Result<()> {
-        Keyboard::give_back_keyboard(self, game)
-    }
-
-    fn window_rect(&self, window: Window) -> Result<Option<ScreenRect>> {
-        Keyboard::window_rect(self, window)
-    }
-
     fn drop_events(&self) {
         self.session.drop_events();
     }
 
     fn layout(&self) -> Result<Layout> {
-        self.read_layout()
+        let connection = self.session.connection();
+        let setup = connection.setup();
+        let mapping = connection
+            .get_keyboard_mapping(setup.min_keycode, setup.max_keycode - setup.min_keycode + 1)?
+            .reply()?;
+        Ok(Layout {
+            min_keycode: setup.min_keycode,
+            keysyms_per_keycode: mapping.keysyms_per_keycode,
+            keysyms: mapping.keysyms,
+        })
     }
 
     fn pointer(&self) -> Result<Pointer> {
@@ -348,7 +306,12 @@ impl Server for Keyboard {
     }
 
     fn game_in_front_again(&self) {
-        Keyboard::game_in_front_again(self);
+        if let Ok(Some(active)) = self.session.active_window() {
+            let (game, _) = self.game_in_front(active);
+            if let Err(error) = self.give_back_keyboard(game) {
+                log::warn!("The keyboard can't be given back to the game: {error}");
+            }
+        }
     }
 
     fn fake_key(&self, key: Key<Keycode>, delay_ms: u32) -> Result<()> {

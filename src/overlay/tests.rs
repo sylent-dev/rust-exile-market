@@ -1003,12 +1003,13 @@ fn the_moves_of_the_pointer_are_watched_only_while_one_can_close_it() {
     let closed = Overlay::default();
     assert_eq!(closed.watched(None), None);
 
+    let moves = Some(Watched::PressesAndMoves { opening: 1 });
     let (overlay, window) = opened_by_the_hotkey(now);
-    assert_eq!(overlay.watched(window), Some(Watched::PressesAndMoves));
+    assert_eq!(overlay.watched(window), moves);
     let (mut overlay, window) = entered(now);
-    assert_eq!(overlay.watched(window), Some(Watched::PressesAndMoves));
+    assert_eq!(overlay.watched(window), moves);
     overlay.moved(AWAY, window, now + ms(100));
-    assert_eq!(overlay.watched(window), Some(Watched::PressesAndMoves));
+    assert_eq!(overlay.watched(window), moves);
     overlay.close_once_left(now + ms(100 + GRACE_MS));
     assert_eq!(overlay.watched(window), None);
 
@@ -1017,6 +1018,27 @@ fn the_moves_of_the_pointer_are_watched_only_while_one_can_close_it() {
     overlay.hotkey(Some(target(ITEM.x, ITEM.y)), Some(now), now);
     overlay.copied(Some(now), Closing::OnClick);
     assert_eq!(overlay.watched(window), Some(Watched::Presses));
+}
+
+#[test]
+fn opened_again_on_another_item_the_moves_are_asked_for_anew() {
+    // The pointer may have stopped away from the new item before its window opens: no move
+    // would tell it, unless the thread is asked again where the pointer is.
+    let now = Instant::now();
+    let (mut overlay, window) = opened_by_the_hotkey(now);
+    let first = overlay.watched(window);
+    overlay.moved(BY_THE_ITEM, window, now + ms(100));
+    assert_eq!(overlay.watched(window), first, "the same opening");
+
+    let later = now + ms(500);
+    overlay.hotkey(Some(target(3000, 400)), Some(later), later);
+    assert_eq!(overlay.watched(window), first, "its item not there yet");
+    overlay.copied(Some(later), Closing::ByMovingAway);
+
+    assert_eq!(
+        overlay.watched(window),
+        Some(Watched::PressesAndMoves { opening: 2 })
+    );
 }
 
 #[test]
