@@ -22,7 +22,7 @@
 //! for it again.
 //!
 //! The game left for another window closes the window over the game, which the thread that
-//! follows the active window tells ([`super::Overlay::game_left`]): nothing is given back to the
+//! follows the active window tells ([`Overlay::game_left`]): nothing is given back to the
 //! game then. What this module does while another window is the active one only lasts until
 //! that is taken in, or for a window that stays open because the active window is no longer
 //! followed, though still read here (the desktop started after the application, the thread
@@ -36,7 +36,7 @@ use std::time::{Duration, Instant};
 
 use x11rb::protocol::xproto::Window;
 
-use super::Overlay;
+use crate::overlay::Overlay;
 use crate::x11::{LazyConnection, Result};
 
 mod x_screen;
@@ -193,7 +193,7 @@ pub struct Activation<S: Screen = XScreen> {
     state: State,
     /// The state at the start of the last [`Self::follow`], which [`Self::lost`] compares.
     before: State,
-    /// The opening of the window followed ([`super::Overlay::opened`]).
+    /// The opening of the window followed ([`Overlay::opened`]).
     opened: Option<u64>,
     /// The hotkey was pressed while the window was, or was becoming, the active one: the window
     /// that opens on its item becomes it again, without asking whether the game holds the

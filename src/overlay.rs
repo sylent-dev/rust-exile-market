@@ -13,23 +13,17 @@
 //! the veil takes it; on Windows, the clicks go through the veil, and the hook of the mouse takes
 //! it ([`VeilZone`]).
 
-#[cfg(target_os = "linux")]
-mod activation;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod pointer;
 // The rules of the focus given back on Windows, tested on Linux too.
 #[cfg(any(target_os = "windows", test))]
 mod game_focus;
 mod keep_zone;
-#[cfg(target_os = "linux")]
-mod keyboard;
 // The rule of the veil of Windows, tested on Linux too.
 #[cfg(any(target_os = "windows", test))]
 mod layered_veil;
 #[cfg(not(target_os = "linux"))]
 mod unsupported;
-#[cfg(target_os = "linux")]
-mod veil;
 // The rule of the clicks the hook of the mouse takes on Windows, tested on Linux too.
 #[cfg(any(target_os = "windows", test))]
 mod veil_clicks;
@@ -45,12 +39,8 @@ use self::windows as system;
 #[cfg(target_os = "linux")]
 use self::x11 as system;
 
-#[cfg(target_os = "linux")]
-pub use self::activation::Activation;
 #[cfg(target_os = "windows")]
 pub use self::game_focus::{Frame, KeyboardBack};
-#[cfg(target_os = "linux")]
-pub use self::keyboard::KeyboardFocus;
 #[cfg(any(target_os = "windows", test))]
 pub use self::layered_veil::TITLE as VEIL_TITLE;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -59,10 +49,10 @@ pub use self::pointer::PointerWatch;
 pub use self::unsupported::Activation;
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub use self::unsupported::{KeyboardFocus, PointerWatch, Veil};
-#[cfg(target_os = "linux")]
-pub use self::veil::Veil;
 #[cfg(target_os = "windows")]
 pub use self::windows::{KeyboardFocus, Veil, give_keyboard_back, is_ours};
+#[cfg(target_os = "linux")]
+pub use self::x11::{Activation, KeyboardFocus, Veil};
 
 use std::time::{Duration, Instant};
 

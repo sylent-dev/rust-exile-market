@@ -1,22 +1,22 @@
-//! The veil over the game while the window over the game is pinned (`specs.md`, Closing by
-//! moving away): a window of the application of its own, over the window of the game and under
-//! the window over the game, which takes the click outside the window whole, its press and its
-//! release, so that the click that closes the window never reaches the game.
+//! The veil over the game under X11, while the window over the game is pinned (`specs.md`,
+//! Closing by moving away): a window of the application of its own, over the window of the game
+//! and under the window over the game, which takes the click outside the window whole, its press
+//! and its release, so that the click that closes the window never reaches the game.
 //!
-//! One judge: [`Overlay`](super::Overlay) says where the veil shows, while the window is pinned
-//! ([`super::Overlay::veil`]), and the thread of the pointer tells it the click on the veil as
-//! any other click, read on the root window, which closes the window. This module only follows,
-//! at each frame: it shows the veil, and hides it once the window is no longer pinned and no
-//! button of the mouse is held. Hidden at the press, the veil would leave the release to the
-//! game, which picks an item of the inventory up at the release (a probe in the owner's game on
-//! 2026-12-20).
+//! One judge: [`Overlay`](crate::overlay::Overlay) says where the veil shows, while the window
+//! is pinned ([`crate::overlay::Overlay::veil`]), and the thread of the pointer tells it the
+//! click on the veil as any other click, read on the root window, which closes the window. This
+//! module only follows, at each frame: it shows the veil, and hides it once the window is no
+//! longer pinned and no button of the mouse is held. Hidden at the press, the veil would leave
+//! the release to the game, which picks an item of the inventory up at the release (a probe in
+//! the owner's game on 2026-12-20).
 
 use std::time::{Duration, Instant};
 
 use x11rb::protocol::xproto::Window;
 
-use super::ScreenRect;
-use super::pointer::TICK;
+use crate::overlay::ScreenRect;
+use crate::overlay::pointer::TICK;
 use crate::x11::{LazyConnection, Result};
 
 mod x_window;
