@@ -109,6 +109,8 @@
 - It writes in French to `outputs/<YYYY-MM-DD>-<branch>-code-review.md`. Summarize its findings to the owner as one numbered plan, apply only what they approve, then open the pull request. A low finding gets the same care as the others (owner, 2026-12-27).
 - On critical code (the guardrails of the trade site, the matching of the game data, what installs code on a player's machine), review again after the fixes, with a test per fix, until no high or medium finding is left. When a second fix lands on the same case, look for the rule that makes the case impossible.
 - A rule that reads the data (a heuristic, a threshold) is measured before it is decided: the wrong cases sorted by cause, the candidates behind a switch, the wrong answers gone against the right ones lost, what the prototype leaves out; the owner chooses, and the rule is written again with its tests.
+- No mutation (the code made wrong to see whether a test catches it) without the owner's go, whatever its name: a probe that changes a rule, a fix taken out. Ask in a question of its own, never in a line of a plan, with how many and about how long; a subagent never runs one (owner, 2026-12-27).
+- The test of a fix is written before the fix: seen failing, then passing.
 - When the owner puts a review off, nothing replaces it: finish the step, say what is left, stop.
 - Dependabot's pull requests: when the owner asks, run `dependency-reviewer` (`outputs/<YYYY-MM-DD>-dependency-review.md`) and give its summary table. Never merge, close or comment one unless asked.
 

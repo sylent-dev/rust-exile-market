@@ -668,7 +668,7 @@ fn a_dps_on_a_whole_number_starts_at_it_and_its_base_still_reaches_it() {
         "Two Hand Maces",
         "Quality: +20% (augmented)\nPhysical Damage: 30-60 (augmented)\n\
          Attacks per Second: 1.40\n--------\n",
-        RARITY,
+        LIFE_ON_KILL,
     );
     let dps: Vec<String> = row_texts(rows_with(&maul, base_type(&maul), starting_at(100)))
         .into_iter()
@@ -1144,7 +1144,7 @@ fn advanced_rare(base: &str, class: &str, implicit: &str, lines: &str) -> Item {
 }
 
 /// A line no pseudo total nor DPS counts, to check on a rare.
-const RARITY: &str = "16% increased Rarity of Items found";
+const LIFE_ON_KILL: &str = "Gain 35 Life per enemy killed";
 
 #[test]
 fn a_total_that_the_lines_of_the_base_reach_compares_nothing() {
@@ -1156,15 +1156,15 @@ fn a_total_that_the_lines_of_the_base_reach_compares_nothing() {
         advanced_rare("Prismatic Ring", "Rings", implicit, lines)
     };
     // Its resistance from its implicit only, which every Prismatic Ring has.
-    let alone = ring(&format!("+125 to Evasion Rating\n{RARITY}"));
+    let alone = ring(&format!("+125 to Evasion Rating\n{LIFE_ON_KILL}"));
     assert_eq!(default_checks(&alone), Unchecked);
     // A small resistance on top, 32 in all: its minimum of 29 within the 30 of the best roll
     // of the implicit.
-    let small = ring(&format!("+8% to Cold Resistance\n{RARITY}"));
+    let small = ring(&format!("+8% to Cold Resistance\n{LIFE_ON_KILL}"));
     assert_eq!(default_checks(&small), Unchecked);
     // 34 in all: its minimum of 31 beyond the best roll, within the 36 it gives with the
     // usual quality of a catalyst, which any Prismatic Ring may have.
-    let catalysed = ring(&format!("+10% to Cold Resistance\n{RARITY}"));
+    let catalysed = ring(&format!("+10% to Cold Resistance\n{LIFE_ON_KILL}"));
     assert_eq!(default_checks(&catalysed), Unchecked);
     assert_eq!(default_checks(&ring("+40% to Cold Resistance")), Checked);
     // Copied from the in-game trade, its implicit without range: its best roll unknown, so
@@ -1174,7 +1174,7 @@ fn a_total_that_the_lines_of_the_base_reach_compares_nothing() {
         "Rings",
         "",
         &format!(
-            "+8% to all Elemental Resistances (implicit)\n--------\n+40% to Cold Resistance\n{RARITY}"
+            "+8% to all Elemental Resistances (implicit)\n--------\n+40% to Cold Resistance\n{LIFE_ON_KILL}"
         ),
     );
     assert_eq!(default_checks(&traded), Unchecked);
@@ -1201,7 +1201,7 @@ fn a_total_that_the_lines_of_the_base_reach_compares_nothing() {
         "Hunter Hood",
         "Helmets",
         "",
-        &format!("+12% to Fire Resistance (rune)\n--------\n{RARITY}"),
+        &format!("+12% to Fire Resistance (rune)\n--------\n{LIFE_ON_KILL}"),
     );
     assert_eq!(default_checks(&helmet), Unchecked);
 }
@@ -1216,7 +1216,7 @@ fn whether_a_total_or_a_dps_compares_the_item_is_told_at_the_share_its_filters_s
         "Prismatic Ring",
         "Rings",
         "+8(7-10)% to all Elemental Resistances",
-        &format!("+16% to Cold Resistance\n{RARITY}"),
+        &format!("+16% to Cold Resistance\n{LIFE_ON_KILL}"),
     );
     // A Temple Maul whose base reaches 27 of DPS with its attack speed: its DPS, compared at
     // 28.6, has a minimum of 25 at 90 %, of 28 at 100 %.
@@ -1226,7 +1226,7 @@ fn whether_a_total_or_a_dps_compares_the_item_is_told_at_the_share_its_filters_s
         "Physical Damage: 17-28 (augmented)\nAttacks per Second: 1.10 (augmented)\n--------\n",
         &format!(
             "10% increased Attack Speed (implicit)\n--------\n\
-             10% increased Physical Damage\n{RARITY}"
+             10% increased Physical Damage\n{LIFE_ON_KILL}"
         ),
     );
 
@@ -1252,7 +1252,7 @@ fn a_dps_that_the_base_of_a_weapon_reaches_compares_nothing() {
     // A small line of physical damage: its base reaches the minimum at 20 % quality.
     let small = maul(
         "Physical Damage: 10-20 (augmented)\nAttacks per Second: 1.00",
-        &format!("20% increased Physical Damage\n{RARITY}"),
+        &format!("20% increased Physical Damage\n{LIFE_ON_KILL}"),
     );
     assert_eq!(default_checks(&small), Unchecked);
     // An attack speed of its base, implicit: every Temple Maul has it. Its DPS reaches
@@ -1262,7 +1262,7 @@ fn a_dps_that_the_base_of_a_weapon_reaches_compares_nothing() {
         "Physical Damage: 17-28 (augmented)\nAttacks per Second: 1.10 (augmented)",
         &format!(
             "10% increased Attack Speed (implicit)\n--------\n\
-             10% increased Physical Damage\n{RARITY}"
+             10% increased Physical Damage\n{LIFE_ON_KILL}"
         ),
     );
     assert_eq!(default_checks(&fast), Unchecked);
@@ -1349,7 +1349,7 @@ fn the_physical_dps_under_the_usual_quality_is_searched_as_the_trade_site_compar
         "Two Hand Maces",
         "Quality: +10% (augmented)\nPhysical Damage: 20-40 (augmented)\n\
          Attacks per Second: 1.00\n--------\n",
-        &format!("100% increased Physical Damage\n{RARITY}"),
+        &format!("100% increased Physical Damage\n{LIFE_ON_KILL}"),
     );
     assert_eq!(
         weapon_rows(&maul),
@@ -1392,7 +1392,7 @@ fn a_weapon_without_physical_damage_says_no_quality_after_its_title() {
         "Temple Maul",
         "Two Hand Maces",
         "Fire Damage: 26-47 (fire)\nAttacks per Second: 1.30\n--------\n",
-        &format!("Adds 26 to 47 Fire Damage\n{RARITY}"),
+        &format!("Adds 26 to 47 Fire Damage\n{LIFE_ON_KILL}"),
     );
     assert_eq!(maul.quality(), None);
     assert_eq!(weapon_rows(&maul), ["Weapon", "■ ElementalDps: 47 ≥42"]);
@@ -1666,7 +1666,7 @@ fn a_defence_any_item_of_the_base_reaches_starts_unchecked() {
     );
     // A crown whose armour comes from a rune alone, which any crown may have: 197 × 1.2.
     let rune = "20% increased Armour, Evasion and Energy Shield (rune)";
-    let rune_alone = crown(236, &format!("{rune}\n--------\n{RARITY}"));
+    let rune_alone = crown(236, &format!("{rune}\n--------\n{LIFE_ON_KILL}"));
     assert_eq!(
         defence_rows(&rune_alone)[1..],
         ["□ Defence(Armour): 282 ≥253"]
@@ -1769,7 +1769,7 @@ fn a_rare_whose_defence_alone_is_checked_is_compared_by_it() {
     let rolled = crown(333, "69% increased Armour");
     assert_eq!(default_checks_with(&rolled, totals_hidden()), Checked);
     // The armour of its base: nothing compares it until the player checks a line.
-    let bare = crown(197, RARITY);
+    let bare = crown(197, LIFE_ON_KILL);
     assert_eq!(default_checks_with(&bare, totals_hidden()), Unchecked);
 }
 

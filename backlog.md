@@ -59,7 +59,8 @@ The next ones are about the copies of the in-game trade, which name no modifier:
 - **The line a refused search names isn't told to the player** (2026-12-14). Mock-up first.
 - **What the site answers to an id or an option it doesn't list** (2026-12-14): two searches, on the owner's go.
 - **A list of stats cut short** would leave most lines unsearchable for a day (2026-12-14, never seen). Believe a list only when it holds most of the ids.
-- **The nine pseudo ids are never checked** against the list of the site (2026-12-15): one renumbered has the whole search refused.
+- **The nine pseudo ids and that of the total of the item rarity are never checked** against the list of the site (2026-12-15): one renumbered has the whole search refused.
+- **A crafted modifier in the sum of a stat** isn't measured (2026-12-27): if the site adds it up, a maximum typed on the ordinary line of the same stat rules the item out. One search (owner's go), then 15 lines.
 
 ### Security, low
 
@@ -90,6 +91,7 @@ Each one replaces a guess of the parser or of a test:
 - **A suffix of Ulaman on the shields**, which RePoE doesn't translate (2026-12-23): its two lines find no tier. No text borrowed from another stat (owner).
 - **The uniques poe2scout still writes as before 1.0** (2026-12-23): 19 of about 1,900 lines get no roll. Count again.
 - **A French line two English stats write** may take the place of another (2026-11-12). No modifier had both then; check on the data of 1.0.
+- **Two affixes of one text that are two stats** (2026-12-27): added up, they would rule their item out. A script found none in the data of 1.0; the generator should stop on a new one: 60 to 80 lines.
 - **An essence or an alloy whose tags are all at 0** is left out in silence (2026-12-26): stop the generator; about 5 lines, critical code.
 
 ### A player, a machine or a version

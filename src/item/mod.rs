@@ -260,6 +260,18 @@ impl Item {
         self.class == labels::Labels::of(self.language).jewels
     }
 
+    /// A tablet, of any rarity.
+    #[must_use]
+    pub fn is_tablet(&self) -> bool {
+        self.class == labels::Labels::of(self.language).tablets
+    }
+
+    /// A waystone or a tablet, whose lines change a map, not the player who holds it.
+    #[must_use]
+    pub fn changes_a_map(&self) -> bool {
+        self.is_waystone() || self.is_tablet()
+    }
+
     /// A ring, an amulet or a jewel, whose quality is that of a catalyst: it raises the
     /// modifiers of its kind, an implicit too, instead of the base.
     #[must_use]

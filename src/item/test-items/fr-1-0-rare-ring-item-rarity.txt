@@ -1,0 +1,22 @@
+Classe d'objet: Bagues
+Rareté: Rare
+ Nœud apocalyptique
+Bague prismatique
+--------
+Prérequis : Niveau 52
+--------
+Niveau de l'objet: 82
+--------
+{ Modificateur Implicite — Élémentaire, Feu, Froid, Foudre, Résistance }
++10(7-10)% à toutes les Résistances Élémentaires
+--------
+{ Préfixe : « Éclatant » (Palier : 2) — Dégâts, Élémentaire, Foudre }
+31(29-34)% d'Augmentation des Dégâts de Foudre
+{ Préfixe : « du Pirate » (Palier : 2) — Cession }
+15(12-15)% d'Augmentation de la Rareté des Objets cédés
+{ Préfixe : « Régulier » (Palier : 3) — Attaque }
++204(168-236) au Score de Précision
+{ Suffixe : « de la Conquête » (Palier : 3) — Vie }
+Vous gagnez 20(19-28) de Vie par Ennemi Tué
+{ Suffixe : « de l'Archéologie » (Palier : 1) — Cession }
+17(15-18)% d'Augmentation de la Rareté des Objets cédés

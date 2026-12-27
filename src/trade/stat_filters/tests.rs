@@ -280,6 +280,322 @@ fn a_local_and_a_global_stat_are_both_searched() {
     );
 }
 
+/// The stat filters of a French ring of the explicit modifiers `lines`, one modifier each, its
+/// lines checked with the limits `limits`, in their order.
+fn searched_together(lines: &str, limits: &[(&str, &str)]) -> Vec<StatFilter> {
+    let item = parse(&format!(
+        "Classe d'objet: Bagues\nRareté: Rare\nNœud apocalyptique\nBague prismatique\n\
+         --------\nNiveau de l'objet: 82\n--------\n{lines}"
+    ));
+    let filters: Vec<(StatKey, Filter)> = limits
+        .iter()
+        .enumerate()
+        .map(|(modifier, (minimum, maximum))| (key(modifier, 0), filter(minimum, maximum)))
+        .collect();
+    line_stats(&item).stat_filters(refs(&filters))
+}
+
+/// The rarity of a prefix and that of a suffix, two lines of one stat.
+const TWO_RARITIES: &str = "{ Préfixe }\n15% d'Augmentation de la Rareté des Objets cédés\n\
+     { Suffixe }\n17% d'Augmentation de la Rareté des Objets cédés\n\
+     { Préfixe }\n+204 au Score de Précision";
+const RARITY: &str = "explicit.stat_3917489142";
+
+#[test]
+fn two_lines_of_one_stat_are_searched_as_one_filter_of_their_sum() {
+    // The trade site compares a stat by the sum of its modifiers (measured on 2026-12-27): two
+    // filters, from 14 and from 15, found the rings of one of the two.
+    let found = searched_together(TWO_RARITIES, &[("14", ""), ("15", ""), ("184", "")]);
+    assert_eq!(found[0], stat(RARITY, Some(29.0), None));
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!(found[1].minimum, Some(184.0));
+
+    // A fractured one too, searched by the same id; a crafted one has an id of its own.
+    let marked = |mark: &str| {
+        let lines = TWO_RARITIES.replacen("cédés\n", &format!("cédés ({mark})\n"), 1);
+        searched_together(&lines, &[("14", ""), ("15", "")])
+    };
+    assert_eq!(marked("fractured"), [stat(RARITY, Some(29.0), None)]);
+    assert_eq!(
+        marked("crafted"),
+        [
+            stat("crafted.stat_3917489142", Some(14.0), None),
+            stat(RARITY, Some(15.0), None),
+        ]
+    );
+
+    // On a magic item too, whose lines start checked.
+    let magic = parse(
+        "Item Class: Rings\nRarity: Magic\nMagpie's Gold Ring of Raiding\n--------\n\
+         Item Level: 80\n--------\n\
+         { Prefix Modifier }\n15% increased Rarity of Items found\n\
+         { Suffix Modifier }\n17% increased Rarity of Items found",
+    );
+    assert_eq!(
+        limits_of_two(&magic, [("14", ""), ("15", "")]),
+        [(Some(29.0), None)]
+    );
+}
+
+#[test]
+fn the_sum_of_two_lines_never_rules_their_own_item_out() {
+    let limits = |first, second| {
+        let found = searched_together(TWO_RARITIES, &[first, second]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        (found[0].minimum, found[0].maximum)
+    };
+    assert_eq!(limits(("14", "16"), ("15", "18")), (Some(29.0), Some(34.0)));
+    // An increase gives zero at least: an empty minimum adds nothing. It has no most: an empty
+    // maximum leaves the sum without one.
+    assert_eq!(limits(("14", ""), ("", "")), (Some(14.0), None));
+    assert_eq!(limits(("14", "16"), ("15", "")), (Some(29.0), None));
+    assert_eq!(limits(("", ""), ("", "")), (None, None));
+
+    // A reduction takes away: 15% and -5% are 10%, which a search from 14 would rule out.
+    let reduced = TWO_RARITIES.replace("17% d'Augmentation", "5% de Réduction");
+    let limits = |first, second| {
+        let found = searched_together(&reduced, &[first, second]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        (found[0].minimum, found[0].maximum)
+    };
+    assert_eq!(limits(("14", ""), ("", "")), (None, None));
+    // At most 6% of reduction, as its field writes it.
+    assert_eq!(limits(("14", ""), ("", "6")), (Some(8.0), None));
+    // And it never adds: an empty minimum of its field is a maximum of zero.
+    assert_eq!(limits(("14", "16"), ("", "6")), (Some(8.0), Some(16.0)));
+}
+
+#[test]
+fn a_line_left_unchecked_only_widens_the_limits_of_its_stat() {
+    // The trade site adds up every modifier of a stat, checked here or not: 20% increased and
+    // 25% reduced are -5 there, which a search from 18 would rule out (923 jewels between -9
+    // and -1 on 2026-12-27, which no modifier gives alone).
+    let jewel = parse(
+        "Item Class: Jewels\nRarity: Rare\nViper Glimmer\nTime-Lost Sapphire\n--------\n\
+         Item Level: 80\n--------\n{ Prefix Modifier }\nUpgrades Radius to Large\n\
+         25% reduced Effect of Small Passive Skills in Radius\n{ Suffix Modifier }\n\
+         20% increased Effect of Small Passive Skills in Radius",
+    );
+    let limits_of = |checked: StatKey, minimum: &str, maximum: &str| {
+        let found = line_stats(&jewel).stat_filters(refs(&[(checked, filter(minimum, maximum))]));
+        assert_eq!(found.len(), 1, "{found:?}");
+        (found[0].minimum, found[0].maximum)
+    };
+    let (reduced, increased) = (key(0, 1), key(1, 0));
+    assert_eq!(limits_of(increased, "18", ""), (Some(-7.0), None));
+    // A maximum already lets the reduction through.
+    assert_eq!(limits_of(increased, "18", "24"), (Some(-7.0), Some(24.0)));
+    // The increase, left unchecked, widens the maximum of the reduction alone: a minimum of 22
+    // in its field is a maximum of -22.
+    assert_eq!(limits_of(reduced, "22", ""), (None, Some(-2.0)));
+    assert_eq!(limits_of(reduced, "", ""), (None, None));
+
+    // The ring of 15% and 17%: the line unchecked never narrows the minimum.
+    let alone = |minimum, maximum| {
+        let found = searched_together(TWO_RARITIES, &[(minimum, maximum)]);
+        (found[0].minimum, found[0].maximum)
+    };
+    assert_eq!(alone("14", ""), (Some(14.0), None));
+    assert_eq!(alone("14", "16"), (Some(14.0), Some(33.0)));
+}
+
+/// A rare bow whose three accuracies, of a prefix, of a hybrid and of a suffix, aren't next to
+/// each other, and are searched by two ids, local and global.
+const THREE_ACCURACIES: &str = "Item Class: Bows\nRarity: Rare\nGale Thirst\nGemini Bow\n\
+     --------\nItem Level: 82\n--------\n{ Prefix Modifier }\n+204 to Accuracy Rating\n\
+     { Prefix Modifier }\n20% increased Physical Damage\n+67 to Accuracy Rating\n\
+     { Suffix Modifier }\n15% increased Light Radius\n+50 to Accuracy Rating";
+
+#[test]
+fn the_lines_of_one_stat_are_added_up_wherever_they_are_on_the_item() {
+    let bow = parse(THREE_ACCURACIES);
+    let accuracy = |minimum| StatFilter {
+        ids: ["explicit.stat_691932474", "explicit.stat_803737631"]
+            .map(str::to_owned)
+            .to_vec(),
+        ..stat("", Some(minimum), None)
+    };
+    let checked = [
+        (key(0, 0), filter("184", "")),
+        (key(1, 0), filter("18", "")),
+        (key(1, 1), filter("60", "")),
+        (key(2, 1), filter("45", "")),
+    ];
+
+    // The prefix and the hybrid, the example of `specs.md`, its physical damage between them;
+    // at the place of the first.
+    let two = line_stats(&bow).stat_filters(refs(&checked[..3]));
+    assert_eq!(two.len(), 2, "{two:?}");
+    assert_eq!(two[0], accuracy(244.0));
+    assert_eq!(two[1].minimum, Some(18.0));
+    let three = line_stats(&bow).stat_filters(refs(&checked));
+    assert_eq!(three.len(), 2, "{three:?}");
+    assert_eq!(three[0], accuracy(289.0));
+}
+
+/// The limits of the filters of the two lines of one text of `item`, each the first of its
+/// modifier, checked with the limits `limits`.
+fn limits_of_two(item: &Item, limits: [(&str, &str); 2]) -> Vec<(Option<f64>, Option<f64>)> {
+    let [first, second] = limits.map(|(minimum, maximum)| filter(minimum, maximum));
+    let checked = [(key(0, 0), first), (key(1, 0), second)];
+    let found = line_stats(item).stat_filters(refs(&checked));
+    found
+        .iter()
+        .map(|found| (found.minimum, found.maximum))
+        .collect()
+}
+
+#[test]
+fn two_lines_that_are_no_ordinary_affix_keep_a_filter_each() {
+    let ring = |lines: &str| {
+        parse(&format!(
+            "Item Class: Rings\nRarity: Rare\nWoe Loop\nGold Ring\n--------\n\
+             Item Level: 80\n--------\n{lines}"
+        ))
+    };
+    // The sum of two crafted lines isn't measured, and they may be two stats: an alloy gives a
+    // weapon the global accuracy, an ordinary modifier the local one.
+    for lines in [
+        "{ Implicit Modifier }\n+6 to Dexterity\n{ Implicit Modifier }\n+7 to Dexterity",
+        "+6 to Dexterity (rune)\n+7 to Dexterity (rune)",
+        "+6 to Dexterity (enchant)\n+7 to Dexterity (enchant)",
+        "{ Prefix Modifier }\n+6 to Dexterity (crafted)\n\
+         { Suffix Modifier }\n+7 to Dexterity (crafted)",
+    ] {
+        assert_eq!(
+            limits_of_two(&ring(lines), [("5", "6"), ("4", "")]),
+            [(Some(5.0), Some(6.0)), (Some(4.0), None)],
+            "{lines}"
+        );
+    }
+
+    // What a corruption added is searched as an enchantment, but no other ring has it: each
+    // filter keeps what it rules out.
+    let corrupted =
+        ring("+6 to Dexterity (enchant)\n--------\n{ Corruption Enhancement }\n+7 to Dexterity");
+    let both = [(key(0, 0), filter("5", "")), (key(1, 0), filter("5", ""))];
+    let found = line_stats(&corrupted).stat_filters(refs(&both));
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!(found[0].ids, found[1].ids);
+    assert_eq!(
+        [found[0].rules_out, found[1].rules_out],
+        [RulesOut::OfTheLeague, RulesOut::OfTheBase]
+    );
+}
+
+#[test]
+fn two_lines_of_a_tablet_keep_a_filter_each() {
+    // One line of the game data for two stats of the trade site, that of the map and that of
+    // its boss, which an Overseer Tablet holds both: no tablet has three spirits of one. Written
+    // from the game data, no such tablet being copied yet.
+    let tablet = |of_the_map: &str, of_the_boss: &str| {
+        parse(&format!(
+            "Item Class: Tablet\nRarity: Magic\nOverseer Tablet\n--------\nItem Level: 80\n\
+             --------\n{{ Prefix Modifier }}\n{of_the_map}\n{{ Suffix Modifier }}\n{of_the_boss}"
+        ))
+    };
+    let spirits = tablet(
+        "Map contains 1 additional Azmeri Spirit",
+        "Map contains 2 additional Azmeri Spirits",
+    );
+    assert_eq!(
+        limits_of_two(&spirits, [("1", ""), ("2", "")]),
+        [(Some(1.0), None), (Some(2.0), None)]
+    );
+    // The line of the map writes no number: that of the boss keeps its minimum.
+    let essences = tablet(
+        "Map contains an additional Essence",
+        "Map contains 2 additional Essences",
+    );
+    assert_eq!(
+        limits_of_two(&essences, [("", ""), ("2", "")]),
+        [(None, None), (Some(2.0), None)]
+    );
+}
+
+#[test]
+fn two_lines_of_a_unique_keep_a_filter_each() {
+    // Whether a unique holds the local accuracy, the global one or both isn't in the game data.
+    for (lines, second) in [
+        ("+150 to Accuracy Rating\n+50 to Accuracy Rating", 40.0),
+        ("+150 to Accuracy Rating\n-50 to Accuracy Rating", -60.0),
+    ] {
+        assert_eq!(
+            limits_of_two(&unique(lines), [("150", "160"), (&second.to_string(), "")]),
+            [(Some(150.0), Some(160.0)), (Some(second), None)],
+            "{lines}"
+        );
+    }
+}
+
+/// The test items with two prefixes or suffixes of one stat, read on each copy, and how many
+/// such pairs.
+const TWO_AFFIXES_OF_ONE_STAT: [(&str, usize); 11] = [
+    ("en-owner-rare-focus-kurgal.txt", 1),
+    ("en-owner-rare-helmet-ulaman.txt", 1),
+    ("en-owner-trade-rare-helmet-fractured.txt", 1),
+    ("en-rare-bow-fractured.txt", 1),
+    ("fr-1-0-rare-ring-item-rarity.txt", 1),
+    ("fr-1-0-rare-staff.txt", 1),
+    // Its life and its armour and evasion; the life of its implicit stays apart.
+    ("fr-rare-body-armour-two-hybrids.txt", 2),
+    ("fr-rare-focus-kurgal.txt", 1),
+    ("fr-rare-helmet-ulaman.txt", 1),
+    ("fr-trade-rare-bow-mirrored.txt", 1),
+    ("fr-trade-rare-helmet-fractured.txt", 1),
+];
+
+#[test]
+fn every_line_of_the_test_items_keeps_its_own_filter_but_two_affixes_of_one_stat() {
+    let mut summed = Vec::new();
+    for (file, text) in crate::item::test_items::ALL {
+        let item = parse(text);
+        let stats = line_stats(&item);
+        // Each line the trade site searches, from its value to its value, and its own filter.
+        let lines: Vec<((StatKey, Filter), StatFilter)> = stats
+            .lines
+            .iter()
+            .filter_map(|line| {
+                let stat = line.trade_stat()?;
+                let value = stat
+                    .value
+                    .map_or(String::new(), |value| value.copied.to_string());
+                let filter = filter(&value, &value);
+                let own = stat.filter(&filter, stats.line_rules_out(line.key));
+                Some(((line.key, filter), own))
+            })
+            .collect();
+        let (checked, own): (Vec<_>, Vec<_>) = lines.into_iter().unzip();
+        let alone: Vec<StatFilter> = checked
+            .iter()
+            .flat_map(|(key, filter)| stats.stat_filters([(*key, filter)]))
+            .collect();
+        let together = stats.stat_filters(refs(&checked));
+        if together != own || alone != own {
+            summed.push((file, own.len() - together.len()));
+        }
+    }
+    assert_eq!(summed, TWO_AFFIXES_OF_ONE_STAT);
+}
+
+#[test]
+fn a_line_without_number_leaves_the_sum_of_its_stat_without_limit() {
+    let crossbow = parse(
+        "Item Class: Crossbows\nRarity: Rare\nGale Thirst\nTense Crossbow\n--------\n\
+         Item Level: 82\n--------\n{ Suffix Modifier }\nLoads an additional bolt\n\
+         { Suffix Modifier }\nLoads 2 additional bolts",
+    );
+    // One bolt more, a number its line doesn't write: nothing bounds the sum, that line checked
+    // or not.
+    let found = line_stats(&crossbow).stat_filters(refs(&[(key(1, 0), filter("2", "2"))]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!((found[0].minimum, found[0].maximum), (None, None));
+    assert_eq!(
+        limits_of_two(&crossbow, [("", ""), ("2", "2")]),
+        [(None, None)]
+    );
+}
+
 #[test]
 fn a_minimum_above_the_maximum_is_never_searched() {
     assert_eq!(
@@ -602,6 +918,103 @@ fn a_negative_line_counts_against_its_total() {
     );
 }
 
+/// The totals of the item `text`, with the modifiers of the lines each adds up.
+fn totals_of(text: &str) -> Vec<(Pseudo, f64, Vec<usize>)> {
+    line_stats(&parse(text))
+        .pseudo_totals()
+        .iter()
+        .map(|total| {
+            let modifiers = total.lines.iter().map(|key| key.modifier).collect();
+            (total.pseudo, total.value, modifiers)
+        })
+        .collect()
+}
+
+/// A rare ring of these `lines`, from its implicit on.
+fn gold_ring(lines: &str) -> String {
+    format!(
+        "Item Class: Rings\nRarity: Rare\nDoom Knot\nGold Ring\n--------\n\
+         Item Level: 82\n--------\n{lines}"
+    )
+}
+
+#[test]
+fn the_total_of_the_item_rarity_adds_up_the_modifiers_the_trade_site_adds_up() {
+    // The implicit, the rune and the crafted modifier have ids of their own on the trade site,
+    // which its explicit stat doesn't add up: counted, they would rule their own ring out.
+    let marked = |mark: &str| {
+        totals_of(&gold_ring(&format!(
+            "8% increased Rarity of Items found (rune)\n--------\n\
+             {{ Implicit Modifier }}\n12(6-15)% increased Rarity of Items found\n--------\n\
+             {{ Prefix Modifier }}\n15% increased Rarity of Items found{mark}\n\
+             {{ Suffix Modifier }}\n17% increased Rarity of Items found"
+        )))
+    };
+    let both = [(Pseudo::ItemRarity, 32.0, vec![2, 3])];
+    assert_eq!(marked(""), both);
+    assert_eq!(marked(" (fractured)"), both);
+    assert_eq!(marked(" (desecrated)"), both);
+    assert_eq!(marked(" (crafted)"), [(Pseudo::ItemRarity, 17.0, vec![3])]);
+
+    // One modifier is a total too, as the mana; the implicit alone isn't.
+    assert_eq!(
+        totals_of(&gold_ring(
+            "{ Prefix Modifier }\n15% increased Rarity of Items found"
+        )),
+        [(Pseudo::ItemRarity, 15.0, vec![0])]
+    );
+    assert_eq!(
+        totals_of(&gold_ring(
+            "{ Implicit Modifier }\n12(6-15)% increased Rarity of Items found"
+        )),
+        []
+    );
+}
+
+#[test]
+fn the_rarity_of_a_map_isnt_a_total() {
+    // The English data write it as one stat with the rarity of the equipment, whose id finds no
+    // tablet: the total would rule the tablet itself out. The item class alone tells it: the
+    // base of a magic item isn't known before the names of the trade site.
+    for class in ["Tablet", "Waystones"] {
+        for rarity in ["Rarity: Magic", "Rarity: Rare\nDread Sigil"] {
+            assert_eq!(
+                totals_of(&format!(
+                    "Item Class: {class}\n{rarity}\nBountiful Unknown\n--------\n\
+                     Item Level: 80\n--------\n{{ Prefix Modifier }}\n\
+                     9% increased Rarity of Items found in Map"
+                )),
+                [],
+                "{class} {rarity}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_total_of_the_item_rarity_is_searched_apart_from_its_lines() {
+    let item = parse(crate::item::test_items::text(
+        "fr-1-0-rare-ring-item-rarity.txt",
+    ));
+    let stats = line_stats(&item);
+    let total = (FilterKey::Pseudo(Pseudo::ItemRarity), filter("29", ""));
+    let prefix = (FilterKey::Stat(key(2, 0)), filter("14", ""));
+    let suffix = (FilterKey::Stat(key(5, 0)), filter("15", ""));
+
+    assert_eq!(
+        stats.search_filters(std::slice::from_ref(&total)).stats,
+        [stat(RARITY, Some(29.0), None)]
+    );
+    // Its lines checked by hand too: their sum, never added to the total that counts them.
+    assert_eq!(
+        stats.search_filters(&[total, prefix, suffix]).stats,
+        [
+            stat(RARITY, Some(29.0), None),
+            stat(RARITY, Some(29.0), None),
+        ]
+    );
+}
+
 #[test]
 fn a_pseudo_stat_is_searched_by_its_id_before_the_lines() {
     let item = rare_ring(Language::English);
@@ -805,6 +1218,24 @@ fn a_forged_line_allows_ten_affixes_at_most() {
 }
 
 #[test]
+fn forged_lines_allow_ten_affixes_at_most_together() {
+    let suffixes = |rune: &str, implicit: &str| {
+        let amulet = parse(&format!(
+            "Item Class: Amulets\nRarity: Rare\nDoom Idol\nGloam Amulet\n--------\n\
+             Item Level: 79\n--------\n{rune} Suffix Modifiers allowed (rune)\n--------\n\
+             {{ Implicit Modifier }}\n{implicit} Suffix Modifiers allowed"
+        ));
+        LineStats::new(&amulet, amulet.modifiers(), None).affixes_allowed(Affix::Suffix)
+    };
+    let endless = "9".repeat(400);
+
+    // Each line under the bound, their total over it.
+    assert_eq!(suffixes("+8", "+8"), 10);
+    // An infinite number added, the same taken away: not a number, no affix.
+    assert_eq!(suffixes(&format!("+{endless}"), &format!("-{endless}")), 0);
+}
+
+#[test]
 fn a_tablet_and_a_corrupted_waystone_have_their_own_affix_limits() {
     let limits = |text: &str| {
         let item = parse(text);
@@ -824,6 +1255,9 @@ fn a_tablet_and_a_corrupted_waystone_have_their_own_affix_limits() {
         (6, 6, true)
     );
     assert_eq!(limits(tablet), (2, 2, false));
+    // Told by its item class: the base may be of a patch the game data don't know yet.
+    let unknown = tablet.replace("Irradiated", "Unknown");
+    assert_eq!(limits(&unknown), (2, 2, false));
     assert_eq!(
         limits(include_str!(
             "../../item/test-items/en-owner-magic-tablet.txt"

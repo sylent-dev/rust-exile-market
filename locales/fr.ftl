@@ -318,6 +318,7 @@ pseudo-strength = +{ $value } de Force au total
 pseudo-dexterity = +{ $value } de Dextérité au total
 pseudo-intelligence = +{ $value } d'Intelligence au total
 pseudo-all-attributes = +{ $value } à tous les Attributs au total
+pseudo-item-rarity = { $value }% de Rareté des Objets cédés au total
 # Dans le groupe Objet : le nombre de modificateurs non révélés cherché.
 pseudo-unrevealed-modifiers = Modificateurs non révélés : { $value }
 # L'infobulle d'une ligne que le site d'échange ne peut pas chercher (un modificateur ajouté, reformulé ou retiré par un patch), sur deux lignes.
@@ -606,7 +607,7 @@ settings-filters = Filtres
 # Les totaux pseudo d'un objet rare ou magique affichés parmi ses filtres, ou ni affichés ni cherchés.
 settings-pseudo-totals = Afficher les totaux pseudo
 # La ligne sous Afficher les totaux pseudo, ce qu'elle fait.
-settings-pseudo-totals-help = Résistances, vie, mana et attributs additionnés, parmi les filtres.
+settings-pseudo-totals-help = Résistances, vie, mana, attributs et rareté, additionnés.
 # Titre au-dessus des quatre pilules des paliers des modificateurs d'un objet rare qui partent cochés, sous les totaux pseudo.
 settings-checked-tiers = Cocher les modificateurs d'un objet rare
 # La première pilule : aucun palier, tous les modificateurs d'un objet rare partent décochés.

@@ -312,6 +312,7 @@ pseudo-strength = +{ $value } total to Strength
 pseudo-dexterity = +{ $value } total to Dexterity
 pseudo-intelligence = +{ $value } total to Intelligence
 pseudo-all-attributes = +{ $value } total to all Attributes
+pseudo-item-rarity = { $value }% total increased Rarity of Items found
 # In the Item group: the number of unrevealed modifiers searched.
 pseudo-unrevealed-modifiers = Unrevealed modifiers: { $value }
 # The tooltip of a line the trade site can't search (a modifier a patch added, reworded or took out), on two lines.
@@ -595,7 +596,7 @@ settings-filters = Filters
 # The pseudo totals of a rare or magic item shown among its filters, or neither shown nor searched.
 settings-pseudo-totals = Show the pseudo totals
 # The line under Show the pseudo totals, what it does.
-settings-pseudo-totals-help = Resistances, life, mana and attributes added up, among the filters.
+settings-pseudo-totals-help = Resistances, life, mana, attributes and item rarity, added up.
 # Title above the four pills of the tiers of the modifiers of a rare item that start checked, under the pseudo totals.
 settings-checked-tiers = Check the modifiers of a rare item
 # The first pill: no tier, every modifier of a rare item starts unchecked.
