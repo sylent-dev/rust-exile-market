@@ -8,7 +8,7 @@ What comes next, in the order it is done, one version after the other, then what
 
 ## v0.6.0, the search
 
-- [x] **Release v0.6.0** (#380; Opus 5.6), its security audit kept to the changes since v0.5.0 (owner, 2026-12-27)
+- [x] **Release v0.6.0** (#380; Opus 5.6), its security audit kept to the changes since v0.5.0 (owner, 2026-12-27); the advisory of `zbus` of 2026-12-26 accepted before the tag (#381)
 
 ## v0.6.1, the total of the item rarity
 

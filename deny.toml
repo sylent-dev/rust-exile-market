@@ -28,6 +28,12 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant merged into zbus 6; waits for accesskit_unix" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6; waits for accesskit_unix" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6; waits for accesskit_unix" },
+    # A flaw, corrected in zbus 6.9 alone, on Linux through the same screen reader support: a
+    # program of the player's own session can cut it off from D-Bus. The screen reader then loses
+    # the application, which goes on without it (read in accesskit_unix 0.24.2): nothing is read
+    # nor run, and nothing comes from the network. Accepted by the owner on 2026-12-27; to remove
+    # with the three above.
+    { id = "RUSTSEC-2026-0724", reason = "screen readers only, from the player's own session; waits for accesskit_unix" },
 ]
 
 [licenses]

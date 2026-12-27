@@ -99,6 +99,7 @@ Each one replaces a guess of the parser or of a test:
 - **The category of the tower shields**, never sent to the trade site (2026-12-23): search one without its base.
 - **Archives that prove their origin** (security, 2026-11-10): immutable releases, `attest-build-provenance`, and the owner's approval before the publication.
 - **The certificates of the system** rather than built-in ones (2026-11-10): with step 21.
+- **The four exceptions of `zbus` in `deny.toml`** (2026-12-27): on Linux, a program of the player's session can cut the screen reader off. Remove them once eframe brings `zbus` 6 ([AccessKit #881](https://github.com/AccessKit/accesskit/issues/881)).
 
 ## Code
 
