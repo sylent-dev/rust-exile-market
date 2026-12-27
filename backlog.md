@@ -57,6 +57,7 @@ The next ones are about the copies of the in-game trade, which name no modifier:
 - **No price between two leagues** (2026-12-10): for two or three days around 1.0, poe2scout marked none current. Show the permanent leagues (five lines), read the leagues of the trade site, or leave it: the owner's choice, before the next league.
 - **The sleep of the computer and the limits** (2026-11-22, medium): the requests sent before it are counted as more recent. First check on Linux that `Instant` stops; critical code.
 - **The line a refused search names isn't told to the player** (2026-12-14). Mock-up first.
+- **The tooltip of an offer tells its corruption alone** (owner, 2026-12-28): a sanctified or mirrored unique looks like any other. Read both states in the answer of the trade site and write them beside "Corrupted"; mock-up first.
 - **What the site answers to an id or an option it doesn't list** (2026-12-14): two searches, on the owner's go.
 - **A list of stats cut short** would leave most lines unsearchable for a day (2026-12-14, never seen). Believe a list only when it holds most of the ids.
 - **The eleven pseudo ids (totals, unrevealed modifiers, open places) are never checked** against the list of the site (2026-12-15): one renumbered has the whole search refused.
