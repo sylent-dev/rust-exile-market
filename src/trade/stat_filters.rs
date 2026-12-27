@@ -18,10 +18,12 @@
 //! such a filter, and a pseudo total, a DPS or a defence the base reaches starts unchecked.
 
 mod base_reach;
+mod summed_lines;
 
 use base_reach::{
     DefenceStats, ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_defences, base_dps, line_reach,
 };
+use summed_lines::{LineFilter, one_filter_per_stat};
 
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
@@ -676,18 +678,22 @@ impl LineStats {
     }
 
     /// The stat filters of the search, from the filters the player `checked`: the lines the
-    /// trade site can't search are left out.
+    /// trade site can't search are left out, and those of one stat are one filter.
     fn stat_filters<'f>(
         &self,
         checked: impl IntoIterator<Item = (StatKey, &'f Filter)>,
     ) -> Vec<StatFilter> {
-        checked
+        let lines = checked
             .into_iter()
             .filter_map(|(key, filter)| match self.get(key)? {
-                LineStat::Searched(stat) => Some(stat.filter(filter, self.line_rules_out(key))),
+                LineStat::Searched(stat) => Some(LineFilter {
+                    filter: stat.filter(filter, self.line_rules_out(key)),
+                    value: stat.value.map(|value| value.trade),
+                }),
                 LineStat::Continued | LineStat::Unsearchable => None,
             })
-            .collect()
+            .collect();
+        one_filter_per_stat(lines)
     }
 }
 

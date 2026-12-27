@@ -280,6 +280,79 @@ fn a_local_and_a_global_stat_are_both_searched() {
     );
 }
 
+/// The stat filters of a French ring of the explicit modifiers `lines`, one modifier each, its
+/// lines checked with the limits `limits`, in their order.
+fn searched_together(lines: &str, limits: &[(&str, &str)]) -> Vec<StatFilter> {
+    let item = parse(&format!(
+        "Classe d'objet: Bagues\nRareté: Rare\nNœud apocalyptique\nBague prismatique\n\
+         --------\nNiveau de l'objet: 82\n--------\n{lines}"
+    ));
+    let filters: Vec<(StatKey, Filter)> = limits
+        .iter()
+        .enumerate()
+        .map(|(modifier, (minimum, maximum))| (key(modifier, 0), filter(minimum, maximum)))
+        .collect();
+    line_stats(&item).stat_filters(refs(&filters))
+}
+
+/// The rarity of a prefix and that of a suffix, two lines of one stat.
+const TWO_RARITIES: &str = "{ Préfixe }\n15% d'Augmentation de la Rareté des Objets cédés\n\
+     { Suffixe }\n17% d'Augmentation de la Rareté des Objets cédés\n\
+     { Préfixe }\n+204 au Score de Précision";
+const RARITY: &str = "explicit.stat_3917489142";
+
+#[test]
+fn two_lines_of_one_stat_are_searched_as_one_filter_of_their_sum() {
+    // The trade site compares a stat by the sum of its modifiers (measured on 2026-12-27): two
+    // filters, from 14 and from 15, found the rings of one of the two.
+    let found = searched_together(TWO_RARITIES, &[("14", ""), ("15", ""), ("184", "")]);
+    assert_eq!(found[0], stat(RARITY, Some(29.0), None));
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!(found[1].minimum, Some(184.0));
+
+    // A fractured one too, searched by the same id; a crafted one has an id of its own.
+    let marked = |mark: &str| {
+        let lines = TWO_RARITIES.replacen("cédés\n", &format!("cédés ({mark})\n"), 1);
+        searched_together(&lines, &[("14", ""), ("15", "")])
+    };
+    assert_eq!(marked("fractured"), [stat(RARITY, Some(29.0), None)]);
+    assert_eq!(
+        marked("crafted"),
+        [
+            stat("crafted.stat_3917489142", Some(14.0), None),
+            stat(RARITY, Some(15.0), None),
+        ]
+    );
+}
+
+#[test]
+fn the_sum_of_two_lines_never_rules_their_own_item_out() {
+    let limits = |first, second| {
+        let found = searched_together(TWO_RARITIES, &[first, second]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        (found[0].minimum, found[0].maximum)
+    };
+    assert_eq!(limits(("14", "16"), ("15", "18")), (Some(29.0), Some(34.0)));
+    // An increase gives zero at least: an empty minimum adds nothing. It has no most: an empty
+    // maximum leaves the sum without one.
+    assert_eq!(limits(("14", ""), ("", "")), (Some(14.0), None));
+    assert_eq!(limits(("14", "16"), ("15", "")), (Some(29.0), None));
+    assert_eq!(limits(("", ""), ("", "")), (None, None));
+
+    // A reduction takes away: 15% and -5% are 10%, which a search from 14 would rule out.
+    let reduced = TWO_RARITIES.replace("17% d'Augmentation", "5% de Réduction");
+    let limits = |first, second| {
+        let found = searched_together(&reduced, &[first, second]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        (found[0].minimum, found[0].maximum)
+    };
+    assert_eq!(limits(("14", ""), ("", "")), (None, None));
+    // At most 6% of reduction, as its field writes it.
+    assert_eq!(limits(("14", ""), ("", "6")), (Some(8.0), None));
+    // And it never adds: an empty minimum of its field is a maximum of zero.
+    assert_eq!(limits(("14", "16"), ("", "6")), (Some(8.0), Some(16.0)));
+}
+
 #[test]
 fn a_minimum_above_the_maximum_is_never_searched() {
     assert_eq!(
