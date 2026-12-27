@@ -6,7 +6,7 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use global_hotkey::GlobalHotKeyEvent;
+use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 
 use super::{EventSender, GameEvent, OnTheirWay, Press, SharedShortcut, Shortcut, escape, system};
 use crate::clipboard::CopyMarker;
@@ -94,43 +94,55 @@ impl Copier {
         );
     }
 
-    /// Becomes the handler of the hotkey events, which copies at a press of the keys `keys`
-    /// holds while the hotkey is `on` ([`copies_at`]), and tells the window of a press of Esc
-    /// taken from the game ([`escape::is_press`]), the hotkey on or off. Once: `global-hotkey`
-    /// keeps the first handler set.
+    /// Becomes the handler of the hotkey events, which does what each one asks ([`request`]),
+    /// the hotkey of the keys `keys` holds turned `on` or off. Once: `global-hotkey` keeps the
+    /// first handler set.
     pub fn listen(self, on: Arc<AtomicBool>, keys: SharedShortcut) {
         let events = self.events.clone();
         let copier = Mutex::new(self);
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-            if escape::is_escape(event) {
-                if escape::is_press(event) {
-                    events.send(GameEvent::Esc);
-                }
-                return;
-            }
             let shortcut = *keys.lock().unwrap_or_else(PoisonError::into_inner);
-            if copies_at(event, shortcut, on.load(Ordering::Relaxed)) {
-                copier
+            match request(event, shortcut, on.load(Ordering::Relaxed)) {
+                Some(Request::Copy) => copier
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
-                    .copy(shortcut);
+                    .copy(shortcut),
+                Some(Request::Esc) => {
+                    events.send(GameEvent::Esc);
+                }
+                None => {}
             }
         }));
     }
 }
 
-/// Whether `event` sends the copy, the hotkey of `keys` turned `on` or off: a press of these keys
-/// only, so that a press of the previous ones still on its way once they are replaced is ignored;
-/// at the press or at the release of D, as each system lets the keys sent reach the game; none
-/// while the hotkey is off.
-fn copies_at(event: GlobalHotKeyEvent, keys: Shortcut, on: bool) -> bool {
-    on && event.id == keys.hotkey().id() && event.state == system::SENT_AT
+/// What an event of the hotkeys asks of the application.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Request {
+    /// The item under the pointer copied.
+    Copy,
+    /// The window told of a press of Esc, taken from the game.
+    Esc,
+}
+
+/// What `event` asks, the hotkey of `keys` turned `on` or off; none when it asks nothing.
+///
+/// Esc is told whether the hotkey is on or off, since it is taken from the game either way: at
+/// its press, as the game would take the key too, its release telling nothing. The copy is sent
+/// by these keys only, so that a press of the previous ones still on its way once they are
+/// replaced is ignored; at the press or at the release of D, as each system lets the keys sent
+/// reach the game; never while the hotkey is off.
+fn request(event: GlobalHotKeyEvent, keys: Shortcut, on: bool) -> Option<Request> {
+    if event.id == escape::hotkey().id() {
+        return (event.state == HotKeyState::Pressed).then_some(Request::Esc);
+    }
+    let copies = on && event.id == keys.hotkey().id() && event.state == system::SENT_AT;
+    copies.then_some(Request::Copy)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use global_hotkey::HotKeyState;
 
     /// An event of the hotkey of `keys`, in `state`.
     fn event(keys: &str, state: HotKeyState) -> GlobalHotKeyEvent {
@@ -185,27 +197,59 @@ mod tests {
         assert_eq!(count.load(Ordering::SeqCst), 0);
     }
 
+    /// The press or the release of Esc alone.
+    fn esc(state: HotKeyState) -> GlobalHotKeyEvent {
+        GlobalHotKeyEvent {
+            id: escape::hotkey().id(),
+            state,
+        }
+    }
+
     #[test]
     fn a_press_of_the_keys_copies() {
         let ctrl_g = "Ctrl+G".parse().unwrap();
-        assert!(copies_at(event("Ctrl+G", system::SENT_AT), ctrl_g, true));
+        assert_eq!(
+            request(event("Ctrl+G", system::SENT_AT), ctrl_g, true),
+            Some(Request::Copy)
+        );
     }
 
     #[test]
-    fn a_press_of_the_previous_keys_still_on_its_way_copies_nothing() {
+    fn a_press_of_the_previous_keys_still_on_its_way_asks_nothing() {
         let ctrl_g = "Ctrl+G".parse().unwrap();
-        assert!(!copies_at(event("Ctrl+D", system::SENT_AT), ctrl_g, true));
+        assert_eq!(
+            request(event("Ctrl+D", system::SENT_AT), ctrl_g, true),
+            None
+        );
     }
 
     #[test]
-    fn the_other_state_of_the_key_copies_nothing() {
+    fn the_other_state_of_the_key_asks_nothing() {
         let ctrl_d = Shortcut::default();
-        assert!(!copies_at(event("Ctrl+D", not_sent_at()), ctrl_d, true));
+        assert_eq!(request(event("Ctrl+D", not_sent_at()), ctrl_d, true), None);
     }
 
     #[test]
-    fn the_hotkey_off_copies_nothing() {
+    fn the_keys_of_the_hotkey_turned_off_ask_nothing() {
         let ctrl_d = Shortcut::default();
-        assert!(!copies_at(event("Ctrl+D", system::SENT_AT), ctrl_d, false));
+        assert_eq!(
+            request(event("Ctrl+D", system::SENT_AT), ctrl_d, false),
+            None
+        );
+    }
+
+    #[test]
+    fn a_press_of_esc_is_told_with_the_hotkey_on_or_off() {
+        for on in [true, false] {
+            let asked = request(esc(HotKeyState::Pressed), Shortcut::default(), on);
+            assert_eq!(asked, Some(Request::Esc), "the hotkey on: {on}");
+        }
+    }
+
+    #[test]
+    fn the_release_of_esc_asks_nothing() {
+        // Taken from the game with its press: it closes nothing more.
+        let release = esc(HotKeyState::Released);
+        assert_eq!(request(release, Shortcut::default(), true), None);
     }
 }

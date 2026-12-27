@@ -107,7 +107,7 @@ impl ActiveWindow {
                 followed = active;
             }
             // None: the desktop tells no active window, which may be the window over the game
-            // keeping the keyboard (`crate::overlay::keyboard`), or a window outside X11.
+            // keeping the keyboard (`crate::overlay::KeyboardFocus`), or a window outside X11.
             let kind = active.map_or(Active::Unknown, |window| {
                 match self.named(window, &mut classes_told) {
                     Ok(named) => {

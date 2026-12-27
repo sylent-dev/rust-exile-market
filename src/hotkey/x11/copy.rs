@@ -9,12 +9,16 @@ use x11rb::protocol::xproto::{self, AtomEnum, ConnectionExt as _, KeyButMask, Ke
 use x11rb::protocol::xtest::{self, ConnectionExt as _};
 
 use crate::hotkey::Shortcut;
-use crate::hotkey::sent_keys::{Held, Key, copy_keys, modifiers_for_log, send_all};
+use crate::hotkey::sent_keys::{Key, copy_keys, modifiers_for_log, send_all};
 use crate::logging::{BEFORE_CONTROL, OF_CLASS};
 use crate::overlay::{Point, ScreenRect, Target};
 use crate::x11::{self as shared, Result, Session};
 
 use super::window_class;
+
+mod layout;
+
+use layout::{Layout, Released, XK_C, XK_CONTROL_L, modifier_names};
 
 /// How long the copy of the hotkey waits for the desktop to make the game the active window again,
 /// in place of the helper of the window over the game.
@@ -32,53 +36,6 @@ const VEIL_POLL: Duration = Duration::from_millis(5);
 /// the item under it, before the keys: three frames of a game that draws 60 a second. A
 /// guess, kept after a try in the game on 2026-12-24 (`docs/technical-choices.md`).
 const POINTER_SETTLE: Duration = Duration::from_millis(50);
-
-/// The keysyms of the keys pressed or released, from `X11/keysymdef.h`.
-const XK_C: u32 = 0x0063;
-const XK_SHIFT_L: u32 = 0xffe1;
-const XK_SHIFT_R: u32 = 0xffe2;
-const XK_CONTROL_L: u32 = 0xffe3;
-const XK_META_L: u32 = 0xffe7;
-const XK_META_R: u32 = 0xffe8;
-const XK_ALT_L: u32 = 0xffe9;
-const XK_ALT_R: u32 = 0xffea;
-/// The modifiers of a hotkey other than Ctrl, left and right, by their keysyms: Shift, Alt, and
-/// Meta, which some layouts give to the Alt key.
-const MODIFIERS: [(u32, Modifier); 6] = [
-    (XK_SHIFT_L, Modifier::Shift),
-    (XK_SHIFT_R, Modifier::Shift),
-    (XK_ALT_L, Modifier::Alt),
-    (XK_ALT_R, Modifier::Alt),
-    (XK_META_L, Modifier::Alt),
-    (XK_META_R, Modifier::Alt),
-];
-
-/// A modifier of a hotkey other than Ctrl.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Modifier {
-    /// Released around the copy while the player holds it: Ctrl+Shift+C isn't the copy.
-    Shift,
-    /// Left held: Ctrl+Alt+C is the advanced copy of the game, which gives the same text.
-    Alt,
-}
-
-impl Modifier {
-    /// Its name, as the log writes it.
-    fn name(self) -> &'static str {
-        match self {
-            Self::Shift => "Shift",
-            Self::Alt => "Alt",
-        }
-    }
-
-    /// Whether `shortcut` holds it.
-    fn in_shortcut(self, shortcut: Shortcut) -> bool {
-        match self {
-            Self::Shift => shortcut.shift(),
-            Self::Alt => shortcut.alt(),
-        }
-    }
-}
 
 /// The delay the X server waits before each key after the first, in milliseconds, so that a
 /// game that reads the keys at each frame sees each of them (the delay of the `enigo` crate).
@@ -115,7 +72,7 @@ impl CopySender {
     /// `prepare` gave, just before the keys.
     ///
     /// The modifiers of `shortcut` the player released before its key are released once more
-    /// for the game, which didn't see them ([`Held::missed`]).
+    /// for the game, which didn't see them ([`Released`]).
     pub fn send_copy<P>(
         &mut self,
         shortcut: Shortcut,
@@ -329,36 +286,6 @@ trait Server {
     fn fake_key(&self, key: Key<Keycode>, delay_ms: u32) -> Result<()>;
 }
 
-/// The keyboard mapping of the X server: `keysyms_per_keycode` keysyms for each keycode from
-/// `min_keycode`.
-struct Layout {
-    min_keycode: Keycode,
-    keysyms_per_keycode: u8,
-    keysyms: Vec<u32>,
-}
-
-impl Layout {
-    /// The keycode that gives `keysym` ([`keycode_of`]).
-    fn keycode(&self, keysym: u32) -> Option<Keycode> {
-        keycode_of(
-            keysym,
-            self.min_keycode,
-            self.keysyms_per_keycode,
-            &self.keysyms,
-        )
-    }
-
-    /// The keys of [`MODIFIERS`] held in `keymap`.
-    fn held(&self, keymap: &[u8]) -> Vec<(Keycode, Modifier)> {
-        held_modifiers(
-            keymap,
-            self.min_keycode,
-            self.keysyms_per_keycode,
-            &self.keysyms,
-        )
-    }
-}
-
 /// Where the pointer is, and whether Ctrl is held.
 #[derive(Debug, Clone, Copy)]
 struct Pointer {
@@ -504,51 +431,9 @@ fn send_copy<P>(
     Ok(Sent {
         window_class: window.class,
         control_held,
-        released: names(&released.around),
-        missed: names(&released.missed),
+        released: modifier_names(&released.around),
+        missed: modifier_names(&released.missed),
     })
-}
-
-/// The modifiers the keys of a copy release, read right before them (step 6 of [`send_copy`]).
-struct Released {
-    /// Around the copy, then pressed again: the Shift the player holds, with which the game
-    /// wouldn't read Ctrl+C. Alt is left held: Ctrl+Alt+C copies the same text.
-    around: Vec<(Keycode, Modifier)>,
-    /// Once more, for the game, which missed their release ([`missed_modifiers`]).
-    missed: Vec<(Keycode, Modifier)>,
-}
-
-impl Released {
-    /// Those of a copy of `shortcut`, among the keys the player holds (`keymap`, a bit for
-    /// each keycode).
-    fn among(layout: &Layout, shortcut: Shortcut, keymap: &[u8]) -> Self {
-        let held = layout.held(keymap);
-        let missed = missed_modifiers(shortcut, &held, |keysym| layout.keycode(keysym));
-        let around = held
-            .into_iter()
-            .filter(|&(_, modifier)| modifier == Modifier::Shift)
-            .collect();
-        Self { around, missed }
-    }
-
-    /// What the keys of the copy are made from ([`copy_keys`]): these modifiers, and whether
-    /// the player holds Ctrl (`control`).
-    fn held(&self, control: bool) -> Held<Keycode> {
-        let keycodes = |keys: &[(Keycode, Modifier)]| keys.iter().map(|&(key, _)| key).collect();
-        Held {
-            control,
-            others: keycodes(&self.around),
-            missed: keycodes(&self.missed),
-        }
-    }
-}
-
-/// The names of `modifiers`, for the log.
-fn names(modifiers: &[(Keycode, Modifier)]) -> Vec<&'static str> {
-    modifiers
-        .iter()
-        .map(|&(_, modifier)| modifier.name())
-        .collect()
 }
 
 /// Waits until the veil over the game is gone from under the pointer, up to [`VEIL_WAIT`],
@@ -601,8 +486,9 @@ struct KeysWindow {
 
 /// Aims the keys of a copy: reads the window they go to, and gives it the keyboard back from a
 /// field of the window over the game; a failure is told in the result or the log, so that it
-/// doesn't stop the copy. On a single screen, the helper of the window over the game may be active in place of
-/// the game: the game is made active again, so that the copy and the window go to it.
+/// doesn't stop the copy. On a single screen, the helper of the window over the game may be
+/// active in place of the game: the game is made active again, so that the copy and the window
+/// go to it.
 fn aim_keys(server: &impl Server) -> KeysWindow {
     let (window, refused) = server.active_game();
     let class = match &window {
@@ -666,72 +552,6 @@ fn gives_keyboard_back(
         return Ok(true);
     }
     ours()
-}
-
-/// The keycode that gives `keysym` in the first column of the keyboard mapping of the X server
-/// (the first group, without Shift), otherwise in another column (another level or group):
-/// `keysyms_per_keycode` keysyms for each keycode from `min_keycode`.
-fn keycode_of(
-    keysym: u32,
-    min_keycode: Keycode,
-    keysyms_per_keycode: u8,
-    keysyms: &[u32],
-) -> Option<Keycode> {
-    let mut keycodes = keysyms.chunks(usize::from(keysyms_per_keycode).max(1));
-    let offset = keycodes
-        .clone()
-        .position(|keysyms| keysyms.first() == Some(&keysym))
-        .or_else(|| keycodes.position(|keysyms| keysyms.contains(&keysym)))?;
-    min_keycode.checked_add(u8::try_from(offset).ok()?)
-}
-
-/// The keys of [`MODIFIERS`] held in `keymap` (a bit for each keycode, from keycode 0),
-/// with their modifier, read from the first column of the keyboard mapping (`keysyms_per_keycode`
-/// keysyms for each keycode from `min_keycode`).
-fn held_modifiers(
-    keymap: &[u8],
-    min_keycode: Keycode,
-    keysyms_per_keycode: u8,
-    keysyms: &[u32],
-) -> Vec<(Keycode, Modifier)> {
-    keysyms
-        .chunks(usize::from(keysyms_per_keycode).max(1))
-        .zip(min_keycode..=Keycode::MAX)
-        .filter(|&(_, keycode)| {
-            keymap
-                .get(usize::from(keycode / 8))
-                .is_some_and(|byte| byte & (1 << (keycode % 8)) != 0)
-        })
-        .filter_map(|(keysyms, keycode)| {
-            let first = keysyms.first()?;
-            MODIFIERS
-                .iter()
-                .find(|(keysym, _)| keysym == first)
-                .map(|&(_, modifier)| (keycode, modifier))
-        })
-        .collect()
-}
-
-/// The keys of the modifiers of `shortcut` other than Ctrl that the player no longer holds, none
-/// of their keys left or right among `held`: they were released before the key of the hotkey,
-/// which the game didn't see ([`Held::missed`]). Each of their keys (found by `keycode`), since
-/// which one the player pressed is unknown; none of a modifier one of whose keys is held.
-fn missed_modifiers(
-    shortcut: Shortcut,
-    held: &[(Keycode, Modifier)],
-    keycode: impl Fn(u32) -> Option<Keycode>,
-) -> Vec<(Keycode, Modifier)> {
-    let mut missed: Vec<(Keycode, Modifier)> = Vec::new();
-    for (keysym, modifier) in MODIFIERS {
-        if modifier.in_shortcut(shortcut)
-            && !held.iter().any(|&(_, held)| held == modifier)
-            && let Some(key) = keycode(keysym)
-            && !missed.iter().any(|&(missed, _)| missed == key)
-        {
-            missed.push((key, modifier));
-        }
-    }
-    missed
 }
 
 #[cfg(test)]

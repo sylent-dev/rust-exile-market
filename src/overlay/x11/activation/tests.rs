@@ -709,7 +709,7 @@ fn another_window_made_active_lets_the_keys_go_there() {
     assert_eq!(desk.activated, [HELPER]);
 }
 
-/// The game left for another window closes the window over the game (`super::super::Overlay`):
+/// The game left for another window closes the window over the game (`Overlay::game_left`):
 /// the desktop keeps the window the player went to.
 #[test]
 fn closed_by_the_game_left_for_another_window_nothing_is_given_back() {

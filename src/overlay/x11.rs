@@ -1,5 +1,8 @@
-//! The pointer under X11, read by the pointer watch ([`super::PointerWatch`]): `QueryPointer` on the
-//! root window, which needs no grab.
+//! The window over the game under X11: the pointer read by the pointer watch
+//! ([`super::PointerWatch`]), with `QueryPointer` on the root window, which needs no grab; the
+//! window made the active window on a single screen ([`activation`]), the keyboard given to it
+//! while one of its fields is edited ([`keyboard`]), and the window of the veil shown while it
+//! is pinned ([`veil`]).
 
 use std::error::Error;
 
@@ -8,6 +11,14 @@ use x11rb::protocol::xproto::KeyButMask;
 use super::Point;
 use super::pointer::{PointerSource, Polled, PolledPointer};
 use crate::x11::Session;
+
+mod activation;
+mod keyboard;
+mod veil;
+
+pub use self::activation::Activation;
+pub use self::keyboard::KeyboardFocus;
+pub use self::veil::Veil;
 
 /// The presses of the buttons and the place of the pointer, read every few dozen milliseconds.
 pub(super) fn pointer_source() -> Result<impl PointerSource, Box<dyn Error>> {
@@ -23,7 +34,7 @@ const BUTTONS: [KeyButMask; 3] = [
 
 /// Whether a button that counts as a click is held, by the buttons and modifiers the pointer
 /// tells (`mask`).
-pub(super) fn is_button_held(mask: KeyButMask) -> bool {
+fn is_button_held(mask: KeyButMask) -> bool {
     BUTTONS.into_iter().any(|button| mask.contains(button))
 }
 

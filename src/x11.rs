@@ -182,7 +182,9 @@ impl Session {
     /// pointer through it.
     pub fn pointer_on_veil(&self) -> Result<bool> {
         let window = self.pointer()?.child;
-        Ok(window != x11rb::NONE && self.is_ours(window)? && self.is_veil(window)? == Some(true))
+        // Its attributes aren't asked for: no window that the window manager manages has the
+        // class of the veil.
+        Ok(window != x11rb::NONE && self.unmanaged(window, true)? == Some(Unmanaged::Veil))
     }
 
     /// The window that has the keyboard.
@@ -237,8 +239,7 @@ impl Session {
         Ok(game)
     }
 
-    /// Whether `window` is the window over the game: a window of this application that the
-    /// window manager doesn't manage (override-redirect), but the veil under it. A window gone
+    /// Whether `window` is the window over the game ([`Unmanaged::Overlay`]). A window gone
     /// isn't.
     pub fn is_overlay(&self, window: Window) -> Result<bool> {
         let attributes = unless_gone(self.connection.get_window_attributes(window)?.reply())?;
@@ -268,20 +269,25 @@ impl Session {
         window: Window,
         attributes: &GetWindowAttributesReply,
     ) -> Result<bool> {
-        Ok(attributes.override_redirect
-            && self.is_ours(window)?
-            && is_overlay_among_ours(self.is_veil(window)?))
+        let unmanaged = self.unmanaged(window, attributes.override_redirect)?;
+        Ok(unmanaged == Some(Unmanaged::Overlay))
     }
 
-    /// Whether `window` is the veil over the game, which its class tells ([`VEIL_CLASS`]); none
-    /// when the window is gone meanwhile.
-    fn is_veil(&self, window: Window) -> Result<Option<bool>> {
-        let class = unless_gone(
-            self.connection
-                .get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)?
-                .reply(),
-        )?;
-        Ok(class.map(|class| class.value == VEIL_CLASS))
+    /// Which window of this application that the window manager doesn't manage `window` is
+    /// ([`unmanaged`]), the window manager leaving it alone or not (`override_redirect`).
+    fn unmanaged(&self, window: Window, override_redirect: bool) -> Result<Option<Unmanaged>> {
+        unmanaged(
+            override_redirect,
+            || self.is_ours(window),
+            || {
+                let class = unless_gone(
+                    self.connection
+                        .get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)?
+                        .reply(),
+                )?;
+                Ok(class.map(|class| class.value))
+            },
+        )
     }
 
     /// The children of the root window from the bottom of the stack to its top, with their
@@ -425,19 +431,45 @@ pub fn unless_gone<T>(reply: std::result::Result<T, ReplyError>) -> Result<Optio
     }
 }
 
-/// Whether a window of this application that the window manager doesn't manage is the window
-/// over the game, by whether it is the `veil`, none when the window is gone since it was told
-/// of this application: neither the veil nor a window gone is.
-fn is_overlay_among_ours(veil: Option<bool>) -> bool {
-    veil == Some(false)
+/// A window of this application that the window manager doesn't manage (override-redirect).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unmanaged {
+    /// The window over the game.
+    Overlay,
+    /// The veil under it, which only its class tells from it ([`VEIL_CLASS`]).
+    Veil,
+}
+
+/// Which window of this application that the window manager doesn't manage a window is, by its
+/// `override_redirect`, then by whether it `is_ours`, then by its `class`, none when it is gone
+/// meanwhile. None for a managed window, for one of another application and for one gone.
+///
+/// Each is read only when the one before leaves a doubt, since each is a request to the X server,
+/// and the class last: the veil writes its class before its process, so that a window told of
+/// this application has its class already, and a veil being made is never the window over the
+/// game.
+fn unmanaged(
+    override_redirect: bool,
+    is_ours: impl FnOnce() -> Result<bool>,
+    class: impl FnOnce() -> Result<Option<Vec<u8>>>,
+) -> Result<Option<Unmanaged>> {
+    if !override_redirect || !is_ours()? {
+        return Ok(None);
+    }
+    Ok(class()?.map(|class| {
+        if class == VEIL_CLASS {
+            Unmanaged::Veil
+        } else {
+            Unmanaged::Overlay
+        }
+    }))
 }
 
 /// The class of the helper of the window over the game (`WM_CLASS`: its instance, then its class).
 pub const HELPER_CLASS: &[u8] = b"exile-market-helper\0exile-market\0";
 
 /// The class of the veil over the game (`WM_CLASS`: its instance, then its class), which tells
-/// it from the window over the game: both are windows of this application that the window
-/// manager doesn't manage ([`Session::is_overlay`]).
+/// it from the window over the game ([`Unmanaged`]).
 pub const VEIL_CLASS: &[u8] = b"exile-market-veil\0exile-market\0";
 
 /// Whether the keyboard, at `focused`, is in no window: the root window (which gets it when the
@@ -455,12 +487,36 @@ mod tests {
 
     const ROOT: Window = 0x410;
 
+    /// A class but the one of the veil: winit writes the one of the window over the game.
+    const OTHER_CLASS: &[u8] = b"exile-market\0exile-market\0";
+
     #[test]
-    fn among_ours_the_window_over_the_game_is_neither_the_veil_nor_a_window_gone() {
-        assert!(is_overlay_among_ours(Some(false)));
-        assert!(!is_overlay_among_ours(Some(true)));
+    fn the_window_over_the_game_and_the_veil_are_told_apart_by_their_class() {
+        let of_class = |class: &[u8]| {
+            let class = class.to_vec();
+            unmanaged(true, || Ok(true), || Ok(Some(class))).unwrap()
+        };
+
+        assert_eq!(of_class(OTHER_CLASS), Some(Unmanaged::Overlay));
+        assert_eq!(of_class(VEIL_CLASS), Some(Unmanaged::Veil));
+    }
+
+    #[test]
+    fn the_main_window_is_neither_and_costs_no_request() {
+        // Managed by the desktop, of the class of the window over the game.
+        let main_window = unmanaged(false, || panic!("asked"), || panic!("asked"));
+
+        assert_eq!(main_window.unwrap(), None);
+    }
+
+    #[test]
+    fn a_window_of_another_application_or_gone_is_neither() {
+        // A menu of another application, or the veil before it writes its process: its class
+        // isn't read.
+        let menu = unmanaged(true, || Ok(false), || panic!("asked"));
+        assert_eq!(menu.unwrap(), None);
         // The veil destroyed between the two readings of it.
-        assert!(!is_overlay_among_ours(None));
+        assert_eq!(unmanaged(true, || Ok(true), || Ok(None)).unwrap(), None);
     }
 
     /// A connection that counts itself in `connections`, the static of its test, which the
