@@ -442,13 +442,75 @@ fn a_sum_compares_the_item_when_one_of_its_lines_does() {
         rules_out("+6 to Dexterity (enchant)\n+7 to Dexterity (enchant)"),
         RulesOut::OfTheLeague
     );
-    // What a corruption added is searched as an enchantment, but no other ring has it.
+    // What a corruption added is searched as an enchantment, but no other ring has it: first
+    // or last of the two.
     assert_eq!(
         rules_out(
             "+6 to Dexterity (enchant)\n--------\n{ Corruption Enhancement }\n+7 to Dexterity"
         ),
         RulesOut::OfTheBase
     );
+    assert_eq!(
+        rules_out(
+            "{ Corruption Enhancement }\n+7 to Dexterity\n--------\n+6 to Dexterity (enchant)"
+        ),
+        RulesOut::OfTheBase
+    );
+}
+
+#[test]
+fn two_lines_of_a_tablet_or_of_a_unique_keep_a_filter_each() {
+    // One line of the game data for two stats of the trade site, the spirits of the map and
+    // those of its boss, which an Overseer Tablet holds both: no tablet has three of one.
+    let tablet = parse(
+        "Item Class: Tablet\nRarity: Magic\nOverseer Tablet\n--------\nItem Level: 80\n\
+         --------\n{ Prefix Modifier }\nMap contains 1 additional Azmeri Spirit\n\
+         { Suffix Modifier }\nMap contains 2 additional Azmeri Spirits",
+    );
+    let spirits = |minimum| StatFilter {
+        ids: ["explicit.stat_775597083", "explicit.stat_358129101"]
+            .map(str::to_owned)
+            .to_vec(),
+        ..stat("", Some(minimum), None)
+    };
+    let one_and_two = [(key(0, 0), filter("1", "")), (key(1, 0), filter("2", ""))];
+    assert_eq!(
+        line_stats(&tablet).stat_filters(refs(&one_and_two)),
+        [spirits(1.0), spirits(2.0)]
+    );
+
+    // Whether a unique holds one of the two stats or both isn't in the game data. Whichever it
+    // is, each line passes: the other one still widens its limits.
+    let ring = |lines, second| {
+        let limits = [
+            (key(0, 0), filter("150", "160")),
+            (key(1, 0), filter(second, "")),
+        ];
+        let found = line_stats(&unique(lines)).stat_filters(refs(&limits));
+        let limits = found.iter().map(|found| (found.minimum, found.maximum));
+        limits.collect::<Vec<_>>()
+    };
+    assert_eq!(
+        ring("+150 to Accuracy Rating\n+50 to Accuracy Rating", "40"),
+        [(Some(150.0), Some(210.0)), (Some(40.0), None)]
+    );
+    assert_eq!(
+        ring("+150 to Accuracy Rating\n-50 to Accuracy Rating", "-60"),
+        [(Some(100.0), Some(160.0)), (Some(-60.0), None)]
+    );
+}
+
+#[test]
+fn a_line_without_number_leaves_the_sum_of_its_stat_without_limit() {
+    let crossbow = parse(
+        "Item Class: Crossbows\nRarity: Rare\nGale Thirst\nTense Crossbow\n--------\n\
+         Item Level: 82\n--------\n{ Suffix Modifier }\nLoads an additional bolt\n\
+         { Suffix Modifier }\nLoads 2 additional bolts",
+    );
+    // One bolt more, a number its line doesn't write: nothing bounds the sum.
+    let found = line_stats(&crossbow).stat_filters(refs(&[(key(1, 0), filter("2", "2"))]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!((found[0].minimum, found[0].maximum), (None, None));
 }
 
 #[test]
