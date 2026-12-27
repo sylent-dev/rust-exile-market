@@ -230,3 +230,31 @@ fn the_stats_of_the_rules_are_stats_of_the_game_not_inverted() {
         }
     }
 }
+
+#[test]
+fn the_item_rarity_counts_the_lines_searched_by_its_own_id_alone() {
+    let ids = |ids: &[&str]| -> Vec<String> { ids.iter().map(|&id| id.to_owned()).collect() };
+    let game_ids = ids(&[ITEM_RARITY]);
+    let line = |modifier, trade_ids, value| CountedLine {
+        key: StatKey { modifier, line: 0 },
+        trade_ids,
+        game_ids: &game_ids,
+        value,
+    };
+    let explicit = ids(&["explicit.stat_3917489142"]);
+    // As the English data write it, one stat with the rarity of a map.
+    let merged = ids(&["explicit.stat_2306002879", "explicit.stat_3917489142"]);
+    let implicit = ids(&["implicit.stat_3917489142"]);
+
+    let found = totals(&[
+        line(0, &implicit, 12.0),
+        line(1, &explicit, 15.0),
+        line(2, &merged, 17.0),
+    ]);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].pseudo, Pseudo::ItemRarity);
+    assert!((found[0].value - 32.0).abs() < f64::EPSILON);
+    let counted: Vec<usize> = found[0].lines.iter().map(|key| key.modifier).collect();
+    assert_eq!(counted, [1, 2]);
+    assert_eq!(totals(&[line(0, &implicit, 12.0)]).len(), 0);
+}

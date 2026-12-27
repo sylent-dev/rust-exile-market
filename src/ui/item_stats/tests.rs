@@ -1216,16 +1216,29 @@ fn the_ring_of_two_item_rarities_starts_by_their_total_from_both_copies() {
             "17% d'Augmentation de la Rareté",
             "32% d'Augmentation de la Rareté",
         );
+    // The totals, the rarity the last of them, and the lines of rarity.
     let rarities = |item: &Item| -> Vec<String> {
         texts(item)
             .into_iter()
-            .filter(|text| text.contains("ItemRarity") || text.contains("Rareté des Objets"))
+            .skip_while(|text| text != "Pseudo")
+            .filter(|text| {
+                [
+                    "Pseudo",
+                    "ElementalResistance",
+                    "ItemRarity",
+                    "Rareté des Objets",
+                ]
+                .iter()
+                .any(|part| text.contains(part))
+            })
             .collect()
     };
 
     assert_eq!(
         rarities(&parse(copy)),
         [
+            "Pseudo",
+            "□ ElementalResistance: 30 ≥27",
             "■ ItemRarity: 32 ≥29",
             "□ 15% d'Augmentation de la Rareté des Objets cédés ≥14 [0.64 T2 12–15]",
             "□ 17% d'Augmentation de la Rareté des Objets cédés ≥15 [0.92 T1 15–18]",
@@ -1234,6 +1247,8 @@ fn the_ring_of_two_item_rarities_starts_by_their_total_from_both_copies() {
     assert_eq!(
         rarities(&read_again(parse(&in_game_trade))),
         [
+            "Pseudo",
+            "□ ElementalResistance: 30 ≥27",
             "■ ItemRarity: 32 ≥29",
             "□ 32% d'Augmentation de la Rareté des Objets cédés ≥29 [TierUncertain]",
         ]

@@ -321,6 +321,7 @@ fn every_message_of_the_stats_and_of_the_filters_formats_without_errors() {
         Pseudo::Dexterity,
         Pseudo::Intelligence,
         Pseudo::AllAttributes,
+        Pseudo::ItemRarity,
         Pseudo::UnrevealedModifiers,
     ];
     for language in Language::ALL {
@@ -361,6 +362,20 @@ fn every_message_of_the_stats_and_of_the_filters_formats_without_errors() {
             assert_holds(&translator.open_affixes_or_more(affix, 4), &["4"]);
         }
     }
+}
+
+/// The texts of `specs.md`, which the trade site has no stat to take them from.
+#[test]
+fn the_total_of_the_item_rarity_has_its_text_in_every_language() {
+    let text = |language| Translator::new(language).filter_pseudo(Pseudo::ItemRarity, "32");
+    assert_eq!(
+        text(Language::English),
+        "32% total increased Rarity of Items found"
+    );
+    assert_eq!(
+        text(Language::French),
+        "32% de Rareté des Objets cédés au total"
+    );
 }
 
 #[test]

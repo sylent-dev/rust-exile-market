@@ -24,8 +24,9 @@ pub fn open_places_trade_id(affix: Affix) -> &'static str {
     }
 }
 
-/// A pseudo stat of the trade site that is a filter of a row of its own: a total it adds up,
-/// or the number of unrevealed modifiers.
+/// A filter of a row of its own that no line of the item gives alone: a total, by a pseudo stat
+/// of the trade site or by an ordinary one ([`Pseudo::ItemRarity`]), or the number of unrevealed
+/// modifiers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Pseudo {
     /// Fire, cold and lightning, each element of a line counted.
