@@ -13,7 +13,8 @@ use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{
-    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target, Veil,
+    self, Activation, Closing, KeyboardFocus, Overlay, PointerEvent, PointerWatch, ScreenRect,
+    Target, Veil,
 };
 use crate::ui::{self, KeyboardOwner};
 
@@ -28,8 +29,12 @@ pub(super) struct OverlayWindow {
     overlay: Overlay,
     /// The clicks in the game and the moves of the pointer, which close it.
     pointer: PointerWatch,
-    /// Where it was drawn, in physical pixels, while it is open.
+    /// Where it was last drawn, in physical pixels, while it is open: its presses are judged
+    /// there, and its veil is around it.
     place: Option<ScreenRect>,
+    /// Where it shows at the next frame, as high as the item drawn last: the moves of the
+    /// pointer are judged there ([`judged_at`]).
+    next_place: Option<ScreenRect>,
     /// The height of the item in it at the last frame, without the status bar, in points; none
     /// until it is laid out once.
     item_height: Option<f32>,
@@ -51,6 +56,7 @@ impl OverlayWindow {
             overlay: Overlay::default(),
             pointer: PointerWatch::start(wake),
             place: None,
+            next_place: None,
             item_height: None,
             keyboard: KeyboardFocus::new(),
             activation: Activation::new(),
@@ -69,10 +75,11 @@ impl OverlayWindow {
         if pressed {
             self.activation.hotkey();
         }
-        let place = self.place;
-        let clicks_read = self
-            .pointer
-            .receive(|event| self.overlay.pointer_told(event, place, now));
+        let (drawn, next) = (self.place, self.next_place);
+        let clicks_read = self.pointer.receive(|event| {
+            self.overlay
+                .pointer_told(event, judged_at(event, drawn, next), now);
+        });
         // Without its clicks, the window couldn't close: it no longer opens.
         if !clicks_read && self.overlay.turn_off() {
             log::warn!(
@@ -182,6 +189,7 @@ impl OverlayWindow {
             ctx.request_repaint();
         }
         self.place = place;
+        self.next_place = place;
         let builder = viewport_builder(place, self.item_height.is_some(), scale);
         let held = self.keyboard.held();
         // Drawn at every frame, hidden while it is closed (see above).
@@ -204,6 +212,7 @@ impl OverlayWindow {
         let (drawn, _) = drawn?;
         if self.item_height != Some(drawn.height) {
             self.item_height = Some(drawn.height);
+            self.next_place = self::place(self.overlay.shown(), self.item_height, scale);
             ctx.request_repaint();
         }
         drawn.request
@@ -310,6 +319,19 @@ fn place(target: Option<Target>, item_height: Option<f32>, scale: f32) -> Option
         to_pixels(height + ui::STATUS_BAR_HEIGHT, scale)
     });
     Some(target.place(to_pixels(overlay::WIDTH, scale), content_height))
+}
+
+/// Where the window is for `event`: a press aims at the window the player sees, as `drawn`; a
+/// move is judged where the item is about to show, `next`, never as high as the item before.
+fn judged_at(
+    event: PointerEvent,
+    drawn: Option<ScreenRect>,
+    next: Option<ScreenRect>,
+) -> Option<ScreenRect> {
+    match event {
+        PointerEvent::Press(_) => drawn,
+        PointerEvent::Move(_) => next,
+    }
 }
 
 /// The builder of the window over the game: shown at `place` once it `is_laid_out`, on a screen

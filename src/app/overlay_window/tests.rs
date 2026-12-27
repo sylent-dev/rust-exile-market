@@ -1,6 +1,8 @@
 use egui::{Context, Modifiers, vec2};
 
 use super::*;
+use crate::hotkey::{GameEvent, Press};
+use crate::overlay::Point;
 
 /// A frame of egui with `events`, `content` drawing it.
 fn egui_frame(
@@ -141,7 +143,7 @@ fn the_window_is_as_high_as_the_game_until_it_is_laid_out_then_as_its_content() 
     // The pointer on the left half of a game 1000 pixels high: right of its stash, 616 pixels
     // wide; on a screen of 2 pixels per point.
     let target = Target {
-        pointer: overlay::Point { x: 100, y: 200 },
+        pointer: Point { x: 100, y: 200 },
         game: ScreenRect {
             x: 0,
             y: 0,
@@ -170,6 +172,61 @@ fn the_window_is_as_high_as_the_game_until_it_is_laid_out_then_as_its_content() 
         })
     );
     assert_eq!(place(None, Some(300.0), 2.0), None);
+}
+
+/// The window opened by the hotkey on an item of the inventory of a game of 2560 × 1440, the
+/// pointer moving away closing it: left of the inventory, its near edge at 1672.
+fn opened_by_the_hotkey(now: Instant) -> Overlay {
+    let target = Target {
+        pointer: Point { x: 1997, y: 966 },
+        game: ScreenRect {
+            x: 0,
+            y: 0,
+            width: 2560,
+            height: 1440,
+        },
+    };
+    let mut overlay = Overlay::default();
+    let press = Press {
+        target: Some(target),
+        copy: Some(now),
+    };
+    overlay.told(GameEvent::Press(press), now);
+    overlay.copied(Some(now), Closing::ByMovingAway);
+    overlay
+}
+
+/// The window opened by the hotkey, drawn once with the item before, `height_before` points
+/// high, its own item `height` points high; then what the pointer did, `event`.
+fn after_its_first_frame(height_before: f32, height: f32, event: PointerEvent) -> Overlay {
+    let now = Instant::now();
+    let mut overlay = opened_by_the_hotkey(now);
+    let drawn = place(overlay.shown(), Some(height_before), 1.0);
+    let next = place(overlay.shown(), Some(height), 1.0);
+    overlay.pointer_told(event, judged_at(event, drawn, next), now);
+    overlay
+}
+
+#[test]
+fn a_move_is_judged_where_the_item_just_drawn_is_about_to_show() {
+    // By the top of the taller of the two items, away from the other one.
+    let by_the_taller = PointerEvent::Move(Point { x: 1700, y: 600 });
+
+    let taller = after_its_first_frame(300.0, 900.0, by_the_taller);
+    assert!(taller.shown().is_some());
+    let shorter = after_its_first_frame(900.0, 300.0, by_the_taller);
+    assert_eq!(shorter.shown(), None);
+}
+
+#[test]
+fn a_press_is_judged_where_the_window_was_drawn() {
+    // In the taller of the two items, above the other one.
+    let in_the_taller = PointerEvent::Press(Point { x: 1500, y: 600 });
+
+    let shorter = after_its_first_frame(900.0, 300.0, in_the_taller);
+    assert!(shorter.is_pinned());
+    let taller = after_its_first_frame(300.0, 900.0, in_the_taller);
+    assert_eq!(taller.shown(), None);
 }
 
 #[test]

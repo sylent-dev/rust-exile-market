@@ -381,7 +381,7 @@ impl Overlay {
         left
     }
 
-    /// Takes in what the thread of the pointer tells, at `now`, the window drawn at `window`:
+    /// Takes in what the thread of the pointer tells, at `now`, the window at `window`:
     /// a press ([`Self::clicked`]) or a move ([`Self::moved`]).
     pub fn pointer_told(&mut self, event: PointerEvent, window: Option<ScreenRect>, now: Instant) {
         match event {
@@ -420,7 +420,7 @@ impl Overlay {
         }
     }
 
-    /// The pointer moved to `point`, told at `now`, the window drawn at `window`. Opened by the
+    /// The pointer moved to `point`, told at `now`, the window at `window`. Opened by the
     /// hotkey, the window closes once the pointer leaves the zone that keeps it
     /// ([`keep_zone`]), unless it goes in the window; from then on, it closes once the pointer
     /// has been out of it for [`GRACE`] ([`Self::close_once_left`]). Pinned, or its setting
