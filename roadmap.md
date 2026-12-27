@@ -6,14 +6,12 @@ What comes next, in the order it is done, one version after the other, then what
 - The steps of the version under way are detailed here. The later ones have one line here and their section in [Details of the steps to come](docs/roadmap-details.md), read when the step starts: its text then moves to its line here, with its commits. Once merged, a step keeps its title and its pull request, which tells the rest; at the release, its line goes to the [archive](docs/roadmap-archive.md).
 - A new idea goes to [backlog.md](backlog.md). The v0.5.0 planned on 2026-12-19 had taken in the volume of the currencies, then the market, while the data of 1.0 were ready: split in three versions on 2026-12-24 (owner).
 
-## v0.6.1, the total of the item rarity
-
-- [x] **22ah, the total of a stat two modifiers give** (#382)
-- [x] **Release v0.6.1** (#383; Opus 5.6), its security audit kept to the changes since v0.6.0 (owner, 2026-12-27)
-
 ## v0.7.0, the market
 
-- [ ] **D2, lighter documents: `specs.md`** (Opus 5.6): section by section, the rules of today without their history; the titles named by the code stay. Heaviest first: Stat filters, Offers block, Item block, Window over the game.
+- [ ] **D2, lighter documents: `specs.md`** (Opus 5.6; split accepted by the owner on 2026-12-27): the rules of today with their reason, without their history, the rejected leads nor the French texts; a case leaves once its test is found, a measure once a note holds it; the titles named by the code stay. No code, no hand test.
+  - [ ] **D2a, Stat filters** (9,600 words), alone in its pull request, which sets the style: (1) the archive of v0.6.1 and this split; (2) the section; (3) the rule that keeps `specs.md` short, in `CLAUDE.md`.
+  - [ ] **D2b, Offers block and Price block** (7,800 words), then, after a stop for the owner's word, **D2c, Item block and Item detection** (8,900 words): one pull request.
+  - [ ] **D2d, Window over the game, Window layout and Error handling** (7,400 words), then, after a stop, **D2e, the rest** (9,500 words: Settings, Bug report, Updates, Local files, the visual style): one pull request.
 - [ ] **26a, the structure, the probe and what poe2scout gives** (with 25a1; drawing on Opus 5.6, probe on Fable 5.2)
 - [ ] **26b, the wireframes, the mock-up and `specs.md`** (Opus 5.6; the market and the pill of 25a in one mock-up)
 - [ ] **26c, the favorites and the search** (Opus 5.6)
@@ -50,6 +48,7 @@ The detail of each step is in the [archive](docs/roadmap-archive.md) (`grep -n '
 - **v0.4.0** (2026-12-19): the refactoring passes before 1.0 (R5 to R16, #302 to #313) and before v0.4.0 (P1 to P7, #340 to #347), 21a2, 22v, 22w, 22y to 22ad, 1.0a, 1.0b1 and 1.0c (#314 to #349).
 - **v0.5.0** (2026-12-25): 20c1 to 20c4 (#352, #353), 1.0d and 1.0e (#354 to #357), 20c5b and 20c5c (#358), 20c5e1 (#359), 20d1 and 20d2 (#360, #361), 20c5d and 20c5e2 (#362), 20c5f (#365).
 - **v0.6.0** (2026-12-27): 20e (#367), 22ae (#368), 22ag (#369), 22x (#370), the refactoring pass before v0.6.0 (Q1 to Q8, #371 to #377 and #379), D1 (#378).
+- **v0.6.1** (2026-12-27): 22ah (#382).
 
 ## Models
 
