@@ -28,6 +28,7 @@
 
 - A document says what is true today and why, in as few words as it takes. The history (what was tried, who found it, what changed) stays in Git and in the pull requests: one place for each fact, never copied into a second document.
 - A decision of the owner keeps its date and its reason, in one sentence; a measure keeps its date and its source.
+- `specs.md` holds the rules of today alone (owner, 2026-12-27): no rejected lead, no French text; a case leaves it once a test holds it, a measure once a note of `docs/` does.
 - An entry of `backlog.md` is 40 words at most: what a player or the code loses, the lead, what it waits for, its date.
 - A document names a file when it helps; the code points to the documents, not the reverse, so that a renamed function leaves no false text.
 
