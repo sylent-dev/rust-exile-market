@@ -3,20 +3,19 @@
 //! and under the window over the game, which takes the click outside the window whole, its press
 //! and its release, so that the click that closes the window never reaches the game.
 //!
-//! One judge: [`Overlay`](crate::overlay::Overlay) says where the veil shows, while the window
-//! is pinned ([`crate::overlay::Overlay::veil`]), and the thread of the pointer tells it the
-//! click on the veil as any other click, read on the root window, which closes the window. This
-//! module only follows, at each frame: it shows the veil, and hides it once the window is no
-//! longer pinned and no button of the mouse is held. Hidden at the press, the veil would leave
-//! the release to the game, which picks an item of the inventory up at the release (a probe in
-//! the owner's game on 2026-12-20).
+//! One judge: [`Overlay`] says where the veil shows, while the window is pinned
+//! ([`Overlay::veil`]), and the thread of the pointer tells it the click on the veil as any
+//! other click, read on the root window, which closes the window. This module only follows, at
+//! each frame: it shows the veil, and hides it once the window is no longer pinned and no button
+//! of the mouse is held. Hidden at the press, the veil would leave the release to the game, which
+//! picks an item of the inventory up at the release (a probe in the owner's game on 2026-12-20).
 
 use std::time::{Duration, Instant};
 
 use x11rb::protocol::xproto::Window;
 
-use crate::overlay::ScreenRect;
 use crate::overlay::pointer::TICK;
+use crate::overlay::{Overlay, ScreenRect};
 use crate::x11::{LazyConnection, Result};
 
 mod x_window;
@@ -87,11 +86,24 @@ impl<S: Screen> Veil<S> {
         }
     }
 
+    /// Follows `overlay`, the window over the game, at each frame, at `now`: the veil shows while
+    /// that window is pinned, just under it, the desktop telling where it is. When the next frame
+    /// should come, while the veil waits ([`Self::follow`]): eframe takes these frames in while
+    /// the main window is hidden too, without drawing.
+    pub fn follow_overlay(
+        &mut self,
+        overlay: &Overlay,
+        _place: Option<ScreenRect>,
+        now: Instant,
+    ) -> Option<Duration> {
+        self.follow(overlay.veil(), now)
+    }
+
     /// Follows the window over the game at each frame, at `now`: the veil shows over `game`, the
     /// window of the game, while the window is pinned (none otherwise), and hides once it no
     /// longer is and no button of the mouse is held. When the next frame should come, while the
     /// veil waits for the window to be found or for the buttons to be released.
-    pub fn follow(&mut self, game: Option<ScreenRect>, now: Instant) -> Option<Duration> {
+    fn follow(&mut self, game: Option<ScreenRect>, now: Instant) -> Option<Duration> {
         self.state = match (self.state, game) {
             (State::Hidden | State::Waiting { .. } | State::GivenUp, None) => State::Hidden,
             (State::GivenUp, Some(_)) => State::GivenUp,

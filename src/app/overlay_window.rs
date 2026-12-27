@@ -113,10 +113,6 @@ impl OverlayWindow {
         if let Some(left) = self.overlay.close_once_left(now) {
             ctx.request_repaint_after(left);
         }
-        // On Windows, a click on the veil never reaches the game, which nothing brings to the
-        // front then: the window gives the foreground back when it has it (a field edited).
-        #[cfg(target_os = "windows")]
-        self.keyboard.follow_overlay(&mut self.overlay);
         // Asked again soon while it waits for the window to show, the desktop to activate it, or
         // the game to hold the pointer. A press on its way, not received yet, is pending too: its
         // copy makes the game the active window before it is told.
@@ -128,17 +124,11 @@ impl OverlayWindow {
         ) {
             ctx.request_repaint_after(after);
         }
-        // Asked again soon while the veil waits for the buttons of the click that closed the
-        // window to be released: eframe takes these frames in while the main window is hidden
-        // too, without drawing.
-        #[cfg(not(target_os = "windows"))]
-        if let Some(after) = self.veil.follow(self.overlay.veil(), now) {
+        // Before the application draws the veil on Windows ([`Self::show`]): made translucent
+        // while it is still hidden.
+        if let Some(after) = self.veil.follow_overlay(&self.overlay, self.place, now) {
             ctx.request_repaint_after(after);
         }
-        // On Windows, before the application draws the veil ([`Self::show`]): made translucent
-        // while it is still hidden, under the window over the game where it was last drawn.
-        #[cfg(target_os = "windows")]
-        self.veil.follow(self.overlay.is_pinned(), self.place);
         // After the veil, which the copy of a press on a pinned window waits for.
         hotkey.follow_escape(takes_escape(
             self.overlay.is_pinned(),

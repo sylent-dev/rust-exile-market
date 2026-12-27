@@ -5,12 +5,13 @@
 //! game on Windows).
 
 use std::error::Error;
+use std::time::{Duration, Instant};
 
 use winsafe::{COLORREF, HWND, HwndPlace, POINT, SIZE, co};
 
 use super::is_ours;
-use crate::overlay::ScreenRect;
 use crate::overlay::layered_veil::{self, TITLE, VeilWindow};
+use crate::overlay::{Overlay, ScreenRect};
 
 /// How opaque the veil is, of 255: 20 % of black (`specs.md`, Visual style).
 const OPACITY: u8 = 51;
@@ -23,6 +24,19 @@ impl Veil {
     #[must_use]
     pub fn new() -> Self {
         Self::with(LayeredWindow)
+    }
+
+    /// Follows `overlay`, the window over the game, last drawn at `place`, at each frame, before
+    /// the application draws the veil: the veil shows while that window is pinned. Never waits
+    /// for a frame.
+    pub fn follow_overlay(
+        &mut self,
+        overlay: &Overlay,
+        place: Option<ScreenRect>,
+        _now: Instant,
+    ) -> Option<Duration> {
+        self.follow(overlay.is_pinned(), place);
+        None
     }
 }
 

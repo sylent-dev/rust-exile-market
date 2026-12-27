@@ -48,17 +48,20 @@ impl Activation {
         false
     }
 
-    /// Nothing to wait for, and nothing to give back: the window never was the active window
-    /// by this activation. That the player left `overlay` without a click is taken all the
-    /// same, as on Linux, rather than left for a later frame; on Windows, the keyboard of the
-    /// window took it before (`KeyboardFocus::follow_overlay`).
+    /// Nothing to wait for: the window never becomes the active window by this activation. But
+    /// it is the one that takes that the player left `overlay` without a click that the desktop
+    /// sees, as on Linux: on Windows, where a field edited gives the window the focus, the game
+    /// then gets it back.
     pub fn follow_overlay(
         &mut self,
         overlay: &mut Overlay,
         _pending: impl Fn() -> bool,
         _now: Instant,
     ) -> Option<Duration> {
-        overlay.take_back_to_game();
+        if overlay.take_back_to_game() {
+            #[cfg(target_os = "windows")]
+            super::windows::give_back_once_left();
+        }
         None
     }
 }
@@ -80,7 +83,12 @@ impl Veil {
     }
 
     /// Nothing to show, and nothing to wait for.
-    pub fn follow(&mut self, _game: Option<ScreenRect>, _now: Instant) -> Option<Duration> {
+    pub fn follow_overlay(
+        &mut self,
+        _overlay: &Overlay,
+        _place: Option<ScreenRect>,
+        _now: Instant,
+    ) -> Option<Duration> {
         None
     }
 }

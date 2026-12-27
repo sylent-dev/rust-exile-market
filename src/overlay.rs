@@ -465,10 +465,8 @@ impl Overlay {
     /// Whether the player left the window since the last call without a click that the desktop
     /// sees ([`Self::close_and_give_back`]): where the window was the active one (a single screen
     /// on Linux; a field edited on Windows), the game becomes it again. Not after a click that
-    /// the desktop sees, where it activates the window clicked, nor once the game is left. Asked
-    /// by what gives the game back alone: the activation on Linux
-    /// ([`Activation::follow_overlay`]), the keyboard of the window on Windows
-    /// (`KeyboardFocus::follow_overlay`).
+    /// the desktop sees, where it activates the window clicked, nor once the game is left. Told
+    /// once, so asked by [`Activation::follow_overlay`] alone, on every system.
     fn take_back_to_game(&mut self) -> bool {
         std::mem::take(&mut self.back_to_game)
     }
