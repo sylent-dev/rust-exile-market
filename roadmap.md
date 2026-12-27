@@ -6,10 +6,6 @@ What comes next, in the order it is done, one version after the other, then what
 - The steps of the version under way are detailed here. The later ones have one line here and their section in [Details of the steps to come](docs/roadmap-details.md), read when the step starts: its text then moves to its line here, with its commits. Once merged, a step keeps its title and its pull request, which tells the rest; at the release, its line goes to the [archive](docs/roadmap-archive.md).
 - A new idea goes to [backlog.md](backlog.md). The v0.5.0 planned on 2026-12-19 had taken in the volume of the currencies, then the market, while the data of 1.0 were ready: split in three versions on 2026-12-24 (owner).
 
-## v0.6.0, the search
-
-- [x] **Release v0.6.0** (#380; Opus 5.6), its security audit kept to the changes since v0.5.0 (owner, 2026-12-27); the advisory of `zbus` of 2026-12-26 accepted before the tag (#381)
-
 ## v0.6.1, the total of the item rarity
 
 - [ ] **22ah, the total of a stat two modifiers give** (Opus 5.6; owner, 2026-12-27: done properly once v0.6.0 is out, before the market): the item rarity of a prefix and of a suffix searched by its sum, not by two filters one modifier passes; with the two low findings of the code review of v0.6.0.
@@ -53,7 +49,7 @@ The detail of each step is in the [archive](docs/roadmap-archive.md) (`grep -n '
 - **v0.3.1** (2026-11-30): 21a1, 22u, R1 to R4 (#291 to #296).
 - **v0.4.0** (2026-12-19): the refactoring passes before 1.0 (R5 to R16, #302 to #313) and before v0.4.0 (P1 to P7, #340 to #347), 21a2, 22v, 22w, 22y to 22ad, 1.0a, 1.0b1 and 1.0c (#314 to #349).
 - **v0.5.0** (2026-12-25): 20c1 to 20c4 (#352, #353), 1.0d and 1.0e (#354 to #357), 20c5b and 20c5c (#358), 20c5e1 (#359), 20d1 and 20d2 (#360, #361), 20c5d and 20c5e2 (#362), 20c5f (#365).
-- **On `main` for v0.6.0**: 20e (#367), 22ae (#368), 22ag (#369), 22x (#370), the refactoring pass before v0.6.0 (Q1 to Q8, #371 to #377 and #379), D1 (#378).
+- **v0.6.0** (2026-12-27): 20e (#367), 22ae (#368), 22ag (#369), 22x (#370), the refactoring pass before v0.6.0 (Q1 to Q8, #371 to #377 and #379), D1 (#378).
 
 ## Models
 
