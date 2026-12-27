@@ -12,23 +12,11 @@
 use std::fmt::Display;
 
 use global_hotkey::hotkey::{Code, HotKey};
-use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 
 /// Esc alone, as the hotkeys of the system grab it: with Ctrl, Shift, Alt or Super held, the
 /// key stays the game's.
 pub fn hotkey() -> HotKey {
     HotKey::new(None, Code::Escape)
-}
-
-/// Whether `event` is of Esc, its press or its release, rather than of the price-check hotkey.
-pub fn is_escape(event: GlobalHotKeyEvent) -> bool {
-    event.id == hotkey().id()
-}
-
-/// Whether `event` is the press of Esc, which the window is told of: the game would take the
-/// key at its press too. Its release tells nothing.
-pub fn is_press(event: GlobalHotKeyEvent) -> bool {
-    is_escape(event) && event.state == HotKeyState::Pressed
 }
 
 /// What the window over the game asks of Esc, at each of its frames: the system is told of each
@@ -100,29 +88,6 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
-    use crate::hotkey::Shortcut;
-
-    #[test]
-    fn the_press_and_the_release_of_esc_are_of_esc_and_those_of_the_hotkey_arent() {
-        for state in [HotKeyState::Pressed, HotKeyState::Released] {
-            let id = hotkey().id();
-            assert!(is_escape(GlobalHotKeyEvent { id, state }));
-            let id = Shortcut::default().hotkey().id();
-            assert!(!is_escape(GlobalHotKeyEvent { id, state }));
-        }
-    }
-
-    #[test]
-    fn the_window_is_told_of_the_press_of_esc_only() {
-        let esc = hotkey().id();
-        let ctrl_d = Shortcut::default().hotkey().id();
-        let event = |id, state| GlobalHotKeyEvent { id, state };
-
-        assert!(is_press(event(esc, HotKeyState::Pressed)));
-        // Its release, taken from the game with its press, closes nothing more.
-        assert!(!is_press(event(esc, HotKeyState::Released)));
-        assert!(!is_press(event(ctrl_d, HotKeyState::Pressed)));
-    }
 
     #[test]
     fn of_what_is_asked_at_each_frame_only_a_change_is_told() {
