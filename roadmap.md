@@ -8,17 +8,12 @@ What comes next, in the order it is done, one version after the other, then what
 
 ## v0.6.0, the search
 
-- [ ] **The refactoring pass before v0.6.0** (`refactoring-pass` skill; plan accepted by the owner on 2026-12-26; Opus 5.6 for the interface and the desktop, Fable 5.2 for the data and the reviews of critical code): on the code changed since `300d89ce` (#347), the end of the last pass: 105 code files, +7,973 −1,901 lines out of tests. The review (2026-12-26, at `e7fe0716`): three `code-reviewer` agents by area, the data on Fable 5.2 (26 minutes, 185,000 tokens), the desktop and the interface on Opus 5.6; 2 high, 25 medium and 17 low, the high ones a rule written twice in critical code, nothing wrong today. Eight sub-steps, a closed list, one pull request each, its code review short and targeted (owner, 2026-12-26): one question per commit, on the files of the commit alone. No behavior changes but by the fixes of Q7 and Q8. No hand test added: three guides of Linux are run again before the release, after Q6 and Q7 ([overlay-veil.md](docs/tests/linux/overlay-veil.md), [overlay-keyboard.md](docs/tests/linux/overlay-keyboard.md), [hotkey-game-only.md](docs/tests/linux/hotkey-game-only.md)); Q7 also changes code of Windows alone, which no test runs. Left out, in [backlog.md](backlog.md): eleven low findings, the rules of the filters moved out of `src/ui`, "90 %" beside "20%" in English, `splits`.
-  - [x] **Q1, what the base of an item reaches** (#371)
-  - [x] **Q2, the generator of the game data** (#372)
-  - [x] **Q3, the filters of an item** (#373)
-  - [x] **Q4, the texts and the small rules of the interface** (#374)
-  - [x] **Q5, the comments, then the moves of the interface** (#375)
-  - [x] **Q6, the desktop: tests, then moves** (#376)
-  - [x] **Q7, the desktop: one rule, one place** (#377)
-  - [x] **Q8, the loop of the application** (Opus 5.6): commits: (1) `OverlayWindow::show`, 89 lines, and the half of `ExileMarketApp::logic` that follows the game, their parts named; (2) the view and its bug report as one state, where two fields cross; (3) four of the nine fakes of the tests of the pointer as one; (4) a fix, found by the code review of Q7 (owner, 2026-12-27): the place of a window opened again worked out again as soon as the height of its item is known, at the end of `show`, unless it is pinned, with its test and its sentence in `specs.md` (Closing by moving away): with the main window minimized, the pointer is judged with the height of the item before, so that the window may stay open until the next move or, very rarely, close wrongly. Done on 2026-12-27 (#379). What differed: five fakes stay, each simpler than one that would do everything; for the fix, two places, a move judged where the item is about to show, a click and the veil where the window was drawn. Code review on Opus 5.6, short and targeted (6 minutes, 174,000 tokens): one medium finding, on the fix, applied.
-- [x] **D1, lighter documents: the rules, the lessons, the backlog** (#378)
-- [ ] **Release v0.6.0** (Opus 5.6)
+- [x] **Release v0.6.0** (#380; Opus 5.6), its security audit kept to the changes since v0.5.0 (owner, 2026-12-27)
+
+## v0.6.1, the total of the item rarity
+
+- [ ] **22ah, the total of a stat two modifiers give** (Opus 5.6; owner, 2026-12-27: done properly once v0.6.0 is out, before the market): the item rarity of a prefix and of a suffix searched by its sum, not by two filters one modifier passes; with the two low findings of the code review of v0.6.0.
+- [ ] **Release v0.6.1** (Opus 5.6)
 
 ## v0.7.0, the market
 
@@ -58,7 +53,7 @@ The detail of each step is in the [archive](docs/roadmap-archive.md) (`grep -n '
 - **v0.3.1** (2026-11-30): 21a1, 22u, R1 to R4 (#291 to #296).
 - **v0.4.0** (2026-12-19): the refactoring passes before 1.0 (R5 to R16, #302 to #313) and before v0.4.0 (P1 to P7, #340 to #347), 21a2, 22v, 22w, 22y to 22ad, 1.0a, 1.0b1 and 1.0c (#314 to #349).
 - **v0.5.0** (2026-12-25): 20c1 to 20c4 (#352, #353), 1.0d and 1.0e (#354 to #357), 20c5b and 20c5c (#358), 20c5e1 (#359), 20d1 and 20d2 (#360, #361), 20c5d and 20c5e2 (#362), 20c5f (#365).
-- **On `main` for v0.6.0**: 20e (#367), 22ae (#368), 22ag (#369), 22x (#370).
+- **On `main` for v0.6.0**: 20e (#367), 22ae (#368), 22ag (#369), 22x (#370), the refactoring pass before v0.6.0 (Q1 to Q8, #371 to #377 and #379), D1 (#378).
 
 ## Models
 
@@ -70,6 +65,7 @@ The subagents run on the model of the session, but a code review, whose model fo
 
 Read only by the steps that need them:
 
+- The end of the last refactoring pass: `7c22f0ad` (#379, 2026-12-27); the next one starts there.
 - [Technical choices](docs/technical-choices.md): the libraries, the services and the main designs, with their reasons.
 - [Code quality](docs/code-quality.md): the rules of the code, read at the start of each step that changes code.
 - [Releases](docs/releases.md): how to publish a version, and what its archives hold.

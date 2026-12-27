@@ -173,13 +173,21 @@ fn of_the_base_if(compares: bool) -> RulesOut {
     }
 }
 
-/// A number of affixes added up from the values of lines, rounded.
+/// The most prefixes or suffixes the lines of an item add or take away: far more than on the items
+/// copied so far (one), so that a forged number brings a few open places, each with its tag, not
+/// two billions (security audit of 2026-12-27).
+const MOST_AFFIXES_ALLOWED: f64 = 10.0;
+
+/// A number of affixes added up from the values of lines, rounded, [`MOST_AFFIXES_ALLOWED`] at
+/// most either way.
 fn affixes(total: f64) -> i32 {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "a few affixes; the cast saturates"
+        reason = "bounded to a few affixes just before"
     )]
-    let affixes = total.round() as i32;
+    let affixes = total
+        .round()
+        .clamp(-MOST_AFFIXES_ALLOWED, MOST_AFFIXES_ALLOWED) as i32;
     affixes
 }
 
