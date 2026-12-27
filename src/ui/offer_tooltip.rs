@@ -386,7 +386,7 @@ fn meta(offer: &ItemOffer, item: &Item, i18n: &Translator, width: f32) -> Layout
         // In the font of its line, not bold as in the item block (owner, 2026-11-01).
         widgets::append(
             &mut job,
-            &format!("T{tier}"),
+            &format::tier(tier),
             &font,
             game_colors::waystone_tier(tier),
         );

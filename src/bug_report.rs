@@ -610,4 +610,6 @@ fn encoded_len(text: &str) -> usize {
 }
 
 #[cfg(test)]
+pub mod fixtures;
+#[cfg(test)]
 mod tests;

@@ -23,6 +23,7 @@ use super::model::{
 use super::open_places::OpenPlaces;
 use super::rolls::ranges_text;
 use crate::filters::{Filters, Window};
+use crate::format;
 use crate::i18n::{Message, Translator};
 use crate::item::{Currency, MAX_WAYSTONE_TIER, ModifierOrigin, RadiusSkills, Range};
 use crate::ui::game_colors;
@@ -524,7 +525,7 @@ fn waystone_tier_roll(ui: &mut Ui, tier: u32) {
         let tint = game_colors::waystone_tier(tier);
         roll_bar(ui, waystone_tier_share(tier), tint);
         ui.label(
-            RichText::new(format!("T{tier}"))
+            RichText::new(format::tier(tier))
                 .font(text::tier())
                 .color(tint),
         );
@@ -576,9 +577,10 @@ fn roll_row(ui: &mut Ui, parts: impl FnOnce(&mut Ui)) {
 /// the ranges of both.
 fn tier_label(ui: &mut Ui, tier: &ModifierTier, better: Option<u32>) {
     if let Some(number) = tier.number {
+        let label = format::tier(number);
         let label = match better {
-            Some(better) => format!("T{better}/T{number}"),
-            None => format!("T{number}"),
+            Some(better) => format!("{}/{label}", format::tier(better)),
+            None => label,
         };
         ui.label(
             RichText::new(label)

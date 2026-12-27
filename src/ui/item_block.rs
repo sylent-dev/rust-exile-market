@@ -18,6 +18,7 @@ use super::requirements;
 use super::theme::{color, size, text};
 use super::widgets;
 use crate::filters::Filters;
+use crate::format;
 use crate::i18n::{Message, NumberTag, Translator};
 use crate::item::{
     self, DamageKind, Defence, Item, ItemState, MAX_GEM_SOCKETS, TOP_GEM_QUALITY, WaystoneProperty,
@@ -386,7 +387,7 @@ impl<'a> ItemBlock<'a> {
             widgets::append(&mut job, text::SEPARATOR, &font, color::WEAK);
             widgets::append(
                 &mut job,
-                &format!("T{tier}"),
+                &format::tier(tier),
                 &text::base_value(),
                 game_colors::waystone_tier(tier),
             );
@@ -733,8 +734,7 @@ fn tag(
 /// screen readers.
 fn state_tag_button(ui: &mut Ui, label: &str, lit: bool, state_tag: StateTag) -> Response {
     let response = tag(ui, label, Sense::click(), |response| {
-        // The keyboard focus looks like the pointer, as on the pills.
-        match (lit, response.hovered() || response.has_focus()) {
+        match (lit, widgets::is_hovered_or_focused(response)) {
             (false, false) => (color::CONTROL, color::WEAK),
             (false, true) => (color::CONTROL_LINE, color::TEXT),
             (true, false) => (state_tag.fill, state_tag.text),

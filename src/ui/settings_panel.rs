@@ -18,6 +18,7 @@ use super::keys::{self, Emphasis};
 use super::scroll;
 use super::theme::{color, size, text};
 use super::widgets::{self, Mark, Pill, PillLabel};
+use crate::format;
 use crate::hotkey::{HotkeyState, Shortcut};
 use crate::i18n::{Message, Translator};
 use crate::settings::{
@@ -425,13 +426,27 @@ impl<'a> SettingsPanel<'a> {
     }
 
     /// The pills of the tiers of a rare checked at first, on one row, the one of the settings
-    /// white; the choice clicked, if another one.
+    /// white: "None", the best tier alone, or the best tier and the worst one checked on each
+    /// side of an arrow; the choice clicked, if another one.
     fn checked_tiers_pills(&self, ui: &mut Ui) -> Option<CheckedTiers> {
         let chosen = self.settings.filter_settings().checked_tiers;
         let none = self.i18n.text(Message::SettingsCheckedTiersNone);
+        let [first, second, third] = [1, 2, 3].map(format::tier);
+        let labels = CheckedTiers::ALL.map(|tiers| match tiers {
+            CheckedTiers::None => PillLabel::Text(&none),
+            CheckedTiers::Tier1 => PillLabel::Text(&first),
+            CheckedTiers::Tiers1And2 => PillLabel::Span {
+                from: &first,
+                to: &second,
+            },
+            CheckedTiers::Tiers1To3 => PillLabel::Span {
+                from: &first,
+                to: &third,
+            },
+        });
         let spoken = CheckedTiers::ALL.map(|tiers| checked_tiers_spoken(tiers, self.i18n));
         let pills: [Pill<'_>; 4] = std::array::from_fn(|index| Pill {
-            label: checked_tiers_label(CheckedTiers::ALL[index], &none),
+            label: labels[index],
             spoken: &spoken[index],
         });
         let clicked = widgets::pill_row(
@@ -592,32 +607,12 @@ fn drawn_tab_id() -> egui::Id {
     egui::Id::NULL.with("settings-drawn-tab")
 }
 
-/// The best tier as the interface writes it under a line, the same in every language.
-const TIER_1: &str = "T1";
-
-/// What the pill of `tiers` writes: `none` for no tier, the best tier alone, or the best tier and
-/// the worst one checked on each side of an arrow.
-fn checked_tiers_label(tiers: CheckedTiers, none: &str) -> PillLabel<'_> {
-    match tiers {
-        CheckedTiers::None => PillLabel::Text(none),
-        CheckedTiers::Tier1 => PillLabel::Text(TIER_1),
-        CheckedTiers::Tiers1And2 => PillLabel::Span {
-            from: TIER_1,
-            to: "T2",
-        },
-        CheckedTiers::Tiers1To3 => PillLabel::Span {
-            from: TIER_1,
-            to: "T3",
-        },
-    }
-}
-
 /// What a screen reader says of the pill of `tiers`: the setting, then the pill in words, an
 /// arrow drawn saying nothing.
 fn checked_tiers_spoken(tiers: CheckedTiers, i18n: &Translator) -> String {
     let words = match tiers {
         CheckedTiers::None => i18n.text(Message::SettingsCheckedTiersNone),
-        CheckedTiers::Tier1 => TIER_1.to_owned(),
+        CheckedTiers::Tier1 => format::tier(1),
         CheckedTiers::Tiers1And2 => i18n.text(Message::SettingsCheckedTiers1And2),
         CheckedTiers::Tiers1To3 => i18n.text(Message::SettingsCheckedTiers1To3),
     };
