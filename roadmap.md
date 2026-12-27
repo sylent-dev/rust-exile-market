@@ -17,7 +17,7 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **Q6, the desktop: tests, then moves** (#376)
   - [x] **Q7, the desktop: one rule, one place** (#377)
   - [ ] **Q8, the loop of the application** (Opus 5.6): commits: (1) `OverlayWindow::show`, 89 lines, and the half of `ExileMarketApp::logic` that follows the game, their parts named; (2) the view and its bug report as one state, where two fields cross; (3) the nine fakes of the tests of the pointer as one; (4) a fix, found by the code review of Q7 (owner, 2026-12-27): the place of a window opened again worked out again as soon as the height of its item is known, at the end of `show`, unless it is pinned, with its test and its sentence in `specs.md` (Closing by moving away): with the main window minimized, the pointer is judged with the height of the item before, so that the window may stay open until the next move or, very rarely, close wrongly.
-- [ ] **D1, lighter documents: the rules, the lessons, the backlog** (owner, 2026-12-27; Opus 5.6; before Q8; no code): commits: (1) this line; (2) `CLAUDE.md` halved, no rule lost, with the rule of how a document is written; (3) the lessons already sorted removed; (4) the backlog at 40 words an entry, then what the owner agrees to remove.
+- [x] **D1, lighter documents: the rules, the lessons, the backlog** (#378)
 - [ ] **Release v0.6.0** (Opus 5.6)
 
 ## v0.7.0, the market
