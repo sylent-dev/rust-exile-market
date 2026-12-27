@@ -10,6 +10,11 @@ What comes next, in the order it is done, one version after the other, then what
 
 - [x] **Release v0.6.0** (#380; Opus 5.6), its security audit kept to the changes since v0.5.0 (owner, 2026-12-27)
 
+## v0.6.1, the total of the item rarity
+
+- [ ] **22ah, the total of a stat two modifiers give** (Opus 5.6; owner, 2026-12-27: done properly once v0.6.0 is out, before the market): the item rarity of a prefix and of a suffix searched by its sum, not by two filters one modifier passes; with the two low findings of the code review of v0.6.0.
+- [ ] **Release v0.6.1** (Opus 5.6)
+
 ## v0.7.0, the market
 
 - [ ] **D2, lighter documents: `specs.md`** (Opus 5.6): section by section, the rules of today without their history; the titles named by the code stay. Heaviest first: Stat filters, Offers block, Item block, Window over the game.

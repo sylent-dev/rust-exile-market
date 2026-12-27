@@ -2,6 +2,22 @@
 
 What each step of the [roadmap](../roadmap.md) that isn't started yet must cover, in its order: its reasons, the owner's choices, what is left to decide or to measure. Read the section of a step when the step starts (`grep -n '^## ' docs/roadmap-details.md`), not at every session. Its text then leaves this file for its line in the roadmap, where its commits are listed, and goes from there to the [archive](roadmap-archive.md) once merged. The numbers are those the steps got when they were written down, not their order.
 
+## 22ah. The total of a stat two modifiers give
+
+Owner, 2026-12-27, on a ring of theirs with 15% of item rarity from a prefix and 17% from a suffix: in v0.6.1, before the market, so that it is done once and properly.
+
+Today each line sends a filter of its own, from 14 and from 15, on the same stat. The trade site writes one line per stat, its modifiers added up (33 lines of the offers kept from the measure of 22x), so that a ring with a single 15% should pass both, and lower the estimate. The player can't correct it: a field stops at the best roll of its modifier, 19 and 18.
+
+To measure first, on the owner's go:
+
+- the trade site filters on the sum: a search from 29, more than one modifier gives;
+- it has no pseudo total of the rarity (none among the 36 pseudo stats of Exiled Exchange 2, read on 2026-12-27), so that the total is searched with the ordinary stat;
+- its weighted sum of several stats, if Path of Exile 2 has it, counts the fractured and the desecrated modifiers too, whose stats have ids of their own.
+
+To decide on the mock-up: a line for the total among the pseudo totals, checked at first as they are (Claude Code's advice), and the stats that follow the rule. In the modifier tables (read on 2026-12-27, the ordinary modifiers alone), the rarity is the only stat of the equipment that a pure prefix and a pure suffix give (amulets, helmets, rings). A hybrid with another modifier gives five more: the accuracy (weapons, helmets), the Stun Threshold (boots, shields), the mana regeneration (rings, sceptres, staves, wands), the spell damage (staves, wands) and the spirit (sceptres). A pseudo total, a DPS or a defence counts the others already.
+
+With it, the two low findings of the code review of v0.6.0: a test of the affixes allowed by two lines added up and by an infinite number added then taken away; and in `specs.md`, the bound of ten without the comparison with the items of the game, which no data of the repository measures.
+
 ## 26. The market
 
 Owner, 2026-12-23; before the post on Reddit, the players waiting for it most by the owner's guess; after 20c5, which settles how the window over the game closes; with 25a (below), whose volume and line of the 7 days its rows may show.
