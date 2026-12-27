@@ -167,7 +167,7 @@ What the search takes against these bounds is measured on the draws ([The measur
 - Past the readings, every line without tier: step 17e3e; the best of the readings looked at was kept until then, shown as sure.
 - Every line read left without tier when the other readings are cut or don't meet the best one: code reviews of 13k2e4b2a.
 - A best reading that overflows the room: code reviews of 17e3e, a rule that kept a line one reading confirmed having let two tiers through that no reading held together; its count on the draw, code review of 17e3e.
-- A value two tiers hold, without tier when the best reading overflows the room: what the rule does since 17e3e, seen and pinned by a test in the code review of 17e3d4a2 (2026-11-12), and left as it is, the careful side (owner, 2026-11-12); whether it may keep its worst tier is in [backlog.md](../backlog.md).
+- A value two tiers hold, without tier when the best reading overflows the room: what the rule does since 17e3e, seen and pinned by a test in the code review of 17e3d4a2 (2026-11-12), and left as it is, the careful side (owner, 2026-11-12).
 
 ### The sanctified item
 
