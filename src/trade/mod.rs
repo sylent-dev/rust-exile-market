@@ -17,6 +17,7 @@ pub mod query;
 mod refusal;
 pub mod search;
 mod site;
+pub mod stat_checks;
 pub mod stat_filters;
 mod transport;
 
