@@ -59,7 +59,7 @@ The next ones are about the copies of the in-game trade, which name no modifier:
 - **The line a refused search names isn't told to the player** (2026-12-14). Mock-up first.
 - **What the site answers to an id or an option it doesn't list** (2026-12-14): two searches, on the owner's go.
 - **A list of stats cut short** would leave most lines unsearchable for a day (2026-12-14, never seen). Believe a list only when it holds most of the ids.
-- **The nine pseudo ids are never checked** against the list of the site (2026-12-15): one renumbered has the whole search refused.
+- **The eleven pseudo ids (totals, unrevealed modifiers, open places) are never checked** against the list of the site (2026-12-15): one renumbered has the whole search refused.
 - **A crafted modifier in the sum of a stat** isn't measured (2026-12-27): if the site adds it up, a maximum typed on the ordinary line of the same stat rules the item out. One search (owner's go), then 15 lines.
 
 ### Security, low
@@ -68,6 +68,7 @@ The next ones are about the copies of the in-game trade, which name no modifier:
 - **The summary of a bug report has no bound** (2026-11-30): a very long league name could pass the limit of the address. Cut it, with a test of the worst case.
 - **Files opened without the check of a plain file** (2026-11-29): the lock of the single instance, the log read by the bug report, `window.ron`.
 - **`tools/exchange-icons` trusts the address of an image** (2026-11-29): refuse one without a leading `/`, HTTPS only.
+- **A forged number of hundreds of digits is read as it is** (2026-12-27): a total may go without its minimum and still count as comparing the item. Bound the numbers where they are read (`StatLine::parse`, `game_data/lines.rs`), critical code.
 - **Very long texts, never timed** (2026-11-29): 100 MB in the clipboard, a seller's name of several MiB. Measure before any fix.
 
 ## Waiting on others
