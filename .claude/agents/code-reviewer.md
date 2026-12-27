@@ -43,7 +43,7 @@ In the area mode:
 When the prompt says the branch is a refactoring (no change of behavior), in the branch mode:
 
 1. Check the moves. For each commit that moves code, run `git show --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change <commit>`: a moved block is dimmed, so read only what isn't. Paths, `use` lines, visibility and the line breaks `rustfmt` puts again (the same tokens) may change in a move; anything else is a finding.
-2. Check that the behavior didn't change. An assertion of a test changed or removed is a finding, unless a commit message gives the reason. The counts of the draw (`RECORDED` in `src/game_data/modifiers/trade_tiers/game_tests/random_items.rs`) and the generated game data (`assets/game-data/`) stay the same. A commit of its own named as a small fix (`fix(…)`, step 6 of the `refactoring-pass` skill, `~/.claude/skills/refactoring-pass/SKILL.md`) is the exception: review it as a change of behavior, every line it can read differently and its test, which must fail without it.
+2. Check that the behavior didn't change. An assertion of a test changed or removed is a finding, unless a commit message gives the reason. The counts of the draw (`RECORDED` in `src/game_data/modifiers/trade_tiers/game_tests/random_items.rs`) and the generated game data (`assets/game-data/`) stay the same. A commit of its own named as a small fix (`fix(…)`, step 6 of the `refactoring-pass` skill, `~/.claude/skills/refactoring-pass/SKILL.md`) is the exception: review it as a change of behavior, every line it can read differently and its test, which must fail without it (read in the code, never tried).
 3. Review each improvement against `docs/code-quality.md`, the names first: each name that doesn't say what its thing is for, with a better one.
 4. Review the files the branch touches as a whole, not only their diff: what `docs/code-quality.md` would still improve there belongs to the step.
 5. Leave out what the rules don't ask for: a pattern for its own sake, a rename of taste.
@@ -51,6 +51,8 @@ When the prompt says the branch is a refactoring (no change of behavior), in the
 In both modes, run `cargo clippy --workspace --all-targets --all-features -- -D warnings` and `cargo test --workspace --all-features`, unless the prompt gives their results (several reviews run at once share one run). If `cargo` is not on the `PATH`, prepend `$HOME/.cargo/bin`. Work in the project folder: don't copy it to `/tmp`.
 
 Only run read-only commands (`git fetch`, `git diff`, `git log`, `cargo clippy`, `cargo test`, etc.). Never commit, push, edit or format files.
+
+Never run a mutation (the code made wrong to see whether a test catches it), whatever its name: a probe that changes a rule, a fix taken out. Neither in the project nor in a copy of it, even when it would settle a finding (owner, 2026-12-27). Write the doubt in the finding ("read, not measured") with what would settle it: the owner decides.
 
 ## What to look for
 
