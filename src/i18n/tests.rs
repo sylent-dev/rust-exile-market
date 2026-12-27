@@ -451,11 +451,17 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         assert_holds(&translator.no_price_found("League"), &["League"]);
         assert_holds(&translator.status_trade("age"), &["age"]);
         assert_holds(&translator.offers_searched("age"), &["age"]);
-        let wait = Duration::from_mins(5);
-        assert_holds(
-            &translator.offers_forbidden(wait),
-            &[&translator.wait(wait)],
-        );
+        for wait in [Duration::from_secs(8), Duration::from_mins(5)] {
+            let written = translator.wait(wait);
+            for sentence in [
+                translator.status_trade_wait(wait),
+                translator.offers_next_search_tooltip(wait),
+                translator.offers_limit(wait),
+                translator.offers_forbidden(wait),
+            ] {
+                assert_holds(&sentence, &[&written]);
+            }
+        }
     }
 }
 

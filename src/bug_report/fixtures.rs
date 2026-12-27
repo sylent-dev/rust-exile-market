@@ -1,4 +1,5 @@
-//! What the tests of several files build of the bug report.
+//! The report that the tests of its preview draw, built here since `Report::with_previous` is
+//! private to the bug report.
 
 use super::{Report, short_lines};
 

@@ -577,10 +577,10 @@ fn roll_row(ui: &mut Ui, parts: impl FnOnce(&mut Ui)) {
 /// the ranges of both.
 fn tier_label(ui: &mut Ui, tier: &ModifierTier, better: Option<u32>) {
     if let Some(number) = tier.number {
-        let worse = format::tier(number);
+        let label = format::tier(number);
         let label = match better {
-            Some(better) => format!("{}/{worse}", format::tier(better)),
-            None => worse,
+            Some(better) => format!("{}/{label}", format::tier(better)),
+            None => label,
         };
         ui.label(
             RichText::new(label)

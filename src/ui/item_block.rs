@@ -734,7 +734,7 @@ fn tag(
 /// screen readers.
 fn state_tag_button(ui: &mut Ui, label: &str, lit: bool, state_tag: StateTag) -> Response {
     let response = tag(ui, label, Sense::click(), |response| {
-        match (lit, widgets::is_pointed_at(response)) {
+        match (lit, widgets::is_hovered_or_focused(response)) {
             (false, false) => (color::CONTROL, color::WEAK),
             (false, true) => (color::CONTROL_LINE, color::TEXT),
             (true, false) => (state_tag.fill, state_tag.text),

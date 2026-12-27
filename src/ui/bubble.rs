@@ -128,7 +128,7 @@ impl<'a> Bubble<'a> {
             let (rect, close) = ui.allocate_exact_size(Vec2::splat(CLOSE_ZONE), Sense::click());
             let tooltip = self.i18n.text(Message::CloseTooltip);
             close.widget_info(|| WidgetInfo::labeled(Role::Button, true, &tooltip));
-            let lit = widgets::is_pointed_at(&close);
+            let lit = widgets::is_hovered_or_focused(&close);
             icons::cross(
                 ui.painter(),
                 rect.center(),

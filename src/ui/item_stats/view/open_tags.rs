@@ -99,7 +99,7 @@ fn tag_button(ui: &mut Ui, words: &TagWords, lit: bool) -> Response {
     let (id, rect) = ui.allocate_space(galley.size() + vec2(2.0 * TAG_PADDING, 0.0));
     let block = Rect::from_center_size(rect.center(), vec2(rect.width(), TAG_HEIGHT));
     let response = ui.interact(block, id, Sense::click());
-    let (fill, tint) = match (lit, widgets::is_pointed_at(&response)) {
+    let (fill, tint) = match (lit, widgets::is_hovered_or_focused(&response)) {
         (false, false) => (color::CONTROL, color::ACCENT),
         (false, true) => (color::CONTROL_LINE, color::ACCENT),
         (true, false) => (color::ACCENT, color::ON_ACCENT),

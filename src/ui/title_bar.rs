@@ -244,7 +244,7 @@ impl<'a> TitleBar<'a> {
                 Sense::hover()
             },
         );
-        let lit = self.leagues_known && widgets::is_pointed_at(&response);
+        let lit = self.leagues_known && widgets::is_hovered_or_focused(&response);
         let painter = ui.painter();
         painter.rect_filled(
             rect,
@@ -343,7 +343,7 @@ impl<'a> TitleBar<'a> {
             Icon::Minimize | Icon::Close => WidgetInfo::labeled(Role::Button, true, &tooltip),
         });
 
-        let tint = if on || widgets::is_pointed_at(&response) {
+        let tint = if on || widgets::is_hovered_or_focused(&response) {
             color::ACCENT
         } else {
             color::WEAK

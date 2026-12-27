@@ -267,16 +267,16 @@ pub fn link(ui: &mut Ui, label: &str, url: &str) {
     }
 }
 
-/// Whether the player points at the widget of `response`, with the pointer or with the focus of
-/// the keyboard: both light it the same way, so that the keyboard shows where it is.
-pub fn is_pointed_at(response: &Response) -> bool {
+/// Whether the widget of `response` is under the pointer or has the focus of the keyboard: both
+/// light it the same way, so that the keyboard shows where it is.
+pub fn is_hovered_or_focused(response: &Response) -> bool {
     response.hovered() || response.has_focus()
 }
 
 /// The text of `galley` that a click acts on: gray, white under the pointer or with the keyboard.
 fn clickable_text(ui: &mut Ui, galley: Arc<Galley>) -> Response {
     let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
-    let lit = is_pointed_at(&response);
+    let lit = is_hovered_or_focused(&response);
     let tint = if lit { color::ACCENT } else { color::WEAK };
     ui.painter().galley(rect.min, galley, tint);
     response.on_hover_cursor(CursorIcon::PointingHand)
@@ -423,7 +423,7 @@ fn tinted_control_pill(ui: &mut Ui, label: &str, tint: Color32, lit_tint: Color3
     let (rect, response) =
         ui.allocate_exact_size(galley.size() + 2.0 * PILL_PADDING, Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
-    let lit = is_pointed_at(&response);
+    let lit = is_hovered_or_focused(&response);
     let (fill, tint) = if lit {
         (color::CONTROL_LINE, lit_tint)
     } else {
@@ -524,7 +524,7 @@ fn chosen_fill(response: &Response) -> Color32 {
 /// The text of a pill not chosen: faint, lighter under the pointer or with the focus of the
 /// keyboard.
 fn resting_tint(response: &Response) -> Color32 {
-    if is_pointed_at(response) {
+    if is_hovered_or_focused(response) {
         color::TEXT
     } else {
         color::WEAK
@@ -661,31 +661,31 @@ mod tests {
     }
 
     #[test]
-    fn the_keyboard_points_at_a_widget_as_the_pointer_does() {
+    fn a_widget_is_lit_by_the_focus_of_the_keyboard_as_by_the_pointer() {
         let ctx = egui::Context::default();
-        // Whether the widget at the top left is pointed at, after `events`; it asks for the
-        // focus of the keyboard when `focus`.
-        let is_pointed = |events: Vec<egui::Event>, focus: bool| {
+        // Whether the widget at the top left is lit, after `events`; it asks for the focus of
+        // the keyboard when `focus`.
+        let is_lit = |events: Vec<egui::Event>, focus: bool| {
             let input = egui::RawInput {
                 events,
                 ..Default::default()
             };
-            let mut pointed = false;
+            let mut lit = false;
             run_frame(&ctx, input, |ui| {
                 let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(20.0));
                 let response = ui.interact(rect, egui::Id::unique("widget"), Sense::click());
                 if focus {
                     response.request_focus();
                 }
-                pointed = is_pointed_at(&response);
+                lit = is_hovered_or_focused(&response);
             });
-            pointed
+            lit
         };
         let pointer_at = |at| vec![egui::Event::PointerMoved(at)];
 
-        assert!(!is_pointed(vec![], false));
-        assert!(is_pointed(pointer_at(pos2(10.0, 10.0)), false));
-        assert!(!is_pointed(pointer_at(pos2(200.0, 200.0)), false));
-        assert!(is_pointed(vec![], true), "by the keyboard alone");
+        assert!(!is_lit(vec![], false));
+        assert!(is_lit(pointer_at(pos2(10.0, 10.0)), false));
+        assert!(!is_lit(pointer_at(pos2(200.0, 200.0)), false));
+        assert!(is_lit(vec![], true), "by the keyboard alone");
     }
 }

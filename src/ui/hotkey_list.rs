@@ -97,7 +97,7 @@ impl KeysButton<'_> {
         response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, keys));
         let (keys_rect, square) = rect.split_left_right_at_x(rect.left() + keys_width);
         let radius = size::RADIUS;
-        let lit = widgets::is_pointed_at(&response);
+        let lit = widgets::is_hovered_or_focused(&response);
         let painter = ui.painter();
         painter.rect_filled(
             keys_rect,
@@ -297,7 +297,7 @@ impl<'a> HotkeyList<'a> {
         let response = ui.interact(rect, ui.scope_id().with(row.shortcut), Sense::click());
         let chosen = row.shortcut == self.chosen;
         let painter = ui.painter();
-        if chosen || widgets::is_pointed_at(&response) {
+        if chosen || widgets::is_hovered_or_focused(&response) {
             painter.rect_filled(rect, CornerRadius::ZERO, color::ROW_LIT);
         }
         let check_center = pos2(

@@ -105,7 +105,7 @@ impl<'a> LeagueList<'a> {
         let CellShape { rect, corners } = shape;
         let response = ui.interact(rect, ui.scope_id().with(league.id()), Sense::click());
         let colors = LeagueModeColors::of(league.mode());
-        let lit = widgets::is_pointed_at(&response) || self.chosen == Some(league);
+        let lit = widgets::is_hovered_or_focused(&response) || self.chosen == Some(league);
         let background = if lit {
             colors.hovered
         } else {
