@@ -238,6 +238,32 @@ fn a_count_group_without_limits_searches_its_ids_alone() {
 }
 
 #[test]
+fn a_limit_that_isnt_finite_isnt_sent() {
+    let written = |minimum, maximum| {
+        StatFilter {
+            ids: Vec::new(),
+            minimum: Some(minimum),
+            maximum: Some(maximum),
+            rules_out: RulesOut::OfTheBase,
+        }
+        .to_json("explicit.stat_3299347043")
+    };
+
+    assert_eq!(
+        written(f64::NEG_INFINITY, 16.0),
+        json!({ "id": "explicit.stat_3299347043", "value": { "max": 16.0 } })
+    );
+    assert_eq!(
+        written(14.0, f64::INFINITY),
+        json!({ "id": "explicit.stat_3299347043", "value": { "min": 14.0 } })
+    );
+    assert_eq!(
+        written(f64::NAN, f64::NAN),
+        json!({ "id": "explicit.stat_3299347043" })
+    );
+}
+
+#[test]
 fn the_properties_are_filters_and_the_base_type_may_be_left_out() {
     let query = ItemQuery {
         name: None,

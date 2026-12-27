@@ -344,16 +344,16 @@ impl StatFilter {
     }
 }
 
-/// A minimum and a maximum, as the trade site reads them: an empty map without limits.
+/// A minimum and a maximum, as the trade site reads them: an empty map without limits. One that
+/// isn't finite, from a forged number of hundreds of digits, is left out: JSON writes it `null`.
 fn limits(minimum: Option<f64>, maximum: Option<f64>) -> Map<String, Value> {
-    let mut value = Map::new();
-    if let Some(minimum) = minimum {
-        value.insert("min".to_owned(), json!(minimum));
-    }
-    if let Some(maximum) = maximum {
-        value.insert("max".to_owned(), json!(maximum));
-    }
-    value
+    [("min", minimum), ("max", maximum)]
+        .into_iter()
+        .filter_map(|(half, limit)| {
+            let limit = limit.filter(|limit| limit.is_finite())?;
+            Some((half.to_owned(), json!(limit)))
+        })
+        .collect()
 }
 
 impl ItemQuery {

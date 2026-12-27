@@ -8,6 +8,8 @@ use crate::filters::Property;
 use crate::item::{CopiedItem, Item, ModifierOrigin, Range, WaystoneProperty};
 use crate::language::Language;
 use crate::trade::pseudo::Pseudo;
+use crate::trade::query::{ItemQuery, SearchedBase, Sellers, StateFilters};
+use serde_json::json;
 
 fn parse(text: &str) -> Item {
     Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read")
@@ -397,6 +399,36 @@ fn a_line_left_unchecked_only_widens_the_limits_of_its_stat() {
     };
     assert_eq!(alone("14", ""), (Some(14.0), None));
     assert_eq!(alone("14", "16"), (Some(14.0), Some(33.0)));
+}
+
+#[test]
+fn a_forged_number_too_long_to_be_read_leaves_its_limit_out_of_the_search() {
+    // More digits than a number holds: read as infinite, which JSON can't write.
+    let endless = "9".repeat(400);
+    let sent = |forged: &str| {
+        let lines = TWO_RARITIES.replace("17% d'Augmentation", forged);
+        let query = ItemQuery {
+            name: None,
+            base: SearchedBase::Any,
+            rarity: None,
+            states: StateFilters::default(),
+            properties: Vec::new(),
+            stats: searched_together(&lines, &[("14", "16")]),
+            sellers: Sellers::default(),
+            seller_account: None,
+        };
+        query.to_json()["query"]["stats"][0]["filters"].clone()
+    };
+
+    // The line left unchecked widens one limit of its stat without end; the other stays.
+    assert_eq!(
+        sent(&format!("{endless}% de Réduction")),
+        json!([{ "id": RARITY, "value": { "max": 16.0 } }])
+    );
+    assert_eq!(
+        sent(&format!("{endless}% d'Augmentation")),
+        json!([{ "id": RARITY, "value": { "min": 14.0 } }])
+    );
 }
 
 /// A rare bow whose three accuracies, of a prefix, of a hybrid and of a suffix, aren't next to

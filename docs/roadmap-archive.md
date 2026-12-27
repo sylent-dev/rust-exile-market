@@ -382,3 +382,4 @@ The detail of the steps done, moved from the [roadmap](../roadmap.md) once their
 - **The refactoring pass before v0.6.0** (done, Q1 to Q8, #371 to #377 and #379; from `300d89ce` to `7c22f0ad`, 2026-12-27; plan accepted by the owner on 2026-12-26), one short and targeted code review per pull request (owner, 2026-12-26).
 - **D1, lighter documents: the rules, the lessons, the backlog** (done, #378, merged on 2026-12-27).
 - **Release v0.6.0** (done, #380; v0.6.0 published on 2026-12-27; model: Opus 5.6), its security audit kept to the changes since v0.5.0 (owner, 2026-12-27); the advisory of `zbus` of 2026-12-26 accepted before the tag (#381).
+- **22ah, the total of a stat two modifiers give** (done, #382, merged on 2026-12-27; 22ah1 to 22ah3; model: Opus 5.6, its three code reviews on Fable 5.2): the item rarity of a prefix and of a suffix searched by its total, and two prefixes or suffixes of one stat by their sum; ten searches and six fetches on the trade site.
