@@ -59,7 +59,7 @@ The next ones are about the copies of the in-game trade, which name no modifier:
 - **The line a refused search names isn't told to the player** (2026-12-14). Mock-up first.
 - **What the site answers to an id or an option it doesn't list** (2026-12-14): two searches, on the owner's go.
 - **A list of stats cut short** would leave most lines unsearchable for a day (2026-12-14, never seen). Believe a list only when it holds most of the ids.
-- **The nine pseudo ids and that of the total of the item rarity are never checked** against the list of the site (2026-12-15): one renumbered has the whole search refused.
+- **The nine pseudo ids are never checked** against the list of the site (2026-12-15): one renumbered has the whole search refused.
 - **A crafted modifier in the sum of a stat** isn't measured (2026-12-27): if the site adds it up, a maximum typed on the ordinary line of the same stat rules the item out. One search (owner's go), then 15 lines.
 
 ### Security, low
