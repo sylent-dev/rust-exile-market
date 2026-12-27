@@ -5,6 +5,7 @@
 //! is pinned ([`veil`]).
 
 use std::error::Error;
+use std::time::Duration;
 
 use x11rb::protocol::xproto::KeyButMask;
 
@@ -19,6 +20,13 @@ mod veil;
 pub use self::activation::Activation;
 pub use self::keyboard::KeyboardFocus;
 pub use self::veil::Veil;
+
+/// How long the desktop may take to show the window over the game, or to do what it was asked for
+/// it, before what waits is given up: a guess, whose failure is written to the log and does no
+/// harm (no veil, or the window as on two screens).
+const TIMEOUT: Duration = Duration::from_secs(1);
+/// How often the desktop is looked at meanwhile.
+const STEP_POLL: Duration = Duration::from_millis(30);
 
 /// The presses of the buttons and the place of the pointer, read every few dozen milliseconds.
 pub(super) fn pointer_source() -> Result<impl PointerSource, Box<dyn Error>> {

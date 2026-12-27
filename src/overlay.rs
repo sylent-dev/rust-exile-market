@@ -75,6 +75,10 @@ pub const WIDTH: f32 = 420.0;
 /// Exiled Exchange 2 uses (`uiSidebarWidth` in `main/src/windowing/GameWindow.ts`).
 const PANEL_WIDTH_PER_HEIGHT: (i32, i32) = (370, 600);
 
+/// The darkness of the veil over the game, of 255: 20 % of black (`specs.md`, Visual style).
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+const VEIL_DARKNESS: u8 = 51;
+
 /// A point of the screen, in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Point {

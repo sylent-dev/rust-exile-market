@@ -18,16 +18,11 @@ use crate::overlay::pointer::TICK;
 use crate::overlay::{Overlay, ScreenRect};
 use crate::x11::{LazyConnection, Result};
 
+use super::{STEP_POLL, TIMEOUT};
+
 mod x_window;
 
 use x_window::XVeil;
-
-/// How long the window over the game may take to be found on the desktop, once pinned, before
-/// the veil is given up: the click that closes the window then reaches the game, as without a
-/// veil.
-const TIMEOUT: Duration = Duration::from_secs(1);
-/// How often the window over the game is looked for meanwhile.
-const STEP_POLL: Duration = Duration::from_millis(30);
 
 /// The desktop as the veil sees it, or a fake one in the tests.
 pub trait Screen {
@@ -46,11 +41,13 @@ pub trait Screen {
 enum State {
     /// Hidden: the window over the game isn't pinned.
     Hidden,
-    /// The window is pinned, but not found on the desktop yet: looked for until `until`.
+    /// The window is pinned, but not found on the desktop yet: looked for until `until`
+    /// ([`TIMEOUT`]).
     Waiting { until: Instant },
     /// Shown over the window of the game, which is there.
     Shown(ScreenRect),
-    /// It couldn't be shown: given up until the window is no longer pinned.
+    /// It couldn't be shown: given up until the window is no longer pinned. The click that
+    /// closes the window then reaches the game, as without a veil.
     GivenUp,
 }
 

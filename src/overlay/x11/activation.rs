@@ -39,16 +39,12 @@ use x11rb::protocol::xproto::Window;
 use crate::overlay::Overlay;
 use crate::x11::{LazyConnection, Result};
 
+use super::{STEP_POLL, TIMEOUT};
+
 mod x_screen;
 
 use x_screen::XScreen;
 
-/// How long the window over the game may take to be shown, then the desktop to activate the
-/// helper, before it is given up: the window then behaves as on two screens.
-const TIMEOUT: Duration = Duration::from_secs(1);
-/// How often the next step is looked for while the window waits to show, or the desktop to
-/// activate the helper.
-const STEP_POLL: Duration = Duration::from_millis(30);
 /// How long, after the window opens without the pointer held, or after the game became the
 /// active window again, the window looks for Wine holding the pointer: Wine takes it a second or
 /// two after the game is the active window again.
