@@ -354,6 +354,104 @@ fn the_sum_of_two_lines_never_rules_their_own_item_out() {
 }
 
 #[test]
+fn a_line_left_unchecked_only_widens_the_limits_of_its_stat() {
+    // The trade site adds up every modifier of a stat, checked here or not: 20% increased and
+    // 25% reduced are -5 there, which a search from 18 would rule out (923 jewels between -9
+    // and -1 on 2026-12-27, which no modifier gives alone).
+    let jewel = parse(
+        "Item Class: Jewels\nRarity: Rare\nViper Glimmer\nTime-Lost Sapphire\n--------\n\
+         Item Level: 80\n--------\n{ Prefix Modifier }\nUpgrades Radius to Large\n\
+         25% reduced Effect of Small Passive Skills in Radius\n{ Suffix Modifier }\n\
+         20% increased Effect of Small Passive Skills in Radius",
+    );
+    let limits_of = |checked: StatKey, minimum: &str, maximum: &str| {
+        let found = line_stats(&jewel).stat_filters(refs(&[(checked, filter(minimum, maximum))]));
+        assert_eq!(found.len(), 1, "{found:?}");
+        (found[0].minimum, found[0].maximum)
+    };
+    let (reduced, increased) = (key(0, 1), key(1, 0));
+    assert_eq!(limits_of(increased, "18", ""), (Some(-7.0), None));
+    // A maximum already lets the reduction through.
+    assert_eq!(limits_of(increased, "18", "24"), (Some(-7.0), Some(24.0)));
+    // The increase, left unchecked, widens the maximum of the reduction alone: a minimum of 22
+    // in its field is a maximum of -22.
+    assert_eq!(limits_of(reduced, "22", ""), (None, Some(-2.0)));
+    assert_eq!(limits_of(reduced, "", ""), (None, None));
+
+    // The ring of 15% and 17%: the line unchecked never narrows the minimum.
+    let alone = |minimum, maximum| {
+        let found = searched_together(TWO_RARITIES, &[(minimum, maximum)]);
+        (found[0].minimum, found[0].maximum)
+    };
+    assert_eq!(alone("14", ""), (Some(14.0), None));
+    assert_eq!(alone("14", "16"), (Some(14.0), Some(33.0)));
+}
+
+/// A rare bow whose three accuracies, of a prefix, of a hybrid and of a suffix, aren't next to
+/// each other, and are searched by two ids, local and global.
+const THREE_ACCURACIES: &str = "Item Class: Bows\nRarity: Rare\nGale Thirst\nGemini Bow\n\
+     --------\nItem Level: 82\n--------\n{ Prefix Modifier }\n+204 to Accuracy Rating\n\
+     { Prefix Modifier }\n20% increased Physical Damage\n+67 to Accuracy Rating\n\
+     { Suffix Modifier }\n15% increased Light Radius\n+50 to Accuracy Rating";
+
+#[test]
+fn the_lines_of_one_stat_are_added_up_wherever_they_are_on_the_item() {
+    let bow = parse(THREE_ACCURACIES);
+    let accuracy = |minimum| StatFilter {
+        ids: ["explicit.stat_691932474", "explicit.stat_803737631"]
+            .map(str::to_owned)
+            .to_vec(),
+        ..stat("", Some(minimum), None)
+    };
+    let checked = [
+        (key(0, 0), filter("184", "")),
+        (key(1, 0), filter("18", "")),
+        (key(1, 1), filter("60", "")),
+        (key(2, 1), filter("45", "")),
+    ];
+
+    // The prefix and the hybrid, the example of `specs.md`, its physical damage between them;
+    // at the place of the first.
+    let two = line_stats(&bow).stat_filters(refs(&checked[..3]));
+    assert_eq!(two.len(), 2, "{two:?}");
+    assert_eq!(two[0], accuracy(244.0));
+    assert_eq!(two[1].minimum, Some(18.0));
+    let three = line_stats(&bow).stat_filters(refs(&checked));
+    assert_eq!(three.len(), 2, "{three:?}");
+    assert_eq!(three[0], accuracy(289.0));
+}
+
+#[test]
+fn a_sum_compares_the_item_when_one_of_its_lines_does() {
+    let rules_out = |text: &str| {
+        let item = parse(&format!(
+            "Item Class: Rings\nRarity: Rare\nWoe Loop\nGold Ring\n--------\n\
+             Item Level: 80\n--------\n{text}"
+        ));
+        let found = line_stats(&item).stat_filters(refs(&[
+            (key(0, 0), filter("5", "")),
+            (key(1, 0), filter("5", "")),
+        ]));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].minimum, Some(10.0));
+        found[0].rules_out
+    };
+
+    // Two enchantments, which any item of the base may have.
+    assert_eq!(
+        rules_out("+6 to Dexterity (enchant)\n+7 to Dexterity (enchant)"),
+        RulesOut::OfTheLeague
+    );
+    // What a corruption added is searched as an enchantment, but no other ring has it.
+    assert_eq!(
+        rules_out(
+            "+6 to Dexterity (enchant)\n--------\n{ Corruption Enhancement }\n+7 to Dexterity"
+        ),
+        RulesOut::OfTheBase
+    );
+}
+
+#[test]
 fn a_minimum_above_the_maximum_is_never_searched() {
     assert_eq!(
         searched("+52 to maximum Life", "55", "50"),
@@ -1012,6 +1110,9 @@ fn a_tablet_and_a_corrupted_waystone_have_their_own_affix_limits() {
         (6, 6, true)
     );
     assert_eq!(limits(tablet), (2, 2, false));
+    // Told by its item class: the base may be of a patch the game data don't know yet.
+    let unknown = tablet.replace("Irradiated", "Unknown");
+    assert_eq!(limits(&unknown), (2, 2, false));
     assert_eq!(
         limits(include_str!(
             "../../item/test-items/en-owner-magic-tablet.txt"

@@ -75,7 +75,7 @@ What the defences leave of the offers, on two rare helmets of the test items sea
 
 Of the ten cheapest crowns found by the totals alone, two have the defences of a bare base, and eight are below one of those of the item: the offers the estimate is made of today. The prices of the offers found with the defences weren't read. A search answers the ids of its first 50 offers that day, where it gave 100 on 2026-12-15; the application counts on neither.
 
-A stat two modifiers give (step 22ah), measured on 2026-12-27 in Conquerors of Wraeclast with nine searches and six fetches, on the owner's go twice that day, by the script of 1.0c1, 12 seconds apart; no refusal of the limits, no window half full (6 of 30 per 5 minutes at most), and the limits still those of 2026-10-23. The item rarity (`stat_3917489142`) of the rare rings, a prefix giving 19% at most and a suffix 18%:
+A stat two modifiers give (step 22ah), measured on 2026-12-27 in Conquerors of Wraeclast with ten searches and six fetches, on the owner's go three times that day, by the script of 1.0c1, 12 seconds apart; no refusal of the limits, no window half full (6 of 30 per 5 minutes at most), and the limits still those of 2026-10-23. The item rarity (`stat_3917489142`) of the rare rings, a prefix giving 19% at most and a suffix 18%:
 
 | Searched | Offers | What the ten read say |
 |---|---|---|
@@ -88,6 +88,8 @@ A stat two modifiers give (step 22ah), measured on 2026-12-27 in Conquerors of W
 | Prismatic Rings, `explicit` from 29 | 10,000 | two modifiers each, 29 to 34%, six at 1 ex and four at 2 ex |
 
 So the trade site compares a stat by the sum of its modifiers, the fractured and the desecrated ones too, though the offer writes a fractured one on a line of its own: one filter of the `explicit` id, from the total, says it all, where two filters on one id let through an offer with one of the two modifiers. An implicit, a rune and an enchantment have ids of their own, and a weighted sum, which would add them up, is refused without an account, even for one stat. Not measured: a crafted modifier in the sum.
+
+It adds up a reduction and an increase too: 923 jewels with the effect of the small passive skills in radius (`explicit.stat_1060572482`) between -9 and -1, where the game has one reduction, 25%, and increases of 16 to 24%.
 
 What the rarity leaves of the offers of an item with a single modifier of it, the rare Divine Crown of the step 22x (`en-owner-rare-helmet-amanamu.txt`) by its totals and its defences: 2,897 offers, two of the ten cheapest with some rarity; with its rarity from 14 too, 486. The ten cheapest are at 1 ex, one at 1 regal, either way.
 

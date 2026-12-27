@@ -23,7 +23,7 @@ mod summed_lines;
 use base_reach::{
     DefenceStats, ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_defences, base_dps, line_reach,
 };
-use summed_lines::{LineFilter, one_filter_per_stat};
+use summed_lines::{CheckedLine, UncheckedLine, one_filter_per_stat};
 
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
@@ -401,8 +401,9 @@ impl LineStats {
             )
         };
         let totals = |value: fn(&Line, TradeValue) -> f64| {
-            // A waystone and a tablet give to the map: the rarity of its items is one stat with
-            // that of the equipment in the English data, but not on the trade site.
+            // The lines of a waystone and of a tablet give to the map, none to the player: no
+            // total adds them up. The rarity of its items would pass for that of the equipment,
+            // one stat with it in the English data, but not on the trade site.
             if item.changes_a_map() {
                 return Vec::new();
             }
@@ -472,8 +473,8 @@ impl LineStats {
         }
     }
 
-    /// The pseudo totals of the item that are filters, for any item: the stats show them for
-    /// a rare or magic one only.
+    /// The pseudo totals of the item that are filters, none for a waystone or a tablet; the
+    /// stats show them for a rare or magic item only.
     #[must_use]
     pub fn pseudo_totals(&self) -> &[PseudoTotal] {
         &self.pseudo
@@ -692,22 +693,37 @@ impl LineStats {
     }
 
     /// The stat filters of the search, from the filters the player `checked`: the lines the
-    /// trade site can't search are left out, and those of one stat are one filter.
+    /// trade site can't search are left out, and those of one stat are one filter, which a line
+    /// of the stat left unchecked only widens.
     fn stat_filters<'f>(
         &self,
         checked: impl IntoIterator<Item = (StatKey, &'f Filter)>,
     ) -> Vec<StatFilter> {
-        let lines = checked
-            .into_iter()
-            .filter_map(|(key, filter)| match self.get(key)? {
-                LineStat::Searched(stat) => Some(LineFilter {
-                    filter: stat.filter(filter, self.line_rules_out(key)),
+        let checked: Vec<(StatKey, &Filter)> = checked.into_iter().collect();
+        let is_checked = |line: &Line| checked.iter().any(|&(key, _)| key == line.key);
+        let unchecked: Vec<UncheckedLine<'_>> = self
+            .lines
+            .iter()
+            .filter(|line| !is_checked(line))
+            .filter_map(|line| {
+                let stat = line.trade_stat()?;
+                Some(UncheckedLine {
+                    ids: &stat.ids,
                     value: stat.value.map(|value| value.trade),
-                }),
-                LineStat::Continued | LineStat::Unsearchable => None,
+                })
             })
             .collect();
-        one_filter_per_stat(lines)
+        let checked = checked
+            .iter()
+            .filter_map(|&(key, filter)| {
+                let stat = self.line(key)?.trade_stat()?;
+                Some(CheckedLine {
+                    filter: stat.filter(filter, self.line_rules_out(key)),
+                    value: stat.value.map(|value| value.trade),
+                })
+            })
+            .collect();
+        one_filter_per_stat(checked, &unchecked)
     }
 }
 
