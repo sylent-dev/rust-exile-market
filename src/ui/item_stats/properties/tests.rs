@@ -8,6 +8,7 @@ use crate::item::Defence;
 use crate::language::Language;
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
+use crate::trade::stat_checks::StatChecks;
 use crate::ui::item_stats::fixtures::{
     base_type, default_checks, default_checks_with, parse, rare_item, row_texts, rows, rows_of,
     rows_with, starting_at, texts, totals_hidden,
@@ -825,7 +826,7 @@ fn the_tier_of_a_waystone_alone_doesnt_compare_the_item() {
             "□ Waystone(Revives): 3 ≥3",
         ]
     );
-    assert_eq!(default_checks(&waystone), crate::ui::StatChecks::Unchecked);
+    assert_eq!(default_checks(&waystone), StatChecks::Unchecked);
 }
 
 /// The query sent for the waystone copied as `text`, of `base_type`, its filter of the tier
@@ -1147,7 +1148,7 @@ const RARITY: &str = "16% increased Rarity of Items found";
 
 #[test]
 fn a_total_that_the_lines_of_the_base_reach_compares_nothing() {
-    use crate::ui::StatChecks::{Checked, Unchecked};
+    use StatChecks::{Checked, Unchecked};
 
     // A Prismatic Ring, its implicit +8(7-10)% to all Elemental Resistances, with `lines`.
     let ring = |lines: &str| {
@@ -1207,7 +1208,7 @@ fn a_total_that_the_lines_of_the_base_reach_compares_nothing() {
 
 #[test]
 fn whether_a_total_or_a_dps_compares_the_item_is_told_at_the_share_its_filters_start_at() {
-    use crate::ui::StatChecks::{Checked, Unchecked};
+    use StatChecks::{Checked, Unchecked};
 
     // A Prismatic Ring, 40 of resistance in all: its implicit reaches 36 with the usual
     // quality of a catalyst, beyond the minimum of 36 at 90 %, under the 40 of 100 %.
@@ -1238,7 +1239,7 @@ fn whether_a_total_or_a_dps_compares_the_item_is_told_at_the_share_its_filters_s
 
 #[test]
 fn a_dps_that_the_base_of_a_weapon_reaches_compares_nothing() {
-    use crate::ui::StatChecks::{Checked, Unchecked};
+    use StatChecks::{Checked, Unchecked};
 
     let maul = |top: &str, lines: &str| {
         rare_item(
@@ -1762,7 +1763,7 @@ fn the_defences_of_a_normal_item_start_checked_and_those_of_a_magic_one_by_its_l
 
 #[test]
 fn a_rare_whose_defence_alone_is_checked_is_compared_by_it() {
-    use crate::ui::StatChecks::{Checked, Unchecked};
+    use StatChecks::{Checked, Unchecked};
 
     // No line the player would check at first, its totals hidden: its armour alone.
     let rolled = crown(333, "69% increased Armour");

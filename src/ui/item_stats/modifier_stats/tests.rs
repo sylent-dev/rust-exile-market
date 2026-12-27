@@ -5,6 +5,7 @@ use super::*;
 use crate::filters::Filter;
 use crate::item::{self, Affix, AffixTier, NoTier, PartTier};
 use crate::settings::{FilterSettings, FilterStart};
+use crate::trade::stat_checks::StatChecks;
 use crate::ui::item_stats::fixtures::{
     base_type, checked_lines, checking, default_checks, default_checks_with, last_stat, limit,
     parse, part, read_again, row_texts, rows, rows_with, starting_at, texts, totals_hidden,
@@ -121,10 +122,10 @@ fn hidden_pseudo_totals_leave_the_lines_as_when_no_total_counts_them() {
     // A rare: its modifiers unchecked, the base and its rarity checked alone, and the price
     // block asks for a stat ("Check a stat that sets this item apart to estimate it.").
     let rare = ring("Rare", "Storm Spiral\n");
-    assert_eq!(default_checks(&rare), crate::ui::StatChecks::Checked);
+    assert_eq!(default_checks(&rare), StatChecks::Checked);
     assert_eq!(
         default_checks_with(&rare, totals_hidden()),
-        crate::ui::StatChecks::Unchecked
+        StatChecks::Unchecked
     );
     assert_eq!(
         hidden(&rare),
@@ -249,7 +250,7 @@ fn a_line_of_a_magic_item_starts_unchecked_only_when_a_checked_dps_or_total_coun
         ]
     );
     // Its cold resistance alone compares the ring.
-    assert_eq!(default_checks(&ring(cold)), crate::ui::StatChecks::Checked);
+    assert_eq!(default_checks(&ring(cold)), StatChecks::Checked);
 }
 
 #[test]

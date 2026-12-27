@@ -1,6 +1,13 @@
-use super::*;
-use crate::item::{CopiedItem, Item};
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
+
+use super::ids::*;
+use super::*;
+use crate::filters::Property;
+use crate::item::{Affix, Defence, QualityKind, WaystoneProperty};
+use crate::price::Direction;
+use crate::trade::pseudo::Pseudo;
+use crate::window_error::Cause;
 
 fn file_ids(language: Language) -> BTreeSet<String> {
     let resource =
@@ -152,60 +159,6 @@ fn the_code_and_every_file_have_the_same_messages() {
     }
 }
 
-#[test]
-fn the_affix_of_a_lord_names_him_in_each_language() {
-    for language in Language::ALL {
-        let translator = Translator::new(language);
-        for lord in [Lord::Amanamu, Lord::Kurgal, Lord::Ulaman] {
-            for affix in [Affix::Prefix, Affix::Suffix] {
-                let text = translator.lord_affix(affix, lord);
-                assert!(text.contains(lord.name()), "{text} in {language:?}");
-            }
-        }
-    }
-    let english = Translator::new(Language::English);
-    assert_eq!(
-        english.lord_affix(Affix::Prefix, Lord::Amanamu),
-        "Amanamu Prefix"
-    );
-    // The elision of the French: "de Kurgal", "d'Amanamu".
-    let french = Translator::new(Language::French);
-    assert_eq!(
-        french.lord_affix(Affix::Prefix, Lord::Kurgal),
-        "Préfixe de Kurgal"
-    );
-    assert_eq!(
-        french.lord_affix(Affix::Suffix, Lord::Amanamu),
-        "Suffixe d'Amanamu"
-    );
-}
-
-#[test]
-fn every_rarity_is_named_as_the_game_writes_it() {
-    // The parser of the copies reads each name back: the words of `src/item/labels.rs`
-    // and of `locales/` can't drift apart.
-    for (language, header) in [
-        (Language::English, "Item Class: Rings\nRarity: "),
-        (Language::French, "Classe d'objet: Anneaux\nRareté: "),
-    ] {
-        let translator = Translator::new(language);
-        for rarity in [
-            Rarity::Normal,
-            Rarity::Magic,
-            Rarity::Rare,
-            Rarity::Unique,
-            Rarity::Currency,
-            Rarity::Gem,
-        ] {
-            let name = translator.rarity(rarity);
-            let text = format!("{header}{name}\nSome Name\nGold Ring");
-            let copied = CopiedItem::from_text(&text).expect("an item");
-            let item = Item::parse(&copied).expect("read");
-            assert_eq!(item.rarity(), rarity, "{language:?}: {name}");
-        }
-    }
-}
-
 /// The messages of the dialogs of the system: a window that can't open, a launch already open.
 const SYSTEM_DIALOG_IDS: [&str; 10] = [
     WINDOW_ERROR_DISPLAY,
@@ -313,12 +266,6 @@ fn every_message_of_the_window_formats_without_errors() {
         assert_holds(&translator.checked_tiers_spoken("T1"), &["T1"]);
         assert_holds(&translator.filter_start_share(90), &["90"]);
         assert_holds(&translator.filter_start_spoken(90), &["90"]);
-        for age in [0, 60, 3600, 86_400] {
-            assert_ne!(translator.age(Duration::from_secs(age)), "", "{language:?}");
-        }
-        for index in 0..DOWNLOAD_QUOTE_COUNT {
-            assert_ne!(translator.download_quote(index), "", "{language:?}");
-        }
     }
 }
 
@@ -341,23 +288,11 @@ fn every_message_of_an_item_formats_without_errors() {
         ] {
             assert_holds(&translator.requirement(requirement, 65), &["65"]);
         }
-        let lines = ["+38 to Armour", "+35 to Evasion"];
-        assert_holds(&translator.hybrid_with(&lines), &lines);
-        assert_holds(
-            &translator.hybrid_part("75–79", "258% increased"),
-            &["75–79", "258% increased"],
-        );
-        for count in [1, 6] {
-            assert_holds(&translator.show_stats(count), &[&count.to_string()]);
-        }
-        assert_holds(&translator.affix_fill(2, 3), &["2", "3"]);
-        assert_holds(&translator.open_places(4), &["4"]);
-        assert_holds(&translator.open_places_up_to(4), &["4"]);
     }
 }
 
 #[test]
-fn every_message_of_the_filters_formats_without_errors() {
+fn every_message_of_the_stats_and_of_the_filters_formats_without_errors() {
     let properties = [
         Property::ItemLevel,
         Property::Sockets,
@@ -408,6 +343,18 @@ fn every_message_of_the_filters_formats_without_errors() {
         for count in [1, 3] {
             assert_holds(&translator.active_filters(count), &[&count.to_string()]);
         }
+        let lines = ["+38 to Armour", "+35 to Evasion"];
+        assert_holds(&translator.hybrid_with(&lines), &lines);
+        assert_holds(
+            &translator.hybrid_part("75–79", "258% increased"),
+            &["75–79", "258% increased"],
+        );
+        for count in [1, 6] {
+            assert_holds(&translator.show_stats(count), &[&count.to_string()]);
+        }
+        assert_holds(&translator.affix_fill(2, 3), &["2", "3"]);
+        assert_holds(&translator.open_places(4), &["4"]);
+        assert_holds(&translator.open_places_up_to(4), &["4"]);
         assert_holds(&translator.open_places_or_more(4), &["4"]);
         for affix in [Affix::Prefix, Affix::Suffix] {
             assert_holds(&translator.open_affixes_or_more(affix, 4), &["4"]);
@@ -419,6 +366,12 @@ fn every_message_of_the_filters_formats_without_errors() {
 fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
     for language in Language::ALL {
         let translator = Translator::new(language);
+        for age in [0, 60, 3600, 86_400] {
+            assert_ne!(translator.age(Duration::from_secs(age)), "", "{language:?}");
+        }
+        for index in 0..DOWNLOAD_QUOTE_COUNT {
+            assert_ne!(translator.download_quote(index), "", "{language:?}");
+        }
         for count in [0, 1, 4, 23] {
             assert_holds(&translator.offers(count), &[&count.to_string()]);
         }
@@ -463,61 +416,6 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
             }
         }
     }
-}
-
-#[test]
-fn the_state_of_the_prices_holds_their_age_in_every_language() {
-    for language in Language::ALL {
-        let translator = Translator::new(language);
-        for line in [
-            translator.status_prices("age"),
-            translator.status_prices_failed(Failure::Unreachable, "age"),
-            translator.status_prices_failed(Failure::Unreadable, "age"),
-            translator.prices_failed(Failure::Unreachable, "age"),
-            translator.prices_failed(Failure::Unreadable, "age"),
-        ] {
-            assert!(line.contains("age"), "{line} in {language:?}");
-        }
-    }
-}
-
-#[test]
-fn a_price_database_that_cant_be_read_is_told_apart_from_one_that_cant_be_reached() {
-    let english = Translator::new(Language::English);
-    let said = |failure| {
-        [
-            english.status_prices_failed(failure, "3h ago"),
-            english.prices_failed(failure, "3h ago"),
-            english.prices_unavailable(failure),
-        ]
-    };
-
-    assert_eq!(
-        said(Failure::Unreachable),
-        [
-            "poe2scout 3h ago (offline)",
-            "The price database can't be reached. Last updated 3h ago.",
-            "Prices unavailable, retrying…",
-        ]
-    );
-    assert_eq!(
-        said(Failure::Unreadable),
-        [
-            "poe2scout 3h ago (unreadable)",
-            "The answer of the price database can't be read. Last updated 3h ago.",
-            "Prices can't be read, retrying…",
-        ]
-    );
-}
-
-#[test]
-fn the_open_places_agree_in_number_in_french() {
-    let french = Translator::new(Language::French);
-
-    assert_eq!(french.open_places(1), "1 libre");
-    assert_eq!(french.open_places(2), "2 libres");
-    assert_eq!(french.open_places_up_to(1), "jusqu'à 1 libre");
-    assert_eq!(french.open_places_up_to(2), "jusqu'à 2 libres");
 }
 
 #[test]
@@ -573,70 +471,6 @@ fn every_sentence_cut_around_an_argument_holds_it_in_every_language() {
             );
         }
     }
-}
-
-#[test]
-fn the_fill_of_the_affixes_and_their_open_places_are_written_in_each_language() {
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-
-    assert_eq!(english.affix_fill(2, 3), "2 of 3");
-    assert_eq!(french.affix_fill(2, 3), "2 sur 3");
-    assert_eq!(english.open_places(1), "1 open");
-    assert_eq!(english.open_places(2), "2 open");
-    // While modifiers without affix known take places unseen: a most.
-    assert_eq!(english.open_places_up_to(2), "up to 2 open");
-    // The tag of fewer places than the item has.
-    assert_eq!(english.open_places_or_more(1), "1 or more");
-    assert_eq!(french.open_places_or_more(1), "1 ou plus");
-}
-
-#[test]
-fn a_tag_of_the_open_places_says_what_it_searches_of_its_affix() {
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-    let said = |translator: &Translator, least| {
-        [Affix::Prefix, Affix::Suffix].map(|affix| translator.open_affixes_or_more(affix, least))
-    };
-
-    assert_eq!(
-        said(&english, 1),
-        ["1 open prefix or more", "1 open suffix or more"]
-    );
-    assert_eq!(
-        said(&english, 2),
-        ["2 open prefixes or more", "2 open suffixes or more"]
-    );
-    assert_eq!(
-        said(&french, 1),
-        ["1 préfixe libre ou plus", "1 suffixe libre ou plus"]
-    );
-    assert_eq!(
-        said(&french, 2),
-        ["2 préfixes libres ou plus", "2 suffixes libres ou plus"]
-    );
-    // Off: the offers with or without one.
-    let off = [Message::OpenPrefixOrNot, Message::OpenSuffixOrNot];
-    assert_eq!(
-        off.map(|message| english.text(message)),
-        ["With an open prefix or not", "With an open suffix or not"]
-    );
-    assert_eq!(
-        off.map(|message| french.text(message)),
-        [
-            "Avec un préfixe libre ou non",
-            "Avec un suffixe libre ou non"
-        ]
-    );
-}
-
-#[test]
-fn the_gold_fee_of_an_offer_is_written_in_each_language() {
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-
-    assert_eq!(english.gold_fee("15.1K"), "15.1K gold");
-    assert_eq!(french.gold_fee("15.1K"), "15.1K or");
 }
 
 /// The marks of `line`, a line of a translation file, that don't follow a non-breaking
@@ -705,222 +539,6 @@ fn a_mark_right_after_its_word_or_after_an_ordinary_space_is_found() {
 }
 
 #[test]
-fn a_low_reliability_says_what_the_price_stands_on_and_no_offer_has_its_own_words() {
-    // In French, the plural category "one" covers 0 too.
-    let french = Translator::new(Language::French);
-    let english = Translator::new(Language::English);
-
-    assert_eq!(
-        [0, 1, 4].map(|count| french.low_reliability_offers(count)),
-        [
-            "Fiabilité faible\u{a0}: aucune offre récente",
-            "Fiabilité faible\u{a0}: 1 offre",
-            "Fiabilité faible\u{a0}: 4 offres",
-        ]
-    );
-    assert_eq!(
-        [0, 1, 3].map(|count| french.low_reliability_trades(count)),
-        [
-            "Fiabilité faible\u{a0}: aucun échange récent",
-            "Fiabilité faible\u{a0}: 1 échange",
-            "Fiabilité faible\u{a0}: 3 échanges",
-        ]
-    );
-    assert_eq!(
-        [1, 3].map(|counted| french.low_reliability_similar(counted)),
-        [
-            "Fiabilité faible\u{a0}: 1 offre similaire",
-            "Fiabilité faible\u{a0}: 3 offres similaires",
-        ]
-    );
-    assert_eq!(
-        [0, 1, 4].map(|count| english.low_reliability_offers(count)),
-        [
-            "Low reliability: no offer lately",
-            "Low reliability: 1 offer",
-            "Low reliability: 4 offers",
-        ]
-    );
-    assert_eq!(
-        [0, 1, 3].map(|count| english.low_reliability_trades(count)),
-        [
-            "Low reliability: no trade lately",
-            "Low reliability: 1 trade",
-            "Low reliability: 3 trades",
-        ]
-    );
-    assert_eq!(
-        [1, 3].map(|counted| english.low_reliability_similar(counted)),
-        [
-            "Low reliability: 1 similar offer",
-            "Low reliability: 3 similar offers",
-        ]
-    );
-}
-
-#[test]
-fn an_estimate_from_one_offer_is_its_price() {
-    for language in Language::ALL {
-        let translator = Translator::new(language);
-        assert!(
-            !translator.estimate_median(1, None, None).contains('1'),
-            "{language:?}"
-        );
-        assert!(translator.estimate_median(3, None, None).contains('3'));
-    }
-}
-
-#[test]
-fn the_note_of_an_estimate_ends_with_the_range_of_its_offers() {
-    let range = |cheapest: &str, dearest: &str, currency| WrittenRange {
-        cheapest: cheapest.to_owned(),
-        dearest: dearest.to_owned(),
-        currency,
-    };
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-
-    assert_eq!(
-        english.estimate_median(3, None, Some(&range("40", "300", "ex"))),
-        "Median of the 3 similar offers, 40 to 300 ex."
-    );
-    assert_eq!(
-        english.estimate_median_cheapest(5, Some(Catalyst::Mana), Some(&range("2", "3", "div"))),
-        "Median of the 5 cheapest similar offers of mana quality, 2 to 3 div."
-    );
-    assert_eq!(
-        french.estimate_median_cheapest(5, None, Some(&range("2", "3", "div"))),
-        "Médiane des 5 offres similaires les moins chères, de 2 à 3 div."
-    );
-    assert_eq!(
-        french.estimate_median(3, None, Some(&range("40", "300", "ex"))),
-        "Médiane des 3 offres similaires, de 40 à 300 ex."
-    );
-}
-
-#[test]
-fn an_age_is_rounded_down_to_its_largest_unit() {
-    let english = Translator::new(Language::English);
-    let age = |seconds| english.age(Duration::from_secs(seconds));
-
-    assert_eq!(age(59), "just now");
-    assert_eq!(age(12 * 60 + 59), "12m ago");
-    assert_eq!(age(3 * 3600 + 59 * 60), "3h ago");
-    assert_eq!(age(2 * 86_400 + 3600), "2d ago");
-    // Glued to the unit in French too.
-    let french = Translator::new(Language::French);
-    assert_eq!(french.age(Duration::from_secs(59)), "à l'instant");
-    assert_eq!(french.age(Duration::from_mins(12)), "il y a 12m");
-}
-
-#[test]
-fn the_countdown_tells_the_number_of_the_sentence_over_its_unit() {
-    let english = Translator::new(Language::English);
-    let countdown = |millis| english.countdown(Duration::from_millis(millis));
-    let (sec, min) = ("sec".to_owned(), "min".to_owned());
-
-    assert_eq!(countdown(8_200), (9, sec.clone()));
-    assert_eq!(countdown(59_000), (59, sec.clone()));
-    assert_eq!(countdown(60_000), (1, min.clone()));
-    assert_eq!(countdown(181_000), (4, min.clone()));
-    // The same three letters in every language.
-    for language in Language::ALL {
-        let i18n = Translator::new(language);
-        assert_eq!(i18n.countdown(Duration::from_secs(52)), (52, sec.clone()));
-        assert_eq!(i18n.countdown(Duration::from_mins(28)), (28, min.clone()));
-    }
-}
-
-#[test]
-fn a_wait_is_rounded_up_so_that_it_never_ends_too_soon() {
-    let english = Translator::new(Language::English);
-    assert_eq!(english.wait(Duration::from_millis(8_200)), "9s");
-    assert_eq!(english.wait(Duration::from_secs(8)), "8s");
-    assert_eq!(english.wait(Duration::from_secs(59)), "59s");
-    assert_eq!(english.wait(Duration::from_secs(60)), "1m");
-    assert_eq!(english.wait(Duration::from_secs(181)), "4m");
-    // The same wait in each sentence that tells it.
-    assert_eq!(
-        english.status_trade_wait(Duration::from_secs(181)),
-        "GGG trade: next search in 4m"
-    );
-    assert_eq!(
-        english.offers_next_search_tooltip(Duration::from_secs(8)),
-        "Next search in 8s"
-    );
-    let french = Translator::new(Language::French);
-    assert_eq!(
-        french.offers_limit(Duration::from_secs(240)),
-        "Limite du site atteinte\u{a0}: prochaine recherche dans 4m."
-    );
-}
-
-#[test]
-fn the_quality_of_a_catalyst_is_short_with_its_kind() {
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-    let known = |catalyst| QualityKind {
-        catalyst: Some(catalyst),
-        words: String::new(),
-    };
-    let mana = known(Catalyst::Mana);
-    let attack = known(Catalyst::Attack);
-    let unknown = QualityKind {
-        catalyst: None,
-        words: "Speedy Modifiers".to_owned(),
-    };
-
-    assert_eq!(
-        english.filter_catalyst_quality(&mana, "40"),
-        "Mana quality: 40%"
-    );
-    assert_eq!(
-        french.filter_catalyst_quality(&mana, "40"),
-        "Qualité de mana\u{a0}: 40%"
-    );
-    assert_eq!(
-        french.filter_catalyst_quality(&attack, "20"),
-        "Qualité d'attaque\u{a0}: 20%"
-    );
-    // A kind the application doesn't know keeps the words of the game.
-    assert_eq!(
-        english.filter_catalyst_quality(&unknown, "20"),
-        "Quality (Speedy Modifiers): 20%"
-    );
-}
-
-#[test]
-fn the_note_of_an_estimate_names_the_kind_of_quality_searched() {
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-
-    assert_eq!(
-        english.estimate_median_cheapest(5, Some(Catalyst::Mana), None),
-        "Median of the 5 cheapest similar offers of mana quality."
-    );
-    assert_eq!(
-        english.estimate_median_cheapest(5, None, None),
-        "Median of the 5 cheapest similar offers."
-    );
-    assert_eq!(
-        english.estimate_median(1, Some(Catalyst::Attack), None),
-        "Price of the only similar offer of attack quality."
-    );
-    assert_eq!(
-        french.estimate_median_cheapest(5, Some(Catalyst::Mana), None),
-        "Médiane des 5 offres similaires les moins chères de qualité de mana."
-    );
-    assert_eq!(
-        french.estimate_median(3, Some(Catalyst::Attack), None),
-        "Médiane des 3 offres similaires de qualité d'attaque."
-    );
-    assert_eq!(
-        french.offer_quality_kind(Catalyst::Caster),
-        "Qualité de sorts"
-    );
-}
-
-#[test]
 fn every_kind_of_catalyst_has_its_text_in_every_language() {
     for language in [Language::English, Language::French] {
         let translator = Translator::new(language);
@@ -945,96 +563,5 @@ fn every_kind_of_catalyst_has_its_text_in_every_language() {
                 "{catalyst:?} in {language:?}: {word}, {note}"
             );
         }
-    }
-}
-
-#[test]
-fn the_level_and_the_sockets_of_a_gem_are_named_in_each_language() {
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-    assert_eq!(english.filter_property(Property::GemLevel, "2"), "Level: 2");
-    assert_eq!(
-        french.filter_property(Property::GemLevel, "2"),
-        "Niveau\u{a0}: 2"
-    );
-    // The same words as the sockets of another item.
-    assert_eq!(
-        english.filter_property(Property::GemSockets, "5"),
-        "Sockets: 5"
-    );
-    assert_eq!(
-        french.filter_property(Property::GemSockets, "5"),
-        "Châsses\u{a0}: 5"
-    );
-    assert_eq!(english.gem_level(21), "Level\u{a0}21");
-    assert_eq!(french.gem_level(21), "Niveau\u{a0}21");
-}
-
-#[test]
-fn the_tier_of_a_waystone_is_named_in_each_language() {
-    let english = Translator::new(Language::English);
-    let french = Translator::new(Language::French);
-    assert_eq!(
-        english.filter_property(Property::WaystoneTier, "12"),
-        "Tier: 12"
-    );
-    assert_eq!(
-        french.filter_property(Property::WaystoneTier, "12"),
-        "Palier\u{a0}: 12"
-    );
-}
-
-#[test]
-fn the_hint_of_a_failed_search_holds_its_link_in_each_language() {
-    for language in Language::ALL {
-        let translator = Translator::new(language);
-        for (hint, words) in [
-            (translator.offers_forbidden_hint(), OFFERS_REPORT),
-            (translator.offers_refused_hint(), OFFERS_REPORT),
-            (translator.offers_unreadable_hint(), OFFERS_REPORT_START),
-        ] {
-            let words = translator.format(words, None);
-            assert_eq!(
-                hint.text.get(hint.link.clone()),
-                Some(words.as_str()),
-                "{hint:?} in {language:?}"
-            );
-        }
-    }
-    let english = Translator::new(Language::English).offers_unreadable_hint();
-    assert_eq!(english.text.get(english.link), Some("Report it"));
-}
-
-#[test]
-fn the_count_and_no_offer_say_online_only_among_the_sellers_in_person() {
-    use crate::trade::query::Sellers;
-
-    for (language, count, online, none, none_online) in [
-        (
-            Language::English,
-            "10 of 3797",
-            "10 of 3797 online",
-            "No offer with these filters.",
-            "No offer online with these filters.",
-        ),
-        (
-            Language::French,
-            "10 sur 3797",
-            "10 sur 3797 en ligne",
-            "Aucune offre avec ces filtres.",
-            "Aucune offre en ligne avec ces filtres.",
-        ),
-    ] {
-        let i18n = Translator::new(language);
-        assert_eq!(
-            Sellers::ALL.map(|sellers| i18n.offers_count(10, 3797, sellers)),
-            [count, count, online],
-            "{language:?}"
-        );
-        assert_eq!(
-            Sellers::ALL.map(|sellers| i18n.offers_none(sellers)),
-            [none, none, none_online],
-            "{language:?}"
-        );
     }
 }

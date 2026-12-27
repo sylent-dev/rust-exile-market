@@ -29,8 +29,8 @@ const VEIL_WAIT: Duration = Duration::from_millis(500);
 /// How often the veil is looked for meanwhile.
 const VEIL_POLL: Duration = Duration::from_millis(5);
 /// How long the game is left, once the veil is gone, to take in the pointer it sees again and
-/// the item under it, before the keys: three frames of a game that draws 60 a second. Not
-/// measured in the game.
+/// the item under it, before the keys: three frames of a game that draws 60 a second. A
+/// guess, kept after a try in the game on 2026-12-24 (`docs/technical-choices.md`).
 const POINTER_SETTLE: Duration = Duration::from_millis(50);
 
 /// The keysyms of the keys pressed or released, from `X11/keysymdef.h`.
@@ -79,6 +79,7 @@ impl Modifier {
         }
     }
 }
+
 /// The delay the X server waits before each key after the first, in milliseconds, so that a
 /// game that reads the keys at each frame sees each of them (the delay of the `enigo` crate).
 const KEY_DELAY_MS: u32 = 12;

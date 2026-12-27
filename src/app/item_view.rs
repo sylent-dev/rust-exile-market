@@ -17,10 +17,11 @@ use crate::recent_items::ShownSearch;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
+use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
     ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock, ShownLeague,
-    StatChecks, Stats,
+    Stats,
 };
 
 /// The filters of the search of the item of `trade`, the item `shown`: as the player set

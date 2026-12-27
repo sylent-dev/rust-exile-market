@@ -14,7 +14,6 @@ use super::images;
 use super::theme::{color, size, text};
 use super::widgets;
 use crate::exchange_currencies;
-use crate::filters::{Filter, FilterKey};
 use crate::format;
 use crate::i18n::{Message, Translator, WrittenRange};
 use crate::item::Item;
@@ -25,8 +24,7 @@ use crate::price::estimate::{Estimate, MOST_COUNTED, NoEstimate};
 use crate::price::fixed::{Candidate, FixedPrice, NoFixedPrice};
 use crate::price::{Direction, Price, Rates};
 use crate::session::PricesState;
-use crate::trade::query::SearchFilters;
-use crate::trade::stat_filters::LineStats;
+use crate::trade::stat_checks::StatChecks;
 
 /// The space above and under the block.
 const PADDING_Y: f32 = 12.0;
@@ -128,46 +126,6 @@ fn written_range(estimate: &Estimate) -> Option<WrittenRange> {
         dearest,
         currency: abbreviation,
     })
-}
-
-/// Whether the filters of the item, as the player left them, compare its stats.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StatChecks {
-    /// A filter that compares the item is checked: a line of a modifier, a pseudo total, a
-    /// DPS or a defence beyond what its base reaches, a property of a waystone or of a gem.
-    Checked,
-    /// Some can be checked, none is.
-    Unchecked,
-    /// None can be: an unidentified item, or lines the trade site can't search.
-    NoneToCheck,
-}
-
-impl StatChecks {
-    /// The checks of `search`, the filters of the search made of `all` the filters of the item,
-    /// checked or not, whose lines have the `stats`: by the one rule of the estimate
-    /// ([`SearchFilters::compares_stats`]), on the filters as they are, then on all of them
-    /// checked.
-    #[must_use]
-    pub fn of(search: &SearchFilters, stats: &LineStats, all: &[(FilterKey, Filter)]) -> Self {
-        if search.compares_stats() {
-            return Self::Checked;
-        }
-        let everything: Vec<(FilterKey, Filter)> = all
-            .iter()
-            .map(|(key, filter)| {
-                let filter = Filter {
-                    checked: true,
-                    ..filter.clone()
-                };
-                (*key, filter)
-            })
-            .collect();
-        if stats.search_filters(&everything).compares_stats() {
-            Self::Unchecked
-        } else {
-            Self::NoneToCheck
-        }
-    }
 }
 
 /// What the line under the dashes of an item without estimate asks or says.

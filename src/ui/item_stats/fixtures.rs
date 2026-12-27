@@ -12,6 +12,7 @@ use crate::item::{Affix, CopiedItem, Item, NoTier, PartTier, Range, Rarity, Stat
 use crate::roll_difference::CopiedLines;
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals};
 use crate::tier_rolls::TierRolls;
+use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::{format, game_data};
 
@@ -414,12 +415,12 @@ pub(super) fn explicit_rows(texts: Vec<String>) -> Vec<String> {
 }
 
 /// The checks of the filters of `item` by default, as the item view decides them.
-pub(super) fn default_checks(item: &Item) -> crate::ui::StatChecks {
+pub(super) fn default_checks(item: &Item) -> StatChecks {
     default_checks_with(item, FilterSettings::default())
 }
 
 /// The checks of [`default_checks`], the filters shaped by the `settings`.
-pub(super) fn default_checks_with(item: &Item, settings: FilterSettings) -> crate::ui::StatChecks {
+pub(super) fn default_checks_with(item: &Item, settings: FilterSettings) -> StatChecks {
     let base = base_type(item);
     let lines = CopiedLines::new(
         item.language(),
@@ -440,7 +441,7 @@ pub(super) fn default_checks_with(item: &Item, settings: FilterSettings) -> crat
         settings,
     );
     let all = stats.filters(&Filters::default());
-    crate::ui::StatChecks::of(&line_stats.search_filters(&all), &line_stats, &all)
+    StatChecks::of(&line_stats.search_filters(&all), &line_stats, &all)
 }
 
 /// A rare item of `base`, of the item `class`, as the in-game trade copies it, without

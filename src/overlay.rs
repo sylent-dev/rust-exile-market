@@ -5,12 +5,13 @@
 //! This module decides where the window goes, and when it opens and closes, without the system:
 //! the pointer and the game window come with the hotkey ([`crate::hotkey`]), the clicks and the
 //! moves of the pointer from a thread that reads them from each system ([`PointerWatch`]), and
-//! the application draws the window. The keyboard goes to the window while one of its fields is edited ([`KeyboardFocus`]);
-//! on Windows, the game gets it back after each other click in the window. On Linux, while the
-//! game holds the pointer (a single screen), the window becomes the active window ([`Activation`]).
-//! While the window is pinned, a veil shows over the game ([`Veil`]), and the click on it, which
-//! closes the window, never reaches the game: on Linux, the veil takes it; on Windows, the clicks
-//! go through the veil, and the hook of the mouse takes it ([`VeilZone`]).
+//! the application draws the window. The keyboard goes to the window while one of its fields is
+//! edited ([`KeyboardFocus`]); on Windows, the game gets it back after each other click in the
+//! window. On Linux, while the game holds the pointer (a single screen), the window becomes the
+//! active window ([`Activation`]). While the window is pinned, a veil shows over the game
+//! ([`Veil`]), and the click on it, which closes the window, never reaches the game: on Linux,
+//! the veil takes it; on Windows, the clicks go through the veil, and the hook of the mouse takes
+//! it ([`VeilZone`]).
 
 #[cfg(target_os = "linux")]
 mod activation;
@@ -262,8 +263,8 @@ impl State {
     }
 }
 
-/// When the window shows: from the item the hotkey copied until a click in the game, the game
-/// left, or the pointer moved away.
+/// When the window shows: from the item the hotkey copied until the player leaves the window or
+/// the game.
 #[derive(Debug, Default)]
 pub struct Overlay {
     /// Where the window shows and what closes it, while it is open.
@@ -277,8 +278,8 @@ pub struct Overlay {
     leave_field: bool,
     /// How many times the window opened, or opened again on another item.
     openings: u64,
-    /// The player left the window without a click that the desktop sees (Esc, the pointer
-    /// moved away, a click on the veil) since [`Self::take_back_to_game`] was last asked.
+    /// The player left the window without a click that the desktop sees
+    /// ([`Self::close_and_give_back`]) since [`Self::take_back_to_game`] was last asked.
     back_to_game: bool,
 }
 
@@ -472,10 +473,10 @@ impl Overlay {
     }
 
     /// Whether the player left the window since the last call without a click that the desktop
-    /// sees (Esc, the pointer moved away, a click on the veil): where the window was the active
-    /// one (a single screen on Linux; a field edited on Windows), the game becomes it again. Not
-    /// after any other click, where the desktop activates the window clicked, nor once the game
-    /// is left. Asked by what gives the game back alone: the activation on Linux
+    /// sees ([`Self::close_and_give_back`]): where the window was the active one (a single screen
+    /// on Linux; a field edited on Windows), the game becomes it again. Not after a click that
+    /// the desktop sees, where it activates the window clicked, nor once the game is left. Asked
+    /// by what gives the game back alone: the activation on Linux
     /// ([`Activation::follow_overlay`]), the keyboard of the window on Windows
     /// (`KeyboardFocus::follow_overlay`).
     fn take_back_to_game(&mut self) -> bool {

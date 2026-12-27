@@ -8,6 +8,7 @@ use crate::filters::StatKey;
 use crate::item::trade_copy::as_in_game_trade;
 use crate::item::{CopiedItem, ItemState, RollsSource};
 use crate::trade::pseudo::Pseudo;
+use crate::trade::stat_checks::StatChecks;
 use crate::ui::item_stats::fixtures::{
     base_type, checking, default_checks, default_checks_with, explicit_rows, parse, rare_item,
     read_again, rows, rows_of, rows_with, starting_at, stats_of, stats_with, texts,
@@ -1427,7 +1428,7 @@ fn the_owners_normal_items_unique_charm_and_gems_show_their_rows() {
 
 #[test]
 fn the_filters_of_an_item_by_default_compare_its_stats_or_ask_for_one() {
-    use crate::ui::StatChecks::{Checked, NoneToCheck, Unchecked};
+    use StatChecks::{Checked, NoneToCheck, Unchecked};
 
     let file = |name: &str| parse(crate::item::test_items::text(name));
 
@@ -1459,7 +1460,7 @@ fn the_filters_of_an_item_by_default_compare_its_stats_or_ask_for_one() {
 
 #[test]
 fn a_rare_that_only_a_line_of_a_tier_checked_compares_has_filters_that_compare_it() {
-    use crate::ui::StatChecks::{Checked, Unchecked};
+    use StatChecks::{Checked, Unchecked};
 
     // A ring of rarity alone, a tier 1: no total adds it up.
     let ring = parse(
@@ -1492,5 +1493,5 @@ fn a_rare_that_only_a_line_of_a_tier_checked_compares_has_filters_that_compare_i
 #[test]
 fn an_item_whose_lines_the_trade_site_cant_search_has_nothing_to_check() {
     let unknown = rare_item("Ruby", "Jewels", "", "Strange words of a later patch");
-    assert_eq!(default_checks(&unknown), crate::ui::StatChecks::NoneToCheck);
+    assert_eq!(default_checks(&unknown), StatChecks::NoneToCheck);
 }

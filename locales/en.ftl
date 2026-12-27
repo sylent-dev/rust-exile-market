@@ -193,7 +193,7 @@ group-suffixes = Suffixes
 group-explicit = Explicit
 # The modifiers of a unique, no prefix nor suffix.
 group-unique = Unique
-# The filters of the base type, the item level, the sockets, the quality and the required level of a rare, magic or normal item.
+# The filters of the base type, the rarity, the item level, the sockets, the quality, the required level and the unrevealed modifiers of a rare, magic or normal item.
 group-item = Item
 group-weapon = Weapon
 # The armour, the evasion, the energy shield, the block and the Runic Ward of an armour piece or a shield.

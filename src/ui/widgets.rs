@@ -521,7 +521,7 @@ fn chosen_fill(response: &Response) -> Color32 {
     }
 }
 
-/// The text of a pill not chosen: faint, lighter under the pointer or with the focus of the
+/// The text of a pill not chosen: weak, lighter under the pointer or with the focus of the
 /// keyboard.
 fn resting_tint(response: &Response) -> Color32 {
     if is_hovered_or_focused(response) {
@@ -532,7 +532,7 @@ fn resting_tint(response: &Response) -> Color32 {
 }
 
 /// A row of `pills` on the dark of the controls, one per choice, the one of `chosen` white like
-/// the main action with dark text, the others in faint text, lighter under the pointer or with
+/// the main action with dark text, the others in weak text, lighter under the pointer or with
 /// the focus of the keyboard; the pill clicked, if another one. Placed at once, without the slide
 /// of two pills joined ([`segmented()`]): a click on a far pill would slide over the others.
 pub fn pill_row(ui: &mut Ui, id: egui::Id, pills: &[Pill<'_>], chosen: usize) -> Option<usize> {

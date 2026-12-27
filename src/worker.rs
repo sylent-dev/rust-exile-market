@@ -1,5 +1,6 @@
-//! A thread of the application that sends events to the interface: the clipboard watching, the
-//! price database.
+//! A thread of the application that sends events to the interface: the watching of the clipboard
+//! or of the pointer, the price database, the names and the searches of the trade site, the check
+//! for a newer version.
 //!
 //! The interface takes in the events without waiting, and only redraws when one arrives: the
 //! thread wakes it up after each one, and when it ends. The interface can also give the thread

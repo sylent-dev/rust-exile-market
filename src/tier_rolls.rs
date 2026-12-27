@@ -37,7 +37,8 @@ pub struct LineRolls {
     /// the highest of tier 1, as the game writes it: without its sign; none for a number its
     /// stat doesn't count (the 3 of `#% chance to gain Onslaught for 3 seconds`), except for a
     /// modifier written without tier, the range the copy writes of every number, those its
-    /// stat doesn't count left out by the reader (`Reading::pick` in `src/ui/item_stats.rs`).
+    /// stat doesn't count left out by the reader (`LineContext::counted_numbers` in
+    /// `src/ui/item_stats/modifier_stats.rs`).
     pub ranges: Vec<Option<Range>>,
     /// The tiers of its lowest and highest rolls, for a line of one number its stat counts.
     pub tiers: Option<TierSpan>,
