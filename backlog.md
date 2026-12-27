@@ -195,7 +195,7 @@ One entry per item: what it is, its kind (the section it sits in), what it depen
 
 - `read_log` (`src/bug_report.rs`) opens the log with `File::open`, without the check of a plain file that `files` makes (`open_plain_file`, private): read only, not tried; to look at with the next security audit. Guardrails review of 2026-11-29.
 
-- Two files of the interface near the size where a file is split, left by the refactoring pass before v0.4.0 (interface area review, 2026-12-17, low): the pills out of `src/ui/widgets.rs` (716 lines), and the tags and the base values out of `src/ui/item_block.rs` (751). The step that next grows one of them proposes its split first (`docs/code-quality.md`, Modules). Depends on nothing; cost: one commit of moves each.
+- A file of the interface near the size where a file is split, left by the refactoring pass before v0.4.0 (interface area review, 2026-12-17, low): the pills out of `src/ui/widgets.rs` (691 lines on 2026-12-27). The step that next grows it proposes its split first (`docs/code-quality.md`, Modules). Depends on nothing; cost: one commit of moves.
 
 - Small repetitions of the interface, left by the same pass (interface area review, 2026-12-17, low): a small block of text drawn in four places, `PADDING_Y` and the titled setting of the settings, a rounding `format::rounded` already makes. Depends on nothing; with the next change of their files.
 
