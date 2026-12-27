@@ -12,6 +12,7 @@
    git tag v0.1.0
    git push origin v0.1.0
    ```
+5. Once it is published, ask the owner what weighed on them and what worked well since the last version, and answer the same question honestly (owner, 2026-12-27): five minutes, and a line in [the lessons](lessons.md) for what comes out of it.
 
 The [Release workflow](../.github/workflows/release.yml) builds the archives for Windows, macOS and Linux and publishes them as a GitHub release, with their checksums (`SHA256SUMS.txt`) and the notes of `docs/release-notes/<tag>.md`. The release is a normal one, never a pre-release: `releases/latest`, which the download page and the README link to, skips the pre-releases. It fails if the tag does not match the version of `Cargo.toml`, if the notes or the patch notes of the version are missing, if its commit isn't on `main` (a commit that went through a pull request and its checks; a guard against a tag put by mistake, since the workflow that runs is the one of the tagged commit), or if a security advisory on a dependency isn't sorted yet (`cargo deny check advisories`: update the dependency, or list the advisory in `deny.toml` with its reason). A ruleset of the repository keeps the tags `v*` from being moved or deleted: a wrong tag is replaced by the next version, never pushed again.
 
