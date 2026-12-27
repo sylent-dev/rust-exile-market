@@ -18,7 +18,7 @@ use super::window_class;
 
 mod layout;
 
-use layout::{Layout, Released, XK_C, XK_CONTROL_L, names};
+use layout::{Layout, Released, XK_C, XK_CONTROL_L, modifier_names};
 
 /// How long the copy of the hotkey waits for the desktop to make the game the active window again,
 /// in place of the helper of the window over the game.
@@ -431,8 +431,8 @@ fn send_copy<P>(
     Ok(Sent {
         window_class: window.class,
         control_held,
-        released: names(&released.around),
-        missed: names(&released.missed),
+        released: modifier_names(&released.around),
+        missed: modifier_names(&released.missed),
     })
 }
 

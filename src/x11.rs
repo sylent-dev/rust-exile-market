@@ -442,8 +442,12 @@ enum Unmanaged {
 
 /// Which window of this application that the window manager doesn't manage a window is, by its
 /// `override_redirect`, then by whether it `is_ours`, then by its `class`, none when it is gone
-/// meanwhile; each read only when the one before leaves a doubt, since each is a request to the
-/// X server. None for a managed window, for one of another application and for one gone.
+/// meanwhile. None for a managed window, for one of another application and for one gone.
+///
+/// Each is read only when the one before leaves a doubt, since each is a request to the X server,
+/// and the class last: the veil writes its class before its process, so that a window told of
+/// this application has its class already, and a veil being made is never the window over the
+/// game.
 fn unmanaged(
     override_redirect: bool,
     is_ours: impl FnOnce() -> Result<bool>,
@@ -507,8 +511,9 @@ mod tests {
 
     #[test]
     fn a_window_of_another_application_or_gone_is_neither() {
-        // A menu of another application, whatever its class.
-        let menu = unmanaged(true, || Ok(false), || Ok(Some(VEIL_CLASS.to_vec())));
+        // A menu of another application, or the veil before it writes its process: its class
+        // isn't read.
+        let menu = unmanaged(true, || Ok(false), || panic!("asked"));
         assert_eq!(menu.unwrap(), None);
         // The veil destroyed between the two readings of it.
         assert_eq!(unmanaged(true, || Ok(true), || Ok(None)).unwrap(), None);

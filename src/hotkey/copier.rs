@@ -230,7 +230,7 @@ mod tests {
     }
 
     #[test]
-    fn the_hotkey_off_asks_nothing() {
+    fn the_keys_of_the_hotkey_turned_off_ask_nothing() {
         let ctrl_d = Shortcut::default();
         assert_eq!(
             request(event("Ctrl+D", system::SENT_AT), ctrl_d, false),

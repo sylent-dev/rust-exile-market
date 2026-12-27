@@ -159,7 +159,7 @@ impl Released {
 }
 
 /// The names of `modifiers`, for the log.
-pub(super) fn names(modifiers: &[(Keycode, Modifier)]) -> Vec<&'static str> {
+pub(super) fn modifier_names(modifiers: &[(Keycode, Modifier)]) -> Vec<&'static str> {
     modifiers
         .iter()
         .map(|&(_, modifier)| modifier.name())
