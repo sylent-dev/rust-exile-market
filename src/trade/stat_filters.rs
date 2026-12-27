@@ -175,7 +175,7 @@ fn of_the_base_if(compares: bool) -> RulesOut {
 
 /// The most prefixes or suffixes the lines of an item add or take away: far more than on the items
 /// copied so far (one), so that a forged number brings a few open places, each with its tag, not
-/// two billions (security audit of 2026-12-27).
+/// two billion (security audit of 2026-12-27).
 const MOST_AFFIXES_ALLOWED: f64 = 10.0;
 
 /// A number of affixes added up from the values of lines, rounded, [`MOST_AFFIXES_ALLOWED`] at

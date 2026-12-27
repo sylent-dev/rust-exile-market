@@ -805,6 +805,24 @@ fn a_forged_line_allows_ten_affixes_at_most() {
 }
 
 #[test]
+fn forged_lines_allow_ten_affixes_at_most_together() {
+    let suffixes = |rune: &str, implicit: &str| {
+        let amulet = parse(&format!(
+            "Item Class: Amulets\nRarity: Rare\nDoom Idol\nGloam Amulet\n--------\n\
+             Item Level: 79\n--------\n{rune} Suffix Modifiers allowed (rune)\n--------\n\
+             {{ Implicit Modifier }}\n{implicit} Suffix Modifiers allowed"
+        ));
+        LineStats::new(&amulet, amulet.modifiers(), None).affixes_allowed(Affix::Suffix)
+    };
+    let endless = "9".repeat(400);
+
+    // Each line under the bound, their total over it.
+    assert_eq!(suffixes("+8", "+8"), 10);
+    // An infinite number added, the same taken away: not a number, no affix.
+    assert_eq!(suffixes(&format!("+{endless}"), &format!("-{endless}")), 0);
+}
+
+#[test]
 fn a_tablet_and_a_corrupted_waystone_have_their_own_affix_limits() {
     let limits = |text: &str| {
         let item = parse(text);
