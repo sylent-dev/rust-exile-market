@@ -56,3 +56,6 @@ impl Translator {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
