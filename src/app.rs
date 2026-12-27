@@ -39,28 +39,30 @@ use crate::ui::{
 use crate::update::{Release, UpdateCheck};
 
 /// What the window shows under the title bar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug)]
 enum View {
     /// The copied item, or the empty state before the first one.
     Item,
     Settings,
-    /// The preview of the bug report.
-    BugReport,
+    /// The preview of the bug report, built when it opens.
+    BugReport(Box<Report>),
 }
 
 impl View {
-    /// The view after a click on the icon of `panel`, the gear or the bug: it opens its panel in
-    /// place of what the window shows, and closes it.
-    fn toggled(self, panel: Self) -> Self {
-        if self == panel { Self::Item } else { panel }
+    /// Opens the settings in place of what the window shows, or closes them: a click on the gear.
+    fn toggle_settings(&mut self) {
+        *self = match self {
+            Self::Settings => Self::Item,
+            Self::Item | Self::BugReport(_) => Self::Settings,
+        };
     }
 
-    /// The view after `event`: a copied item closes the settings and the bug report, so that the
+    /// Takes in `event`: a copied item closes the settings and the bug report, so that the
     /// player sees it.
-    fn after(self, event: &ClipboardEvent) -> Self {
+    fn take_in(&mut self, event: &ClipboardEvent) {
         match event {
-            ClipboardEvent::Copied { .. } => Self::Item,
-            ClipboardEvent::Unreadable | ClipboardEvent::Readable => self,
+            ClipboardEvent::Copied { .. } => *self = Self::Item,
+            ClipboardEvent::Unreadable | ClipboardEvent::Readable => {}
         }
     }
 }
@@ -97,8 +99,6 @@ pub struct ExileMarketApp {
     release: Option<Release>,
     /// Its page was opened from the bubble: the bubble is hidden until the next launch.
     release_opened: bool,
-    /// The bug report, built when its preview opens; shown while the view is the bug report.
-    bug_report: Option<Report>,
 }
 
 impl ExileMarketApp {
@@ -151,7 +151,6 @@ impl ExileMarketApp {
             update_check: UpdateCheck::start(repaint()),
             release: None,
             release_opened: false,
-            bug_report: None,
         }
     }
 
@@ -170,7 +169,7 @@ impl ExileMarketApp {
             // Still a click outside the list of the keys.
             TitleBarAction::Leagues => self.lists.close_all(),
             TitleBarAction::BugReport => {
-                if self.view == View::BugReport {
+                if matches!(self.view, View::BugReport(_)) {
                     self.view = View::Item;
                     self.lists.close_all();
                 } else {
@@ -178,7 +177,7 @@ impl ExileMarketApp {
                 }
             }
             TitleBarAction::Settings => {
-                self.view = self.view.toggled(View::Settings);
+                self.view.toggle_settings();
                 self.lists.close_all();
             }
             TitleBarAction::Minimize => ctx.send_viewport_cmd(ViewportCommand::Minimized(true)),
@@ -188,9 +187,8 @@ impl ExileMarketApp {
 
     /// Opens the bug report of what the window shows now, in place of its content.
     fn open_bug_report(&mut self) {
-        self.view = View::BugReport;
+        self.view = View::BugReport(Box::new(self.new_bug_report()));
         self.lists.close_all();
-        self.bug_report = Some(self.new_bug_report());
     }
 
     /// The bug report of what the window shows now: the summary, the log of this session or of
@@ -223,7 +221,7 @@ impl ExileMarketApp {
 
     /// What the player did in the bug report.
     fn act_on_bug_report(&mut self, ctx: &Context, action: BugReportAction) {
-        let Some(report) = &mut self.bug_report else {
+        let View::BugReport(report) = &mut self.view else {
             return;
         };
         match action {
@@ -336,8 +334,8 @@ impl ExileMarketApp {
         }
         let action = TitleBar::new(self.desk.session().league(), &self.i18n)
             .leagues_known(self.desk.session().leagues().is_some())
-            .settings_open(self.view == View::Settings)
-            .bug_report_open(self.view == View::BugReport)
+            .settings_open(matches!(self.view, View::Settings))
+            .bug_report_open(matches!(self.view, View::BugReport(_)))
             .leagues_open(self.lists.is_open(OpenList::Leagues))
             .show(ui);
         if let Some(action) = action {
@@ -349,7 +347,7 @@ impl ExileMarketApp {
     /// Draws the view of the main window, `main` around it: the item, the settings or the bug
     /// report.
     fn show_view(&mut self, ui: &mut Ui, main: Surroundings) {
-        match self.view {
+        match &self.view {
             View::Item => {
                 let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
                 let drawn = page.show(ui, &mut self.desk, main);
@@ -368,26 +366,18 @@ impl ExileMarketApp {
                     self.change_setting(ui.ctx(), change);
                 }
             }
-            View::BugReport => {
-                let action = self
-                    .bug_report
-                    .as_ref()
-                    .and_then(|report| BugReportPanel::new(report, &self.i18n).show(ui));
-                if let Some(action) = action {
+            View::BugReport(report) => {
+                if let Some(action) = BugReportPanel::new(report, &self.i18n).show(ui) {
                     self.act_on_bug_report(ui.ctx(), action);
                 }
             }
         }
     }
 
-    /// Lets go of what the views no longer shown kept: the bug report, the list of the keys and
-    /// the scroll of the settings, and the number of a field of the main window no longer
-    /// edited, settled.
+    /// Lets go of what the views no longer shown kept: the list of the keys and the scroll of
+    /// the settings, and the number of a field of the main window no longer edited, settled.
     fn forget_hidden_views(&mut self, ctx: &Context) {
-        if self.view != View::BugReport {
-            self.bug_report = None;
-        }
-        if self.view != View::Settings {
+        if !matches!(self.view, View::Settings) {
             self.lists.settings_closed();
             SettingsPanel::forget(ctx);
         }
@@ -406,7 +396,7 @@ impl ExileMarketApp {
             self.overlay_window
                 .copied(*hotkey, self.settings.overlay_closing());
         }
-        self.view = self.view.after(&event);
+        self.view.take_in(&event);
         let order = self.desk.apply_clipboard_event(event, now, &self.settings);
         self.act_on_request(order.map(DeskRequest::Search));
     }
@@ -479,7 +469,7 @@ impl App for ExileMarketApp {
         // Escape closes what is on top: a list, then the settings or the bug report.
         if ctx.input(|input| input.key_pressed(Key::Escape))
             && !self.lists.escape()
-            && self.view != View::Item
+            && !matches!(self.view, View::Item)
         {
             self.view = View::Item;
         }
@@ -507,7 +497,9 @@ impl App for ExileMarketApp {
             .trade_status(kind, Instant::now(), SystemTime::now());
         request_repaints(&ctx, prices, trade);
         match self.view {
-            View::Item | View::BugReport => StatusBar::sources(&self.i18n, prices, trade).show(ui),
+            View::Item | View::BugReport(_) => {
+                StatusBar::sources(&self.i18n, prices, trade).show(ui);
+            }
             View::Settings => StatusBar::author(&self.i18n, self.release.as_ref()).show(ui),
         }
         let main = Surroundings {
