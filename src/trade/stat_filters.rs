@@ -221,12 +221,17 @@ struct Line {
 }
 
 impl Line {
-    /// Its value on the trade site, on the line that searches its stat.
-    fn trade_value(&self) -> Option<TradeValue> {
+    /// Its stat on the trade site, on the line that searches it.
+    fn trade_stat(&self) -> Option<&TradeStat> {
         match &self.stat {
-            LineStat::Searched(TradeStat { value, .. }) => *value,
+            LineStat::Searched(stat) => Some(stat),
             LineStat::Continued | LineStat::Unsearchable => None,
         }
+    }
+
+    /// Its value on the trade site, on the line that searches its stat.
+    fn trade_value(&self) -> Option<TradeValue> {
+        self.trade_stat()?.value
     }
 
     /// Its stat may be one of the game stats `ids`.
@@ -340,9 +345,11 @@ fn counted_lines(lines: &[Line], value: fn(&Line, TradeValue) -> f64) -> Vec<Cou
     lines
         .iter()
         .filter_map(|line| {
-            let trade = line.trade_value()?;
+            let stat = line.trade_stat()?;
+            let trade = stat.value?;
             (!line.game_ids.is_empty()).then(|| CountedLine {
                 key: line.key,
+                trade_ids: &stat.ids,
                 game_ids: &line.game_ids,
                 value: value(line, trade),
             })
@@ -393,8 +400,16 @@ impl LineStats {
                     .sum(),
             )
         };
-        let pseudo = pseudo::totals(&counted_lines(&lines, |_, trade| trade.trade));
-        let pseudo_reach = pseudo::totals(&counted_lines(&lines, |line, _| line.reach))
+        let totals = |value: fn(&Line, TradeValue) -> f64| {
+            // A waystone and a tablet give to the map: the rarity of its items is one stat with
+            // that of the equipment in the English data, but not on the trade site.
+            if item.changes_a_map() {
+                return Vec::new();
+            }
+            pseudo::totals(&counted_lines(&lines, value))
+        };
+        let pseudo = totals(|_, trade| trade.trade);
+        let pseudo_reach = totals(|line, _| line.reach)
             .into_iter()
             .map(|total| (total.pseudo, total.value))
             .collect();
@@ -483,13 +498,12 @@ impl LineStats {
     /// each, its fill its count alone, nothing open, since nothing can change it any more.
     #[must_use]
     pub fn affix_limits(&self, item: &Item) -> AffixLimits {
-        let category = game_data::category(item.language(), item.base_type());
         let corrupted_waystone =
             item.rarity() == Rarity::Rare && item.is_corrupted() && item.is_waystone();
         let usual = match item.rarity() {
             Rarity::Magic => 1,
             Rarity::Normal | Rarity::Rare | Rarity::Unique | Rarity::Currency | Rarity::Gem => {
-                if item.is_jewel() || category == Some(game_data::Category::Tablet) {
+                if item.is_jewel() || item.is_tablet() {
                     2
                 } else if corrupted_waystone {
                     6

@@ -152,14 +152,14 @@ fn every_modifier_of_a_rare_starts_unchecked_and_those_of_a_magic_item_checked()
             "Item Class: Rings\nRarity: {rarity}\n{name}Sapphire Ring\n--------\n\
              Item Level: 77\n--------\n\
              {{ Prefix Modifier \"Agile\" (Tier: 6) — Defences }}\n+60(52-79) to Evasion Rating\n\
-             {{ Suffix Modifier \"of Archaeology\" (Tier: 1) }}\n\
-             16(15-18)% increased Rarity of Items found"
+             {{ Suffix Modifier \"of Nirvana\" (Tier: 1) }}\n\
+             67(60-69)% increased Mana Regeneration Rate"
         )))
     };
     let modifiers = |texts: Vec<String>| -> Vec<String> {
         texts
             .into_iter()
-            .filter(|text| text.contains("Evasion") || text.contains("Rarity of Items"))
+            .filter(|text| text.contains("Evasion") || text.contains("Mana Regeneration"))
             .collect()
     };
 
@@ -167,14 +167,14 @@ fn every_modifier_of_a_rare_starts_unchecked_and_those_of_a_magic_item_checked()
         modifiers(ring("Rare", "Storm Spiral\n")),
         [
             "□ +60 to Evasion Rating ≥54 [0.23 T6 52–79]",
-            "□ 16% increased Rarity of Items found ≥14 [0.83 T1 15–18]",
+            "□ 67% increased Mana Regeneration Rate ≥60 [0.97 T1 60–69]",
         ]
     );
     assert_eq!(
         modifiers(ring("Magic", "")),
         [
             "■ +60 to Evasion Rating ≥54 [0.23 T6 52–79]",
-            "■ 16% increased Rarity of Items found ≥14 [0.83 T1 15–18]",
+            "■ 67% increased Mana Regeneration Rate ≥60 [0.97 T1 60–69]",
         ]
     );
 }
@@ -277,18 +277,18 @@ fn a_line_of_a_magic_item_starts_unchecked_only_when_a_checked_defence_counts_it
         ["□ Defence(Armour): 247 ≥222", "■ +10 to Armour ≥9"]
     );
     // Its armour and its energy shield checked both count their hybrid line: unchecked; not
-    // its rarity of items, which neither counts.
+    // its level of the minions, which neither counts.
     let strong = crown(
         "Armour: 333 (augmented)\nEnergy Shield: 93 (augmented)",
-        "69% increased Armour and Energy Shield\n16% increased Rarity of Items found",
+        "69% increased Armour and Energy Shield\n+2 to Level of all Minion Skills",
     );
     assert_eq!(
-        rows(&strong, &["Defence(", "69%", "16%"]),
+        rows(&strong, &["Defence(", "69%", "+2"]),
         [
             "■ Defence(Armour): 399 ≥359",
             "■ Defence(EnergyShield): 111 ≥99",
             "□ 69% increased Armour and Energy Shield ≥62",
-            "■ 16% increased Rarity of Items found ≥14",
+            "■ +2 to Level of all Minion Skills ≥2",
         ]
     );
     // A shield whose block a line raised: its block never starts checked, so that nothing
@@ -544,6 +544,16 @@ fn checked_lines_on(item: &Item, tiers: CheckedTiers) -> Vec<String> {
     checked_lines(item, checking(tiers))
 }
 
+/// The lines of `item` checked at first with the setting on `tiers`, its pseudo totals hidden:
+/// none counts its lines.
+fn checked_lines_without_totals(item: &Item, tiers: CheckedTiers) -> Vec<String> {
+    let settings = FilterSettings {
+        checked_tiers: tiers,
+        ..totals_hidden()
+    };
+    checked_lines(item, settings)
+}
+
 /// No line checked.
 const NO_LINE: [&str; 0] = [];
 
@@ -553,29 +563,24 @@ fn the_ring_of_the_owner_starts_with_its_lines_of_the_tiers_chosen_checked() {
         "../../../item/test-items/en-owner-rare-ring-catalyst.txt"
     ));
     let lightning = "Adds 1 to 65 Lightning damage to Attacks";
-    let rarity = "16% increased Rarity of Items found";
     let mana = "67% increased Mana Regeneration Rate";
 
     assert_eq!(checked_lines_on(&ring, CheckedTiers::None), NO_LINE);
-    // Its three tiers 1; neither its implicit nor what its corruption added.
+    // Its tiers 1 but its rarity, counted by its total, checked; neither its implicit nor what
+    // its corruption added.
     assert_eq!(
         checked_lines_on(&ring, CheckedTiers::Tier1),
-        [lightning, rarity, mana]
+        [lightning, mana]
     );
     // Its `+28 to Dexterity`, a tier 2, is counted by the total of dexterity, checked.
     assert_eq!(
         checked_lines_on(&ring, CheckedTiers::Tiers1And2),
-        [lightning, rarity, mana]
+        [lightning, mana]
     );
     // Its tier 3 too, and not `+125 to Evasion Rating`, a tier 4.
     assert_eq!(
         checked_lines_on(&ring, CheckedTiers::Tiers1To3),
-        [
-            lightning,
-            "Adds 8 to 20 Physical Damage to Attacks",
-            rarity,
-            mana
-        ]
+        [lightning, "Adds 8 to 20 Physical Damage to Attacks", mana]
     );
 }
 
@@ -584,15 +589,11 @@ fn a_line_that_no_total_counts_any_more_is_checked_by_its_tier() {
     let ring = parse(include_str!(
         "../../../item/test-items/en-owner-rare-ring-catalyst.txt"
     ));
-    let hidden = |tiers| FilterSettings {
-        checked_tiers: tiers,
-        ..totals_hidden()
-    };
 
-    // Without the total of dexterity, its `+28 to Dexterity`, a tier 2, starts as its tier
-    // says.
+    // Without the totals of the rarity and of dexterity, its rarity, a tier 1, and its `+28 to
+    // Dexterity`, a tier 2, start as their tiers say.
     assert_eq!(
-        checked_lines(&ring, hidden(CheckedTiers::Tier1)),
+        checked_lines_without_totals(&ring, CheckedTiers::Tier1),
         [
             "Adds 1 to 65 Lightning damage to Attacks",
             "16% increased Rarity of Items found",
@@ -600,7 +601,7 @@ fn a_line_that_no_total_counts_any_more_is_checked_by_its_tier() {
         ]
     );
     assert_eq!(
-        checked_lines(&ring, hidden(CheckedTiers::Tiers1And2)),
+        checked_lines_without_totals(&ring, CheckedTiers::Tiers1And2),
         [
             "Adds 1 to 65 Lightning damage to Attacks",
             "16% increased Rarity of Items found",
@@ -675,14 +676,25 @@ fn a_line_of_a_weapon_is_checked_by_its_tier_unless_a_checked_dps_counts_it() {
 #[test]
 fn a_line_of_an_armour_piece_is_checked_by_its_tier_unless_a_checked_defence_counts_it() {
     // The crown of the owner, its armour and its energy shield checked: its hybrid of tier 3
-    // is counted by both, its mana of tier 3 by its total.
+    // is counted by both, its mana of tier 3 and its rarity of tier 1 by their totals.
     let crown = parse(include_str!(
         "../../../item/test-items/en-owner-rare-helmet-amanamu.txt"
     ));
-    let rarity = "15% increased Rarity of Items found";
-    assert_eq!(checked_lines_on(&crown, CheckedTiers::None), NO_LINE);
-    assert_eq!(checked_lines_on(&crown, CheckedTiers::Tier1), [rarity]);
-    assert_eq!(checked_lines_on(&crown, CheckedTiers::Tiers1To3), [rarity]);
+    assert_eq!(checked_lines_on(&crown, CheckedTiers::Tiers1To3), NO_LINE);
+    // Without its totals, the hybrid alone stays counted.
+    let (mana, rarity) = ("+94 to maximum Mana", "15% increased Rarity of Items found");
+    assert_eq!(
+        checked_lines_without_totals(&crown, CheckedTiers::None),
+        NO_LINE
+    );
+    assert_eq!(
+        checked_lines_without_totals(&crown, CheckedTiers::Tier1),
+        [rarity]
+    );
+    assert_eq!(
+        checked_lines_without_totals(&crown, CheckedTiers::Tiers1To3),
+        [mana, rarity]
+    );
 
     // A crown whose armour, 197 × 1.1, its base reaches at 20 % of quality: unchecked, it
     // counts nothing, and the tier of its line decides. From its own value, its minimum of
@@ -848,15 +860,16 @@ fn a_line_in_doubt_and_a_line_of_a_sanctified_item_are_never_checked_by_the_sett
     )));
     assert_eq!(checked_lines_on(&armour, CheckedTiers::Tiers1To3), NO_LINE);
 
-    // The tiers of a sanctified item copied from the in-game trade aren't searched.
+    // The tiers of a sanctified item copied from the in-game trade aren't searched; without its
+    // totals, which count the lines its tiers would check.
     let tiara = include_str!("../../../item/test-items/en-owner-trade-rare-helmet-fractured.txt");
     let sanctified = read_again(parse(&format!("{tiara}\n--------\nSanctified\n")));
     assert_eq!(
-        checked_lines_on(&sanctified, CheckedTiers::Tiers1To3),
+        checked_lines_without_totals(&sanctified, CheckedTiers::Tiers1To3),
         NO_LINE
     );
     assert_ne!(
-        checked_lines_on(&read_again(parse(tiara)), CheckedTiers::Tiers1To3),
+        checked_lines_without_totals(&read_again(parse(tiara)), CheckedTiers::Tiers1To3),
         NO_LINE
     );
 }
@@ -876,8 +889,9 @@ fn a_line_that_can_be_a_prefix_or_a_suffix_is_checked_by_the_worse_of_its_two_ti
                 ),
         ))
     };
+    // Its total hidden, which counts it otherwise.
     let is_checked = |item: &Item, tiers| {
-        checked_lines_on(item, tiers)
+        checked_lines_without_totals(item, tiers)
             .iter()
             .any(|line| line.ends_with("% increased Rarity of Items found"))
     };

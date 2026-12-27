@@ -408,6 +408,7 @@ pub(super) const PSEUDO_STRENGTH: &str = "pseudo-strength";
 pub(super) const PSEUDO_DEXTERITY: &str = "pseudo-dexterity";
 pub(super) const PSEUDO_INTELLIGENCE: &str = "pseudo-intelligence";
 pub(super) const PSEUDO_ALL_ATTRIBUTES: &str = "pseudo-all-attributes";
+pub(super) const PSEUDO_ITEM_RARITY: &str = "pseudo-item-rarity";
 pub(super) const PSEUDO_UNREVEALED_MODIFIERS: &str = "pseudo-unrevealed-modifiers";
 pub(super) const STATUS_TRADE: &str = "status-trade";
 pub(super) const STATUS_TRADE_WAIT: &str = "status-trade-wait";

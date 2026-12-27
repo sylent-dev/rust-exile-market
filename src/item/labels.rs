@@ -54,6 +54,8 @@ pub(super) struct Labels {
     pub runic_ward: &'static str,
     /// The item class of the waystones.
     pub waystones: &'static str,
+    /// The item class of the tablets.
+    pub tablets: &'static str,
     /// The words before the tier of a waystone in its base type, `(Tier ` in `Waystone (Tier
     /// 12)`; the tier ends at the next `)`.
     pub waystone_tier: &'static str,
@@ -209,6 +211,7 @@ static ENGLISH: Labels = Labels {
     block: "Block chance",
     runic_ward: "Runic Ward",
     waystones: "Waystones",
+    tablets: "Tablet",
     waystone_tier: "(Tier ",
     // The owner's waystones, and the client strings of Exiled Exchange 2 (commit cca3066).
     waystone_properties: &[
@@ -318,6 +321,7 @@ static FRENCH: Labels = Labels {
     block: "Chances de Blocage",
     runic_ward: "Sauvegarde runique",
     waystones: "Pierres de téléportation",
+    tablets: "Tablette",
     waystone_tier: "(Palier ",
     // The owner's waystone, and the client strings of Exiled Exchange 2 (commit cca3066) for
     // `Efficacité des Monstres`, not seen in a copy yet.

@@ -916,24 +916,20 @@ fn a_change_of_the_tiers_checked_moves_the_lines_the_player_left_and_reset_bring
     let on = |tiers| stats_with(&ring, checking(tiers));
     let lightning = "Adds 1 to 65 Lightning damage to Attacks";
     let physical = "Adds 8 to 20 Physical Damage to Attacks";
-    let rarity = "16% increased Rarity of Items found";
     let mana = "67% increased Mana Regeneration Rate";
     let mut filters = Filters::default();
     let tier_1 = on(CheckedTiers::Tier1);
-    assert_eq!(
-        checked_lines_of(&tier_1, &filters),
-        [lightning, rarity, mana]
-    );
-    // The player unchecks a tier 1.
-    set_checked(&tier_1, &mut filters, rarity, false);
     assert_eq!(checked_lines_of(&tier_1, &filters), [lightning, mana]);
+    // The player unchecks a tier 1.
+    set_checked(&tier_1, &mut filters, mana, false);
+    assert_eq!(checked_lines_of(&tier_1, &filters), [lightning]);
 
     // The setting moved to the tiers 1 to 3: the tier 3 they left follows, the line they
     // unchecked stays so.
     let tiers_1_to_3 = on(CheckedTiers::Tiers1To3);
     assert_eq!(
         checked_lines_of(&tiers_1_to_3, &filters),
-        [lightning, physical, mana]
+        [lightning, physical]
     );
     assert!(tiers_1_to_3.differs_from_start(&filters));
     // Back on no tier, where the line unchecked is as it starts; a line they check there
@@ -941,15 +937,15 @@ fn a_change_of_the_tiers_checked_moves_the_lines_the_player_left_and_reset_bring
     let none = on(CheckedTiers::None);
     assert_eq!(checked_lines_of(&none, &filters), Vec::<String>::new());
     assert!(!none.differs_from_start(&filters));
-    set_checked(&none, &mut filters, mana, true);
-    assert_eq!(checked_lines_of(&none, &filters), [mana]);
-    assert_eq!(checked_lines_of(&tier_1, &filters), [lightning, mana]);
+    set_checked(&none, &mut filters, physical, true);
+    assert_eq!(checked_lines_of(&none, &filters), [physical]);
+    assert_eq!(checked_lines_of(&tier_1, &filters), [lightning, physical]);
 
     // Reset brings back the checks of the setting of the moment.
     filters.reset();
     assert_eq!(
         checked_lines_of(&tiers_1_to_3, &filters),
-        [lightning, physical, rarity, mana]
+        [lightning, physical, mana]
     );
     assert!(!tiers_1_to_3.differs_from_start(&filters));
 }
@@ -1142,7 +1138,7 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
     assert_eq!(unlike_drawn, Vec::<String>::new());
 
     // Recorded with the rule as it is written, on no tier, on T1, on T1 and T2, then on T1 to
-    // T3: over the 47 rares as they were copied, then over the 33 advanced copies written
+    // T3: over the 48 rares as they were copied, then over the 34 advanced copies written
     // again as the in-game trade copies them, whose tiers are more often in doubt.
     let recorded = |lines, rares, rares_of_four_filters| TierChecks {
         lines,
@@ -1150,14 +1146,14 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
         rares_of_four_filters,
     };
     let written_again = rares.iter().filter(|(_, written_again)| *written_again);
-    assert_eq!((rares.len(), written_again.count()), (80, 33));
+    assert_eq!((rares.len(), written_again.count()), (82, 34));
     assert_eq!(
         as_copied,
         [
-            recorded(0, 0, 10),
-            recorded(20, 13, 15),
-            recorded(30, 18, 20),
-            recorded(47, 26, 24),
+            recorded(0, 0, 12),
+            recorded(12, 7, 15),
+            recorded(23, 13, 20),
+            recorded(41, 20, 25),
         ]
     );
     assert_eq!(
@@ -1165,8 +1161,8 @@ fn a_line_of_a_rare_is_checked_exactly_when_the_tiers_drawn_for_it_are_among_tho
         [
             recorded(0, 0, 9),
             recorded(2, 2, 9),
-            recorded(15, 11, 14),
-            recorded(28, 18, 16),
+            recorded(12, 8, 14),
+            recorded(26, 14, 17),
         ]
     );
 }
@@ -1206,6 +1202,42 @@ fn both(text: &str) -> (Vec<String>, Vec<String>) {
             &as_in_game_trade(text).expect("a known copy"),
         ))),
     )
+}
+
+#[test]
+fn the_ring_of_two_item_rarities_starts_by_their_total_from_both_copies() {
+    // Its rarity of 15% from a prefix and of 17% from a suffix, which the in-game trade writes
+    // as one line of 32%.
+    let copy = include_str!("../../item/test-items/fr-1-0-rare-ring-item-rarity.txt");
+    let in_game_trade = as_in_game_trade(copy)
+        .expect("a known copy")
+        .replace("15% d'Augmentation de la Rareté des Objets cédés\n", "")
+        .replace(
+            "17% d'Augmentation de la Rareté",
+            "32% d'Augmentation de la Rareté",
+        );
+    let rarities = |item: &Item| -> Vec<String> {
+        texts(item)
+            .into_iter()
+            .filter(|text| text.contains("ItemRarity") || text.contains("Rareté des Objets"))
+            .collect()
+    };
+
+    assert_eq!(
+        rarities(&parse(copy)),
+        [
+            "■ ItemRarity: 32 ≥29",
+            "□ 15% d'Augmentation de la Rareté des Objets cédés ≥14 [0.64 T2 12–15]",
+            "□ 17% d'Augmentation de la Rareté des Objets cédés ≥15 [0.92 T1 15–18]",
+        ]
+    );
+    assert_eq!(
+        rarities(&read_again(parse(&in_game_trade))),
+        [
+            "■ ItemRarity: 32 ≥29",
+            "□ 32% d'Augmentation de la Rareté des Objets cédés ≥29 [TierUncertain]",
+        ]
+    );
 }
 
 #[test]
@@ -1462,12 +1494,12 @@ fn the_filters_of_an_item_by_default_compare_its_stats_or_ask_for_one() {
 fn a_rare_that_only_a_line_of_a_tier_checked_compares_has_filters_that_compare_it() {
     use StatChecks::{Checked, Unchecked};
 
-    // A ring of rarity alone, a tier 1: no total adds it up.
+    // A ring of mana regeneration alone, a tier 1: no total adds it up.
     let ring = parse(
         "Item Class: Rings\nRarity: Rare\nStorm Spiral\nSapphire Ring\n--------\n\
          Item Level: 77\n--------\n\
-         { Suffix Modifier \"of Archaeology\" (Tier: 1) }\n\
-         16(15-18)% increased Rarity of Items found",
+         { Suffix Modifier \"of Nirvana\" (Tier: 1) }\n\
+         67(60-69)% increased Mana Regeneration Rate",
     );
     assert_eq!(default_checks(&ring), Unchecked);
     assert_eq!(

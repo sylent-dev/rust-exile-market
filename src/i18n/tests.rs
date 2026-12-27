@@ -112,6 +112,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             PSEUDO_DEXTERITY,
             PSEUDO_INTELLIGENCE,
             PSEUDO_ALL_ATTRIBUTES,
+            PSEUDO_ITEM_RARITY,
             PSEUDO_UNREVEALED_MODIFIERS,
             OFFERS,
             STACK_OF,

@@ -675,6 +675,103 @@ fn a_negative_line_counts_against_its_total() {
     );
 }
 
+/// The totals of the item `text`, with the modifiers of the lines each adds up.
+fn totals_of(text: &str) -> Vec<(Pseudo, f64, Vec<usize>)> {
+    line_stats(&parse(text))
+        .pseudo_totals()
+        .iter()
+        .map(|total| {
+            let modifiers = total.lines.iter().map(|key| key.modifier).collect();
+            (total.pseudo, total.value, modifiers)
+        })
+        .collect()
+}
+
+/// A rare ring of these `lines`, from its implicit on.
+fn gold_ring(lines: &str) -> String {
+    format!(
+        "Item Class: Rings\nRarity: Rare\nDoom Knot\nGold Ring\n--------\n\
+         Item Level: 82\n--------\n{lines}"
+    )
+}
+
+#[test]
+fn the_total_of_the_item_rarity_adds_up_the_modifiers_the_trade_site_adds_up() {
+    // The implicit, the rune and the crafted modifier have ids of their own on the trade site,
+    // which its explicit stat doesn't add up: counted, they would rule their own ring out.
+    let marked = |mark: &str| {
+        totals_of(&gold_ring(&format!(
+            "8% increased Rarity of Items found (rune)\n--------\n\
+             {{ Implicit Modifier }}\n12(6-15)% increased Rarity of Items found\n--------\n\
+             {{ Prefix Modifier }}\n15% increased Rarity of Items found{mark}\n\
+             {{ Suffix Modifier }}\n17% increased Rarity of Items found"
+        )))
+    };
+    let both = [(Pseudo::ItemRarity, 32.0, vec![2, 3])];
+    assert_eq!(marked(""), both);
+    assert_eq!(marked(" (fractured)"), both);
+    assert_eq!(marked(" (desecrated)"), both);
+    assert_eq!(marked(" (crafted)"), [(Pseudo::ItemRarity, 17.0, vec![3])]);
+
+    // One modifier is a total too, as the mana; the implicit alone isn't.
+    assert_eq!(
+        totals_of(&gold_ring(
+            "{ Prefix Modifier }\n15% increased Rarity of Items found"
+        )),
+        [(Pseudo::ItemRarity, 15.0, vec![0])]
+    );
+    assert_eq!(
+        totals_of(&gold_ring(
+            "{ Implicit Modifier }\n12(6-15)% increased Rarity of Items found"
+        )),
+        []
+    );
+}
+
+#[test]
+fn the_rarity_of_a_map_isnt_a_total() {
+    // The English data write it as one stat with the rarity of the equipment, whose id finds no
+    // tablet: the total would rule the tablet itself out. The item class alone tells it: the
+    // base of a magic item isn't known before the names of the trade site.
+    for class in ["Tablet", "Waystones"] {
+        for rarity in ["Rarity: Magic", "Rarity: Rare\nDread Sigil"] {
+            assert_eq!(
+                totals_of(&format!(
+                    "Item Class: {class}\n{rarity}\nBountiful Unknown\n--------\n\
+                     Item Level: 80\n--------\n{{ Prefix Modifier }}\n\
+                     9% increased Rarity of Items found in Map"
+                )),
+                [],
+                "{class} {rarity}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_total_of_the_item_rarity_is_searched_apart_from_its_lines() {
+    let item = parse(crate::item::test_items::text(
+        "fr-1-0-rare-ring-item-rarity.txt",
+    ));
+    let stats = line_stats(&item);
+    let total = (FilterKey::Pseudo(Pseudo::ItemRarity), filter("29", ""));
+    let prefix = (FilterKey::Stat(key(2, 0)), filter("14", ""));
+    let suffix = (FilterKey::Stat(key(5, 0)), filter("15", ""));
+
+    assert_eq!(
+        stats.search_filters(std::slice::from_ref(&total)).stats,
+        [stat(RARITY, Some(29.0), None)]
+    );
+    // Its lines checked by hand too: their sum, never added to the total that counts them.
+    assert_eq!(
+        stats.search_filters(&[total, prefix, suffix]).stats,
+        [
+            stat(RARITY, Some(29.0), None),
+            stat(RARITY, Some(29.0), None),
+        ]
+    );
+}
+
 #[test]
 fn a_pseudo_stat_is_searched_by_its_id_before_the_lines() {
     let item = rare_ring(Language::English);

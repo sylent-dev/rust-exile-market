@@ -32,6 +32,7 @@ fn lines(stats: &LineGameIds) -> Vec<CountedLine<'_>> {
         .enumerate()
         .map(|(modifier, (game_ids, value))| CountedLine {
             key: StatKey { modifier, line: 0 },
+            trade_ids: &[],
             game_ids,
             value: *value,
         })

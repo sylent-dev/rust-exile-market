@@ -458,12 +458,12 @@ fn an_item_none_of_whose_filters_compares_it_isnt_searched_by_the_hotkey() {
 #[test]
 fn the_hotkey_searches_a_rare_that_only_a_line_of_a_tier_checked_compares() {
     let now = Instant::now();
-    // A ring of rarity alone, a tier 1: no total adds it up.
+    // A ring of mana regeneration alone, a tier 1: no total adds it up.
     let ring = CopiedItem::from_text(
         "Item Class: Rings\nRarity: Rare\nStorm Spiral\nSapphire Ring\n--------\n\
          Item Level: 77\n--------\n\
-         { Suffix Modifier \"of Archaeology\" (Tier: 1) }\n\
-         16(15-18)% increased Rarity of Items found",
+         { Suffix Modifier \"of Nirvana\" (Tier: 1) }\n\
+         67(60-69)% increased Mana Regeneration Rate",
     )
     .expect("an item");
     // While the setting checks no tier, its price block asks for a stat.
