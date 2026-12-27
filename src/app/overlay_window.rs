@@ -13,7 +13,8 @@ use super::desk::{Desk, DeskRequest, DrawnItem};
 use crate::filters::Window;
 use crate::hotkey::PriceCheckHotkey;
 use crate::overlay::{
-    self, Activation, Closing, KeyboardFocus, Overlay, PointerWatch, ScreenRect, Target, Veil,
+    self, Activation, Closing, KeyboardFocus, Overlay, PointerEvent, PointerWatch, ScreenRect,
+    Target, Veil,
 };
 use crate::ui::{self, KeyboardOwner};
 
@@ -28,8 +29,12 @@ pub(super) struct OverlayWindow {
     overlay: Overlay,
     /// The clicks in the game and the moves of the pointer, which close it.
     pointer: PointerWatch,
-    /// Where it was drawn, in physical pixels, while it is open.
+    /// Where it was last drawn, in physical pixels, while it is open: its presses are judged
+    /// there, and its veil is around it.
     place: Option<ScreenRect>,
+    /// Where it shows at the next frame, as high as the item drawn last: the moves of the
+    /// pointer are judged there ([`judged_at`]).
+    next_place: Option<ScreenRect>,
     /// The height of the item in it at the last frame, without the status bar, in points; none
     /// until it is laid out once.
     item_height: Option<f32>,
@@ -51,6 +56,7 @@ impl OverlayWindow {
             overlay: Overlay::default(),
             pointer: PointerWatch::start(wake),
             place: None,
+            next_place: None,
             item_height: None,
             keyboard: KeyboardFocus::new(),
             activation: Activation::new(),
@@ -69,10 +75,11 @@ impl OverlayWindow {
         if pressed {
             self.activation.hotkey();
         }
-        let place = self.place;
-        let clicks_read = self
-            .pointer
-            .receive(|event| self.overlay.pointer_told(event, place, now));
+        let (drawn, next) = (self.place, self.next_place);
+        let clicks_read = self.pointer.receive(|event| {
+            self.overlay
+                .pointer_told(event, judged_at(event, drawn, next), now);
+        });
         // Without its clicks, the window couldn't close: it no longer opens.
         if !clicks_read && self.overlay.turn_off() {
             log::warn!(
@@ -182,51 +189,14 @@ impl OverlayWindow {
             ctx.request_repaint();
         }
         self.place = place;
+        self.next_place = place;
         let builder = viewport_builder(place, self.item_height.is_some(), scale);
         let held = self.keyboard.held();
         // Drawn at every frame, hidden while it is closed (see above).
         let drawn = ctx.show_viewport_immediate(id, builder, |ui, _| {
             self.leave_field_without_keyboard(ui, desk);
             place?;
-            // On a single screen, where the window is the active one, the keys are the game's
-            // (Tab its map, Space its dodge, 1 to 5 its flasks and charms) unless a field is
-            // edited: only Esc does something, below, so that they neither move the keyboard
-            // in the window nor press its buttons nor type in its fields.
-            if self.activation.escape_closes() {
-                keep_only_esc(ui);
-            }
-            // The thread of the pointer tells its presses and its moves, not its wheel. The
-            // veil of a window it pins shows at the next frame, asked for.
-            if wheel_turned(ui) {
-                self.overlay.scrolled();
-                ui.ctx().request_repaint();
-            }
-            let keyboard = KeyboardOwner {
-                window_holds_it: self.keyboard.held(),
-                window_is_active: self.activation.holds(),
-                moving_away_closes: self.overlay.moving_away_closes(),
-            };
-            // Its own ids: the scroll and the panels of the main window are its own.
-            let drawn = ui
-                .push_id("window-over-the-game", |ui| content(ui, desk, keyboard))
-                .inner;
-            let editing = ui.ctx().text_edit_focused();
-            // On a single screen, where the window is the active one, Esc closes it, after what
-            // is on top of it (the tooltip of an offer, which takes the key), and unless it
-            // leaves a field: edited at the last frame, since egui takes the keyboard away at
-            // Esc before this one.
-            if self.activation.escape_closes()
-                && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
-            {
-                self.overlay.escaped();
-                ui.ctx().request_repaint();
-            }
-            // A click in it took the focus of the game: given back once it is released,
-            // after the content, which may open a link with this click; kept while a field is
-            // edited.
-            #[cfg(target_os = "windows")]
-            self.keyboard.give_back(overlay_frame(ui, editing));
-            Some((drawn, editing))
+            Some(self.draw(ui, desk, &mut content))
         });
         let editing = drawn.as_ref().is_some_and(|(_, editing)| *editing);
         self.activation.editing(editing);
@@ -242,9 +212,60 @@ impl OverlayWindow {
         let (drawn, _) = drawn?;
         if self.item_height != Some(drawn.height) {
             self.item_height = Some(drawn.height);
+            self.next_place = self::place(self.overlay.shown(), self.item_height, scale);
             ctx.request_repaint();
         }
         drawn.request
+    }
+
+    /// Draws a frame of the open window, `content` drawing its status bar and the item of `desk`:
+    /// what was drawn, and whether one of its fields is edited. The turn of the wheel in it pins
+    /// it, and Esc closes it where the keys come to it.
+    fn draw(
+        &mut self,
+        ui: &mut Ui,
+        desk: &mut Desk,
+        content: &mut impl FnMut(&mut Ui, &mut Desk, KeyboardOwner) -> DrawnItem,
+    ) -> (DrawnItem, bool) {
+        // On a single screen, where the window is the active one, the keys are the game's
+        // (Tab its map, Space its dodge, 1 to 5 its flasks and charms) unless a field is
+        // edited: only Esc does something, below, so that they neither move the keyboard
+        // in the window nor press its buttons nor type in its fields.
+        if self.activation.escape_closes() {
+            keep_only_esc(ui);
+        }
+        // The thread of the pointer tells its presses and its moves, not its wheel. The
+        // veil of a window it pins shows at the next frame, asked for.
+        if wheel_turned(ui) {
+            self.overlay.scrolled();
+            ui.ctx().request_repaint();
+        }
+        let keyboard = KeyboardOwner {
+            window_holds_it: self.keyboard.held(),
+            window_is_active: self.activation.holds(),
+            moving_away_closes: self.overlay.moving_away_closes(),
+        };
+        // Its own ids: the scroll and the panels of the main window are its own.
+        let drawn = ui
+            .push_id("window-over-the-game", |ui| content(ui, desk, keyboard))
+            .inner;
+        let editing = ui.ctx().text_edit_focused();
+        // On a single screen, where the window is the active one, Esc closes it, after what
+        // is on top of it (the tooltip of an offer, which takes the key), and unless it
+        // leaves a field: edited at the last frame, since egui takes the keyboard away at
+        // Esc before this one.
+        if self.activation.escape_closes()
+            && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
+        {
+            self.overlay.escaped();
+            ui.ctx().request_repaint();
+        }
+        // A click in it took the focus of the game: given back once it is released,
+        // after the content, which may open a link with this click; kept while a field is
+        // edited.
+        #[cfg(target_os = "windows")]
+        self.keyboard.give_back(overlay_frame(ui, editing));
+        (drawn, editing)
     }
 
     /// Leaves the field edited, if any, once the window no longer has the keyboard: closed, the
@@ -298,6 +319,19 @@ fn place(target: Option<Target>, item_height: Option<f32>, scale: f32) -> Option
         to_pixels(height + ui::STATUS_BAR_HEIGHT, scale)
     });
     Some(target.place(to_pixels(overlay::WIDTH, scale), content_height))
+}
+
+/// Where the window is for `event`: a press aims at the window the player sees, as `drawn`; a
+/// move is judged where the item is about to show, `next`, never as high as the item before.
+fn judged_at(
+    event: PointerEvent,
+    drawn: Option<ScreenRect>,
+    next: Option<ScreenRect>,
+) -> Option<ScreenRect> {
+    match event {
+        PointerEvent::Press(_) => drawn,
+        PointerEvent::Move(_) => next,
+    }
 }
 
 /// The builder of the window over the game: shown at `place` once it `is_laid_out`, on a screen

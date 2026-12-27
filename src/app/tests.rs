@@ -1,51 +1,52 @@
 use super::*;
+use crate::bug_report::fixtures::report_of_two_sessions;
 
-#[test]
-fn the_gear_opens_the_settings_then_closes_them() {
-    assert_eq!(View::Item.toggled(View::Settings), View::Settings);
-    assert_eq!(View::Settings.toggled(View::Settings), View::Item);
+/// The preview of a bug report.
+fn bug_report() -> View {
+    View::BugReport(Box::new(report_of_two_sessions()))
 }
 
-#[test]
-fn the_bug_opens_the_bug_report_and_the_gear_the_settings_in_its_place() {
-    assert_eq!(View::Item.toggled(View::BugReport), View::BugReport);
-    assert_eq!(View::BugReport.toggled(View::BugReport), View::Item);
-    assert_eq!(View::BugReport.toggled(View::Settings), View::Settings);
-    assert_eq!(View::Settings.toggled(View::BugReport), View::BugReport);
-}
-
-#[test]
-fn a_copied_item_closes_the_bug_report() {
-    let copied = ClipboardEvent::Copied {
+/// An item copied from the game.
+fn copied() -> ClipboardEvent {
+    ClipboardEvent::Copied {
         item: CopiedItem::from_text("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring")
             .unwrap(),
         hotkey: None,
-    };
-
-    assert_eq!(View::BugReport.after(&copied), View::Item);
-    assert_eq!(
-        View::BugReport.after(&ClipboardEvent::Unreadable),
-        View::BugReport
-    );
+    }
 }
 
 #[test]
-fn a_copied_item_closes_the_settings() {
-    let copied = ClipboardEvent::Copied {
-        item: CopiedItem::from_text("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring")
-            .unwrap(),
-        hotkey: None,
-    };
+fn the_gear_opens_the_settings_in_place_of_any_view_then_closes_them() {
+    for mut view in [View::Item, bug_report()] {
+        view.toggle_settings();
+        assert!(matches!(view, View::Settings), "{view:?}");
+        view.toggle_settings();
+        assert!(matches!(view, View::Item), "{view:?}");
+    }
+}
 
-    assert_eq!(View::Settings.after(&copied), View::Item);
-    assert_eq!(View::Item.after(&copied), View::Item);
+#[test]
+fn a_copied_item_closes_the_settings_and_the_bug_report() {
+    for mut view in [View::Item, View::Settings, bug_report()] {
+        view.take_in(&copied());
+        assert!(matches!(view, View::Item), "{view:?}");
+    }
 }
 
 #[test]
 fn the_state_of_the_clipboard_keeps_the_view() {
     for event in [ClipboardEvent::Unreadable, ClipboardEvent::Readable] {
-        assert_eq!(View::Settings.after(&event), View::Settings);
-        assert_eq!(View::Item.after(&event), View::Item);
+        let mut item = View::Item;
+        item.take_in(&event);
+        assert!(matches!(item, View::Item), "{item:?}");
+
+        let mut settings = View::Settings;
+        settings.take_in(&event);
+        assert!(matches!(settings, View::Settings), "{settings:?}");
+
+        let mut report = bug_report();
+        report.take_in(&event);
+        assert!(matches!(report, View::BugReport(_)), "{report:?}");
     }
 }
 
