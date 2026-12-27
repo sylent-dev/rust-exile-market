@@ -560,10 +560,7 @@ impl Overlay {
     /// item of another hotkey.
     #[cfg_attr(
         not(any(test, target_os = "linux")),
-        expect(
-            dead_code,
-            reason = "only the activation of Linux follows the openings"
-        )
+        expect(dead_code, reason = "only the activation of Linux asks for it")
     )]
     fn opened(&self) -> Option<u64> {
         self.shown.map(|_| self.openings)
