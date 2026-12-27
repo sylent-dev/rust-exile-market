@@ -23,7 +23,7 @@ mod summed_lines;
 use base_reach::{
     DefenceStats, ELEMENTAL_DPS, ImplicitRolls, PHYSICAL_DPS, base_defences, base_dps, line_reach,
 };
-use summed_lines::{AskedLine, SameIds, one_filter_per_stat};
+use summed_lines::{AskedLine, checked_filters, is_added_up};
 
 use super::pseudo::{self, CountedLine, Pseudo, PseudoTotal};
 use super::query::{PropertyFilter, RulesOut, SearchFilters, StatFilter};
@@ -361,8 +361,9 @@ fn counted_lines(lines: &[Line], value: fn(&Line, TradeValue) -> f64) -> Vec<Cou
 #[derive(Debug, Default)]
 pub struct LineStats {
     lines: Vec<Line>,
-    /// What two of its lines with the same ids are.
-    same_ids: SameIds,
+    /// The indexes of the modifiers whose lines are added up with the others of their stat
+    /// ([`is_added_up`]).
+    added_up: Vec<usize>,
     pseudo: Vec<PseudoTotal>,
     /// What each pseudo total reaches with the lines of the item that any item of its base may
     /// have ([`Line::reach`]), the others left out; a total they give nothing to or take from
@@ -420,7 +421,11 @@ impl LineStats {
         let defence_reach = base_defences(item, &lines);
         Self {
             lines,
-            same_ids: SameIds::on(item),
+            added_up: (0..)
+                .zip(modifiers)
+                .filter(|(_, modifier)| is_added_up(item, modifier))
+                .map(|(index, _)| index)
+                .collect(),
             pseudo,
             pseudo_reach,
             dps_reach,
@@ -696,8 +701,8 @@ impl LineStats {
     }
 
     /// The stat filters of the search, from the filters the player `checked`: the lines the
-    /// trade site can't search are left out, those of one stat are one filter, and the lines
-    /// left unchecked, which the trade site adds up all the same, only widen it.
+    /// trade site can't search are left out, and those it adds up are one filter, which the
+    /// lines left unchecked widen ([`checked_filters`]).
     fn stat_filters<'f>(
         &self,
         checked: impl IntoIterator<Item = (StatKey, &'f Filter)>,
@@ -718,10 +723,11 @@ impl LineStats {
                     ids: &stat.ids,
                     value: stat.value.map(|value| value.trade),
                     filter: filter.map(|filter| stat.filter(filter, self.line_rules_out(key))),
+                    is_added_up: self.added_up.contains(&key.modifier),
                 })
             })
             .collect();
-        one_filter_per_stat(&lines, self.same_ids)
+        checked_filters(&lines)
     }
 }
 

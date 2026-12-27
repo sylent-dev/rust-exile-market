@@ -91,7 +91,7 @@ Each one replaces a guess of the parser or of a test:
 - **A suffix of Ulaman on the shields**, which RePoE doesn't translate (2026-12-23): its two lines find no tier. No text borrowed from another stat (owner).
 - **The uniques poe2scout still writes as before 1.0** (2026-12-23): 19 of about 1,900 lines get no roll. Count again.
 - **A French line two English stats write** may take the place of another (2026-11-12). No modifier had both then; check on the data of 1.0.
-- **Two stats of one text on one magic or rare item** (2026-12-27): their lines, added up, would rule it out. Pairs read by hand in the data of 1.0; the generator should stop on a new one: 60 to 80 lines.
+- **Two affixes of one text that are two stats** (2026-12-27): added up, they would rule their item out. A script found none in the data of 1.0; the generator should stop on a new one: 60 to 80 lines.
 - **An essence or an alloy whose tags are all at 0** is left out in silence (2026-12-26): stop the generator; about 5 lines, critical code.
 
 ### A player, a machine or a version
