@@ -54,7 +54,7 @@ Much later, after the polish and the players' reports (owner, 2026-11-17): after
 
 Model: Opus 5.6; the probe of the drag over the game on Fable 5.2.
 
-Owner, 2026-12-26; the headline of v0.8.0, after the market and the post on Reddit: a comfort of the search, not what brings a player, and the rest of the version is picked once v0.7.0 is out. Its reasons: a limit set without the keyboard, which a click in a min–max field takes from the game today (`specs.md`, Keyboard); a limit set in tiers, which the bar of a line already spans, where the field holds a number; and Exiled Exchange 2 has sliders (the owner: bars on the full width, ugly), to read in its source before the mock-up, to aim above it.
+Owner, 2026-12-26; the headline of v0.8.0, after the market and the post on Reddit: a comfort of the search, not what brings a player, and the rest of the version is picked once v0.7.0 is out. Its reasons: a limit set without the keyboard, which a click in a min–max field takes from the game today (`specs.md`, Focus and keyboard); a limit set in tiers, which the bar of a line already spans, where the field holds a number; and Exiled Exchange 2 has sliders (the owner: bars on the full width, ugly), to read in its source before the mock-up, to aim above it.
 
 Decided with the owner that day:
 
