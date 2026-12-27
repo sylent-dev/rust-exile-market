@@ -410,13 +410,11 @@ impl ExileMarketApp {
         let order = self.desk.apply_clipboard_event(event, now, &self.settings);
         self.act_on_request(order.map(DeskRequest::Search));
     }
-}
 
-impl App for ExileMarketApp {
-    /// Takes in what happened since the last frame; `ui` draws the session, and takes in the
-    /// clicks of the components it draws.
-    fn logic(&mut self, ctx: &Context, _frame: &mut Frame) {
-        let now = Instant::now();
+    /// Takes in what the player copied and did in the game since the last frame, read at `now`:
+    /// the items, the presses of the hotkey, the pointer, the windows of the game; opens and
+    /// closes the window over the game with them, and quits with the game when asked.
+    fn follow_the_game(&mut self, ctx: &Context, now: Instant) {
         // In this order, so that each comes after what happened before it: the events of the
         // clipboard read so far; then the foreground window of Windows, so that the game left
         // it tells is read in this frame, after the presses told before it; then these
@@ -444,6 +442,15 @@ impl App for ExileMarketApp {
         if let Some(wait) = self.game_window.next_check(now) {
             ctx.request_repaint_after(wait);
         }
+    }
+}
+
+impl App for ExileMarketApp {
+    /// Takes in what happened since the last frame; `ui` draws the session, and takes in the
+    /// clicks of the components it draws.
+    fn logic(&mut self, ctx: &Context, _frame: &mut Frame) {
+        let now = Instant::now();
+        self.follow_the_game(ctx, now);
         if self
             .search
             .receive(|event| self.desk.apply_search_event(event, SystemTime::now()))

@@ -188,45 +188,7 @@ impl OverlayWindow {
         let drawn = ctx.show_viewport_immediate(id, builder, |ui, _| {
             self.leave_field_without_keyboard(ui, desk);
             place?;
-            // On a single screen, where the window is the active one, the keys are the game's
-            // (Tab its map, Space its dodge, 1 to 5 its flasks and charms) unless a field is
-            // edited: only Esc does something, below, so that they neither move the keyboard
-            // in the window nor press its buttons nor type in its fields.
-            if self.activation.escape_closes() {
-                keep_only_esc(ui);
-            }
-            // The thread of the pointer tells its presses and its moves, not its wheel. The
-            // veil of a window it pins shows at the next frame, asked for.
-            if wheel_turned(ui) {
-                self.overlay.scrolled();
-                ui.ctx().request_repaint();
-            }
-            let keyboard = KeyboardOwner {
-                window_holds_it: self.keyboard.held(),
-                window_is_active: self.activation.holds(),
-                moving_away_closes: self.overlay.moving_away_closes(),
-            };
-            // Its own ids: the scroll and the panels of the main window are its own.
-            let drawn = ui
-                .push_id("window-over-the-game", |ui| content(ui, desk, keyboard))
-                .inner;
-            let editing = ui.ctx().text_edit_focused();
-            // On a single screen, where the window is the active one, Esc closes it, after what
-            // is on top of it (the tooltip of an offer, which takes the key), and unless it
-            // leaves a field: edited at the last frame, since egui takes the keyboard away at
-            // Esc before this one.
-            if self.activation.escape_closes()
-                && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
-            {
-                self.overlay.escaped();
-                ui.ctx().request_repaint();
-            }
-            // A click in it took the focus of the game: given back once it is released,
-            // after the content, which may open a link with this click; kept while a field is
-            // edited.
-            #[cfg(target_os = "windows")]
-            self.keyboard.give_back(overlay_frame(ui, editing));
-            Some((drawn, editing))
+            Some(self.draw(ui, desk, &mut content))
         });
         let editing = drawn.as_ref().is_some_and(|(_, editing)| *editing);
         self.activation.editing(editing);
@@ -245,6 +207,56 @@ impl OverlayWindow {
             ctx.request_repaint();
         }
         drawn.request
+    }
+
+    /// Draws a frame of the open window, `content` drawing its status bar and the item of `desk`:
+    /// what was drawn, and whether one of its fields is edited. The turn of the wheel in it pins
+    /// it, and Esc closes it where the keys come to it.
+    fn draw(
+        &mut self,
+        ui: &mut Ui,
+        desk: &mut Desk,
+        content: &mut impl FnMut(&mut Ui, &mut Desk, KeyboardOwner) -> DrawnItem,
+    ) -> (DrawnItem, bool) {
+        // On a single screen, where the window is the active one, the keys are the game's
+        // (Tab its map, Space its dodge, 1 to 5 its flasks and charms) unless a field is
+        // edited: only Esc does something, below, so that they neither move the keyboard
+        // in the window nor press its buttons nor type in its fields.
+        if self.activation.escape_closes() {
+            keep_only_esc(ui);
+        }
+        // The thread of the pointer tells its presses and its moves, not its wheel. The
+        // veil of a window it pins shows at the next frame, asked for.
+        if wheel_turned(ui) {
+            self.overlay.scrolled();
+            ui.ctx().request_repaint();
+        }
+        let keyboard = KeyboardOwner {
+            window_holds_it: self.keyboard.held(),
+            window_is_active: self.activation.holds(),
+            moving_away_closes: self.overlay.moving_away_closes(),
+        };
+        // Its own ids: the scroll and the panels of the main window are its own.
+        let drawn = ui
+            .push_id("window-over-the-game", |ui| content(ui, desk, keyboard))
+            .inner;
+        let editing = ui.ctx().text_edit_focused();
+        // On a single screen, where the window is the active one, Esc closes it, after what
+        // is on top of it (the tooltip of an offer, which takes the key), and unless it
+        // leaves a field: edited at the last frame, since egui takes the keyboard away at
+        // Esc before this one.
+        if self.activation.escape_closes()
+            && ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
+        {
+            self.overlay.escaped();
+            ui.ctx().request_repaint();
+        }
+        // A click in it took the focus of the game: given back once it is released,
+        // after the content, which may open a link with this click; kept while a field is
+        // edited.
+        #[cfg(target_os = "windows")]
+        self.keyboard.give_back(overlay_frame(ui, editing));
+        (drawn, editing)
     }
 
     /// Leaves the field edited, if any, once the window no longer has the keyboard: closed, the
