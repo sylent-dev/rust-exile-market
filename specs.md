@@ -205,6 +205,38 @@ From the top: the title bar, the band of the warnings when there are any, the it
   - **The keys** are those of the hotkey, and Ctrl + C wherever it doesn't copy (macOS, turned off, its key taken, unable to listen), so that the window never invites to press a key that does nothing.
 - **During the first download of a league**, the invitation would be wrong. In its place: "Downloading the prices of Forbidden Rites", a bar that grows with each request, and a sentence drawn at random at each download, among ten ("Counting the Exalted Orbs one by one…"). An item copied meanwhile shows normally.
 
+### Item History and Market
+
+The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until then, the main window shows the last item copied alone. Their layout is drawn in `docs/wireframes/item-history.excalidraw` and `docs/wireframes/market-popular.excalidraw`.
+
+#### What both tabs share
+
+- **A row unfolds in place** at a click anywhere on it, and folds at the next one. Opening one folds the one that was open.
+- **One chevron**, on the right of all that unfolds: to the side while folded, down once unfolded.
+- **The title of what is open** (an item, a category) stays at the top while its content scrolls, so that it folds from anywhere.
+- **The same columns**: the name, the price, then a weak detail (the age of the copy, the change of the price), then the chevron. A name too long is cut with "…", and shows whole once unfolded.
+- **A price is never written twice**: a row and its unfolded block show it once between them.
+- **The next rows** of a list come ten by ten with the double chevron of the offers, a space under it when something else follows.
+
+#### Item History
+
+- **The [last 10 items copied](#copied-texts-and-the-last-items)**, the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone. An estimate has "≈" before it; an item to estimate, not searched yet, reads "Not searched".
+- **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
+- **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
+- **A currency** unfolds as in the Market tab.
+- **Before the first item**, the tab shows the invitation of the [window layout](#window-layout).
+
+#### Market
+
+- **From the top**: the search, **Popular**, then the categories of the currency exchange of the game, each with the number of its currencies. Popular alone is open at the opening; one category is open at a time.
+- **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in Currency too.
+- **The categories**: Currency, Essences, Delirium, Breach, Abyss, Atziri's Temple, Fragments, Runes, Ritual, Soul Cores, Idols, Uncut Gems, Expedition (with Verisium), Lineage Gems and Conquerors.
+- **A category open** shows its currencies from the most exchanged, by the value exchanged in the last hour, without a sort menu.
+- **The search** looks in every category, and its results take the place of the list.
+- **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price. A currency without a price reads "No price yet".
+- **The orb of a price** is the one it reads best in: Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs. When two or more make one orb, the price is turned around: "4.2 = 1 ex". No currency is priced in itself: the Divine Orb is in Chaos Orbs, the Chaos Orb in Exalted Orbs, the Exalted Orb in Divine Orbs ("347 = 1 div").
+- **A currency unfolded** shows the curve of its last 7 days, the units exchanged in the last hour, its price in the other orbs, and **Search offers**, whose offers come under it. No tooltip: it would keep the pointer from the next currency.
+
 ### Window over the game
 
 On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the game, beside the item (owner, 2026-11-01). How each system does it, and what was tried in the game, is in the [technical choices](docs/technical-choices.md).

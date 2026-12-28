@@ -8,16 +8,18 @@ What comes next, in the order it is done, one version after the other, then what
 
 ## v0.7.0, the market
 
-- [x] **D2, lighter documents: `specs.md`** (Opus 5.6; split accepted by the owner on 2026-12-27): the rules of today with their reason, without their history, the rejected leads nor the French texts; a case leaves once its test is found, a measure once a note holds it; the titles named by the code stay. No code, no hand test.
+- [x] **D2, lighter documents: `specs.md`** (#384 to #386).
   - [x] **D2a, Stat filters** (#384).
   - [x] **D2b, Offers block and Price block** (#385).
   - [x] **D2c, Item block and Item detection** (#385).
-  - [x] **D2d, Window over the game, Window layout and Error handling** (7,400 words, 3,400 now): (1) the archive of D2b and D2c; (2) the window over the game; (3) the window layout, the error handling and this line.
-  - [x] **D2e, the rest** (9,200 words, 4,000 now; in the pull request of D2d): (1) the visual style; (2) the settings, the updates, the bug report, the data sources, the local files and this line.
-- [ ] **26a, the structure, the probe and what poe2scout gives** (with 25a1; drawing on Opus 5.6, probe on Fable 5.2)
+  - [x] **D2d, Window over the game, Window layout and Error handling** (#386).
+  - [x] **D2e, the rest** (#386).
+- [x] **26a, the structure, the probe and what poe2scout gives** (with 25a1; split accepted by the owner on 2026-12-28): one pull request without code, a stop between both parts; no hand-test guide.
+  - [x] **26a1, what poe2scout gives and the structure** (Opus 5.6): (1) the archive of D2 and this split; (2) the volume of a currency in [poe2scout usage](docs/poe2scout-usage.md); (3) the drawing `docs/wireframes/market-structure.excalidraw`, the current state and two leads; (4) the lead chosen by the owner, in `specs.md`.
+  - [x] **26a2, the probe of the keyboard taken at the opening** (Fable 5.2): a throwaway patch of the application (the real hotkey, its wait and the keyboard given back, rather than a program apart) the owner tries in the game, on Linux (one screen, two) then on their Windows laptop, on the branch `explore/market-keyboard`, never merged, pushed for the build of Windows alone (`release.yml` run by hand; owner, 2026-12-28); its result in [Technical choices](docs/technical-choices.md#keyboard-of-the-market-taken-at-its-opening-probe-of-step-26a2). Linux on two screens is settled (2026-12-28). Left to 26e, tried with its code: a single screen, where the game holds the pointer; and on Windows, with no result written down yet, whether it gives the keyboard without a click (a click in the search gives it otherwise), and what a key still held (the D of Ctrl+D, a movement key) types in the search.
 - [ ] **26b, the wireframes, the mock-up and `specs.md`** (Opus 5.6; the market and the pill of 25a in one mock-up)
 - [ ] **26c, the favorites and the search** (Opus 5.6)
-- [ ] **26d, the Market tab of the main window** (Opus 5.6)
+- [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **25a2, the market of a copied currency** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0**, then **Release v0.7.0** (Opus 5.6)

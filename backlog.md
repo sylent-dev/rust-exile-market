@@ -20,6 +20,7 @@ One entry, 40 words at most: what a player or the code loses, the lead, what it 
 ### The window over the game
 
 - **A crash on Windows, likely when the computer wakes** (2026-12-24, one log of v0.2.2): eframe panics on a lost graphics context, still in 0.38.1. Reproduce it on Windows (sleep, then Win+Ctrl+Shift+B), then open an issue upstream.
+- **Esc dead in the game** (2026-12-28, once, a probe build of 26a2): after a pinned window closed by a click, Esc alone no longer reached the game until the application closed. Not reproduced with 0.6.1. Next time, leave it open.
 - **Events without their instant** (2026-12-26): a click that pins and a hotkey read in the same frame are taken in the wrong order, and the grace of 250 ms may last 450. An `Instant` in both events; about 40 lines.
 - **The window that grows under a still cursor still closes** (2026-12-20) when the offers arrive during the grace. Play the last place of the pointer again when the window changes size.
 - **The veil over the main window** on a single screen, or over any other window on Windows (2026-12-24, never tried): it may darken it and take its first click.
@@ -134,6 +135,7 @@ With the next change of their files, small findings of the reviews:
 
 ## Features
 
+- **A stash tab of waystones or tablets sorted by what they bring** (owner's friend, 2026-12-28, after v0.7.0): each copy joins a list, sorted by property or affix, no request. Prices later, by group, on a click; a guardrail.
 - **A shorter wait between two searches** (owner, 2026-12-26, after v0.7.0): 10 seconds fixed, where the site allows 5 searches in 10 seconds. First read how Exiled Exchange 2 paces its own; a guardrail, critical code.
 - **The offers sorted by a column** (a player, 2026-12-19): the currency, the date. Sorting those shown costs no request, a new search does. Two sub-steps, mock-up first.
 - **The filters without a bar set with the mouse** (2026-12-26): the totals, the DPS and the defences. Their number dragged sideways, maybe; after step 27.
