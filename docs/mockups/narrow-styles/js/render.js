@@ -10,7 +10,8 @@ function render() {
       `<button type="button" data-variant="${key}" data-value="${value}" aria-pressed="${chosen[key] === value}">${label}</button>`).join("")}</div>`).join("")
     + Object.entries(SLIDERS).map(([key, v]) =>
       `<label class="group"><span>${v.label}</span><input type="range" data-slider="${key}" min="${v.min}" max="${v.max}" step="${v.step}" value="${chosen[key]}">` +
-      `<output>${chosen[key]} ${v.unit}</output></label>`).join("");
+      `<output>${chosen[key]} ${v.unit}</output></label>`).join("")
+    + (Object.keys(SLIDERS).length ? `<div class="group"><button type="button" data-reset>Reset the sliders</button></div>` : "");
   // Past ten sections, a table of contents under the header links to each, so that the owner sees them
   // all at once: the title of each section up to its colon.
   const contents = SECTIONS.length > 10
@@ -29,7 +30,15 @@ function setSlider(key, value) {
 }
 const saveAddress = () => history.replaceState(null, "", "?" + new URLSearchParams(chosen) + location.hash);
 document.getElementById("styles").addEventListener("click", event => {
-  const { variant, value } = event.target.dataset;
+  const { variant, value, reset } = event.target.dataset;
+  // Every slider back to the value it starts with; the tabs stay as they are.
+  if (reset !== undefined) {
+    document.querySelectorAll("#styles [data-slider]").forEach(slider => {
+      slider.value = SLIDERS[slider.dataset.slider].fallback;
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return;
+  }
   if (!variant) return;
   chosen[variant] = value;
   saveAddress();
