@@ -25,9 +25,8 @@ What it changes: a Ctrl+D on an empty cell opens nothing today, the copy waited 
 
 The skill gems, which no currency list prices, are out of it ([backlog.md](../backlog.md), Features; 26f until 2026-12-24).
 
-After 26a, under way in the [roadmap](../roadmap.md), four sub-steps and 25a2, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
+After 26b, under way in the [roadmap](../roadmap.md), three sub-steps and 25a2, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
 
-- **26b, the wireframes, the mock-up and `specs.md`** (model: Opus 5.6; a pull request without code): the window over the game (the search and what Enter does in it, with the keyboard from its opening or, should Windows refuse it, from a click; the favorites, the ten results, no favorite yet, the line of the keyboard), the Market tab of the main window, the settings of the market, the pill **Show the market** of a copied currency (25a) in two or three leads (the volume, a small line of the 7 days drawn by hand rather than `egui_plot` in the 420 px of the narrow layout), each open decision with its control. Two decisions from 26a1 ([poe2scout usage](poe2scout-usage.md)): the volume by day, which costs no request, or over the last 24, 48 or 72 hours, one request per currency looked at; the words of "Low reliability: 3 trades", which counts the units exchanged.
 - **26c, the favorites and the search** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, ten results, the favorites kept in the settings file.
 - **26d, the tabs Item History and Market of the main window** (model: Opus 5.6).
 - **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own.
