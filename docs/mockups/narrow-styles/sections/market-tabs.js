@@ -42,25 +42,26 @@ const mkItemBlock = (entry, stats) => {
   row.append(trade);
   return page.innerHTML;
 };
-const mkItemRow = (entry, { index, open, lang }) => {
+const mkItemRow = (entry, { index, even, open, lang }) => {
   const currency = entry.currency && mkFind(entry.currency);
   const worth = currency ? mkPrice(currency.value, currency.orb, currency.turned)
     : !entry.worth ? `<span class="mk-price is-none">${MK_TEXT[lang].unsearched}</span>`
       : mkPrice(...entry.worth);
-  // Open, an item has its price in its block, right under: never written twice.
-  return `<div class="mk-item ${index % 2 ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
-    + `${open && !currency ? "<span></span>" : worth}<span class="mk-age">${entry.age}</span><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
+  // Open, an item has its price in its block, right under: never written twice. No chevron: the row ends with its age, and
+  // the pointer over it tells that it opens (owner, 2026-12-28).
+  return `<div class="mk-item ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
+    + `${open && !currency ? "<span></span>" : worth}<span class="mk-age">${entry.age}</span></div>`;
 };
-// Where the history is cleared (`state.clear`), always in view, whatever is unfolded: "icon" or "word", at the end of the
-// band of the tabs; "band", over the list, at the place of the search of the market; "status", in the status bar. Red
-// under the pointer, or always (VARIANTS.clearRed). Set aside by the owner on 2026-12-28: under the last row, too far
-// down once an item shows its offers; a button to hold until it fills. Then the invitation of the first launch, and a
-// bubble to undo it.
-const MK_TRASH = size => svg(size, '<path d="M2.5 4.3h11"/><path d="M6.2 4.3V2.6h3.6v1.7"/><path d="M4 4.3l.6 9h6.8l.6-9"/><path d="M6.7 6.9v3.9M9.3 6.9v3.9"/>');
+// Clear history (owner, 2026-12-28): in a band over the list, always in view, where the market has its search; gray, red
+// under the pointer, without a tooltip. No question asked: the invitation of the first launch comes back, with a bubble
+// to undo it. Set aside: under the last row and in the settings, where the player would have to look for it; an icon or
+// a word at the end of the tabs, which reads as a tab or as clearing both; the status bar; a button to hold until it fills.
 const mkCleared = `<div class="app-notice mk-cleared"><span class="app-notice-text">${MK_ITEMS.length} items cleared.</span><span class="pill" data-mk-undo>Undo</span></div>`;
 const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((entry, index) => {
   const open = state.item === index;
-  const row = mkItemRow(entry, { index, open, lang });
+  // The backgrounds always alternate (owner, 2026-12-28): the row under the band, or under an item open, is of the other
+  // shade, and so on from there.
+  const row = mkItemRow(entry, { index, open, lang, even: (index - (state.item !== null && index > state.item ? state.item + 1 : 0)) % 2 === 0 });
   if (!open) return row;
   const inside = entry.currency ? mkDetail(mkFind(entry.currency), { searched: state.searched, lang })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
@@ -71,17 +72,14 @@ const mkWin = state => {
   const lang = state.lang || "en";
   const tabs = MK_TEXT[lang].tabs.map((name, index) => `<span class="${index === state.tab ? "on" : ""}" data-mk-tab="${index}">${name}</span>`).join("");
   const market = state.tab === 1;
-  const clearing = !market && !state.cleared && state.clear;
-  const wipe = (kind, label) => clearing === kind ? `<span class="mk-wipe is-${kind}" data-mk-clear-all title="Clear the history">${label}</span>` : "";
-  const trash = wipe("icon", MK_TRASH(15)) + wipe("word", "Clear");
-  const band = clearing === "band" ? `<div class="mk-count"><span>${MK_ITEMS.length} items</span>${wipe("band", "Clear")}</div>` : "";
+  const band = `<div class="mk-count"><span>${MK_TEXT[lang].count(MK_ITEMS.length)}</span><span class="mk-wipe" data-mk-clear-all>${MK_TEXT[lang].wipe}</span></div>`;
   const status = foot(lang === "fr" ? "poe2scout il y a 12m · échange GGG il y a 2m" : undefined);
   const body = !market && state.cleared ? `${ovEmptyNote}${mkCleared}`
     : !market && state.before ? ovEmptyNote
     : `${market ? mkSearchField(state, lang) : band}<div class="mk-body app-scroller">${market ? mkList(state, lang) : mkHistory(state, lang)}</div><span class="app-scroll-bar"></span>`;
   return `<div class="win mk-win ${state.low ? "is-low" : ""}">${rpTopBar({ fr: lang === "fr" }).replaceAll("Forbidden Rites", "Conquerors of Wraeclast")}`
-    + `<div class="sb-tabs">${tabs}<i class="sb-mark"></i>${trash}</div>${body}`
-    + `${clearing === "status" ? status.replace('class="foot a">', 'class="foot a mk-foot"><span>').replace("</div>", `</span>${wipe("status", "Clear the history")}</div>`) : status}</div>`;
+    + `<div class="sb-tabs">${tabs}<i class="sb-mark"></i></div>${body}`
+    + `${status}</div>`;
 };
 
 // The state of each live window: its tab, the category, the row or the item unfolded, one at a time, and the text typed.
@@ -90,10 +88,7 @@ const MK_WINDOWS = {
   market: { ...MK_START },
   unfolded: { ...MK_START, category: "Essences", row: "Essences/Perfect Essence of Battle" },
   history: { ...MK_START, tab: 0 },
-  clearIcon: { ...MK_START, tab: 0, clear: "icon" },
-  clearWord: { ...MK_START, tab: 0, clear: "word" },
-  clearBand: { ...MK_START, tab: 0, clear: "band" },
-  clearStatus: { ...MK_START, tab: 0, clear: "status" },
+  folded: { ...MK_START, tab: 0, item: null },
   fr: { ...MK_START, lang: "fr", category: "Runes" },
   low: { ...MK_START, low: true, category: "Currency" },
   before: { ...MK_START, tab: 0, before: true },
@@ -180,13 +175,10 @@ document.addEventListener("input", event => {
 new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { childList: true });
 
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
-  ["To choose · Clear 1: an icon at the end of the tabs (advised)", mkSlot("clearIcon")],
-  ["To choose · Clear 2: a word at the end of the tabs", mkSlot("clearWord")],
-  ["To choose · Clear 3: a band over the list, where the market has its search", mkSlot("clearBand")],
-  ["To choose · Clear 4: in the status bar", mkSlot("clearStatus")],
+  ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
+  ["Live · Item History, everything folded", mkSlot("folded")],
   ["Live · Market, at the opening. Search, open a category, unfold a currency, star it, search its offers", mkSlot("market")],
   ["Live · Market, a currency unfolded", mkSlot("unfolded")],
-  ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
   ["Live · en français, les Runes ouvertes (les noms les plus longs)", mkSlot("fr")],
   ["Live · the lowest and narrowest window (360 × 420)", mkSlot("low")],
   ["Item History before the first item, as today", mkSlot("before")],

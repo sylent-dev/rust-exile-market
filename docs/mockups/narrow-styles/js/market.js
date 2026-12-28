@@ -4,11 +4,11 @@ const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", favorites: "Favorites", none: "No price yet",
     ago: value => `7 days ago: ${value}`, now: "now", hour: value => `${value} exchanged in the last hour`, offers: "Search offers",
     nothing: typed => `No currency found for “${typed}”`, star: "Star a currency to find it here.",
-    add: "Add to favorites", remove: "Remove from favorites", unsearched: "Not searched", clear: "Clear" },
+    add: "Add to favorites", remove: "Remove from favorites", unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", favorites: "Favoris", none: "Pas encore de prix",
     ago: value => `Il y a 7 jours : ${value}`, now: "maintenant", hour: value => `${value} échangés en une heure`, offers: "Chercher les offres",
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, star: "Marque une monnaie d'une étoile pour la retrouver ici.",
-    add: "Ajouter aux favoris", remove: "Retirer des favoris", unsearched: "Pas cherché", clear: "Effacer" },
+    add: "Ajouter aux favoris", remove: "Retirer des favoris", unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Provisional: the owner reads the names of the game later.
 const MK_CATEGORIES_FR = { Currency: "Monnaie", Essences: "Essences", Delirium: "Délire", Breach: "Brèche", Abyss: "Abysse",
