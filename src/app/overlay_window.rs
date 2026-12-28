@@ -50,6 +50,8 @@ pub(super) struct OverlayWindow {
     veil: Veil,
     /// Probe 26a2, throwaway: the search of the market, shown when a hotkey copied nothing.
     probe: probe::Probe,
+    /// Probe 26a2: whether winit last told the window has the keyboard ([`loses_focus`]).
+    window_focused: bool,
 }
 
 impl OverlayWindow {
@@ -66,6 +68,7 @@ impl OverlayWindow {
             activation: Activation::new(),
             veil: Veil::new(),
             probe: probe::Probe::new(),
+            window_focused: false,
         }
     }
 
@@ -221,7 +224,14 @@ impl OverlayWindow {
         // The status bar, drawn before the fields, says it at the next frame: on Windows, the
         // window took the keyboard during the frame already. On a single screen, the window
         // already has the keyboard while it is the active window.
-        if self.keyboard.follow(editing && !self.activation.holds()) != held {
+        // Probe 26a2: the search of the market is edited before its window shows, which has no
+        // keyboard to take yet.
+        let is_laid_out = self.item_height.is_some();
+        if self
+            .keyboard
+            .follow(editing && is_laid_out && !self.activation.holds())
+            != held
+        {
             ctx.request_repaint();
         }
         let (drawn, _) = drawn?;
@@ -332,13 +342,10 @@ impl OverlayWindow {
     fn leave_field_without_keyboard(&mut self, ui: &Ui, desk: &mut Desk) {
         let is_closed = self.place.is_none();
         let given_back = self.overlay.take_leave_field();
-        let lost = self.activation.lost()
-            || ui.input(|input| {
-                input
-                    .events
-                    .iter()
-                    .any(|event| matches!(event, egui::Event::WindowFocused(false)))
-            });
+        let (lost_focus, focused) =
+            ui.input(|input| loses_focus(self.window_focused, &input.events));
+        self.window_focused = focused;
+        let lost = self.activation.lost() || lost_focus;
         if (is_closed || given_back || lost) && ui.ctx().text_edit_focused() {
             desk.settle_edited(Window::OverTheGame);
             ui.ctx().memory_mut(egui::Memory::stop_text_input);
@@ -413,6 +420,22 @@ fn viewport_builder(place: Option<ScreenRect>, is_laid_out: bool, scale: f32) ->
             .with_inner_size(vec2(overlay::WIDTH, to_points(place.height, scale)));
     }
     builder
+}
+
+/// Probe 26a2: whether a window, `focused` or not before these `events`, loses the keyboard in
+/// them, and whether it has it after them. Only a window that had it loses it: under X11, winit
+/// tells the focus again each time a window is mapped (`map_notify` of winit 0.30.13), so that
+/// a window that shows is told it has no keyboard, which the search of the market, edited
+/// before its window shows, must not take for a keyboard lost.
+fn loses_focus(mut focused: bool, events: &[egui::Event]) -> (bool, bool) {
+    let mut lost = false;
+    for event in events {
+        if let egui::Event::WindowFocused(now) = event {
+            lost |= focused && !now;
+            focused = *now;
+        }
+    }
+    (lost, focused)
 }
 
 /// Whether Esc is taken from the game: while the window is `pinned` and the keyboard is the

@@ -289,3 +289,22 @@ fn the_window_shows_once_laid_out_and_hides_where_it_was() {
         ]
     );
 }
+
+#[test]
+fn a_window_told_unfocused_when_it_shows_loses_no_keyboard() {
+    use egui::Event::WindowFocused;
+    // Probe 26a2: winit tells the focus again when the window is mapped, then the keyboard
+    // it took.
+    assert_eq!(
+        loses_focus(false, &[WindowFocused(false), WindowFocused(true)]),
+        (false, true)
+    );
+    assert_eq!(loses_focus(false, &[WindowFocused(false)]), (false, false));
+    // Only a window that had the keyboard loses it.
+    assert_eq!(loses_focus(true, &[WindowFocused(false)]), (true, false));
+    assert_eq!(
+        loses_focus(false, &[WindowFocused(true), WindowFocused(false)]),
+        (true, false)
+    );
+    assert_eq!(loses_focus(true, &[]), (false, true));
+}
