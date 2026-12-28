@@ -70,7 +70,10 @@
 .mk-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 8px; color: var(--faint); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
 .mk-known { order: -1; display: grid; align-content: center; gap: var(--mk-group-gap); padding: 10px var(--mk-panel-pad); background: var(--mk-panel); font-size: 13px; line-height: 17px; white-space: nowrap; }
 .mk-known > div { display: grid; gap: var(--mk-title-gap); justify-items: start; }
-.mk-known .label { line-height: 13px; }
+/* The values stand out, not their titles (owner, 2026-12-29): the units as the prices, their number in its font. */
+.mk-known .label { font-weight: 400; line-height: 13px; }
+.mk-units { font-weight: 600; }
+.mk-units b { font: 600 13.5px/17px var(--font-number); }
 .mk-worth { display: grid; gap: var(--mk-value-gap); justify-items: start; }
 .mk-worth .mk-price { font-size: 13.5px; }
 .is-right { grid-template-columns: minmax(0, 1fr) calc(112px + 2 * var(--mk-panel-pad)); }

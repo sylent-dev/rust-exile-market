@@ -3,11 +3,11 @@
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
-    worth: "Also worth", traded: "Exchanged", hourly: value => `${value} per hour`, bare: "exchanged per hour",
+    worth: "Also worth", traded: "Exchanged", hourly: value => `<b>${value}</b> per hour`, bare: "exchanged per hour",
     nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], date: (day, month) => `${day} ${month}`, colon: " : ",
-    worth: "Vaut aussi", traded: "Échangés", hourly: value => `${value} par heure`, bare: "échangés par heure",
+    worth: "Vaut aussi", traded: "Échangés", hourly: value => `<b>${value}</b> par heure`, bare: "échangés par heure",
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Provisional: the owner reads the names of the game later.
@@ -77,7 +77,7 @@ const mkDetail = (currency, { searched, lang, layout = chosen.layout, look = cho
   const bare = MK_LAYOUTS[layout] === "bare";
   const others = currency.others?.length
     ? `<div><span class="label">${t.worth}</span><span class="mk-worth">${currency.others.map(([value, key]) => mkPrice(value, key)).join("")}</span></div>` : "";
-  const exchanged = bare ? `<b>${currency.units}</b><small>${t.bare}</small>` : `<span>${t.hourly(currency.units)}</span>`;
+  const exchanged = bare ? `<b>${currency.units}</b><small>${t.bare}</small>` : `<span class="mk-units">${t.hourly(currency.units)}</span>`;
   const known = currency.value === undefined ? "" : `<div class="mk-detail-body is-${MK_LAYOUTS[layout]}">
       <div class="mk-graph-box">${mkGraph(currency, look, lang)}<div class="mk-ends"><span data-mk-past>${mkDayPrice(currency, 0, lang)}</span><span>${mkDate(currency, currency.days.length - 1, lang)}</span></div></div>
       <div class="mk-known">${others}<div><span class="label">${t.traded}</span>${exchanged}</div></div>
