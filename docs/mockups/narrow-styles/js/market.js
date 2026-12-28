@@ -3,11 +3,11 @@
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     ago: (days, value) => days ? `${days} ${days > 1 ? "days" : "day"} ago: ${value}` : `now: ${value}`, now: "now",
-    worth: "Also worth", hour: "Last hour", exchanged: value => `${value} exchanged`, highest: "highest", lowest: "lowest",
+    worth: "Also worth", hour: "Last hour", exchanged: value => `${value} exchanged`, lately: "in the last hour", median: value => `median: ${value}`,
     nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
     ago: (days, value) => days ? `Il y a ${days} ${days > 1 ? "jours" : "jour"} : ${value}` : `actuel : ${value}`, now: "actuel",
-    worth: "Vaut aussi", hour: "Dernière heure", exchanged: value => `${value} échangés`, highest: "au plus haut", lowest: "au plus bas",
+    worth: "Vaut aussi", hour: "Dernière heure", exchanged: value => `${value} échangés`, lately: "en une heure", median: value => `médiane : ${value}`,
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Provisional: the owner reads the names of the game later.
@@ -57,15 +57,17 @@ const mkOffers = (currency, lang) => {
       stock: [12, 3, 40, 7, 1, 25, 9, 60, 2, 18][index], when: fr ? `il y a ${ages[index]}` : `${ages[index]} ago` })) }, lang);
 };
 
-// What a currency unfolds: the graph of its 7 days at the left, what is known of it at the right (owner, 2026-12-28), then
-// the search of an item, or its offers once `searched`; `alone`, neither.
-const mkDetail = (currency, { searched, lang, look = chosen.graph, alone }) => {
+// What a currency unfolds: the graph of its 7 days and what is known of it (`layout`, `look`, open: js/market-graphs.js),
+// then the search of an item, or its offers once `searched`; `alone`, neither.
+const mkDetail = (currency, { searched, lang, layout = chosen.layout, look = chosen.bars, alone }) => {
   const t = MK_TEXT[lang];
+  const bare = MK_LAYOUTS[layout] === "bare";
   const others = currency.others?.length
-    ? `<div><span class="label">${t.worth}</span>${currency.others.map(([value, key]) => mkPrice(value, key)).join("")}</div>` : "";
-  const known = currency.value === undefined ? "" : `<div class="mk-detail-body">
-      <div class="mk-graph-box">${mkGraph(currency, look, lang)}<div class="mk-ends"><span data-mk-past>${mkPast(currency, 0, lang)}</span><span>${t.now}</span></div></div>
-      <div class="mk-known">${others}<div><span class="label">${t.hour}</span><span>${t.exchanged(currency.units)}</span></div></div>
+    ? `<div><span class="label">${t.worth}</span><span class="mk-worth">${currency.others.map(([value, key]) => mkPrice(value, key)).join("")}</span></div>` : "";
+  const exchanged = bare ? `<b>${currency.units}</b><small>${t.lately}</small>` : `<span>${t.exchanged(currency.units)}</span>`;
+  const known = currency.value === undefined ? "" : `<div class="mk-detail-body is-${MK_LAYOUTS[layout]}">
+      <div class="mk-graph-box">${mkGraph(currency, look, lang)}<div class="mk-ends"><span data-mk-past>${mkPast(currency, 0, lang)}</span>${chosen.median === "price" ? `<span class="mk-median">${t.median(mkWritten(currency, mkMedian(currency.days)))}</span>` : `<span>${t.now}</span>`}</div></div>
+      <div class="mk-known">${others}<div><span class="label">${t.hour}</span>${exchanged}</div></div>
     </div>`;
   const bottom = alone ? "" : searched ? mkOffers(currency, lang)
     : offers({ state: "idle" }, lang).replace('class="search-block"', 'class="search-block" data-mk-search');

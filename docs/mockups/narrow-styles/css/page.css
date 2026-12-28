@@ -26,7 +26,7 @@ body { margin: 0; width: max-content; min-width: 100vw; background: var(--page);
 .contents a { color: #aab0b6; text-decoration: none; }
 .contents a:hover { color: #fff; text-decoration: underline; }
 /* A section reached from the table of contents stops under the tabs, which stay on top. */
-.section { scroll-margin-top: 110px; }
+.section { scroll-margin-top: 190px; }
 .section h2 { margin: 0 0 14px; color: #c8c8c8; font: 600 16px/1.2 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; }
 .row { display: flex; gap: 40px; align-items: flex-start; }
 .slot { display: grid; gap: 8px; width: 420px; }

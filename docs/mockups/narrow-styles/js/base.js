@@ -7,15 +7,24 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
-  // Open (26b2): the graph of a currency unfolded (js/market-graphs.js), and the currency the twelve looks show.
-  sample: { label: "Currency of the graphs", options: { hinekora: "Hinekora's Lock", mirror: "Rising", greater: "Falling", flat: "Flat" }, fallback: "hinekora" },
-  graph: { label: "Graph in the windows", options: Object.fromEntries(Array.from({ length: 13 }, (_, look) => [look, `${look}`])), fallback: "0" },
+  // Open (26b2): the currency of the cards, where what is known of it stands, and the look of its bars
+  // (sections/market-graphs.js), in the windows too.
+  sample: { label: "Currency", options: { hinekora: "Hinekora's Lock", mirror: "Rising", greater: "Falling", flat: "Flat" }, fallback: "hinekora" },
+  layout: { label: "Layout", options: Object.fromEntries([13, 14, 15, 16, 17, 18].map(number => [number, `${number}`])), fallback: "13" },
+  median: { label: "Median of the 7 days", options: { none: "None", line: "Line", price: "Line and price" }, fallback: "price" },
+  bars: { label: "Bars", options: Object.fromEntries(Array.from({ length: 12 }, (_, look) => [19 + look, `${19 + look}`])), fallback: "19" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.
 const SLIDERS = {
-  // Open (26b2): 0 %, straight lines; 50 %, never past the price of a day; 100 %, rounder, a little past them.
-  smooth: { label: "Smoothing of the curves", min: 0, max: 100, step: 5, unit: "%", fallback: 50, variable: "--curve-smooth" },
+  // Open (26b2): the spaces of a currency unfolded (css/market.css).
+  titleGap: { label: "Title to value", min: 0, max: 16, step: 1, unit: "px", fallback: 6, variable: "--mk-title-gap" },
+  valueGap: { label: "Between values", min: 0, max: 16, step: 1, unit: "px", fallback: 6, variable: "--mk-value-gap" },
+  groupGap: { label: "Between groups", min: 0, max: 36, step: 1, unit: "px", fallback: 18, variable: "--mk-group-gap" },
+  panelPad: { label: "Edges of the panel", min: 6, max: 26, step: 1, unit: "px", fallback: 14, variable: "--mk-panel-pad" },
+  panelDark: { label: "Panel darker by", min: 0, max: 80, step: 5, unit: "%", fallback: 40, variable: "--mk-panel-dark" },
+  barGap: { label: "Between bars", min: 0, max: 14, step: 1, unit: "px", fallback: 5, variable: "--mk-bar-gap" },
+  graphTall: { label: "Height of the graph", min: 60, max: 150, step: 2, unit: "px", fallback: 96, variable: "--mk-graph-tall" },
   // The depth, the softness and the opacities of the relief of the controls were settled by the owner
   // on 2026-11-19 (css/soft-relief.css), the sizes of the countdown of the waiting block on 2026-12-26
   // (css/offers.css).

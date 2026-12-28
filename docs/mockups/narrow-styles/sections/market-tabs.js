@@ -170,7 +170,7 @@ document.addEventListener("input", event => {
 new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { childList: true });
 
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
-  ["Live · Item History, a currency unfolded, with the graph chosen at the top of the page", mkSlot("currency")],
+  ["Live · Item History, a currency unfolded, with the layout and the bars chosen at the top of the page", mkSlot("currency")],
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
   ["Live · Item History, everything folded", mkSlot("folded")],
   ["Live · Market, at the opening. Search, open a category, unfold a currency, search its offers", mkSlot("market")],

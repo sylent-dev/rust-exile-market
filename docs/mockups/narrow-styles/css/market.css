@@ -59,16 +59,38 @@
 .mk-change.is-up { color: var(--rise); }
 .mk-change.is-down { color: var(--fall); }
 
-/* A currency unfolded: the graph of its 7 days at the left, its price in the other orbs and what was exchanged at the
-   right, then the search of the offers, as under an item. */
-.mk-detail { background: var(--bg-a); }
-.mk-detail-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 12px 14px 12px; }
-/* The canvas passes the graph by 10 px on each side, for its dots and its lights (MK_BLEED). */
-.mk-graph { display: block; width: calc(100% + 20px); height: 116px; margin: -10px; }
-.mk-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; color: var(--faint); font-size: 11.5px; white-space: nowrap; }
-.mk-known { display: flex; flex-direction: column; justify-content: space-between; min-width: 104px; font-size: 13px; white-space: nowrap; }
-.mk-known > div { display: grid; gap: 7px; justify-items: start; }
-.mk-known .mk-price { font-size: 13.5px; }
+/* A currency unfolded: the graph of its 7 days, and what is known of it, its price in the other orbs and what was
+   exchanged; then the search of the offers, as under an item. Where the second stands is open (is-left… is-bare), and the
+   spaces, each by a slider of the page (--mk-…, js/base.js). */
+.mk-detail { background: var(--bg-a); --mk-panel: color-mix(in srgb, #000 var(--mk-panel-dark), var(--bg-a)); }
+.mk-detail-body { display: grid; grid-template-columns: calc(112px + 2 * var(--mk-panel-pad)) minmax(0, 1fr); }
+.mk-graph-box { padding: 14px 14px 10px; }
+/* The canvas passes the graph by 10 px on each side, for what leaves the bars (MK_BLEED). */
+.mk-graph { display: block; width: calc(100% + 20px); height: calc(var(--mk-graph-tall) + 20px); margin: -10px; }
+.mk-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 8px; color: var(--faint); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
+/* Its dotted line, as on the graph. */
+.mk-median { color: var(--weak); }
+.mk-median::before { content: ""; display: inline-block; width: 14px; margin-right: 6px; border-top: 2px dotted var(--text); vertical-align: 3px; }
+.mk-known { order: -1; display: grid; align-content: center; gap: var(--mk-group-gap); padding: 10px var(--mk-panel-pad); background: var(--mk-panel); font-size: 13px; line-height: 17px; white-space: nowrap; }
+.mk-known > div { display: grid; gap: var(--mk-title-gap); justify-items: start; }
+.mk-known .label { line-height: 13px; }
+.mk-worth { display: grid; gap: var(--mk-value-gap); justify-items: start; }
+.mk-worth .mk-price { font-size: 13.5px; }
+.is-right { grid-template-columns: minmax(0, 1fr) calc(112px + 2 * var(--mk-panel-pad)); }
+.is-right > .mk-known { order: 1; }
+.is-well > .mk-known { background: none; }
+.is-well > .mk-graph-box { background: var(--mk-panel); }
+.is-stacked > .mk-known { align-content: stretch; grid-template-rows: 1fr auto; gap: 0; padding: 0; background: none; }
+.is-stacked > .mk-known > div { align-content: center; padding: 10px var(--mk-panel-pad); background: var(--mk-panel); }
+.is-stacked > .mk-known > div:last-child { background: color-mix(in srgb, var(--mk-panel), var(--bg-b) 70%); }
+.is-under { grid-template-columns: minmax(0, 1fr); }
+.is-under > .mk-known { order: 1; grid-template-columns: 1fr auto; padding: 10px 14px 11px; }
+.is-under .mk-worth { grid-auto-flow: column; gap: 14px; }
+.is-bare > .mk-known .label { display: none; }
+.is-bare .mk-price::before { content: "="; color: var(--faint); font-weight: 500; }
+.is-bare > .mk-known > div:last-child { gap: 2px; }
+.is-bare .mk-known b { font: 600 13.5px/17px var(--font-number); }
+.is-bare .mk-known small { color: var(--weak); font-size: 12px; }
 
 /* Ten more: the double chevron of the offers, in a list without band. */
 .mk-body .more.mk-more { margin: 0; height: 30px; }
@@ -104,9 +126,8 @@
 
 @media (prefers-reduced-motion: reduce) { .mk-chevron { transition: none; } }
 
-/* The twelve graphs, three by line, that to compare alone on its own. */
+/* The cards of a currency unfolded, three by line. */
 .row:has(> .slot > .mk-card) { flex-wrap: wrap; width: 1340px; gap: 32px 40px; }
-.slot:has(> [data-mk-card="0"]) { margin-right: 920px; }
 .mk-card { background: var(--bg-b); color: var(--text); font: var(--body-size)/1.4 var(--font-body); }
 .mk-card .mk-item { position: static; pointer-events: none; }
 .mk-card p { margin: 0; padding: 8px 14px 10px; color: var(--weak); font-size: 12.5px; }

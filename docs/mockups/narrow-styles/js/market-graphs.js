@@ -1,378 +1,310 @@
-// The graph of a currency unfolded (26b2): the prices of its last 7 days, then that of now, drawn on a canvas with what
-// egui can draw too: strokes, polygons, colors that fade from one point to the next, circles, images. One painter per
-// look, 0 being the one the owner liked first, 1 to 12 the twelve they asked for (sections/market-graphs.js).
-
-// The units exchanged each day, from the oldest: real ones (poe2scout, 2026-12-28), the last day being under way. The
-// other currencies have made up ones, from their last hour.
-const MK_VOLUMES = {
-  "Hinekora's Lock": [2241, 2530, 2958, 3068, 3686, 4388, 1147],
-  "Mirror of Kalandra": [713, 691, 798, 978, 1218, 1213, 343],
-  "Greater Exalted Orb": [1663097, 1720242, 1788533, 2059170, 2232272, 2467995, 698069],
-  "Greater Chaos Orb": [1343636, 1363279, 1497002, 1534071, 1796579, 1904008, 530474],
-};
-const mkVolumes = currency => MK_VOLUMES[currency.en] || currency.days.slice(0, -1).map((_, index, all) => index === all.length - 1 ? .3 : .6 + .4 * Math.abs(Math.sin(index * 1.7 + currency.en.length)));
+// The graph of a currency unfolded (26b2): a bar per day for its last 7 days, then that of now (owner, 2026-12-28), drawn on
+// a canvas with what egui can draw too: rectangles, polygons, strokes, colors that fade from one point to the next,
+// circles. Set aside: the curves, the steps, the blocks won or lost, the flask, the passive tree, the piles. The looks of
+// the bars (`MK_BARS`) and what stands beside them (`MK_LAYOUTS`) are open, on sections/market-graphs.js.
+const MK_LAYOUTS = { 13: "left", 14: "right", 15: "well", 16: "stacked", 17: "under", 18: "bare" };
 
 const mkMix = (from, to, share) => from + (to - from) * share;
 const mkHex = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
-const mkRgba = (hex, alpha = 1) => `rgba(${mkHex(hex).join(", ")}, ${Math.max(0, Math.min(1, alpha))})`;
+const mkClamp = value => Math.max(0, Math.min(1, value));
+const mkRgba = (hex, alpha = 1) => `rgba(${mkHex(hex).join(", ")}, ${mkClamp(alpha)})`;
 // The color at `share` of a scale of colors evenly set.
 const mkScale = (colors, share, alpha = 1) => {
-  const at = Math.max(0, Math.min(.9999, share)) * (colors.length - 1);
+  const at = Math.min(.9999, mkClamp(share)) * (colors.length - 1);
   const [from, to] = [mkHex(colors[Math.floor(at)]), mkHex(colors[Math.floor(at) + 1])];
-  return `rgba(${from.map((value, index) => Math.round(mkMix(value, to[index], at % 1))).join(", ")}, ${Math.max(0, Math.min(1, alpha))})`;
+  return `rgba(${from.map((value, index) => Math.round(mkMix(value, to[index], at % 1))).join(", ")}, ${mkClamp(alpha)})`;
 };
-
-// The curve through `points`, in cubic Bézier curves. `smooth`, from 0 to 1: 0, straight lines; .5, smooth without ever
-// going past the price of a day (monotone, Fritsch and Carlson); 1, rounder, a little past them (Catmull and Rom).
-const mkBezier = (points, smooth) => {
-  const slopes = points.slice(1).map(([x, y], index) => (y - points[index][1]) / (x - points[index][0]));
-  const tangent = (index, chord) => {
-    const [before, after] = [slopes[index - 1] ?? slopes[index], slopes[index] ?? slopes[index - 1]];
-    const monotone = before * after <= 0 ? 0 : 2 * before * after / (before + after);
-    return mkMix(mkMix(chord, monotone, Math.min(1, smooth * 2)), (before + after) / 2, Math.max(0, smooth * 2 - 1));
-  };
-  const parts = slopes.map((chord, index) => {
-    const [[x0, y0], [x1, y1]] = [points[index], points[index + 1]];
-    const third = (x1 - x0) / 3;
-    return [x0, y0, y0 + third * tangent(index, chord), y1 - third * tangent(index + 1, chord), x1, y1];
-  });
-  return {
-    points,
-    trace: (g, start = true) => {
-      if (start) g.moveTo(...points[0]);
-      for (const [x0, , c0, c1, x1, y1] of parts) g.bezierCurveTo(x0 + (x1 - x0) / 3, c0, x1 - (x1 - x0) / 3, c1, x1, y1);
-    },
-    // The height of the curve at `x`: its handles are at the thirds, so that x advances evenly.
-    y: x => {
-      const [x0, y0, c0, c1, x1, y1] = parts.find(part => x <= part[4]) || parts.at(-1);
-      const t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0)));
-      return (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * c0 + 3 * (1 - t) * t ** 2 * c1 + t ** 3 * y1;
-    },
-  };
-};
-
-const mkStroke = (g, color, width) => { Object.assign(g, { strokeStyle: color, lineWidth: width, lineJoin: "round", lineCap: "round" }); g.stroke(); };
-const mkDisc = (g, x, y, radius, color) => { g.beginPath(); g.arc(x, y, radius, 0, 7); g.fillStyle = color; g.fill(); };
-const mkFade = (g, top, bottom, color, from, to = 0) => {
-  const fade = g.createLinearGradient(0, top, 0, bottom);
-  fade.addColorStop(0, mkRgba(color, from));
-  fade.addColorStop(1, mkRgba(color, to));
-  return fade;
-};
-const mkNow = (g, [x, y], color) => { mkDisc(g, x, y, 7, mkRgba(color, .22)); mkDisc(g, x, y, 3.5, color); };
-const mkArea = (g, curve, w, bottom) => { g.beginPath(); curve.trace(g); g.lineTo(w, bottom); g.lineTo(0, bottom); g.closePath(); };
 // A number between 0 and 1, always the same for `seed`.
 const mkChance = seed => { const value = Math.sin(seed * 127.1 + 11.7) * 43758.5453; return value - Math.floor(value); };
-
-const MK_HEAT = ["#4a1512", "#8f2a18", "#d9541e", "#f59a35", "#ffd27a", "#fff4d6"];
-const MK_IMAGES = {};
-const mkImage = id => {
-  if (!MK_IMAGES[id]) {
-    const image = new Image();
-    image.src = `../../assets/${ORB[id] ? `currencies/${ORB[id]}` : ["divine", "chaos", "exalted"].includes(id) ? `currencies/${id}-orb` : `exchange/${id}`}.png`;
-    MK_IMAGES[id] = image;
-  }
-  return MK_IMAGES[id];
+const mkStroke = (g, color, width) => { Object.assign(g, { strokeStyle: color, lineWidth: width, lineJoin: "round", lineCap: "round" }); g.stroke(); };
+const mkDisc = (g, x, y, radius, color) => { g.beginPath(); g.arc(x, y, radius, 0, 7); g.fillStyle = color; g.fill(); };
+const mkBlock = (g, x, y, wide, tall, color) => { g.fillStyle = color; g.fillRect(x, y, wide, tall); };
+const mkShape = (g, points, color) => { g.beginPath(); points.forEach(point => g.lineTo(...point)); g.closePath(); g.fillStyle = color; g.fill(); };
+// Colors that fade from `top` to `bottom`: pairs of a place and a color.
+const mkFade = (g, top, bottom, ...stops) => {
+  const fade = g.createLinearGradient(0, top, 0, bottom);
+  stops.forEach(([place, color]) => fade.addColorStop(place, color));
+  return fade;
 };
 
-// Each painter draws in `w` by `h`: `curve(top, bottom)`, the curve between two heights; `trend`, the green or the red of
-// the change; `t`, the seconds, for those that move (`moves`). `mark`, what shows the day under the pointer.
-const MK_GRAPHS = [
-  { mark: "dot", paint: ({ g, w, h, curve, trend }) => {
-    const line = curve(8, h - 20);
-    mkArea(g, line, w, h);
-    g.fillStyle = mkFade(g, 0, h, trend, .26);
-    g.fill();
-    g.beginPath(); line.trace(g); mkStroke(g, trend, 2);
-    mkNow(g, line.points.at(-1), trend);
-  } },
+const MK_HEAT = ["#3a1010", "#8f2a18", "#d9541e", "#f59a35", "#ffd27a", "#fff4d6"];
+const MK_SLATE = ["#1c2530", "#2a3440", "#44546a", "#7f93ad"];
 
-  // 1. A thin line, and the price of 7 days ago as a dotted line.
-  { mark: "dot", paint: ({ g, w, h, curve, trend, color }) => {
-    const line = curve(8, h - 8);
-    g.beginPath(); g.setLineDash([1, 5]); g.moveTo(0, line.points[0][1]); g.lineTo(w, line.points[0][1]); mkStroke(g, color.faint, 1.5); g.setLineDash([]);
-    g.beginPath(); line.trace(g); mkStroke(g, trend, 2);
-    mkDisc(g, ...line.points[0], 2.5, color.weak);
-    mkNow(g, line.points.at(-1), trend);
-  } },
-  // 2. A flat bar per day, that of now in the color of the change.
-  { mark: "none", bars: true, paint: ({ g, w, h, curve, trend, color, hover }) => {
-    const { points } = curve(4, h - 16);
-    const wide = (w - 5 * (points.length - 1)) / points.length;
-    points.forEach(([, y], index) => {
-      g.fillStyle = index === points.length - 1 ? trend : index === hover ? color.weak : color.line;
-      g.fillRect(index * (wide + 5), y, wide, h - y);
+// Each painter draws in `w` by `h`. `bars(top)`, the bars under that height, risen as they are `since` the opening: their
+// left `x`, their top `y`, `wide`, `tall`, `share` of the height between the lowest and the highest price, `now` for the
+// last one. `trend`, the green or the red of the change; `t`, the seconds spent moving.
+const MK_BARS = {
+  // 19. Flat, that of now in the color of the change.
+  19: ({ g, bars, trend, color }) => bars(4).forEach(({ x, y, wide, tall, now }) => mkBlock(g, x, y, wide, tall, now ? trend : color.line)),
+  // 20. The older, the fainter.
+  20: ({ g, bars, trend }) => bars(4).forEach(({ x, y, wide, tall, now, index }) => mkBlock(g, x, y, wide, tall, now ? trend : mkScale(MK_SLATE, .1 + index * .11))),
+  // 21. A cap tells the day won or lost against the day before.
+  21: ({ g, bars, trend, color, days }) => bars(4).forEach(({ x, y, wide, tall, now, index }) => {
+    mkBlock(g, x, y, wide, tall, now ? trend : color.line);
+    if (index && !now) mkBlock(g, x, y, wide, Math.min(3, tall), days[index] >= days[index - 1] ? color.rise : color.fall);
+  }),
+
+  // 22. The price of now falls from the sky, once; then the flat bars.
+  22: ({ g, w, h, bars, trend, color, since }) => {
+    const hit = since - .78;
+    const all = bars(4);
+    const last = all.at(-1);
+    const middle = last.x + last.wide / 2;
+    all.slice(0, -1).forEach(({ x, y, wide, tall }) => {
+      const late = hit - (middle - x) / 900;
+      const jump = late > 0 ? Math.abs(Math.sin(late * 13)) * 13 * Math.exp(-late * 5) * (.35 + .65 * x / w) : 0;
+      mkBlock(g, x, y - jump, wide, tall, color.line);
     });
-  } },
-  // 3. A step per day.
-  { mark: "none", bars: true, paint: ({ g, w, h, curve, trend, hover }) => {
-    const { points } = curve(6, h - 14);
-    const wide = w / points.length;
-    const steps = () => points.forEach(([, y], index) => { g.lineTo(index * wide, y); g.lineTo((index + 1) * wide, y); });
-    g.beginPath(); steps(); g.lineTo(w, h); g.lineTo(0, h); g.closePath();
-    g.fillStyle = mkRgba(trend, .1); g.fill();
-    if (hover !== null) { g.fillStyle = mkRgba(trend, .16); g.fillRect(hover * wide, points[hover][1], wide, h - points[hover][1]); }
-    g.fillStyle = mkRgba(trend, .22); g.fillRect(w - wide, points.at(-1)[1], wide, h - points.at(-1)[1]);
-    g.beginPath(); steps(); mkStroke(g, trend, 2);
-  } },
-
-  // 4. Green over the price of 7 days ago, red under it.
-  { mark: "dot", paint: ({ g, w, h, curve, trend, color }) => {
-    const line = curve(8, h - 8);
-    const start = line.points[0][1];
-    for (const [side, from, to] of [[color.rise, -10, start], [color.fall, start, h + 10]]) {
-      g.save();
-      g.beginPath(); g.rect(-10, from, w + 20, to - from); g.clip();
-      g.beginPath(); line.trace(g); g.lineTo(w, start); g.closePath();
-      g.fillStyle = side === color.rise ? mkFade(g, 0, start, side, .42, .06) : mkFade(g, start, h, side, .06, .42);
-      g.fill();
-      g.beginPath(); line.trace(g); mkStroke(g, side, 2);
-      g.restore();
-    }
-    g.beginPath(); g.moveTo(0, start); g.lineTo(w, start); mkStroke(g, color.faint, 1);
-    mkNow(g, line.points.at(-1), trend);
-  } },
-  // 5. What each day gained or lost, a block from the price of the day before to its own.
-  { mark: "none", steps: true, paint: ({ g, w, h, curve, color, hover }) => {
-    const { points } = curve(6, h - 6);
-    const wide = (w - 5 * (points.length - 2)) / (points.length - 1);
-    points.slice(1).forEach(([, y], index) => {
-      const before = points[index][1];
-      const x = index * (wide + 5);
-      const side = y <= before ? color.rise : color.fall;
-      g.fillStyle = mkRgba(side, index === points.length - 2 || hover === index + 1 ? 1 : .62);
-      g.fillRect(x, Math.min(y, before), wide, Math.max(2, Math.abs(y - before)));
-      if (index < points.length - 2) { g.fillStyle = color.faint; g.fillRect(x + wide, y - .5, 5, 1); }
-    });
-  } },
-  // 6. The price over the units exchanged each day; the day under way, not over, is hollow.
-  { mark: "dot", paint: ({ g, w, h, curve, trend, color, volumes }) => {
-    const line = curve(6, h - 40);
-    const most = Math.max(...volumes);
-    const wide = w / (volumes.length) - 4;
-    volumes.forEach((volume, index) => {
-      const tall = Math.max(2, 30 * volume / most);
-      const x = index * (wide + 4) + 2;
-      if (index === volumes.length - 1) { g.strokeStyle = color.faint; g.lineWidth = 1; g.strokeRect(x + .5, h - tall + .5, wide - 1, tall - 1); }
-      else { g.fillStyle = color.line; g.fillRect(x, h - tall, wide, tall); }
-    });
-    g.beginPath(); line.trace(g); mkStroke(g, trend, 2);
-    mkNow(g, line.points.at(-1), trend);
-  } },
-
-  // 7. Hot metal: the higher the price, the hotter the line; sparks leave the price of now.
-  { mark: "dot", moves: true, paint: ({ g, w, h, curve, t }) => {
-    const [top, bottom] = [14, h - 16];
-    const line = curve(top, bottom);
-    const heat = y => .12 + .88 * (bottom - y) / (bottom - top);
-    for (let x = 0; x < w; x += 2) {
-      const y = line.y(x + 1);
-      const flicker = .8 + .2 * Math.sin(x * .13 + t * 5) * Math.sin(x * .05 - t * 3.1);
-      const shade = g.createLinearGradient(0, y, 0, h);
-      shade.addColorStop(0, mkScale(MK_HEAT, heat(y) * .8, .38 * flicker));
-      shade.addColorStop(1, mkScale(MK_HEAT, 0, 0));
-      g.fillStyle = shade;
-      g.fillRect(x, y, 2, h - y);
-    }
-    g.globalCompositeOperation = "lighter";
-    for (const [width, alpha] of [[11, .07], [6, .16], [2.4, 1]]) {
-      for (let x = 0; x < w; x += 2) {
-        g.beginPath(); g.moveTo(x, line.y(x)); g.lineTo(Math.min(w, x + 2), line.y(Math.min(w, x + 2)));
-        mkStroke(g, mkScale(MK_HEAT, heat(line.y(x)), alpha), width);
+    if (hit < 0) {
+      const fall = mkClamp((since - .6) / .18);
+      if (since > .6) {
+        const y = mkMix(-last.full - 40, h - last.full, fall * fall);
+        mkBlock(g, last.x, y - 60, last.wide, 60, mkFade(g, y - 60, y, [0, mkRgba(trend, 0)], [1, mkRgba(trend, .5)]));
+        mkBlock(g, last.x, y, last.wide, last.full, trend);
       }
+      return;
     }
-    const [endX, endY] = line.points.at(-1);
-    for (let spark = 0; spark < 22; spark += 1) {
-      const life = (t * (.35 + .4 * mkChance(spark)) + mkChance(spark + 40)) % 1;
-      const from = spark < 13 ? endX : w * mkChance(spark + 7);
-      const y = (spark < 13 ? endY : line.y(from)) - life * (22 + 34 * mkChance(spark + 80));
-      const x = from + Math.sin(life * 6 + spark) * 7 - life * 16 * mkChance(spark + 21);
-      mkDisc(g, x, y, 1.5 * (1 - life) + .3, mkScale(MK_HEAT, 1 - life * .7, (1 - life) * .95));
-    }
-    mkDisc(g, endX, endY, 8 + Math.sin(t * 4), mkScale(MK_HEAT, heat(endY), .22));
-    mkDisc(g, endX, endY, 3.6, mkScale(MK_HEAT, Math.min(1, heat(endY) + .25)));
-  } },
-  // 8. Northern lights hung on the curve.
-  { mark: "dot", moves: true, paint: ({ g, w, h, curve, rising, trend, t }) => {
-    const line = curve(40, h - 8);
-    const lights = rising ? ["#5fcf80", "#3fd6b0", "#4aa8f0", "#8a6cf0"] : ["#e66a5c", "#e6508a", "#b050d8", "#6a5cf0"];
-    g.globalCompositeOperation = "lighter";
-    for (const [layer, speed] of [[0, .5], [1, -.33]]) {
-      for (let x = 0; x < w; x += 2) {
-        const wave = .5 + .5 * Math.sin(x * .045 + t * speed + layer * 2) * Math.sin(x * .017 - t * speed * .7 + layer);
-        const ray = .55 + .45 * Math.sin(x * .55 + Math.sin(x * .09 + t) * 3 + layer * 5);
-        const y = line.y(x + 1);
-        const tall = 18 + 46 * wave;
-        const light = g.createLinearGradient(0, y, 0, y - tall);
-        const hue = (x / w + .25 * Math.sin(t * .3 + layer)) * .8;
-        light.addColorStop(0, mkScale(lights, hue, .36 * wave * ray + .05));
-        light.addColorStop(.4, mkScale(lights, hue + .2, .2 * wave * ray));
-        light.addColorStop(1, mkScale(lights, hue + .4, 0));
-        g.fillStyle = light;
-        g.fillRect(x, y - tall, 2, tall);
-      }
-    }
-    g.globalCompositeOperation = "source-over";
-    g.beginPath(); line.trace(g); mkStroke(g, mkRgba(trend, .25), 6);
-    g.beginPath(); line.trace(g); mkStroke(g, "#eafff4", 1.8);
-    mkNow(g, line.points.at(-1), "#f2f5f9");
-  } },
-  // 9. A board of small lights, crossed by a wave.
-  { mark: "none", moves: true, paint: ({ g, w, h, curve, trend, color, t }) => {
-    const line = curve(8, h - 14);
-    const pitch = 6;
-    const columns = Math.floor(w / pitch);
-    const left = (w - (columns - 1) * pitch) / 2;
-    const sweep = t * 80 % (w + 160) - 40;
-    for (let column = 0; column < columns; column += 1) {
-      const x = left + column * pitch;
-      const level = line.y(x);
-      for (let y = h - 3; y > 0; y -= pitch) {
-        const deep = y - level;
-        if (deep < -pitch / 2) { mkDisc(g, x, y, 1.1, mkRgba(color.line, .55)); continue; }
-        const wave = Math.exp(-(((x - sweep) / 16) ** 2));
-        const edge = deep < pitch / 2;
-        const last = column === columns - 1 ? .35 + .25 * Math.sin(t * 4) : 0;
-        mkDisc(g, x, y, edge ? 2.3 : 1.5 + .7 * wave, edge ? (column === columns - 1 ? color.accent : trend) : mkRgba(trend, Math.max(.12, .62 - deep / 90) + .5 * wave + last));
-      }
-    }
-  } },
-
-  // 10. The flask of the game: full at the highest price of the week, empty at the lowest.
-  { mark: "none", moves: true, still: true, paint: ({ g, h, days, trend, color, t, written, text }) => {
-    const [low, high, now] = [Math.min(...days), Math.max(...days), days.at(-1)];
-    const share = high > low ? (now - low) / (high - low) : .5;
-    const radius = h / 2 - 2;
-    const [x, y] = [radius + 2, h / 2];
-    const level = y + radius - 2 * radius * (.06 + .86 * share);
-    mkDisc(g, x, y, radius, "#0a0c0f");
+    const flash = Math.exp(-hit * 5);
     g.save();
-    g.beginPath(); g.arc(x, y, radius - 2, 0, 7); g.clip();
-    for (const [swell, speed, alpha] of [[3.2, -1.3, .4], [2.4, 1.9, 1]]) {
-      g.beginPath(); g.moveTo(x - radius, h);
-      for (let at = -radius; at <= radius; at += 2) g.lineTo(x + at, level + swell * Math.sin(at * .1 + t * speed));
-      g.lineTo(x + radius, h); g.closePath();
-      g.fillStyle = mkFade(g, level, y + radius, trend, .95 * alpha, .28 * alpha); g.fill();
-    }
-    for (let bubble = 0; bubble < 7; bubble += 1) {
-      const life = (t * (.12 + .16 * mkChance(bubble)) + mkChance(bubble + 9)) % 1;
-      const at = y + radius - life * (y + radius - level);
-      mkDisc(g, x + (mkChance(bubble + 30) - .5) * radius * 1.2 + 2 * Math.sin(t * 2 + bubble), at, 1 + 1.4 * mkChance(bubble + 3), `rgba(255, 255, 255, ${.28 * (1 - life)})`);
+    g.beginPath(); g.rect(-10, -10, w + 20, h + 10); g.clip();
+    g.globalCompositeOperation = "lighter";
+    for (const [speed, width] of [[250, 10], [180, 4]]) {
+      g.beginPath(); g.ellipse(middle, h, speed * hit ** .6, speed * .42 * hit ** .6, 0, Math.PI, 2 * Math.PI);
+      mkStroke(g, mkRgba(trend, .5 * Math.exp(-hit * 4.5)), width * (1 - mkClamp(hit)));
     }
     g.restore();
-    g.beginPath(); g.arc(x, y, radius - 1, 0, 7); mkStroke(g, color.line, 2.5);
-    g.beginPath(); g.arc(x, y, radius - 8, 3.5, 4.4); mkStroke(g, "rgba(255, 255, 255, .22)", 3);
-    const beside = 2 * radius + 18;
-    for (const [price, label, at] of [[high, text.highest, 12], [low, text.lowest, h - 14]]) {
-      g.fillStyle = color.text; g.font = '600 13px "JetBrains Mono"'; g.textBaseline = "middle"; g.fillText(written(price), beside, at);
-      g.fillStyle = color.faint; g.font = '400 11.5px Manrope'; g.fillText(label, beside, at + (price === high ? 15 : -15));
+    mkBlock(g, last.x, h - last.full, last.wide, last.full, trend);
+    mkBlock(g, last.x, h - last.full, last.wide, last.full, `rgba(255, 255, 255, ${.9 * flash})`);
+    for (let piece = 0; piece < 34; piece += 1) {
+      const life = hit / (.7 + .7 * mkChance(piece));
+      if (life >= 1) continue;
+      const turn = Math.PI * (1.02 + .75 * mkChance(piece + 50));
+      const speed = 70 + 190 * mkChance(piece + 90);
+      const [x, y] = [middle + Math.cos(turn) * speed * hit, h - 6 + Math.sin(turn) * speed * hit + 260 * hit * hit];
+      const size = 1.2 + 2.6 * mkChance(piece + 20) * (1 - life);
+      if (y < h) mkBlock(g, x, y, size, size, piece % 3 ? mkRgba(trend, 1 - life) : `rgba(255, 255, 255, ${1 - life})`);
     }
-  } },
-  // 11. The passive tree: a node per day, the keystone being the price of now.
-  { mark: "none", moves: true, paint: ({ g, w, h, curve, trend, color, t, hover }) => {
-    const { points } = curve(16, h - 18);
-    const gold = "#e6cf96";
-    points.forEach(([x, y], index) => {
-      for (let branch = 0; branch < 2; branch += 1) {
-        const seed = index * 7 + branch * 3;
-        const turn = (branch ? 1 : -1) * (.7 + mkChance(seed) * 1.5);
-        const far = 15 + 12 * mkChance(seed + 5);
-        const [nextX, nextY] = [x + Math.cos(turn) * far, y + Math.sin(turn) * far];
-        if (nextX > w - 6 || nextY < 2 || nextY > h - 2) continue;
-        g.beginPath(); g.moveTo(x, y); g.lineTo(nextX, nextY); mkStroke(g, color.line, 1.4);
-        mkDisc(g, nextX, nextY, 3.2, color.line); mkDisc(g, nextX, nextY, 1.8, "#0f1216");
+  },
+  // 23. Ingots: the higher the price, the hotter; sparks leave the one of now.
+  23: ({ g, h, bars, t }) => {
+    const all = bars(14);
+    all.forEach(({ x, y, wide, tall, share, now, index }) => {
+      const heat = (.3 + .6 * share) * (.94 + .06 * Math.sin(t * 5 + index * 2)) + (now ? .1 : 0);
+      mkBlock(g, x, y, wide, tall, mkFade(g, y, h, [0, mkScale(MK_HEAT, heat)], [.3, mkScale(MK_HEAT, heat * .62)], [1, mkScale(MK_HEAT, .06)]));
+      g.save(); g.globalCompositeOperation = "lighter";
+      mkBlock(g, x - 3, y - 9, wide + 6, 9, mkFade(g, y - 9, y, [0, mkScale(MK_HEAT, heat, 0)], [1, mkScale(MK_HEAT, heat, .3)]));
+      mkBlock(g, x, y, wide, 2, mkScale(MK_HEAT, heat + .3, .9));
+      g.restore();
+      for (let crack = 0; crack < 3; crack += 1) {
+        const at = y + tall * (.35 + .2 * crack);
+        if (at > h - 6) continue;
+        g.beginPath(); g.moveTo(x + wide * mkChance(index * 9 + crack), at);
+        g.lineTo(x + wide * mkChance(index * 5 + crack + 2), at + 6); g.lineTo(x + wide * mkChance(index * 3 + crack + 7), at + 11);
+        mkStroke(g, mkScale(MK_HEAT, heat * .85, .45 + .25 * Math.sin(t * 3 + index + crack)), 1);
       }
     });
-    const bend = index => (index % 2 ? 1 : -1) * 7;
-    const link = index => { const [[x0, y0], [x1, y1]] = [points[index], points[index + 1]]; return [x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 + bend(index), x1, y1]; };
-    for (const [width, alpha] of [[6, .14], [2, .85]]) {
-      for (let index = 0; index < points.length - 1; index += 1) {
-        const [x0, y0, cx, cy, x1, y1] = link(index);
-        g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); mkStroke(g, mkRgba(gold, alpha), width);
+    const { x, y, wide } = all.at(-1);
+    for (let spark = 0; spark < 20; spark += 1) {
+      const life = (t * (.4 + .5 * mkChance(spark)) + mkChance(spark + 40)) % 1;
+      mkDisc(g, x + wide * mkChance(spark + 60) + Math.sin(life * 7 + spark) * 6 - life * 12, y - life * (18 + 26 * mkChance(spark + 80)), 1.5 * (1 - life) + .3, mkScale(MK_HEAT, 1 - life * .6, 1 - life));
+    }
+  },
+  // 24. An equalizer, which dances at the opening, then settles on the prices.
+  24: ({ g, h, bars, trend, color, since, t }) => bars(10).forEach(({ x, wide, tall, now, index }) => {
+    const dance = Math.exp(-since * 1.7) * .75;
+    const level = tall * (1 + dance * Math.sin(t * 9 + index * 1.7)) ;
+    const lines = Math.max(2, Math.round(level / 6));
+    for (let line = 0; line < Math.floor(h / 6); line += 1) {
+      const y = h - 4 - line * 6;
+      const wave = .3 * Math.max(0, Math.sin(t * 5 - line * .5 - index * .4));
+      if (line >= lines) mkBlock(g, x, y, wide, 4, mkRgba(color.line, .22));
+      else mkBlock(g, x, y, wide, 4, now ? mkRgba(trend, .55 + .45 * line / lines + wave) : mkScale(MK_SLATE, .22 + .5 * line / lines + wave));
+    }
+    const peak = Math.max(lines, Math.round(h / 6 * Math.exp(-Math.max(0, since - .5) * 1.4)));
+    mkBlock(g, x, h - 4 - Math.min(Math.floor(h / 6) - 1, peak) * 6 + 2, wide, 2, now ? color.accent : color.weak);
+  }),
+  // 25. Lightning runs from day to day and strikes the price of now.
+  25: ({ g, h, bars, trend, t }) => {
+    const all = bars(14);
+    const step = Math.floor(t * 14);
+    all.forEach(({ x, y, wide, tall, now }) => {
+      mkBlock(g, x, y, wide, tall, mkFade(g, y, h, [0, now ? trend : "#35506e"], [1, now ? mkRgba(trend, .25) : "#141b24"]));
+      mkBlock(g, x, y, wide, 1.5, now ? "#ffffff" : "#a9d4ff");
+    });
+    const tops = all.map(({ x, y, wide }) => [x + wide / 2, y - 1]);
+    g.globalCompositeOperation = "lighter";
+    for (let strand = 0; strand < 3; strand += 1) {
+      const line = [tops[0]];
+      tops.slice(1).forEach(([x1, y1], index) => {
+        const [x0, y0] = tops[index];
+        for (let part = 1; part < 6; part += 1) {
+          const wild = (mkChance(step * 3.1 + index * 17 + part * 5 + strand * 71) - .5) * (strand ? 24 : 13);
+          line.push([mkMix(x0, x1, part / 6), mkMix(y0, y1, part / 6) + wild - (strand ? 4 : 2)]);
+        }
+        line.push([x1, y1]);
+      });
+      const alive = strand ? (mkChance(step + strand * 9) > .35 ? .4 : .1) : 1;
+      for (const [width, color, alpha] of strand ? [[1, "#8ac8ff", 1]] : [[9, "#4a90ff", .1], [4, "#6ab4ff", .3], [1.5, "#f0f8ff", 1]]) {
+        g.beginPath(); line.forEach(point => g.lineTo(...point)); mkStroke(g, mkRgba(color, alpha * alive), width);
       }
     }
-    const run = t * 1.6 % (points.length + 1);
-    if (run < points.length - 1) {
-      const [x0, y0, cx, cy, x1, y1] = link(Math.floor(run));
-      const at = run % 1;
-      const place = (from, by, to) => (1 - at) ** 2 * from + 2 * (1 - at) * at * by + at ** 2 * to;
-      mkDisc(g, place(x0, cx, x1), place(y0, cy, y1), 6, mkRgba("#ffffff", .2));
-      mkDisc(g, place(x0, cx, x1), place(y0, cy, y1), 2.6, "#ffffff");
-    }
-    points.slice(0, -1).forEach(([x, y], index) => {
-      const lit = Math.max(0, 1 - Math.abs(run - index) * 1.6);
-      mkDisc(g, x, y, 5.5 + 1.5 * lit + (hover === index ? 1.5 : 0), gold); mkDisc(g, x, y, 3.6, "#0f1216"); mkDisc(g, x, y, 1.9 + lit, mkRgba(gold, .55 + .45 * lit));
+    const [x, y] = tops.at(-1);
+    mkDisc(g, x, y, 11 + 3 * mkChance(step), mkRgba("#8ac8ff", .16)); mkDisc(g, x, y, 5, mkRgba("#ffffff", .5));
+  },
+  // 26. Crystals, a glint crossing them.
+  26: ({ g, w, h, bars, rising, t }) => {
+    const glint = t * 150 % (w + 220) - 60;
+    bars(6).forEach(({ x, y, wide, tall, now, index }) => {
+      const colors = !now ? ["#10171f", "#26354a", "#5d7ea6", "#c4ddf5"] : rising ? ["#0e2a1a", "#1f7a45", "#5fcf80", "#d8ffe4"] : ["#2e100f", "#8f2f28", "#e66a5c", "#ffe0da"];
+      const [ridge, low] = [x + wide * (.34 + .2 * mkChance(index)), Math.min(tall * .5, 9 + 6 * mkChance(index + 4))];
+      const [left, right] = [y + low, y + low * (1.3 + .5 * mkChance(index + 8))];
+      mkShape(g, [[x, h], [x, left], [ridge, y], [ridge, h]], mkFade(g, y, h, [0, mkScale(colors, .92)], [.5, mkScale(colors, .52)], [1, mkScale(colors, .16)]));
+      mkShape(g, [[ridge, h], [ridge, y], [x + wide, right], [x + wide, h]], mkFade(g, y, h, [0, mkScale(colors, .58)], [.6, mkScale(colors, .26)], [1, mkScale(colors, .04)]));
+      mkShape(g, [[ridge, y], [ridge, y + low * 2.1], [x + wide, right]], mkScale(colors, .74, .7));
+      g.save();
+      g.beginPath(); [[x, h], [x, left], [ridge, y], [x + wide, right], [x + wide, h]].forEach(point => g.lineTo(...point)); g.closePath(); g.clip();
+      mkShape(g, [[glint, h], [glint + 14, h], [glint + 54, 0], [glint + 40, 0]], "rgba(255, 255, 255, .28)");
+      g.restore();
+      g.beginPath(); g.moveTo(x, left); g.lineTo(ridge, y); g.lineTo(x + wide, right); mkStroke(g, mkScale(colors, 1, .75), 1);
     });
-    const [x, y] = points.at(-1);
-    const beat = Math.max(0, 1 - Math.abs(run - points.length + 1));
-    mkDisc(g, x, y, 13 + 3 * beat, mkRgba(trend, .16 + .2 * beat)); mkDisc(g, x, y, 9.5, gold); mkDisc(g, x, y, 7.4, "#0f1216"); mkDisc(g, x, y, 5, trend);
-  } },
-  // 12. A pile of the currency itself per day; it falls in place when it opens, and again at a click.
-  { mark: "none", moves: true, bars: true, paint: ({ g, w, h, curve, currency, since, hover }) => {
-    const [top, bottom] = [6, h - 20];
-    const { points } = curve(top, bottom);
-    const image = mkImage(currency.id);
-    if (!image.complete || !image.naturalWidth) return;
-    const size = Math.min(22, w / points.length - 3);
-    const wide = w / points.length;
-    points.forEach(([, y], index) => {
-      const count = 1 + Math.round(8 * (bottom - y) / (bottom - top));
-      for (let orb = 0; orb < count; orb += 1) {
-        const time = Math.max(0, since - index * .07 - orb * .06);
-        if (!time) continue;
-        const rest = h - size - orb * 8.4;
-        const fall = Math.min(1, time / .38);
-        const bounce = fall < 1 ? 0 : Math.abs(Math.sin((time - .38) * 14)) * 5 * Math.exp(-(time - .38) * 7);
-        g.globalAlpha = index === points.length - 1 || index === hover ? 1 : .5;
-        g.drawImage(image, index * wide + (wide - size) / 2 + (mkChance(index * 11 + orb) - .5) * 3, mkMix(-size - 20, rest, fall * fall) - bounce, size, size);
+  },
+  // 27. Northern lights over each day.
+  27: ({ g, h, bars, rising, t }) => {
+    const lights = rising ? ["#5fcf80", "#3fd6b0", "#4aa8f0", "#8a6cf0"] : ["#e66a5c", "#e6508a", "#b050d8", "#6a5cf0"];
+    bars(36).forEach(({ x, y, wide, tall, now, index }) => {
+      const hue = index / 8;
+      mkBlock(g, x, y, wide, tall, mkFade(g, y, h, [0, mkScale(lights, hue * .8, now ? 1 : .6)], [1, mkScale(lights, hue * .8, .06)]));
+      g.save(); g.globalCompositeOperation = "lighter";
+      for (let ray = 0; ray < wide; ray += 2) {
+        const wave = .5 + .5 * Math.sin((x + ray) * .06 + t * .9) * Math.sin((x + ray) * .023 - t * .5);
+        const thin = .5 + .5 * Math.sin((x + ray) * .7 + Math.sin(t + index) * 2);
+        const high = 14 + 40 * wave;
+        mkBlock(g, x + ray, y - high, 2, high, mkFade(g, y - high, y, [0, mkScale(lights, hue + .3, 0)], [1, mkScale(lights, hue * .8, (.16 + .4 * thin) * (.4 + .6 * wave))]));
       }
+      g.restore();
+      mkBlock(g, x, y, wide, 1.5, now ? "#ffffff" : mkScale(lights, hue * .8));
     });
-    g.globalAlpha = 1;
-  } },
-];
+  },
 
-const mkGraph = (currency, look, lang) => `<canvas class="mk-graph" data-mk-graph="${look}" data-mk-of="${currency.en}" data-mk-lang="${lang}"></canvas>`;
-// The price of the day `index` in its orb, as "7 days ago: 509 div".
-const mkPast = (currency, index, lang) => {
-  const written = mkAmount(currency.turned ? 1 / currency.days[index] : currency.days[index]);
-  return MK_TEXT[lang].ago(currency.days.length - 1 - index, `${written}${currency.turned ? " = 1" : ""} ${currency.orb}`);
+  // 28. A belt of flasks, each filled up to its price.
+  28: ({ g, h, bars, trend, color, t }) => bars(20).forEach(({ x, wide, tall, now, index }) => {
+    const round = Math.min(wide / 2, 9);
+    const level = h - 3 - (tall - 6);
+    g.beginPath(); g.roundRect(x, 9, wide, h - 9, [4, 4, round, round]); g.fillStyle = "#0a0c0f"; g.fill();
+    g.save(); g.clip();
+    const liquid = now ? trend : "#4a6484";
+    g.beginPath(); g.moveTo(x, h);
+    for (let at = 0; at <= wide; at += 2) g.lineTo(x + at, level + 1.6 * Math.sin(at * .24 + t * 3 + index));
+    g.lineTo(x + wide, h); g.closePath();
+    g.fillStyle = mkFade(g, level, h, [0, mkRgba(liquid, .95)], [1, mkRgba(liquid, .3)]); g.fill();
+    for (let bubble = 0; bubble < 3; bubble += 1) {
+      const life = (t * (.2 + .2 * mkChance(bubble + index)) + mkChance(bubble * 7 + index)) % 1;
+      mkDisc(g, x + wide * (.25 + .5 * mkChance(bubble + index * 3)), mkMix(h, level, life), 1.2, `rgba(255, 255, 255, ${.35 * (1 - life)})`);
+    }
+    mkBlock(g, x + 4, 14, 2, h - 26, "rgba(255, 255, 255, .13)");
+    g.restore();
+    g.beginPath(); g.roundRect(x + .5, 9.5, wide - 1, h - 10, [4, 4, round, round]); mkStroke(g, color.line, 1.5);
+    mkBlock(g, x + wide * .22, 2, wide * .56, 6, now ? color.weak : color.faint);
+  }),
+  // 29. A town at night; the tower of now is lit.
+  29: ({ g, w, h, bars, trend, t }) => {
+    for (let star = 0; star < 26; star += 1) mkDisc(g, w * mkChance(star), h * .6 * mkChance(star + 60), .8, `rgba(255, 255, 255, ${.15 + .3 * Math.abs(Math.sin(t + star))})`);
+    mkDisc(g, w * .16, 14, 9, "#dfe6ee"); mkDisc(g, w * .16 + 4, 11.5, 8, "#0f1216");
+    bars(16).forEach(({ x, y, wide, tall, now, index }) => {
+      mkBlock(g, x, y, wide, tall, now ? mkFade(g, y, h, [0, mkRgba(trend, .55)], [1, mkRgba(trend, .16)]) : mkFade(g, y, h, [0, "#263140"], [1, "#161d26"]));
+      mkBlock(g, x + wide * .72, y, wide * .28, tall, "rgba(0, 0, 0, .22)");
+      const columns = Math.max(2, Math.floor((wide - 4) / 6));
+      const left = x + (wide - columns * 6 + 3) / 2;
+      for (let line = 0; y + 6 + line * 7 < h - 4; line += 1) {
+        for (let column = 0; column < columns; column += 1) {
+          const seed = index * 131 + line * 17 + column * 7;
+          const lit = mkChance(seed + Math.floor(t * .5 + mkChance(seed) * 9)) > (now ? .25 : .62);
+          mkBlock(g, left + column * 6, y + 6 + line * 7, 3, 4, lit ? (now ? "#eafff0" : "#f3d48a") : "rgba(0, 0, 0, .3)");
+        }
+      }
+      if (now && tall > 8) { mkBlock(g, x + wide / 2 - .5, y - 11, 1, 11, "#8692a3"); mkDisc(g, x + wide / 2, y - 12, 1.8 + .8 * Math.sin(t * 5), trend); }
+    });
+  },
+  // 30. Jelly: it wobbles at the opening, and under the pointer.
+  30: ({ g, h, bars, trend, t, kicks }) => bars(12).forEach(({ x, wide, tall, now, index }) => {
+    if (tall < 10) return;
+    const push = [[index, 1], [index - 1, .45], [index + 1, .45]].reduce((sum, [from, part]) => {
+      const late = kicks[from] === undefined ? 9 : t - kicks[from];
+      return sum + (late < 0 ? 0 : part * Math.sin(late * 17) * Math.exp(-late * 3.6));
+    }, 0);
+    const [high, fat] = [tall * (1 + .2 * push), wide * (1 - .16 * push)];
+    const [left, top] = [x + (wide - fat) / 2, h - high];
+    const jelly = now ? trend : "#5b7696";
+    g.beginPath(); g.moveTo(x, h);
+    g.bezierCurveTo(x, h - high * .3, left, h - high * .5, left, top + 9); g.quadraticCurveTo(left, top, left + 9, top);
+    g.lineTo(left + fat - 9, top); g.quadraticCurveTo(left + fat, top, left + fat, top + 9);
+    g.bezierCurveTo(left + fat, h - high * .5, x + wide, h - high * .3, x + wide, h); g.closePath();
+    g.fillStyle = mkFade(g, top, h, [0, mkRgba(jelly, .92)], [1, mkRgba(jelly, .38)]); g.fill();
+    g.beginPath(); g.moveTo(left + 6, top + 5); g.lineTo(left + fat * .45, top + 5); mkStroke(g, "rgba(255, 255, 255, .45)", 2.5);
+  }),
 };
 
-// Room around the graph for the dots and the lights that pass its edges.
+const mkGraph = (currency, look, lang) => `<canvas class="mk-graph" data-mk-graph="${look}" data-mk-of="${currency.en}" data-mk-lang="${lang}"></canvas>`;
+const mkWritten = (currency, price) => `${mkAmount(currency.turned ? 1 / price : price)}${currency.turned ? " = 1" : ""} ${currency.orb}`;
+// The price of the day `index` in its orb, as "7 days ago: 509 div".
+const mkPast = (currency, index, lang) => MK_TEXT[lang].ago(currency.days.length - 1 - index, mkWritten(currency, currency.days[index]));
+// The median of the 7 days, without now, which is read against it (owner, 2026-12-28). Not the mean, that one wild day
+// carries away: 348 for the Idol of Eramir, fallen from 2340 to 11 in the week, whose median is 14.3.
+const mkMedian = days => {
+  const sorted = days.slice(0, -1).sort((one, other) => one - other);
+  const half = sorted.length / 2;
+  return sorted.length % 2 ? sorted[Math.floor(half)] : (sorted[half - 1] + sorted[half]) / 2;
+};
+
+// Room around the graph for what passes its edges, and the seconds a graph moves once opened: then it stays still, but
+// under the pointer, so that the application doesn't draw again and again over the game.
 const MK_BLEED = 10;
-const mkPaint = (canvas, seconds, color) => {
-  const look = MK_GRAPHS[canvas.dataset.mkGraph];
-  const currency = mkFind(canvas.dataset.mkOf);
-  const lang = canvas.dataset.mkLang;
-  const [w, h] = [canvas.clientWidth - 2 * MK_BLEED, canvas.clientHeight - 2 * MK_BLEED];
-  const ratio = window.devicePixelRatio;
+const MK_OPENING = 3;
+const mkEase = value => 1 - (1 - mkClamp(value)) ** 3;
+const mkPaint = (canvas, seconds, still, color) => {
+  const { clientWidth, clientHeight } = canvas;
+  const [w, h] = [clientWidth - 2 * MK_BLEED, clientHeight - 2 * MK_BLEED];
+  if (w <= 0) return;
+  if (canvas.mkSince === undefined) Object.assign(canvas, { mkSince: seconds, mkClock: 0, mkSeen: seconds, mkKicks: Array.from({ length: 8 }, (_, index) => .2 + index * .06) });
+  const since = still ? 60 : seconds - canvas.mkSince;
+  const moves = !still && (since < MK_OPENING || seconds - (canvas.mkOver ?? -9) < 1.2);
+  if (moves) canvas.mkClock += Math.min(.1, seconds - canvas.mkSeen);
+  canvas.mkSeen = seconds;
   const hover = canvas.mkHover ?? null;
-  const image = look === MK_GRAPHS[12] && mkImage(currency.id).complete;
-  const key = [w, ratio, chosen.smooth, theme, hover, image].join();
-  canvas.mkSince ??= seconds;
-  if (w <= 0 || key === canvas.mkKey && !look.moves) return;
-  if (canvas.mkSize !== w * ratio) Object.assign(canvas, { width: canvas.clientWidth * ratio, height: canvas.clientHeight * ratio, mkSize: w * ratio });
+  const gap = chosen.barGap;
+  const key = [w, h, window.devicePixelRatio, gap, theme, hover, chosen.median].join();
+  if (key === canvas.mkKey && !moves) return;
+  const size = [clientWidth, clientHeight].map(side => Math.round(side * window.devicePixelRatio));
+  if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size;
   canvas.mkKey = key;
   const g = canvas.getContext("2d");
-  g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  g.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  g.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  g.clearRect(0, 0, clientWidth, clientHeight);
   g.translate(MK_BLEED, MK_BLEED);
   g.save();
   // A price that moves by less than a tenth in the week stays nearly flat: stretched from its lowest to its highest,
   // 1 % would look as wild as 30 %.
-  const { days } = currency;
+  const { days } = mkFind(canvas.dataset.mkOf);
   const [low, high] = [Math.min(...days), Math.max(...days)];
   const span = Math.max(high - low, .1 * (high + low) / 2);
-  const share = price => .5 + (price - (low + high) / 2) / span;
-  const curve = (top, bottom) => mkBezier(days.map((price, index) => [w * index / (days.length - 1), bottom - (bottom - top) * share(price)]), chosen.smooth / 100);
+  const wide = (w - gap * (days.length - 1)) / days.length;
+  const place = price => .5 + (price - (low + high) / 2) / span;
+  let highest = 0;
+  const bars = top => (highest = top, days.map((price, index) => {
+    const share = place(price);
+    const full = mkMix(16, h - top, share);
+    const tall = full * mkEase((since - index * .035) / .32);
+    return { index, share, full, tall, wide, x: index * (wide + gap), y: h - tall, now: index === days.length - 1 };
+  }));
   const rising = days.at(-1) >= days[0];
-  look.paint({ g, w, h, t: seconds, since: seconds - canvas.mkSince, days, currency, curve, rising, hover, color, trend: rising ? color.rise : color.fall,
-    volumes: mkVolumes(currency), written: price => mkAmount(currency.turned ? 1 / price : price), text: MK_TEXT[lang] });
+  MK_BARS[canvas.dataset.mkGraph]({ g, w, h, t: still ? 4 : canvas.mkClock, since, days, bars, rising, color, trend: rising ? color.rise : color.fall, kicks: canvas.mkKicks });
   g.restore();
-  if (hover !== null && look.mark === "dot") {
-    const x = w * hover / (days.length - 1);
-    g.fillStyle = mkRgba(color.accent, .18); g.fillRect(x - .5, 0, 1, h);
+  if (chosen.median !== "none") {
+    const y = Math.round(h - mkMix(16, h - highest, place(mkMedian(days)))) + .5;
+    g.beginPath(); g.setLineDash([1, 5]); g.moveTo(1, y); g.lineTo(w - 1, y);
+    mkStroke(g, mkRgba(color.text, .85 * mkEase((since - .45) / .4)), 2); g.setLineDash([]);
   }
+  if (hover !== null) mkBlock(g, hover * (wide + gap), 0, wide, h, mkRgba(color.accent, .09));
 };
 
 const mkStill = matchMedia("(prefers-reduced-motion: reduce)");
@@ -382,7 +314,7 @@ const mkFrame = time => {
     .map(([name, variable]) => [name, style.getPropertyValue(variable).trim()]));
   document.querySelectorAll(".mk-graph").forEach(canvas => {
     const { top, bottom } = canvas.getBoundingClientRect();
-    if (bottom > 0 && top < innerHeight) mkPaint(canvas, mkStill.matches ? 4 : time / 1000, color);
+    if (bottom > 0 && top < innerHeight) mkPaint(canvas, time / 1000, mkStill.matches, color);
   });
   requestAnimationFrame(mkFrame);
 };
@@ -390,19 +322,19 @@ requestAnimationFrame(mkFrame);
 
 // The day under the pointer: its price takes the place of that of 7 days ago, without a tooltip.
 const mkPoint = (canvas, index) => {
-  if (canvas.mkHover === index) return;
+  if ((canvas.mkHover ?? null) === index) return;
   canvas.mkHover = index;
+  if (index !== null && canvas.mkKicks) canvas.mkKicks[index] = canvas.mkClock;
   canvas.closest(".mk-graph-box").querySelector("[data-mk-past]").textContent = mkPast(mkFind(canvas.dataset.mkOf), index ?? 0, canvas.dataset.mkLang);
 };
 document.addEventListener("pointermove", event => {
   const canvas = event.target.closest?.(".mk-graph");
-  document.querySelectorAll(".mk-graph").forEach(other => other !== canvas && other.mkHover != null && mkPoint(other, null));
-  const look = canvas && MK_GRAPHS[canvas.dataset.mkGraph];
-  if (!canvas || look.still) return;
-  const last = mkFind(canvas.dataset.mkOf).days.length - 1;
+  document.querySelectorAll(".mk-graph").forEach(other => other !== canvas && mkPoint(other, null));
+  if (!canvas) return;
+  canvas.mkOver = performance.now() / 1000;
+  const count = mkFind(canvas.dataset.mkOf).days.length;
   const share = (event.offsetX - MK_BLEED) / (canvas.clientWidth - 2 * MK_BLEED);
-  const index = look.bars ? Math.floor(share * (last + 1)) : look.steps ? Math.floor(share * last) + 1 : Math.round(share * last);
-  mkPoint(canvas, Math.max(0, Math.min(last, index)));
+  mkPoint(canvas, Math.max(0, Math.min(count - 1, Math.floor(share * count))));
 });
 document.addEventListener("click", event => {
   const canvas = event.target.closest?.(".mk-graph");
