@@ -3,11 +3,11 @@
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     ago: (days, value) => days ? `${days} ${days > 1 ? "days" : "day"} ago: ${value}` : `now: ${value}`,
-    worth: "Also worth", hour: "Last hour", exchanged: value => `${value} exchanged`, lately: "in the last hour", median: value => `median: ${value}`,
+    worth: "Also worth", hour: "Last hour", exchanged: value => `${value} exchanged`, lately: "in the last hour",
     nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
     ago: (days, value) => days ? `Il y a ${days} ${days > 1 ? "jours" : "jour"} : ${value}` : `actuel : ${value}`,
-    worth: "Vaut aussi", hour: "Dernière heure", exchanged: value => `${value} échangés`, lately: "en une heure", median: value => `médiane : ${value}`,
+    worth: "Vaut aussi", hour: "Dernière heure", exchanged: value => `${value} échangés`, lately: "en une heure",
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Provisional: the owner reads the names of the game later.
@@ -66,7 +66,7 @@ const mkDetail = (currency, { searched, lang, layout = chosen.layout, look = cho
     ? `<div><span class="label">${t.worth}</span><span class="mk-worth">${currency.others.map(([value, key]) => mkPrice(value, key)).join("")}</span></div>` : "";
   const exchanged = bare ? `<b>${currency.units}</b><small>${t.lately}</small>` : `<span>${t.exchanged(currency.units)}</span>`;
   const known = currency.value === undefined ? "" : `<div class="mk-detail-body is-${MK_LAYOUTS[layout]}">
-      <div class="mk-graph-box">${mkGraph(currency, look, lang)}<div class="mk-ends"><span data-mk-past>${mkPast(currency, 0, lang)}</span><span>${t.median(mkWritten(currency, mkMedian(currency.days)))}</span></div></div>
+      <div class="mk-graph-box">${mkGraph(currency, look, lang)}<div class="mk-ends"><span data-mk-past>${mkPast(currency, 0, lang)}</span><span>${mkPast(currency, currency.days.length - 1, lang)}</span></div></div>
       <div class="mk-known">${others}<div><span class="label">${t.hour}</span>${exchanged}</div></div>
     </div>`;
   const bottom = alone ? "" : searched ? mkOffers(currency, lang)

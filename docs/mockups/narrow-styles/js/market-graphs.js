@@ -245,16 +245,13 @@ const MK_BARS = {
 };
 
 const mkGraph = (currency, look, lang) => `<canvas class="mk-graph" data-mk-graph="${look}" data-mk-of="${currency.en}" data-mk-lang="${lang}"></canvas>`;
-const mkWritten = (currency, price) => `${mkAmount(currency.turned ? 1 / price : price)}${currency.turned ? " = 1" : ""} ${currency.orb}`;
-// The price of the day `index` in its orb, as "7 days ago: 509 div".
-const mkPast = (currency, index, lang) => MK_TEXT[lang].ago(currency.days.length - 1 - index, mkWritten(currency, currency.days[index]));
-// The median of the 7 days, without now, which is read against it: its price under the graph, without a line across the
-// bars (owner, 2026-12-28). Not the mean, that one wild day
-// carries away: 348 for the Idol of Eramir, fallen from 2340 to 11 in the week, whose median is 14.3.
-const mkMedian = days => {
-  const sorted = days.slice(0, -1).sort((one, other) => one - other);
-  const half = sorted.length / 2;
-  return sorted.length % 2 ? sorted[Math.floor(half)] : (sorted[half - 1] + sorted[half]) / 2;
+// The price of the day `index` in its orb, as "7 days ago: 509 div"; the last one, that of its row, as "now: 527 div". As
+// in the application, Exalted Orbs have no decimals from 10.
+const mkPast = (currency, index, lang) => {
+  const ago = currency.days.length - 1 - index;
+  const price = currency.turned ? 1 / currency.days[index] : currency.days[index];
+  const written = ago ? mkAmount(currency.orb === "ex" && price >= 10 ? Math.round(price) : price) : currency.value;
+  return MK_TEXT[lang].ago(ago, `${written}${currency.turned ? " = 1" : ""} ${currency.orb}`);
 };
 
 // Room around the graph for what passes its edges, and the seconds a graph moves once opened: then it stays still, but
@@ -314,12 +311,15 @@ const mkFrame = time => {
 };
 requestAnimationFrame(mkFrame);
 
-// The day under the pointer: its price takes the place of that of 7 days ago, without a tooltip.
+// The day under the pointer: its price takes the place of that of 7 days ago, without a tooltip; that of now is written
+// beside it already.
 const mkPoint = (canvas, index) => {
   if ((canvas.mkHover ?? null) === index) return;
   canvas.mkHover = index;
   if (index !== null && canvas.mkKicks) canvas.mkKicks[index] = canvas.mkClock;
-  canvas.closest(".mk-graph-box").querySelector("[data-mk-past]").textContent = mkPast(mkFind(canvas.dataset.mkOf), index ?? 0, canvas.dataset.mkLang);
+  const currency = mkFind(canvas.dataset.mkOf);
+  const day = index === currency.days.length - 1 ? 0 : index ?? 0;
+  canvas.closest(".mk-graph-box").querySelector("[data-mk-past]").textContent = mkPast(currency, day, canvas.dataset.mkLang);
 };
 document.addEventListener("pointermove", event => {
   const canvas = event.target.closest?.(".mk-graph");
