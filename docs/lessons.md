@@ -106,3 +106,4 @@ What working on the project taught: a correction of the owner, or a practice tha
 - 2026-12-27: mutations came back under other names (a probe, a line of a plan, a fix taken out), the rule speaking of a series alone. A rule names the cases that look innocent, in `CLAUDE.md` and the agent. Template.
 - 2026-12-27: a rule that adds up two lines, true of the equipment, was wrong on the tablets: three code reviews. A rule that merges things applies only where every pair was read in the data, nowhere else. This project.
 - 2026-12-28: the Market tab took seven drawings, with real prices, before any code. The tooltip Claude Code advised fell to a question of the owner: where does the pointer go next? Ask it of each lead. Template.
+- 2026-12-28: the probe of 26a2 reached the owner untried on a desktop and gave the keyboard back 15 ms after taking it: a round of tries lost. A probe opens without the game too, tried first, with their go. This project.
