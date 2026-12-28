@@ -1,14 +1,12 @@
 // The market (26b2): a currency as a row, unfolded in place, the categories and the search. Shared by the tabs of the
 // main window (sections/market-tabs.js) and, later, the window over the game (26b3).
 const MK_TEXT = {
-  en: { tabs: ["Item History", "Market"], search: "Search a currency", favorites: "Favorites", none: "No price yet",
+  en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     ago: value => `7 days ago: ${value}`, now: "now", hour: value => `${value} exchanged in the last hour`, offers: "Search offers",
-    nothing: typed => `No currency found for “${typed}”`, star: "Star a currency to find it here.",
-    add: "Add to favorites", remove: "Remove from favorites", unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
-  fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", favorites: "Favoris", none: "Pas encore de prix",
+    nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
+  fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
     ago: value => `Il y a 7 jours : ${value}`, now: "maintenant", hour: value => `${value} échangés en une heure`, offers: "Chercher les offres",
-    nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, star: "Marque une monnaie d'une étoile pour la retrouver ici.",
-    add: "Ajouter aux favoris", remove: "Retirer des favoris", unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
+    nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Provisional: the owner reads the names of the game later.
 const MK_CATEGORIES_FR = { Currency: "Monnaie", Essences: "Essences", Delirium: "Délire", Breach: "Brèche", Abyss: "Abysse",
@@ -20,9 +18,9 @@ const mkCurrency = ([id, en, fr, value, orbKey, turned, change, units, days, oth
 const MK_CATEGORIES = MARKET.map(({ name, count, rows }) => ({ name, count, rows: rows.map(mkCurrency) }));
 const MK_ALL = MK_CATEGORIES.flatMap(category => category.rows);
 const mkFind = name => MK_ALL.find(currency => currency.en === name);
-const MK_FAVORITES = ["Divine Orb", "Chaos Orb", "Exalted Orb"];
+// Popular, not the favorites of the player: none for now, so no star either (owner, 2026-12-28).
+const MK_POPULAR = ["Divine Orb", "Chaos Orb", "Exalted Orb"];
 
-const MK_STAR = size => svg(size, '<path d="M8 1.9l1.9 3.9 4.2.6-3 3 .7 4.2L8 11.6l-3.8 2 .7-4.2-3-3 4.2-.6z"/>');
 const mkOrb = key => orb(key === "c" ? "chaos" : key);
 // An amount before its orb, as in the offers; turned around, "395 = 1" before it.
 const mkPrice = (value, orbKey, turned) => `<span class="mk-price">${value}${turned ? " <i>= 1</i>" : ""}${mkOrb(orbKey)}</span>`;
@@ -48,27 +46,22 @@ const mkCurve = days => {
     <path class="mk-base" d="M0 83.5H100"/><path d="M${points.join("L")}"/></svg><span class="mk-now" style="top: ${y(days.at(-1)).toFixed(1)}px"></span></div>`;
 };
 
-const mkStar = (currency, on, lang) =>
-  `<div class="mk-star ${on ? "is-on" : ""}" data-mk-star="${currency.en}" title="${MK_TEXT[lang][on ? "remove" : "add"]}">${MK_STAR(17)}</div>`;
-
 // The offers of a currency, made up around its price: the unit price, turned around as the row, the stock, the age.
-const mkOffers = (currency, on, lang) => {
+const mkOffers = (currency, lang) => {
   const fr = lang === "fr";
   const near = [.96, .98, 1, 1, 1.02, 1.03, 1.05, 1.05, 1.08, 1.1];
   const ages = ["4m", "11m", "2m", "38m", "1h", "7m", "2h", "3h", "25m", "5h"];
   const price = parseFloat(currency.value) * (/K$/.test(currency.value) ? 1000 : 1);
   const written = value => value >= 1000 ? `${+(value / 1000).toFixed(1)}K` : `${+value.toPrecision(3)}`;
-  const block = offers({ count: fr ? "10 sur 64" : "10 of 64", age: fr ? "cherché à l'instant" : "searched just now",
+  return offers({ count: fr ? "10 sur 64" : "10 of 64", age: fr ? "cherché à l'instant" : "searched just now",
     columns: fr ? ["Par unité", "Stock", "Publiée"] : ["Per unit", "Stock", "Listed"],
     rows: near.map((share, index) => ({ v: currency.turned ? `${written(price / share)} <i>= 1</i>` : written(price * share), k: currency.orb === "c" ? "chaos" : currency.orb,
       stock: [12, 3, 40, 7, 1, 25, 9, 60, 2, 18][index], when: fr ? `il y a ${ages[index]}` : `${ages[index]} ago` })) }, lang);
-  return block.replace('<div class="again', `${mkStar(currency, on, lang)}<div class="again`);
 };
 
 // What a currency unfolds: `searched`, its offers under it.
 const mkDetail = (currency, { searched, lang }) => {
   const t = MK_TEXT[lang];
-  const on = MK_FAVORITES.includes(currency.en);
   const units = { div: "div", c: "c", ex: "ex" };
   const priced = currency.value !== undefined;
   const oldest = priced && currency.days[0];
@@ -77,8 +70,8 @@ const mkDetail = (currency, { searched, lang }) => {
       <div class="mk-ends"><span>${t.ago(currency.turned ? `${past} = 1 ${units[currency.orb]}` : `${past >= 1000 ? `${+(past / 1000).toFixed(1)}K` : past} ${units[currency.orb]}`)}</span><span>${t.now}</span></div>
       <div class="mk-facts"><span>${t.hour(currency.units)}</span><span class="mk-others">${currency.others.map(([value, key]) => mkPrice(value, key)).join("")}</span></div>
     </div>` : "";
-  const bottom = searched ? mkOffers(currency, on, lang)
-    : `<div class="mk-actions"><div class="mk-action" data-mk-search>${ICON.search(14)}${t.offers}</div>${mkStar(currency, on, lang)}</div>`;
+  const bottom = searched ? mkOffers(currency, lang)
+    : `<div class="mk-action" data-mk-search>${ICON.search(14)}${t.offers}</div>`;
   return `<div class="mk-detail">${known}${bottom}</div>`;
 };
 
@@ -102,20 +95,20 @@ const mkRows = (currencies, list, state, lang) => {
   return rows + (currencies.length > shown.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
 };
 
-// The list of the market: the results of a search, or Favorites then the categories, one open at a time.
+// The list of the market: the results of a search, or Popular then the categories, one open at a time.
 const mkList = (state, lang) => {
   const t = MK_TEXT[lang];
   if (state.typed.trim()) {
     const found = mkResults(state.typed, lang);
     return found.length ? mkRows(found, "results", state, lang) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
   }
-  const favorites = { name: "Favorites", count: MK_FAVORITES.length, rows: MK_FAVORITES.map(mkFind) };
-  return [favorites, ...MK_CATEGORIES].map(category => {
+  const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
+  return [popular, ...MK_CATEGORIES].map(category => {
     const open = state.category === category.name;
-    const label = category === favorites ? t.favorites : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
+    const label = category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
     const head = `<div class="mk-category ${open ? "is-open" : ""}" data-mk-category="${category.name}"><span>${label}</span><em>${category.count}</em><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
     if (!open) return head;
-    const rows = category.rows.length ? mkRows(category.rows, category.name, state, lang) : `<div class="mk-hint">${t.star}</div>`;
+    const rows = mkRows(category.rows, category.name, state, lang);
     return `<div>${head}${rows}<div class="mk-gap"></div></div>`;
   }).join("");
 };

@@ -59,8 +59,8 @@
 .mk-change.is-up { color: var(--rise); }
 .mk-change.is-down { color: var(--fall); }
 
-/* A currency unfolded: the curve of its 7 days, what was exchanged, its price in the other orbs, then a band of two
-   blocks glued to its bottom: Search offers, and the star of the favorites. */
+/* A currency unfolded: the curve of its 7 days, what was exchanged, its price in the other orbs, then
+   Search offers, a band glued to its bottom. */
 .mk-detail { background: var(--bg-a); }
 .mk-detail-body { padding: 8px 14px 12px; }
 .mk-curve { display: block; width: 100%; height: 84px; overflow: visible; }
@@ -72,20 +72,12 @@
 .mk-facts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13px; }
 .mk-others { display: flex; gap: 12px; }
 .mk-others .mk-price { color: var(--weak); font-size: 12.5px; }
-.mk-actions { display: grid; grid-template-columns: 1fr 48px; height: 36px; }
-.mk-action { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--control); color: var(--text); font-weight: 600; cursor: pointer; }
+.mk-action { height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--control); color: var(--text); font-weight: 600; cursor: pointer; }
 .mk-action:hover { background: var(--control-line); color: var(--accent); }
-.mk-star { display: grid; place-items: center; background: #161b21; color: var(--weak); cursor: pointer; }
-.mk-star:hover { color: var(--accent); }
-.mk-star.is-on { color: var(--accent); }
-.mk-star.is-on path { fill: currentColor; }
-/* Once searched, the title row of the offers takes the place of that band: the star before its waiting block. */
-.mk-detail .flat-head .mk-star { align-self: stretch; width: 48px; }
 
 /* Ten more: the double chevron of the offers, in a list without band. */
 .mk-body .more.mk-more { margin: 0; height: 30px; }
 .mk-nothing { padding: 18px 14px; color: var(--weak); text-align: center; }
-.mk-hint { padding: 8px 14px 10px; color: var(--weak); font-size: 12.5px; }
 
 /* An item of the history: its name in the color of its rarity over its base, then the columns of a currency. Open, it keeps
    its background: a dark one would merge with the band over the list (owner, 2026-12-28). */

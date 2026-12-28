@@ -83,7 +83,7 @@ const mkWin = state => {
 };
 
 // The state of each live window: its tab, the category, the row or the item unfolded, one at a time, and the text typed.
-const MK_START = { tab: 1, typed: "", category: "Favorites", row: null, item: 0 };
+const MK_START = { tab: 1, typed: "", category: "Popular", row: null, item: 0 };
 const MK_WINDOWS = {
   market: { ...MK_START },
   unfolded: { ...MK_START, category: "Essences", row: "Essences/Perfect Essence of Battle" },
@@ -129,12 +129,6 @@ document.addEventListener("click", event => {
   } else if (hit("clear-all") || hit("undo")) {
     Object.assign(state, { cleared: Boolean(hit("clear-all")), shown: 10 });
     mkRedraw(slot);
-  } else if (hit("star")) {
-    const name = hit("star").dataset.mkStar;
-    const at = MK_FAVORITES.indexOf(name);
-    if (at < 0) MK_FAVORITES.push(name);
-    else MK_FAVORITES.splice(at, 1);
-    document.querySelectorAll("[data-mk-slot]").forEach(other => other.querySelector(".mk-body") && mkRefresh(other));
   } else if (hit("search")) {
     state.searched = true;
     mkRefresh(slot);
@@ -177,7 +171,7 @@ new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { ch
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
   ["Live · Item History, everything folded", mkSlot("folded")],
-  ["Live · Market, at the opening. Search, open a category, unfold a currency, star it, search its offers", mkSlot("market")],
+  ["Live · Market, at the opening. Search, open a category, unfold a currency, search its offers", mkSlot("market")],
   ["Live · Market, a currency unfolded", mkSlot("unfolded")],
   ["Live · en français, les Runes ouvertes (les noms les plus longs)", mkSlot("fr")],
   ["Live · the lowest and narrowest window (360 × 420)", mkSlot("low")],
