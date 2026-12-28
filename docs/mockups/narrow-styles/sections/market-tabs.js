@@ -59,9 +59,9 @@ const mkItemRow = (entry, { index, even, open, lang }) => {
 const mkCleared = `<div class="app-notice mk-cleared"><span class="app-notice-text">${MK_ITEMS.length} items cleared.</span><span class="pill" data-mk-undo>Undo</span></div>`;
 const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((entry, index) => {
   const open = state.item === index;
-  // The backgrounds always alternate (owner, 2026-12-28): the row under the band, or under an item open, is of the other
-  // shade, and so on from there.
-  const row = mkItemRow(entry, { index, open, lang, even: (index - (state.item !== null && index > state.item ? state.item + 1 : 0)) % 2 === 0 });
+  // The backgrounds always alternate (owner, 2026-12-28), from the first row, lighter than the band over it; opening an
+  // item moves none of them.
+  const row = mkItemRow(entry, { index, open, lang, even: index % 2 === 0 });
   if (!open) return row;
   const inside = entry.currency ? mkDetail(mkFind(entry.currency), { searched: state.searched, lang })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
