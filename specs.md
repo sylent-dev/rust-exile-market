@@ -228,14 +228,15 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 
 #### Market
 
-- **From the top**: the search, **Popular**, then the categories of the currency exchange of the game, each with the number of its currencies. Popular alone is open at the opening; one category is open at a time.
-- **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in Currency too.
+- **From the top**: the search, **Favorites**, then the categories of the currency exchange of the game, each with the number of its currencies. Favorites alone is open at the opening; one category is open at a time.
+- **Favorites** starts with the Divine, the Chaos and the Exalted Orbs, so that it is never empty at first (owner, 2026-12-28). A currency in it stays in its category too.
 - **The categories**: Currency, Essences, Delirium, Breach, Abyss, Atziri's Temple, Fragments, Runes, Ritual, Soul Cores, Idols, Uncut Gems, Expedition (with Verisium), Lineage Gems and Conquerors.
 - **A category open** shows its currencies from the most exchanged, by the value exchanged in the last hour, without a sort menu.
 - **The search** looks in every category, and its results take the place of the list.
+  - **Their order**: the names that start with the text typed, then those with a word that does, then the others, each from the most exchanged. Two letters are enough for most of the 100 most exchanged currencies (measured on 2026-12-28); by the value exchanged alone, the Exalted Orb would always stay behind the Perfect Exalted Orb.
 - **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price. A currency without a price reads "No price yet".
 - **The orb of a price** is the one it reads best in: Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs. When two or more make one orb, the price is turned around: "4.2 = 1 ex". No currency is priced in itself: the Divine Orb is in Chaos Orbs, the Chaos Orb in Exalted Orbs, the Exalted Orb in Divine Orbs ("347 = 1 div").
-- **A currency unfolded** shows the curve of its last 7 days, the units exchanged in the last hour, its price in the other orbs, and **Search offers**, whose offers come under it. No tooltip: it would keep the pointer from the next currency.
+- **A currency unfolded** shows the curve of its last 7 days, the units exchanged in the last hour, its price in the other orbs, and **Search offers**, whose offers come under it. The star beside it, full on a favorite, adds the currency to the favorites or takes it out: on each row, it would cut the long names (owner, 2026-12-28). No tooltip: it would keep the pointer from the next currency.
 
 ### Window over the game
 
@@ -243,7 +244,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 
 #### Opening, content and place
 
-- **Every Ctrl+D opens it**, even on the item it already shows; on another item, it moves beside that one. On an empty cell, nothing opens.
+- **Every Ctrl+D opens it**, even on the item it already shows; on another item, it moves beside that one. On an empty cell, nothing opens ([the market](#the-market-over-the-game) from v0.7.0).
 - **A marker in the clipboard**: just before the copy, the hotkey replaces the item in the clipboard with "Exile Market: copying an item from the game", kept out of the history of the clipboard, since the same item copied again would change nothing in it. Any other text stays. When the game copies nothing, the marker stays in place of the item.
 - **When it can't open at the right place**, the item only shows in the main window, and an open window over the game closes rather than show it beside another item: the pointer or the window of the game can't be read, or the clipboard can't be prepared. When the clicks that close it can't be read, it no longer opens, written to the log.
 - **A Ctrl+C** only updates the main window, and closes the window over the game, which would show an item beside one it isn't (owner, 2026-11-01).
@@ -305,6 +306,19 @@ In each state, the game left closes it, and Ctrl+D on another item opens it ther
 #### Display mode
 
 The game must be in windowed fullscreen or in a window. In exclusive fullscreen, Ctrl+D copies nothing and D reaches the game (checked by the owner on 2026-11-01). The empty window, the README, the download page and the release notes say it.
+
+#### The market over the game
+
+Built in v0.7.0 ([roadmap](roadmap.md)): until then, nothing opens without an item. Settled by the owner on 2026-12-28, drawn in `docs/wireframes/market-overlay.excalidraw`.
+
+- **Ctrl+D with no item under the cursor** opens the search and the favorites of the [Market tab](#market), with the same rows and the same unfolded block, neither tabs nor categories, over the status bar. An item that comes later takes its place.
+- **Where**: beside the cursor, its top level with it, or higher when ten results wouldn't fit under it. This top is chosen once, so that the search never moves while the player types; a currency unfolded past the bottom scrolls.
+- **The search has the keyboard from the opening**, without a click. Should Windows refuse it, a click in the search gives it.
+- **The first letter typed pins the window**, as a click in it does: the cursor may leave, and the veil shows. Before it, the window [closes by moving away](#closing-by-moving-away), so that a Ctrl+D missed in a fight soon gives the keys back.
+- **While text is typed**, ten results take the place of the favorites, then ten more with the double chevron. Without any: "No currency found for “anul”".
+- **Enter** unfolds the first result, lit like a hovered row; ↓ and ↑ light another one. The search keeps the keyboard, for another name.
+- **Esc** closes the window at once, whatever is typed, and gives the keyboard back to the game.
+- **The status bar** says where the keys go with the two lines of a [single screen](#on-a-single-screen), and shows the ages of the sources once the game has the keyboard.
 
 ### Item block
 
