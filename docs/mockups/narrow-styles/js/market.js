@@ -3,11 +3,11 @@
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
-    worth: "Also worth", traded: "Exchanged", hourly: value => `<b>${value}</b> per hour`, bare: "exchanged per hour",
+    worth: "Also worth", traded: "Exchanged", hourly: value => `<b>${value}</b> per hour`,
     nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], date: (day, month) => `${day} ${month}`, colon: " : ",
-    worth: "Vaut aussi", traded: "Échangés", hourly: value => `<b>${value}</b> par heure`, bare: "échangés par heure",
+    worth: "Vaut aussi", traded: "Échangés", hourly: value => `<b>${value}</b> par heure`,
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Provisional: the owner reads the names of the game later.
@@ -70,19 +70,54 @@ const mkOffers = (currency, lang) => {
       stock: [12, 3, 40, 7, 1, 25, 9, 60, 2, 18][index], when: fr ? `il y a ${ages[index]}` : `${ages[index]} ago` })) }, lang);
 };
 
-// What a currency unfolds: the graph of its 7 days and what is known of it (`layout`, `look`, open: js/market-graphs.js),
-// then the search of an item, or its offers once `searched`; `alone`, neither.
-const mkDetail = (currency, { searched, lang, layout = chosen.layout, look = chosen.bars, alone }) => {
+// A price in the orb of the currency, turned around as its row; as in the application, Exalted Orbs have no decimals from 10.
+const mkInOrb = (currency, day) => {
+  const price = currency.turned ? 1 / day : day;
+  return mkAmount(currency.orb === "ex" && price >= 10 ? Math.round(price) : price);
+};
+// The date of the day `index`: true whenever it is read, where "7 days ago" and "now" were wrong for an item copied before
+// (owner, 2026-12-29). The samples end on 28 December.
+const mkDate = (currency, index, lang) => {
+  const date = new Date(Date.UTC(2026, 11, 28 - currency.back - (currency.days.length - 1 - index)));
+  return MK_TEXT[lang].date(date.getUTCDate(), MK_TEXT[lang].months[date.getUTCMonth()]);
+};
+// The date and the price of a day, "Dec 22: 509 div"; the last day has its date alone, its price being on the row.
+const mkDayPrice = (currency, index, lang) =>
+  `${mkDate(currency, index, lang)}${MK_TEXT[lang].colon}${mkInOrb(currency, currency.days[index])}${currency.turned ? " = 1" : ""} ${currency.orb}`;
+
+// The graph: a bar per day for 7 days, the older the fainter, the last one in the color of the change (owner, 2026-12-29).
+// From 16 px for the lowest price to 92 for the highest; a price that moves by less than a tenth stays nearly flat, or 1 %
+// would look as wild as 30 %. A day without a known price leaves its place empty. `still`, without the rise of the opening.
+const MK_DAYS = 7;
+const mkBars = ({ days }, still) => {
+  const [low, high] = [Math.min(...days), Math.max(...days)];
+  const span = Math.max(high - low, .1 * (high + low) / 2);
+  const bars = days.map((price, index) => `<i data-mk-day="${index}"><b style="height: ${(54 + 76 * (price - (low + high) / 2) / span).toFixed(1)}px"></b></i>`);
+  return `<div class="mk-bars ${days.at(-1) < days[0] ? "is-down" : "is-up"} ${still ? "is-still" : ""}">${"<i></i>".repeat(MK_DAYS - days.length)}${bars.join("")}</div>`;
+};
+// The day under the pointer: its price takes the place of that of the first day, without a tooltip; that of the last one is
+// on the row already.
+document.addEventListener("pointerover", event => {
+  const graph = event.target.closest?.(".mk-graph");
+  document.querySelectorAll(".mk-graph").forEach(other => {
+    const day = other === graph && event.target.closest("[data-mk-day]")?.dataset.mkDay;
+    const currency = mkFind(other.dataset.mkOf);
+    other.querySelector("[data-mk-past]").textContent = mkDayPrice(currency, day && Number(day) < currency.days.length - 1 ? Number(day) : 0, other.dataset.mkLang);
+  });
+});
+
+// What a currency unfolds: the graph of its 7 days; at the right, on the dark of the band of the tabs, its price in the other
+// orbs and what is exchanged (owner, 2026-12-29); then the search of an item, or its offers once `searched`.
+const mkDetail = (currency, { searched, lang, still }) => {
   const t = MK_TEXT[lang];
-  const bare = MK_LAYOUTS[layout] === "bare";
   const others = currency.others?.length
     ? `<div><span class="label">${t.worth}</span><span class="mk-worth">${currency.others.map(([value, key]) => mkPrice(value, key)).join("")}</span></div>` : "";
-  const exchanged = bare ? `<b>${currency.units}</b><small>${t.bare}</small>` : `<span class="mk-units">${t.hourly(currency.units)}</span>`;
-  const known = currency.value === undefined ? "" : `<div class="mk-detail-body is-${MK_LAYOUTS[layout]}">
-      <div class="mk-graph-box">${mkGraph(currency, look, lang)}<div class="mk-ends"><span data-mk-past>${mkDayPrice(currency, 0, lang)}</span><span>${mkDate(currency, currency.days.length - 1, lang)}</span></div></div>
-      <div class="mk-known">${others}<div><span class="label">${t.traded}</span>${exchanged}</div></div>
+  const known = currency.value === undefined ? "" : `<div class="mk-detail-body">
+      <div class="mk-graph" data-mk-of="${currency.of}" data-mk-lang="${lang}">${mkBars(currency, still)}
+        <div class="mk-ends"><span data-mk-past>${mkDayPrice(currency, 0, lang)}</span><span>${mkDate(currency, currency.days.length - 1, lang)}</span></div></div>
+      <div class="mk-known">${others}<div><span class="label">${t.traded}</span><span class="mk-units">${t.hourly(currency.units)}</span></div></div>
     </div>`;
-  const bottom = alone ? "" : searched ? mkOffers(mkFind(currency.en), lang)
+  const bottom = searched ? mkOffers(mkFind(currency.en), lang)
     : offers({ state: "idle" }, lang).replace('class="search-block"', 'class="search-block" data-mk-search');
   return `<div class="mk-detail">${known}${bottom}</div>`;
 };
@@ -102,7 +137,7 @@ const mkRows = (currencies, list, state, lang) => {
   const rows = shown.map((currency, index) => {
     const key = `${list}/${currency.en}`;
     const open = state.row === key;
-    return mkRow(currency, { key, open, even: index % 2 === 1, lang }) + (open ? mkDetail(currency, { searched: state.searched, lang }) : "");
+    return mkRow(currency, { key, open, even: index % 2 === 1, lang }) + (open ? mkDetail(currency, { searched: state.searched, lang, still: state.still }) : "");
   }).join("");
   return rows + (currencies.length > shown.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
 };

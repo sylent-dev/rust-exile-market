@@ -66,7 +66,7 @@ const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((ent
   // item moves none of them.
   const row = mkItemRow(entry, { index, open, lang, even: index % 2 === 0 });
   if (!open) return row;
-  const inside = entry.currency ? mkDetail(mkCopied(entry), { searched: state.searched, lang })
+  const inside = entry.currency ? mkDetail(mkCopied(entry), { searched: state.searched, lang, still: state.still })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
 }).join("") + ((state.shown || 10) < MK_ITEMS.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
@@ -127,6 +127,8 @@ document.addEventListener("click", event => {
   if (!slot) return;
   const state = MK_WINDOWS[slot.dataset.mkSlot];
   const hit = name => event.target.closest(`[data-mk-${name}]`);
+  // The bars rise when their currency opens, not at what is clicked next.
+  state.still = !(hit("row") || hit("item"));
   const tab = hit("tab");
   if (tab) {
     const { left, width } = slot.querySelector(".sb-mark").style;
@@ -176,7 +178,7 @@ document.addEventListener("input", event => {
 new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { childList: true });
 
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
-  ["Live · Item History, a currency unfolded, with the layout and the bars chosen at the top of the page", mkSlot("currency")],
+  ["Live · Item History, a currency unfolded", mkSlot("currency")],
   ["Live · Item History, a currency copied yesterday: its price and its days of then", mkSlot("yesterday")],
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
   ["Live · Item History, everything folded", mkSlot("folded")],
