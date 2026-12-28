@@ -10,14 +10,12 @@ The prices of the currencies with no item to copy, as the economy pages of the p
 
 The owner's choices of 2026-12-23: the favorites, which the player manages, shown at the opening, and the search bar alone while there is none; a search shows ten results, then "…" for the others; the hotkey of the price check, with a setting for the player who wants a key of its own for the market; the window near the pointer; the keyboard taken at the opening, so that the player types at once, Esc giving it back to the game and closing the window (Claude Code's advice, on a probe first).
 
-The owner's choices of 2026-12-28 for the Market tab of the main window, drawn in `docs/wireframes/market-popular.excalidraw`:
+The two tabs of the main window are settled (owner, 2026-12-28): [Item History and Market](../specs.md#item-history-and-market). Left for later:
 
-- **One list that unfolds**: the search, then **Popular** (the Divine, Chaos and Exalted Orbs, open at the opening), then the categories of the Currency Exchange of the game, folded, a single one open at a time. One chevron for all that unfolds: to the side while folded, down once unfolded.
-- **A category open** shows its ten most exchanged currencies, without a sort menu, then the double chevron of the offers for ten more, with a space under it. A currency poe2scout has no price for reads "No price yet".
-- **A currency unfolds** in its row, one at a time, rather than in a tooltip, which would keep the pointer from the next one: its last 7 days, the units exchanged, its price in the other orbs, **Search offers**.
-- **A price** is never in the currency itself: in Divine Orbs from 2, else in Chaos Orbs from 1, else in Exalted Orbs, turned around when two or more make one orb ("4.2 = 1 ex"). It agrees with the orb the players pay most in for 74 % of 611 currencies (one hour of poe2scout, 2026-12-28), the best thresholds for 75 %.
-- **The favorites come after**, starting with the same three orbs; when they take the place of Popular (from five of them, or by a setting) is decided then.
-- **For the mock-up**: a faint background on the line of each category, in its color (Delirium gray, Breach purple, Abyss green, Atziri's Temple red), with a texture.
+- **The favorites**, after the search: they start with the three orbs of Popular; when they take its place (from five of them, or by a setting) is decided then.
+- **For the mock-up**: a faint background on the line of each category, in its color (Delirium gray, Breach purple, Abyss green, Atziri's Temple red), in three leads: the icon of one of its currencies enlarged, images of the game, a texture of our own. The images of the game are tried outside Git, the repository being public, and never taken from the game files, which the [terms](https://www.pathofexile.com/developer/docs) forbid a program to touch; keeping them would change the rule of [Images](images.md).
+- **To settle with it**: a mark on the row of a price of low reliability, the rows that keep their order when the prices refresh, and the order and the names of the categories, checked in the game by the owner.
+- **The icons** of the 34 items the trade site added with 1.0 (Conquerors among them), taken again by `tools/exchange-icons`: an offer priced in one of them is left out of the list until then.
 
 To decide on the mock-up of the window over the game (the owner's "to see"): a setting that picks the categories shown, by league mechanic (the 14 groups of `assets/exchange/currencies.ndjson`: Currency, Fragments, Verisium, Runes, Expedition and the others); a few rows shown without a search, the dearest or the most traded lately; the columns of a row (Claude Code's advice: the icon, the name, the price, the change over 7 days); a click on a row (the advice: its price block, as if the currency were copied); what the market of the main window shows that the one over the game doesn't.
 
@@ -31,7 +29,7 @@ After 26a, under way in the [roadmap](../roadmap.md), four sub-steps and 25a2, e
 
 - **26b, the wireframes, the mock-up and `specs.md`** (model: Opus 5.6; a pull request without code): the window over the game (the search, the favorites, the ten results, no favorite yet, the line of the keyboard), the Market tab of the main window, the settings of the market, the pill **Show the market** of a copied currency (25a) in two or three leads (the volume, a small line of the 7 days drawn by hand rather than `egui_plot` in the 420 px of the narrow layout), each open decision with its control. Two decisions from 26a1 ([poe2scout usage](poe2scout-usage.md)): the volume by day, which costs no request, or over the last 24, 48 or 72 hours, one request per currency looked at; the words of "Low reliability: 3 trades", which counts the units exchanged.
 - **26c, the favorites and the search** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, ten results, the favorites kept in the settings file.
-- **26d, the Market tab of the main window** (model: Opus 5.6).
+- **26d, the tabs Item History and Market of the main window** (model: Opus 5.6).
 - **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back, its closing; the setting of a key of its own.
 
 ## 25a, the market of the currencies

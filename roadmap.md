@@ -15,11 +15,11 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **D2d, Window over the game, Window layout and Error handling** (#386).
   - [x] **D2e, the rest** (#386).
 - [ ] **26a, the structure, the probe and what poe2scout gives** (with 25a1; split accepted by the owner on 2026-12-28): one pull request without code, a stop between both parts; no hand-test guide.
-  - [ ] **26a1, what poe2scout gives and the structure** (Opus 5.6): (1) the archive of D2 and this split; (2) the volume of a currency in [poe2scout usage](docs/poe2scout-usage.md); (3) the drawing `docs/wireframes/market-structure.excalidraw`, the current state and two leads; (4) the lead chosen by the owner, in `specs.md`.
+  - [x] **26a1, what poe2scout gives and the structure** (Opus 5.6): (1) the archive of D2 and this split; (2) the volume of a currency in [poe2scout usage](docs/poe2scout-usage.md); (3) the drawing `docs/wireframes/market-structure.excalidraw`, the current state and two leads; (4) the lead chosen by the owner, in `specs.md`.
   - [ ] **26a2, the probe of the keyboard taken at the opening** (Fable 5.2): a throwaway program the owner tries in the game, on Linux (one screen, two) then on their Windows laptop, never pushed; its result in [Technical choices](docs/technical-choices.md). On one screen on Linux, the window takes the keyboard at its opening already. To settle: two screens, whether Windows gives the keyboard without a click (a click in the search gives it otherwise), and what a key still held (the D of Ctrl+D, a movement key) types in the search.
 - [ ] **26b, the wireframes, the mock-up and `specs.md`** (Opus 5.6; the market and the pill of 25a in one mock-up)
 - [ ] **26c, the favorites and the search** (Opus 5.6)
-- [ ] **26d, the Market tab of the main window** (Opus 5.6)
+- [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **25a2, the market of a copied currency** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0**, then **Release v0.7.0** (Opus 5.6)
