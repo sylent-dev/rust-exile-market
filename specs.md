@@ -29,11 +29,14 @@ The single source of truth of the interface is the mock-up [docs/mockups/narrow-
 
 | Token | Value | Use |
 |---|---|---|
-| Band A | `#0f1216` | Title bar, price block, status bar; the fill of the unchecked boxes and radios and of the min–max fields (Shapes). |
-| Band B | `#151a20` | Item block, offers block, settings. |
+| Band A | `#0f1216` | Title bar, price block, status bar; the fill of the unchecked boxes and radios and of the min–max fields ([Shapes](#shapes)). |
+| Band B | `#151a20` | Item block, offers block, settings, bug report. |
+| Band of the tabs | `#090b0d` | The tabs of the settings, 40 % darker than the title bar above, so that the two bands don't run into each other (owner, 2026-12-25). |
 | Alternate row | `#1a2028` | Every other row of the offers. |
-| Control | `#1d242d` | Pills, a min–max field being typed in, gear block, waiting countdown, tooltip (`#20272f`). |
-| Control line | `#2a3440` | Separators, hover of the pills, Copy whisper of a seller away (step 22s). |
+| Control | `#1d242d` | Pills, a min–max field being typed in, the waiting countdown. |
+| Control line | `#2a3440` | Separators, hover of the pills, Copy whisper of a seller away. |
+| Bubble | `#20272f` | What opens over the content: the tooltip of an offer, the bubble of a new league. |
+| Darker shade | `#161b21` | The left half of the band at the bottom of the tooltip of an offer. |
 | Text | `#e3e8ef` | Main text. |
 | Weak text | `#8692a3` | Labels, secondary lines. |
 | Faint text | `#556070` | Status bar, search age, roll ranges. |
@@ -43,57 +46,52 @@ The single source of truth of the interface is the mock-up [docs/mockups/narrow-
 | Warning band | background `#8a6a10`, text `#f8edc2` | Errors under the title bar. |
 | Warning text | `#f0b85a` | Uncertain price, suspicious offer, away seller. |
 | Rise / fall | `#5fcf80` / `#e66a5c` | Trend, roll differences, seller online / offline. |
-| Instant buyout | `#5cc8e8` (cyan) | The bolt of an offer of instant buyout, in the list and in its tooltip (step 22s; owner, 2026-11-28: "a little something quick, electric"; rejected: gray, read as disabled; yellow, the color of a seller away and of the warnings; white). |
-| Darker shade | `#161b21` | The left half of the band at the bottom of the tooltip of an offer (step 22s). |
-| Band of the tabs | `#090b0d` | The tabs of the settings, under the title bar and 40 % darker than it (step 20e, owner, 2026-12-25: in the same color, the two bands ran into each other). |
-| Veil | `#000000` at 20 % | Over the game window while the window over the game is pinned (step 20c, owner, 2026-12-20; set aside: 50 %, the darkness of the probe). |
+| Instant buyout | `#5cc8e8` (cyan) | The bolt of an offer of instant buyout: something quick, electric (owner, 2026-11-28). |
+| Veil | `#000000` at 20 % | Over the game while the window over the game is pinned (owner, 2026-12-20). |
 | Rarities | normal `#d0d0d0`, magic `#8888ff`, rare `#ffff77`, unique `#c26a2c`, currency `#b4a787`, gem `#1ba29b` | Item names, as in the game. |
 | Modifiers | `#8f8fff` | Implicit and explicit modifiers, as in the game. |
-| Attributes | strength `#e0473f`, dexterity `#3fbf4f`, intelligence `#5aa7f0` | The attributes of the requirements and the defences they raise (armour, evasion, energy shield), as in the game; a little apart from the rise and fall colors. |
-| Runic Ward | `#8acbf6` (sky blue) | The label of the Runic Ward of a runeforged base, a defence without attribute; lighter than the energy shield blue, written next to it. |
+| Attributes | strength `#e0473f`, dexterity `#3fbf4f`, intelligence `#5aa7f0` | The attributes of the requirements and the defences they raise, as in the game; a little apart from the rise and fall colors. |
+| Runic Ward | `#8acbf6` (sky blue) | The label of the Runic Ward of a runeforged base, lighter than the blue of the energy shield, written next to it. |
 | Tier 1 | `#ff8c1a` | Tier of a modifier at its best tier: a vivid orange that stands out. |
-| Origins | desecrated `#3fbf4f` (the green of the dexterity), fractured `#c9ad7a`, crafted `#7cc7d9`, Vaal `#e0423a` (the corrupted red) | The word of the origin of a modifier after its range, and the band of an unrevealed modifier (12 % of the desecrated green), close to the colors of the game. |
-| States, lit | text / background: corrupted `#ff6b5e` / `#351417`, fractured `#c9ad7a` / `#352914`, sanctified `#ecd98a` / `#352f14`, mirrored `#a9c6ff` / `#141f35`; on hover `#4a1b20`, `#4a391b`, `#4a411b`, `#1b2b4a` | A state tag lit as a filter: its text in a light color of its state on a dark background of the same hue, the backgrounds of the lightness and saturation of the hardcore red; to tune by eye. |
+| Origins | desecrated `#3fbf4f`, fractured `#c9ad7a`, crafted `#7cc7d9`, Vaal `#e0423a` | The word of the origin of a modifier after its range, and the band of an unrevealed modifier (12 % of the desecrated green), close to the colors of the game. |
+| States, lit | text / background: corrupted `#ff6b5e` / `#351417`, fractured `#c9ad7a` / `#352914`, sanctified `#ecd98a` / `#352f14`, mirrored `#a9c6ff` / `#141f35`; on hover `#4a1b20`, `#4a391b`, `#4a411b`, `#1b2b4a` | A state tag lit as a filter: light on a dark background of its hue, as light and as saturated as the hardcore red. |
 
 ### Typography
 
 - **Manrope** for all the text: item name 20 px weight 800, body 13.5 px, labels 11 px uppercase with letter spacing, small texts 11.5 to 12 px.
-- **JetBrains Mono** for the numbers that line up (prices, offers), weight 600.
-- Both fonts are under the SIL Open Font License and embedded in the executable.
-- Numbers: a point between the integer and the decimal parts in every language, no thousands separator (`12.4`, `950`). At most three significant digits and two decimals, without trailing zeros (`12.4`, `0.25`, `123`); Exalted Orbs without decimals from 10 (`17`, but `0.1` for a cheap item); under 0.01, `<0.01`. From 1000, an amount is shortened with `K`, rounded to one decimal, without a trailing `.0` (`1.3K`, `27.6K`, `9K` for 8990); from 100 000, without decimals (`125K`); from a million, with `M` (`1.2M`). The same in every language.
-- A price reads with what is compared first: the orb before the amount in the price block, where the eye looks for a currency; the amount before the orb in the offers and their tooltip, where the eye compares the amounts from row to row ("10 div", as the players write it).
-- Currency abbreviations, the same in every language, as the players write them: `div`, `c`, `ex` ("Unit price: 0.25 div · 2.49 c · 182 ex").
-- Durations: the number glued to its unit, without a space, in every language: `8s`, `12m`, `3h`, `5d` ("poe2scout 12m ago", "il y a 3h"); the minutes are written "m", one letter as the other units ("min" until step 22ag4, the owner's choice on 2026-12-26). The countdown of the waiting block alone writes its unit under its number ([Title row and waiting time](#title-row-and-waiting-time)).
+- **JetBrains Mono** for the numbers that line up (prices, offers), weight 600. Both fonts are embedded, under the SIL Open Font License.
+- **Numbers**, the same in every language: a point before the decimals, no thousands separator, three significant digits and two decimals at most, without trailing zeros (`12.4`, `0.25`, `123`). Exalted Orbs have no decimals from 10; under 0.01, `<0.01`. From 1,000, `K` with one decimal (`1.3K`, `9K`), none from 100,000 (`125K`); from a million, `M` (`1.2M`).
+- **A price reads with what is compared first**: the orb before the amount in the price block, where the eye looks for a currency; the amount before the orb in the offers and their tooltip, where it compares the amounts from row to row ("10 div").
+- **Currency abbreviations**, the same in every language, as the players write them: `div`, `c`, `ex`.
+- **Durations**: the number glued to its unit, one letter each, in every language: `8s`, `12m`, `3h`, `5d` (owner, 2026-12-26). The countdown of the waiting block alone writes its unit under its number ([Title row and waiting time](#title-row-and-waiting-time)).
 
 ### Shapes
 
-- **Action blocks are flat**, the height of their band, glued to its edge: the league block in the title bar; in the offers band, a 48 px square in the corner of its title row (search, its spinner, the countdown, search again). The icons of the title bar have no block: only the icon.
-- **Small information elements are rounded by 3 px**: tags, inputs, checkboxes (15 px, drawn check mark), pills.
-- **The unchecked boxes and radios and the min–max fields are pressed into their block** (step 22i, the owner's choice on 2026-11-19, lead 4 of the mock-up section "Soft relief (22i)"; set aside: today's, flat on Band A with the line of today, raised, a bevel of 1 px, pressed in with the line of today): the fill of Band A, no line, its place made transparent (1 px for a box and a field, 2 px for a radio, as the mock-up draws them at scale 1), and inside it a shadow offset by 1 px and blurred over 2.5 px, black at 70 % along the top and the left, white at 3 % along the bottom and the right. Checked, a box or a radio stays as it is. A field being typed in takes the fill of Control, with no line of the main action (set aside: nothing, a line of the weak text under it, a line of the faint text around it): the caret tells where the keys go, and over the game the status bar says it (Keyboard). egui casts a shadow outside a shape only (epaint 0.38): the shape is painted as a mesh, a vertex at the center of each pixel near its edges, colored as the shadow inside of the mock-up. A box or a radio pressed in has no sign of the pointer over it nor of the keyboard, the mock-up drawing none: the pointer turns into a hand.
-- **The scroll bar is rounded by 1 px**: thin at rest, its ends are round; widened under the pointer (the floating bar of egui), they are nearly square.
+- **Action blocks are flat**, the height of their band, glued to its edge: the league block, and in the corner of the title row of the offers a square (search, its spinner, the countdown, search again). The icons of the title bar have no block.
+- **Small information elements are rounded** by 3 px: tags, inputs, checkboxes, pills.
+- **The unchecked boxes and radios and the min–max fields are pressed into their block** (owner, 2026-11-19): the fill of Band A, no line, a dark shadow inside along the top and the left, a light one along the bottom and the right. A field being typed in takes the fill of Control: the caret tells where the keys go.
 - **Secondary actions are pills** with a verb: "Check on trade", "Show 6 stats", "Copy whisper".
-- What opens over the content (the tooltip of an offer, the bubble of a new league) is a plain rectangle, radius 4 px, with a shadow, without an arrow toward what it belongs to.
+- **What opens over the content** (the tooltip of an offer, the bubble of a new league) is a plain rectangle, rounded by 4 px, with a shadow, without an arrow toward what it belongs to.
+- **The scroll bar** is thin at rest, and widens under the pointer.
 
 ### Icons and logo
 
-- Icons are drawn as lines (stroke about 1.8 px), in the color of the text: search, refresh, double chevron, check mark, minimize, close; the gear and the bug are the "settings" and "bug" icons of [Lucide](https://lucide.dev) (ISC license).
-- Icons are aligned on the lowercase letters next to them, by eye on the real screen (e.g. text 0.5 px up next to an icon), not on the box of the text.
-- The title bar shows the **emblem** (`assets/logo/emblem.svg`, white, 16 px) without the name; the empty window shows the emblem as a faint watermark behind its text (190 px, 2.25 % opacity), so that it takes no height.
-- The **application icon**, which the system shows in its taskbar, its window switcher and for the Windows executable, is the emblem alone in the flat **red** of the download page (`#e5383b`), its inner ring at 55 %, without a tile or an edge (`assets/logo/icon.svg`, rendered at each size by `scripts/app-icon.py`; mock-up section "Application icon (17a)", chosen by the owner on 2026-11-09 to match `exile-market.sylent.tools`). The emblem of the title bar stays white like the other icons of the interface: the shape carries the identity.
-- The Exalted, Divine and Chaos Orbs of the price block come from `assets/currencies/`. The icons of the items of the currency exchange, the currencies the offers are priced in, come from `assets/exchange/` with their English and French names, taken from the trade site by a tool (`tools/exchange-icons`) and embedded in the application: nothing is downloaded while the player plays.
+- **Icons are drawn as lines**, in the color of the text; the gear and the bug come from [Lucide](https://lucide.dev) (ISC license). The bolt of the instant buyout, filled, is drawn for the application.
+- **They are aligned on the lowercase letters** next to them, by eye on the real screen, not on the box of the text.
+- **The emblem** (`assets/logo/emblem.svg`) is white in the title bar, without the name, like the other icons; the empty window has it as a faint watermark behind its text, so that it takes no height.
+- **The application icon**, which the system shows, is the emblem alone in the flat red of the download page (`#e5383b`), its inner ring at 55 %, without a tile or an edge (owner, 2026-11-09).
+- **The orbs** of the price block and the icons of the currency exchange are embedded ([Images](docs/images.md)): nothing is downloaded while the player plays.
 
 ### Hover and motion
 
-- Pills and the league block: background one shade lighter on hover.
-- A state tag, without any border: gray, the background of the hover of the pills (control line) and its text in the main text color; lit, its background one shade lighter (the hover of the States row).
-- The tag of the open places (step 22ae), in the title of its group, without any border: off, its text in the main action white on the background of the pills, the control line under the pointer; lit, its text in the color of the title bar on the main action white, pure white under the pointer.
-- Icons of the title bar: in the weak text color, white on hover; the gear stays white while the settings are open, the bug while the bug report is open.
-- Search block: the icon grows by 15 %; refresh block: the icon grows by 12 % and turns a quarter; show more: the double chevron slides down 2 px. About 0.2s, a slight overshoot.
-- The buttons of the band at the bottom of the tooltip of an offer (step 22s; owner, 2026-11-28): their label grows by 4 % with a slight overshoot, about 0.2 s, without a change of shade; on an offer of instant buyout, its bolt lights up from 10 % to 30 % while **Check on trade** is under the pointer. Rejected: a shade darker on the white and lighter on the darker shade, alone or with either.
-- The mark under the tab of the settings shown (step 20e) slides to the tab clicked and takes its width, in 0.22 s, slowing down at its end: the motion of the white pill of the log in the bug report. The settings under it change at once.
-- The veil over the game (step 20c) shows and goes at once, without a fade: a window of its own, which a fade would ask to draw several times (owner, 2026-12-20).
-- No motion when the system asks for reduced motion.
-- No specific design for the keyboard focus: the default of the toolkit is kept.
+- **Pills and the league block** get one shade lighter under the pointer; so does a tag, lit or not, without any border.
+- **The tag of the open places**, in the title of its group: off, white text on the background of the pills; lit, dark text on white.
+- **The icons of the title bar** are in weak text, white under the pointer; the gear stays white while the settings are open, the bug while the bug report is.
+- **The icons of the offers move under the pointer**, in about 0.2 s with a slight overshoot: search grows by 15 %, refresh by 12 % with a quarter turn, the chevron of more offers slides down by 2 px.
+- **The buttons at the bottom of the tooltip of an offer** (owner, 2026-11-28): their label grows by 4 %, without a change of shade; the bolt of an offer of instant buyout lights up while **Check on trade** is under the pointer.
+- **What slides**, the mark under the tab of the settings and the white pill of the log in the bug report, takes 0.22 s and slows down at its end, without an overshoot (owner, 2026-11-04).
+- **The veil over the game** shows and goes at once: a fade would draw its window several times (owner, 2026-12-20).
+- **The keyboard focus** has no design of its own, the default of the toolkit is kept.
 
 ## Features
 
