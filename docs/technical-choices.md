@@ -56,6 +56,14 @@ The technical choices of the [roadmap](../roadmap.md), with their reasons: one s
 
 **Reason.** The rules stay tested without a system, as in step 14c1. One lock keeps whether the hotkey is on, its key held and its failure in step, whichever thread changes them first; the follow thread holds it while `global-hotkey` answers (up to 50 ms), which a frame must never wait for. The handler ignores a press while the hotkey is off, even when releasing its key failed, without taking any lock. Exiled Exchange 2 grabs Ctrl+D each time the game becomes the active window too (`main/src/shortcuts/Shortcuts.ts`, checked on 2026-11-03): with both running, the first to grab it keeps it, so that the key may be taken at one activation of the game and free at the next.
 
+**The keys offered** (step 14c3b2), checked on 2026-11-03 against the default keys:
+- of the game, both schemes (the owner's `poe2_production_Config.ini`): Ctrl+Q, W, E, R and T cast the skills of the second bar, Ctrl+U opens the atlas; with the movement on the keyboard, W A S D (Z Q S D on AZERTY) move, Ctrl+F is a skill, Ctrl+D detonates the mines, Ctrl+Z picks up; Alt held highlights the items, so that Alt with a key of the movement would stop the character; F1 shows the performance overlay, F8 takes a screenshot;
+- of its chat and its stash: Ctrl+C, V, A, F, Ctrl+Enter, and Ctrl+Alt+C, the advanced copy;
+- of Exiled Exchange 2: Ctrl+D, Ctrl+Alt+D, Shift+Space, F5, F9;
+- of the systems: Ctrl+F1 to F12 and Alt+F1 to F4 on KDE and GNOME, F12 kept by Windows for its debugger, Shift+Tab and F12 of Steam.
+
+G is used by none and sits at the same place on QWERTY, AZERTY and QWERTZ; the game leaves F3 and F4 free (tried in the owner's game).
+
 ## Window over the game (Linux, step 14b1)
 
 **Choice.** A second egui viewport, an X11 window *override-redirect* (`with_override_redirect`, `with_window_type(Tooltip)`, `with_active(false)` of `egui::ViewportBuilder`), placed from the pointer and the active window read through `x11rb` (`QueryPointer`, `_NET_ACTIVE_WINDOW`, `GetGeometry`); the click in the game that closes it seen by polling the buttons of `QueryPointer` while it is open
