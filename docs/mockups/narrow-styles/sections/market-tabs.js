@@ -51,8 +51,11 @@ const mkItemRow = (entry, { index, open, lang }) => {
   return `<div class="mk-item ${index % 2 ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
     + `${open && !currency ? "<span></span>" : worth}<span class="mk-age">${entry.age}</span><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
 };
-// Where the history is cleared, in three leads (`state.clear`): "end", under the last row; "settings"; "tabs", an icon at
-// the end of the band of the tabs. The same after each: the invitation of the first launch, and a bubble to undo it.
+// Where the history is cleared (`state.clear`), always in view, whatever is unfolded: "icon" or "word", at the end of the
+// band of the tabs; "band", over the list, at the place of the search of the market; "status", in the status bar. Red
+// under the pointer, or always (VARIANTS.clearRed). Set aside by the owner on 2026-12-28: under the last row, too far
+// down once an item shows its offers; a button to hold until it fills. Then the invitation of the first launch, and a
+// bubble to undo it.
 const MK_TRASH = size => svg(size, '<path d="M2.5 4.3h11"/><path d="M6.2 4.3V2.6h3.6v1.7"/><path d="M4 4.3l.6 9h6.8l.6-9"/><path d="M6.7 6.9v3.9M9.3 6.9v3.9"/>');
 const mkCleared = `<div class="app-notice mk-cleared"><span class="app-notice-text">${MK_ITEMS.length} items cleared.</span><span class="pill" data-mk-undo>Undo</span></div>`;
 const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((entry, index) => {
@@ -62,19 +65,23 @@ const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((ent
   const inside = entry.currency ? mkDetail(mkFind(entry.currency), { searched: state.searched, lang })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
-}).join("") + ((state.shown || 10) < MK_ITEMS.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "")
-  + (state.clear === "end" ? `<div class="mk-end"><span class="pill" data-mk-clear-all>Clear the history</span></div>` : "");
+}).join("") + ((state.shown || 10) < MK_ITEMS.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
 
 const mkWin = state => {
   const lang = state.lang || "en";
   const tabs = MK_TEXT[lang].tabs.map((name, index) => `<span class="${index === state.tab ? "on" : ""}" data-mk-tab="${index}">${name}</span>`).join("");
   const market = state.tab === 1;
-  const trash = !market && state.clear === "tabs" && !state.cleared ? `<div class="mk-trash" data-mk-clear-all title="Clear the history">${MK_TRASH(15)}</div>` : "";
+  const clearing = !market && !state.cleared && state.clear;
+  const wipe = (kind, label) => clearing === kind ? `<span class="mk-wipe is-${kind}" data-mk-clear-all title="Clear the history">${label}</span>` : "";
+  const trash = wipe("icon", MK_TRASH(15)) + wipe("word", "Clear");
+  const band = clearing === "band" ? `<div class="mk-count"><span>${MK_ITEMS.length} items</span>${wipe("band", "Clear")}</div>` : "";
+  const status = foot(lang === "fr" ? "poe2scout il y a 12m · échange GGG il y a 2m" : undefined);
   const body = !market && state.cleared ? `${ovEmptyNote}${mkCleared}`
     : !market && state.before ? ovEmptyNote
-    : `${market ? mkSearchField(state, lang) : ""}<div class="mk-body app-scroller">${market ? mkList(state, lang) : mkHistory(state, lang)}</div><span class="app-scroll-bar"></span>`;
+    : `${market ? mkSearchField(state, lang) : band}<div class="mk-body app-scroller">${market ? mkList(state, lang) : mkHistory(state, lang)}</div><span class="app-scroll-bar"></span>`;
   return `<div class="win mk-win ${state.low ? "is-low" : ""}">${rpTopBar({ fr: lang === "fr" }).replaceAll("Forbidden Rites", "Conquerors of Wraeclast")}`
-    + `<div class="sb-tabs">${tabs}<i class="sb-mark"></i>${trash}</div>${body}${foot(lang === "fr" ? "poe2scout il y a 12m · échange GGG il y a 2m" : undefined)}</div>`;
+    + `<div class="sb-tabs">${tabs}<i class="sb-mark"></i>${trash}</div>${body}`
+    + `${clearing === "status" ? status.replace('class="foot a">', 'class="foot a mk-foot"><span>').replace("</div>", `</span>${wipe("status", "Clear the history")}</div>`) : status}</div>`;
 };
 
 // The state of each live window: its tab, the category, the row or the item unfolded, one at a time, and the text typed.
@@ -83,8 +90,10 @@ const MK_WINDOWS = {
   market: { ...MK_START },
   unfolded: { ...MK_START, category: "Essences", row: "Essences/Perfect Essence of Battle" },
   history: { ...MK_START, tab: 0 },
-  clearEnd: { ...MK_START, tab: 0, item: null, clear: "end" },
-  clearTabs: { ...MK_START, tab: 0, item: null, clear: "tabs" },
+  clearIcon: { ...MK_START, tab: 0, clear: "icon" },
+  clearWord: { ...MK_START, tab: 0, clear: "word" },
+  clearBand: { ...MK_START, tab: 0, clear: "band" },
+  clearStatus: { ...MK_START, tab: 0, clear: "status" },
   fr: { ...MK_START, lang: "fr", category: "Runes" },
   low: { ...MK_START, low: true, category: "Currency" },
   before: { ...MK_START, tab: 0, before: true },
@@ -170,18 +179,11 @@ document.addEventListener("input", event => {
 // The sheet is drawn again at each choice of the header: the slots are filled again.
 new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { childList: true });
 
-// Lead B, the settings: a group of its own in General, with what it holds.
-const mkSettings = () => sbWin({}).replace('<div class="disclaimer">', `<div class="field"><span class="label">Item history</span>
-  <div class="mk-setting"><span>${MK_ITEMS.length} of 50 items</span><span class="pill">Clear the history</span></div></div><div class="disclaimer">`);
-const MK_SETTINGS = `<div data-mk-settings></div>`;
-const mkFillSettings = () => document.querySelectorAll("[data-mk-settings]").forEach(slot => { slot.innerHTML = mkSettings(); sbPlaceMark(slot); });
-new MutationObserver(mkFillSettings).observe(document.getElementById("sheet"), { childList: true });
-window.addEventListener("load", () => document.fonts.ready.then(() => document.querySelectorAll("[data-mk-settings]").forEach(sbPlaceMark)));
-
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
-  ["To choose · Clear, lead A: under the last row (advised). Click it, then Undo", mkSlot("clearEnd")],
-  ["To choose · Clear, lead B: in the settings, General", MK_SETTINGS],
-  ["To choose · Clear, lead C: an icon at the end of the tabs. Click it, then Undo", mkSlot("clearTabs")],
+  ["To choose · Clear 1: an icon at the end of the tabs (advised)", mkSlot("clearIcon")],
+  ["To choose · Clear 2: a word at the end of the tabs", mkSlot("clearWord")],
+  ["To choose · Clear 3: a band over the list, where the market has its search", mkSlot("clearBand")],
+  ["To choose · Clear 4: in the status bar", mkSlot("clearStatus")],
   ["Live · Market, at the opening. Search, open a category, unfold a currency, star it, search its offers", mkSlot("market")],
   ["Live · Market, a currency unfolded", mkSlot("unfolded")],
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],

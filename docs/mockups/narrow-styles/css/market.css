@@ -105,14 +105,20 @@
 .mk-opened .stats-toggle { margin-top: 12px; }
 .mk-opened .stats-toggle .trade { margin: 0 0 0 auto; }
 
-/* Clear the history, in three leads: under the last row, in the settings, at the end of the band of the tabs; the
-   bubble that undoes it, over the status bar. */
-.mk-end { display: flex; justify-content: center; padding: 14px; }
-.mk-end .pill, .mk-setting .pill { color: var(--weak); }
-.mk-end .pill:hover, .mk-setting .pill:hover { color: var(--accent); }
-.mk-setting { display: flex; align-items: center; justify-content: space-between; }
-.mk-trash { margin: 0 -14px 0 auto; width: 48px; display: grid; place-items: center; color: var(--weak); cursor: pointer; }
-.mk-trash:hover { color: var(--accent); }
+/* Clear the history, in four leads, always in view: weak at rest, lit in the red of the Corrupted tag under the pointer;
+   "always", red at rest too. The bubble that undoes it, over the status bar. */
+.mk-wipe { display: grid; place-items: center; color: var(--weak); font-weight: 600; cursor: pointer; }
+.sb-tabs .mk-wipe { margin-left: auto; padding: 0; }
+.sb-tabs .mk-wipe.is-icon { width: 48px; margin-right: -14px; }
+.sb-tabs .mk-wipe.is-word { margin-right: -14px; padding: 0 14px; font-size: 12.5px; }
+.mk-count { display: flex; align-items: stretch; justify-content: space-between; height: 32px; padding-left: 14px; background: var(--bg-b); color: var(--weak); font-size: 12.5px; }
+.mk-count > span:first-child { align-self: center; }
+.mk-count .mk-wipe { padding: 0 14px; }
+.mk-foot { display: flex; align-items: stretch; justify-content: space-between; padding: 0 0 0 14px; }
+.mk-foot > span:first-child { padding: 6px 0; }
+.mk-foot .mk-wipe { padding: 0 14px; font-weight: 500; }
+[data-clear-red="always"] .mk-wipe { color: var(--fall); }
+.sb-tabs .mk-wipe:hover, .mk-wipe:hover { background: var(--state-corrupted-bg); color: var(--state-corrupted) !important; }
 .app-notice.mk-cleared { top: auto; bottom: 40px; left: 50%; width: 230px; transform: translateX(-50%); }
 
 @media (prefers-reduced-motion: reduce) { .mk-chevron { transition: none; } }
