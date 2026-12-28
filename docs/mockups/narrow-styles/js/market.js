@@ -106,8 +106,8 @@ document.addEventListener("pointerover", event => {
   });
 });
 
-// What a currency unfolds: the graph of its 7 days; at the right, on the dark of the band of the tabs, its price in the other
-// orbs and what is exchanged (owner, 2026-12-29); then the search of an item, or its offers once `searched`.
+// What a currency unfolds: the graph of its 7 days; at the right, its price in the other orbs and what is exchanged (owner,
+// 2026-12-29); then the search of an item, or its offers once `searched`.
 const mkDetail = (currency, { searched, lang, still }) => {
   const t = MK_TEXT[lang];
   const others = currency.others?.length
