@@ -7,11 +7,16 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
+  // Open (26b2): the graph of a currency unfolded (js/market-graphs.js), and the currency the twelve looks show.
+  sample: { label: "Currency of the graphs", options: { hinekora: "Hinekora's Lock", mirror: "Rising", greater: "Falling", flat: "Flat" }, fallback: "hinekora" },
+  graph: { label: "Graph in the windows", options: Object.fromEntries(Array.from({ length: 13 }, (_, look) => [look, `${look}`])), fallback: "0" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.
 const SLIDERS = {
-  // None open: the depth, the softness and the opacities of the relief of the controls were settled by the owner
+  // Open (26b2): 0 %, straight lines; 50 %, never past the price of a day; 100 %, rounder, a little past them.
+  smooth: { label: "Smoothing of the curves", min: 0, max: 100, step: 5, unit: "%", fallback: 50, variable: "--curve-smooth" },
+  // The depth, the softness and the opacities of the relief of the controls were settled by the owner
   // on 2026-11-19 (css/soft-relief.css), the sizes of the countdown of the waiting block on 2026-12-26
   // (css/offers.css).
 };

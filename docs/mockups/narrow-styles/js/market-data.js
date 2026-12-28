@@ -6,8 +6,8 @@ const MARKET = [
   { name: "Currency", count: 38, rows: [
     ["divine", "Divine Orb", "Orbe divin", "20.4", "c", 0, -26, "1.7M", [27.7, 26.1, 24.1, 24.8, 24.8, 23.6, 20.8, 20.4], [["395", "ex"]], 659972974],
     ["chaos", "Chaos Orb", "Orbe du chaos", "19", "ex", 0, 69, "18.6M", [11.5, 12.3, 12.8, 14.0, 15.3, 16.2, 17.9, 19.4], [["0.05", "div"]], 361253259],
-    ["mirror", "Mirror of Kalandra", "Miroir de Kalandra", "2.8K", "div", 0, 39, "45", [2010.0, 2030.0, 1970.0, 1970.0, 2070.0, 2440.0, 2710.0, 2800.0], [["57.1K", "c"], ["1106.6K", "ex"]], 49798525],
-    ["hinekoras-lock", "Hinekora's Lock", "Mèche de cheveux d'Hinekora", "527", "div", 0, 4, "180", [509.0, 485.0, 447.0, 417.0, 402.0, 462.0, 546.0, 527.0], [["10.7K", "c"], ["208.2K", "ex"]], 37484710],
+    ["mirror", "Mirror of Kalandra", "Miroir de Kalandra", "2.8K", "div", 0, 39, "45", [2010.0, 2030.0, 1970.0, 1970.0, 2070.0, 2440.0, 2710.0, 2800.0], [["57.1K", "c"], ["1.1M", "ex"]], 49798525],
+    ["hinekoras-lock", "Hinekora's Lock", "Mèche de cheveux d'Hinekora", "527", "div", 0, 4, "180", [509.0, 485.0, 447.0, 417.0, 402.0, 462.0, 546.0, 527.0], [["10.7K", "c"], ["208K", "ex"]], 37484710],
     ["annul", "Orb of Annulment", "Orbe d'annulation", "8.17", "c", 0, -16, "136K", [9.68, 10.2, 9.56, 8.98, 8.94, 8.75, 8.32, 8.17], [["0.4", "div"], ["158", "ex"]], 21608402],
     ["perfect-chaos-orb", "Perfect Chaos Orb", "Orbe du chaos parfait", "3.51", "div", 0, 30, "13.4K", [2.7, 2.65, 2.51, 2.12, 2.34, 2.8, 3.49, 3.51], [["71.4", "c"], ["1.4K", "ex"]], 18569678],
     ["perfect-exalted-orb", "Perfect Exalted Orb", "Orbe exalté parfait", "2.4", "div", 0, -6, "18.7K", [2.54, 2.51, 2.37, 2.0, 2.0, 2.16, 2.38, 2.4], [["48.9", "c"], ["949", "ex"]], 17717904],
@@ -334,7 +334,7 @@ const MARKET = [
     ["voranas-saga", "Vorana's Saga", "Saga de Vorana", "1.26", "c", 0, -33, "1.3K", [1.89, 1.85, 1.77, 1.63, 1.5, 1.5, 1.44, 1.26], [["0.06", "div"], ["24", "ex"]], 31931],
   ] },
   { name: "Lineage Gems", count: 73, rows: [
-    ["atziris-communion", "Atziri's Communion", "Communion d'Atziri", "267", "div", 0, 65, "186", [162.0, 177.0, 180.0, 168.0, 177.0, 191.0, 232.0, 267.0], [["5.4K", "c"], ["105.5K", "ex"]], 19617852],
+    ["atziris-communion", "Atziri's Communion", "Communion d'Atziri", "267", "div", 0, 65, "186", [162.0, 177.0, 180.0, 168.0, 177.0, 191.0, 232.0, 267.0], [["5.4K", "c"], ["106K", "ex"]], 19617852],
     ["voranas-siege", "Vorana's Siege", "Siège de Vorana", "37.6", "div", 0, 5, "1.2K", [35.8, 34.7, 36.4, 35.9, 36.2, 36.3, 38.2, 37.6], [["764", "c"], ["14.8K", "ex"]], 18028086],
     ["uul-netols-embrace", "Uul-Netol's Embrace", "Étreinte d'Uul-Netol", "204", "div", 0, -3, "130", [209.0, 195.0, 169.0, 159.0, 163.0, 200.0, 203.0, 204.0], [["4.2K", "c"], ["80.6K", "ex"]], 10477936],
     ["diallas-desire", "Dialla's Desire", "Désir de Dialla", "122", "div", 0, 44, "217", [84.8, 94.4, 106.0, 101.0, 119.0, 125.0, 112.0, 122.0], [["2.5K", "c"], ["48.1K", "ex"]], 10436348],

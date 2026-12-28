@@ -63,7 +63,7 @@ const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((ent
   // item moves none of them.
   const row = mkItemRow(entry, { index, open, lang, even: index % 2 === 0 });
   if (!open) return row;
-  const inside = entry.currency ? mkDetail(mkFind(entry.currency), { searched: state.searched, lang, look: state.look })
+  const inside = entry.currency ? mkDetail(mkFind(entry.currency), { searched: state.searched, lang })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
 }).join("") + ((state.shown || 10) < MK_ITEMS.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
@@ -87,9 +87,7 @@ const MK_START = { tab: 1, typed: "", category: "Popular", row: null, item: 0 };
 const MK_WINDOWS = {
   market: { ...MK_START },
   unfolded: { ...MK_START, category: "Essences", row: "Essences/Perfect Essence of Battle" },
-  soft: { ...MK_START, tab: 0, item: 1, look: "soft" },
-  trend: { ...MK_START, tab: 0, item: 1, look: "trend" },
-  marks: { ...MK_START, tab: 0, item: 1, look: "marks" },
+  currency: { ...MK_START, tab: 0, item: 1 },
   history: { ...MK_START, tab: 0 },
   folded: { ...MK_START, tab: 0, item: null },
   fr: { ...MK_START, lang: "fr", category: "Runes" },
@@ -172,9 +170,7 @@ document.addEventListener("input", event => {
 new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { childList: true });
 
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
-  ["To choose · Curve 1: white, over a shade that fades", mkSlot("soft")],
-  ["To choose · Curve 2: green when the price rises, red when it falls (advised)", mkSlot("trend")],
-  ["To choose · Curve 3: white, the highest and the lowest prices written", mkSlot("marks")],
+  ["Live · Item History, a currency unfolded, with the graph chosen at the top of the page", mkSlot("currency")],
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
   ["Live · Item History, everything folded", mkSlot("folded")],
   ["Live · Market, at the opening. Search, open a category, unfold a currency, search its offers", mkSlot("market")],

@@ -59,24 +59,16 @@
 .mk-change.is-up { color: var(--rise); }
 .mk-change.is-down { color: var(--fall); }
 
-/* A currency unfolded: the curve of its 7 days, what was exchanged, its price in the other orbs, then
-   the search of the offers, as under an item. */
+/* A currency unfolded: the graph of its 7 days at the left, its price in the other orbs and what was exchanged at the
+   right, then the search of the offers, as under an item. */
 .mk-detail { background: var(--bg-a); }
-.mk-detail-body { padding: 8px 14px 12px; }
-.mk-curve-box { position: relative; color: var(--text); }
-.mk-curve-box.is-up { color: var(--rise); }
-.mk-curve-box.is-down { color: var(--fall); }
-.mk-curve { display: block; width: 100%; height: 96px; overflow: visible; }
-.mk-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.mk-now, .mk-dot { position: absolute; border-radius: 50%; background: currentColor; }
-.mk-now { right: -3.5px; width: 7px; height: 7px; margin-top: -3.5px; }
-.mk-now::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: currentColor; opacity: .22; }
-.mk-dot { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; }
-.mk-mark { position: absolute; color: var(--weak); font: 500 11.5px/13px var(--font-number); white-space: nowrap; }
-.mk-ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--faint); font-size: 11.5px; }
-.mk-facts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13px; }
-.mk-others { display: flex; gap: 12px; }
-.mk-others .mk-price { color: var(--weak); font-size: 12.5px; }
+.mk-detail-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 12px 14px 12px; }
+/* The canvas passes the graph by 10 px on each side, for its dots and its lights (MK_BLEED). */
+.mk-graph { display: block; width: calc(100% + 20px); height: 116px; margin: -10px; }
+.mk-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+.mk-known { display: flex; flex-direction: column; justify-content: space-between; min-width: 104px; font-size: 13px; white-space: nowrap; }
+.mk-known > div { display: grid; gap: 7px; justify-items: start; }
+.mk-known .mk-price { font-size: 13.5px; }
 
 /* Ten more: the double chevron of the offers, in a list without band. */
 .mk-body .more.mk-more { margin: 0; height: 30px; }
@@ -111,3 +103,10 @@
 .app-notice.mk-cleared { top: auto; bottom: 40px; left: 50%; width: 230px; transform: translateX(-50%); }
 
 @media (prefers-reduced-motion: reduce) { .mk-chevron { transition: none; } }
+
+/* The twelve graphs, three by line, that to compare alone on its own. */
+.row:has(> .slot > .mk-card) { flex-wrap: wrap; width: 1340px; gap: 32px 40px; }
+.slot:has(> [data-mk-card="0"]) { margin-right: 920px; }
+.mk-card { background: var(--bg-b); color: var(--text); font: var(--body-size)/1.4 var(--font-body); }
+.mk-card .mk-item { position: static; pointer-events: none; }
+.mk-card p { margin: 0; padding: 8px 14px 10px; color: var(--weak); font-size: 12.5px; }
