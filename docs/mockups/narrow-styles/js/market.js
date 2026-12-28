@@ -3,11 +3,11 @@
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
-    worth: "Also worth", traded: "Exchanged", hourly: value => `<b>${value}</b> per hour`,
+    worth: "Also worth", traded: "Exchanged", hourly: value => `${value}<i>/h</i>`,
     nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], date: (day, month) => `${day} ${month}`, colon: " : ",
-    worth: "Vaut aussi", traded: "Échangés", hourly: value => `<b>${value}</b> par heure`,
+    worth: "Vaut aussi", traded: "Échangés", hourly: value => `${value}<i>/h</i>`,
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Provisional: the owner reads the names of the game later.
