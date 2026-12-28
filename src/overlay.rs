@@ -48,11 +48,13 @@ pub use self::pointer::PointerWatch;
 #[cfg(not(target_os = "linux"))]
 pub use self::unsupported::Activation;
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+pub use self::unsupported::ProbeDesktop;
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub use self::unsupported::{KeyboardFocus, PointerWatch, Veil};
 #[cfg(target_os = "windows")]
-pub use self::windows::{KeyboardFocus, Veil, give_keyboard_back, is_ours};
+pub use self::windows::{KeyboardFocus, ProbeDesktop, Veil, give_keyboard_back, is_ours};
 #[cfg(target_os = "linux")]
-pub use self::x11::{Activation, KeyboardFocus, Veil};
+pub use self::x11::{Activation, KeyboardFocus, ProbeDesktop, Veil};
 
 use std::time::{Duration, Instant};
 
@@ -214,6 +216,8 @@ struct Pending {
     /// When it prepared the clipboard, which its item carries.
     copy: Instant,
     told: Instant,
+    /// Probe 26a2: the market opened for it, no item having come in time.
+    market_opened: bool,
 }
 
 /// The window, open.
@@ -264,6 +268,10 @@ impl State {
 
 /// When the window shows: from the item the hotkey copied until the player leaves the window or
 /// the game.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "probe 26a2, throwaway: one more for the market"
+)]
 #[derive(Debug, Default)]
 pub struct Overlay {
     /// Where the window shows and what closes it, while it is open.
@@ -280,6 +288,8 @@ pub struct Overlay {
     /// The player left the window without a click that the desktop sees
     /// ([`Self::close_and_give_back`]) since [`Self::take_back_to_game`] was last asked.
     back_to_game: bool,
+    /// Probe 26a2: the open window shows the search of the market, not an item.
+    market: bool,
 }
 
 impl Overlay {
@@ -321,6 +331,7 @@ impl Overlay {
             target,
             copy,
             told: now,
+            market_opened: false,
         });
     }
 
@@ -346,6 +357,7 @@ impl Overlay {
                     };
                     self.shown = target.map(|target| Shown { target, state });
                     self.openings += 1;
+                    self.market = false;
                 }
                 true
             }
@@ -379,6 +391,36 @@ impl Overlay {
             log::info!("No item came from the price-check hotkey (an empty cell?)");
         }
         left
+    }
+
+    /// Probe 26a2: opens the market once the last hotkey has waited `wait` for its item, where
+    /// it was pressed; an item that comes later takes its place ([`Self::copied`]). The window
+    /// stays until a click outside it or Esc. While the hotkey waits, the time left.
+    pub fn open_market_after(&mut self, wait: Duration, now: Instant) -> Option<Duration> {
+        let pending = self.pending.as_mut()?;
+        if pending.market_opened || self.is_off {
+            return None;
+        }
+        let target = pending.target?;
+        let waited = now.saturating_duration_since(pending.told);
+        let left = wait.checked_sub(waited).filter(|left| !left.is_zero());
+        if left.is_none() {
+            pending.market_opened = true;
+            self.shown = Some(Shown {
+                target,
+                state: State::OnClick,
+            });
+            self.market = true;
+            self.openings += 1;
+            log::info!("Probe: no item after {waited:?}, the market opens");
+        }
+        left
+    }
+
+    /// Probe 26a2: while the window shows the market, a number that changes each time it opens.
+    #[must_use]
+    pub fn market_opening(&self) -> Option<u64> {
+        (self.market && self.shown.is_some()).then_some(self.openings)
     }
 
     /// Takes in what the thread of the pointer tells, at `now`, the window at `window`:
@@ -544,10 +586,11 @@ impl Overlay {
         }
     }
 
-    /// A hotkey waits for its item.
+    /// A hotkey waits for its item; probe 26a2: no longer once the market opened for it, so
+    /// that the window becomes the active one on a single screen.
     #[must_use]
     pub fn waiting(&self) -> bool {
-        self.pending.is_some()
+        self.pending.is_some_and(|pending| !pending.market_opened)
     }
 
     /// Where the window shows, while it is open.

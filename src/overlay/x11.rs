@@ -15,10 +15,12 @@ use crate::x11::Session;
 
 mod activation;
 mod keyboard;
+mod probe;
 mod veil;
 
 pub use self::activation::Activation;
 pub use self::keyboard::KeyboardFocus;
+pub use self::probe::ProbeDesktop;
 pub use self::veil::Veil;
 
 /// How long the desktop may take to show the window over the game, or to do what it was asked for

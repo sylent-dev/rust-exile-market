@@ -18,6 +18,8 @@ use crate::overlay::{
 };
 use crate::ui::{self, KeyboardOwner};
 
+// Probe 26a2, throwaway: the search of the market.
+mod probe;
 // The window of the veil of Windows; its builder is tested on Linux too.
 #[cfg(any(target_os = "windows", test))]
 mod veil_viewport;
@@ -46,6 +48,8 @@ pub(super) struct OverlayWindow {
     /// The veil over the game while it is pinned: on Linux, a window of its own that takes the
     /// click that closes it; on Windows, a window the application draws (`veil_viewport`).
     veil: Veil,
+    /// Probe 26a2, throwaway: the search of the market, shown when a hotkey copied nothing.
+    probe: probe::Probe,
 }
 
 impl OverlayWindow {
@@ -61,6 +65,7 @@ impl OverlayWindow {
             keyboard: KeyboardFocus::new(),
             activation: Activation::new(),
             veil: Veil::new(),
+            probe: probe::Probe::new(),
         }
     }
 
@@ -114,6 +119,16 @@ impl OverlayWindow {
     /// from the game then, watches the pointer while it is open, with where the veil is, and
     /// asks for the frames it waits for and for those drawn while the main window is hidden.
     pub(super) fn follow(&mut self, ctx: &Context, hotkey: &mut PriceCheckHotkey, now: Instant) {
+        // Probe 26a2: the market opens once the hotkey has waited for its item; a window that
+        // opens is laid out once before it shows.
+        let was_open = self.overlay.shown().is_some();
+        if let Some(left) = self.overlay.open_market_after(self.probe.wait(), now) {
+            ctx.request_repaint_after(left);
+        }
+        if !was_open && self.overlay.market_opening().is_some() {
+            self.item_height = None;
+            ctx.request_repaint();
+        }
         if let Some(left) = self.overlay.expire(now) {
             ctx.request_repaint_after(left);
         }
@@ -227,6 +242,9 @@ impl OverlayWindow {
         desk: &mut Desk,
         content: &mut impl FnMut(&mut Ui, &mut Desk, KeyboardOwner) -> DrawnItem,
     ) -> (DrawnItem, bool) {
+        if let Some(opening) = self.overlay.market_opening() {
+            return self.draw_probe(ui, opening);
+        }
         // On a single screen, where the window is the active one, the keys are the game's
         // (Tab its map, Space its dodge, 1 to 5 its flasks and charms) unless a field is
         // edited: only Esc does something, below, so that they neither move the keyboard
@@ -265,6 +283,40 @@ impl OverlayWindow {
         // edited.
         #[cfg(target_os = "windows")]
         self.keyboard.give_back(overlay_frame(ui, editing));
+        (drawn, editing)
+    }
+
+    /// Probe 26a2: draws the search of the market in place of an item; its search edited takes
+    /// the keyboard as a min or max field does, at its opening or at a click by its switch, and
+    /// Esc or its Close button closes the window, the keyboard back to the game.
+    fn draw_probe(&mut self, ui: &mut Ui, opening: u64) -> (DrawnItem, bool) {
+        if self.activation.escape_closes() {
+            keep_only_esc(ui);
+        }
+        let status = probe::Status {
+            visible: self.item_height.is_some(),
+            place: self.place,
+            window_holds: self.keyboard.held(),
+            window_active: self.activation.holds(),
+        };
+        let drawn = self.probe.show(ui, opening, &status);
+        let editing = ui.ctx().text_edit_focused();
+        if drawn.close {
+            self.overlay.escaped();
+            ui.ctx().request_repaint();
+        }
+        // Under X11, the keyboard is asked for again until the window shows.
+        if cfg!(target_os = "linux") && editing && !self.keyboard.held() && !self.activation.holds()
+        {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(20));
+        }
+        #[cfg(target_os = "windows")]
+        self.keyboard.give_back(overlay_frame(ui, editing));
+        let drawn = DrawnItem {
+            height: drawn.height,
+            request: None,
+        };
         (drawn, editing)
     }
 

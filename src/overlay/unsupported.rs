@@ -146,3 +146,33 @@ impl KeyboardFocus {
         false
     }
 }
+
+/// Probe 26a2, throwaway: nothing to read on this system (macOS).
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[derive(Default)]
+pub struct ProbeDesktop;
+
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[expect(clippy::unused_self, reason = "the interface of the probe of Linux")]
+impl ProbeDesktop {
+    /// The stand-in.
+    #[must_use]
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// No key read.
+    pub fn keys_down(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// Nothing to tell.
+    pub fn report(&mut self) -> String {
+        String::new()
+    }
+
+    /// Nothing asked.
+    pub fn take_foreground(&mut self, _place: Option<super::ScreenRect>) -> Option<String> {
+        None
+    }
+}

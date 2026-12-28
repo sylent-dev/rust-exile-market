@@ -41,6 +41,8 @@ pub struct KeyboardFocus<F = XFocus> {
     focus: LazyConnection<F>,
     editing: bool,
     held: Option<Held>,
+    /// Probe 26a2: how many times the keyboard was asked for since the field is edited.
+    tries: u32,
 }
 
 impl KeyboardFocus {
@@ -66,6 +68,7 @@ impl<F: Focus> KeyboardFocus<F> {
             focus: LazyConnection::new(connect, "The window over the game can't take the keyboard"),
             editing: false,
             held: None,
+            tries: 0,
         }
     }
 
@@ -75,10 +78,15 @@ impl<F: Focus> KeyboardFocus<F> {
     pub fn follow(&mut self, editing: bool) -> bool {
         if editing != std::mem::replace(&mut self.editing, editing) {
             if editing {
+                self.tries = 0;
                 self.take();
             } else {
                 self.give_back();
             }
+        } else if editing && self.held.is_none() && self.tries < 30 {
+            // Probe 26a2: the search of the market is edited before its window shows.
+            self.tries += 1;
+            self.take();
         }
         self.held.is_some()
     }
@@ -180,10 +188,11 @@ impl Focus for XFocus {
         // The window over the game is a child of the root window, without the frame of the
         // window manager.
         let window = self.session.pointer()?.child;
-        if window == x11rb::NONE {
-            return Ok(None);
+        if window != x11rb::NONE && self.session.is_overlay(window)? {
+            return Ok(Some(window));
         }
-        Ok(self.session.is_overlay(window)?.then_some(window))
+        // Probe 26a2: the market takes the keyboard at its opening, wherever the pointer is.
+        self.session.overlay()
     }
 
     fn active(&mut self) -> Result<Option<Window>> {

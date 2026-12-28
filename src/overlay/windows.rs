@@ -11,9 +11,11 @@ use winsafe::HWND;
 use super::game_focus::{self, Desktop, Frame, GameFocus, KeyboardBack};
 
 mod mouse_hook;
+mod probe;
 mod veil;
 
 pub(super) use self::mouse_hook::pointer_source;
+pub use self::probe::ProbeDesktop;
 pub use self::veil::Veil;
 
 /// The game, shared with the price-check hotkey, which gives it the focus back before its copy
