@@ -11,6 +11,7 @@ One entry, 40 words at most: what a player or the code loses, the lead, what it 
 - **The field of a DPS can be one under the DPS beside it** (2026-12-18): 57.6 shows 58, with 57 in its field. Round both down, or give the tooltip its decimal; mock-up first.
 - **A percent written two ways in English** (2026-12-26): "90 %" for the share of a filter, "20%" everywhere else. The owner's choice; three messages.
 - **The keyboard focus doesn't show** on an unchecked box or radio (2026-11-20), the chevron of more offers, the block that starts the search and the buttons of an offer's tooltip (2026-12-27). For the players who use Tab; mock-up first.
+- **Motion when the system asks for reduced motion** (2026-12-28): the icons and pills still move, only the mock-up stops. egui 0.38 doesn't tell it: read it on each system, then animate in no time.
 - **A more discreet bug icon** once the issues are fewer (owner, 2026-11-04): fainter, or moved to the settings.
 - **"Copy the log" as "Copy the report"** in the bug report, ready to paste into the Discord, open since v0.3.0.
 

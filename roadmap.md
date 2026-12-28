@@ -8,11 +8,12 @@ What comes next, in the order it is done, one version after the other, then what
 
 ## v0.7.0, the market
 
-- [ ] **D2, lighter documents: `specs.md`** (Opus 5.6; split accepted by the owner on 2026-12-27): the rules of today with their reason, without their history, the rejected leads nor the French texts; a case leaves once its test is found, a measure once a note holds it; the titles named by the code stay. No code, no hand test.
+- [x] **D2, lighter documents: `specs.md`** (Opus 5.6; split accepted by the owner on 2026-12-27): the rules of today with their reason, without their history, the rejected leads nor the French texts; a case leaves once its test is found, a measure once a note holds it; the titles named by the code stay. No code, no hand test.
   - [x] **D2a, Stat filters** (#384).
-  - [x] **D2b, Offers block and Price block** (7,800 words, 4,800 now; #385): (1) this line; (2) the price block; (3) the offers block.
-  - [x] **D2c, Item block and Item detection** (8,900 words, 4,900 now; #385): (1) the item detection; (2) the item block and this line.
-  - [ ] **D2d, Window over the game, Window layout and Error handling** (7,400 words), then, after a stop, **D2e, the rest** (9,500 words: Settings, Bug report, Updates, Local files, the visual style): one pull request.
+  - [x] **D2b, Offers block and Price block** (#385).
+  - [x] **D2c, Item block and Item detection** (#385).
+  - [x] **D2d, Window over the game, Window layout and Error handling** (7,400 words, 3,400 now): (1) the archive of D2b and D2c; (2) the window over the game; (3) the window layout, the error handling and this line.
+  - [x] **D2e, the rest** (9,200 words, 4,000 now; in the pull request of D2d): (1) the visual style; (2) the settings, the updates, the bug report, the data sources, the local files and this line.
 - [ ] **26a, the structure, the probe and what poe2scout gives** (with 25a1; drawing on Opus 5.6, probe on Fable 5.2)
 - [ ] **26b, the wireframes, the mock-up and `specs.md`** (Opus 5.6; the market and the pill of 25a in one mock-up)
 - [ ] **26c, the favorites and the search** (Opus 5.6)
