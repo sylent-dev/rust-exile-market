@@ -105,4 +105,14 @@
 .mk-opened .stats-toggle { margin-top: 12px; }
 .mk-opened .stats-toggle .trade { margin: 0 0 0 auto; }
 
+/* Clear the history, in three leads: under the last row, in the settings, at the end of the band of the tabs; the
+   bubble that undoes it, over the status bar. */
+.mk-end { display: flex; justify-content: center; padding: 14px; }
+.mk-end .pill, .mk-setting .pill { color: var(--weak); }
+.mk-end .pill:hover, .mk-setting .pill:hover { color: var(--accent); }
+.mk-setting { display: flex; align-items: center; justify-content: space-between; }
+.mk-trash { margin: 0 -14px 0 auto; width: 48px; display: grid; place-items: center; color: var(--weak); cursor: pointer; }
+.mk-trash:hover { color: var(--accent); }
+.app-notice.mk-cleared { top: auto; bottom: 40px; left: 50%; width: 230px; transform: translateX(-50%); }
+
 @media (prefers-reduced-motion: reduce) { .mk-chevron { transition: none; } }
