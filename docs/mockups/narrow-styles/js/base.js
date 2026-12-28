@@ -11,7 +11,6 @@ const VARIANTS = {
   // (sections/market-graphs.js), in the windows too.
   sample: { label: "Currency", options: { hinekora: "Hinekora's Lock", mirror: "Rising", greater: "Falling", flat: "Flat" }, fallback: "hinekora" },
   layout: { label: "Layout", options: Object.fromEntries([13, 14, 15, 16, 17, 18].map(number => [number, `${number}`])), fallback: "13" },
-  median: { label: "Median of the 7 days", options: { none: "None", line: "Line", price: "Line and price" }, fallback: "price" },
   bars: { label: "Bars", options: Object.fromEntries(Array.from({ length: 12 }, (_, look) => [19 + look, `${19 + look}`])), fallback: "19" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the

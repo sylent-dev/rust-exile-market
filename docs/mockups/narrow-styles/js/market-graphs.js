@@ -248,7 +248,8 @@ const mkGraph = (currency, look, lang) => `<canvas class="mk-graph" data-mk-grap
 const mkWritten = (currency, price) => `${mkAmount(currency.turned ? 1 / price : price)}${currency.turned ? " = 1" : ""} ${currency.orb}`;
 // The price of the day `index` in its orb, as "7 days ago: 509 div".
 const mkPast = (currency, index, lang) => MK_TEXT[lang].ago(currency.days.length - 1 - index, mkWritten(currency, currency.days[index]));
-// The median of the 7 days, without now, which is read against it (owner, 2026-12-28). Not the mean, that one wild day
+// The median of the 7 days, without now, which is read against it: its price under the graph, without a line across the
+// bars (owner, 2026-12-28). Not the mean, that one wild day
 // carries away: 348 for the Idol of Eramir, fallen from 2340 to 11 in the week, whose median is 14.3.
 const mkMedian = days => {
   const sorted = days.slice(0, -1).sort((one, other) => one - other);
@@ -272,7 +273,7 @@ const mkPaint = (canvas, seconds, still, color) => {
   canvas.mkSeen = seconds;
   const hover = canvas.mkHover ?? null;
   const gap = chosen.barGap;
-  const key = [w, h, window.devicePixelRatio, gap, theme, hover, chosen.median].join();
+  const key = [w, h, window.devicePixelRatio, gap, theme, hover].join();
   if (key === canvas.mkKey && !moves) return;
   const size = [clientWidth, clientHeight].map(side => Math.round(side * window.devicePixelRatio));
   if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size;
@@ -288,22 +289,15 @@ const mkPaint = (canvas, seconds, still, color) => {
   const [low, high] = [Math.min(...days), Math.max(...days)];
   const span = Math.max(high - low, .1 * (high + low) / 2);
   const wide = (w - gap * (days.length - 1)) / days.length;
-  const place = price => .5 + (price - (low + high) / 2) / span;
-  let highest = 0;
-  const bars = top => (highest = top, days.map((price, index) => {
-    const share = place(price);
+  const bars = top => days.map((price, index) => {
+    const share = .5 + (price - (low + high) / 2) / span;
     const full = mkMix(16, h - top, share);
     const tall = full * mkEase((since - index * .035) / .32);
     return { index, share, full, tall, wide, x: index * (wide + gap), y: h - tall, now: index === days.length - 1 };
-  }));
+  });
   const rising = days.at(-1) >= days[0];
   MK_BARS[canvas.dataset.mkGraph]({ g, w, h, t: still ? 4 : canvas.mkClock, since, days, bars, rising, color, trend: rising ? color.rise : color.fall, kicks: canvas.mkKicks });
   g.restore();
-  if (chosen.median !== "none") {
-    const y = Math.round(h - mkMix(16, h - highest, place(mkMedian(days)))) + .5;
-    g.beginPath(); g.setLineDash([1, 5]); g.moveTo(1, y); g.lineTo(w - 1, y);
-    mkStroke(g, mkRgba(color.text, .85 * mkEase((since - .45) / .4)), 2); g.setLineDash([]);
-  }
   if (hover !== null) mkBlock(g, hover * (wide + gap), 0, wide, h, mkRgba(color.accent, .09));
 };
 
