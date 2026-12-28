@@ -345,7 +345,9 @@ impl OverlayWindow {
         let (lost_focus, focused) =
             ui.input(|input| loses_focus(self.window_focused, &input.events));
         self.window_focused = focused;
-        let lost = self.activation.lost() || lost_focus;
+        // Probe 26a2: on a single screen, the desktop takes the keyboard to the helper while it
+        // activates it, and the window gets it back; the activation tells when it is lost.
+        let lost = self.activation.lost() || (lost_focus && !self.activation.holds());
         if (is_closed || given_back || lost) && ui.ctx().text_edit_focused() {
             desk.settle_edited(Window::OverTheGame);
             ui.ctx().memory_mut(egui::Memory::stop_text_input);
