@@ -1,4 +1,4 @@
-// The graph of a currency unfolded (26b2): a bar per day for its last 7 days, then that of now (owner, 2026-12-28), drawn on
+// The graph of a currency unfolded (26b2): a bar per day of its last 7 days, that of its price in color (owner, 2026-12-28), drawn on
 // a canvas with what egui can draw too: rectangles, polygons, strokes, colors that fade from one point to the next,
 // circles. Set aside: the curves, the steps, the blocks won or lost, the flask, the passive tree, the piles. The looks of
 // the bars (`MK_BARS`) and what stands beside them (`MK_LAYOUTS`) are open, on sections/market-graphs.js.
@@ -244,15 +244,21 @@ const MK_BARS = {
   }),
 };
 
-const mkGraph = (currency, look, lang) => `<canvas class="mk-graph" data-mk-graph="${look}" data-mk-of="${currency.en}" data-mk-lang="${lang}"></canvas>`;
-// The price of the day `index` in its orb, as "7 days ago: 509 div"; the last one, that of its row, as "now: 527 div". As
-// in the application, Exalted Orbs have no decimals from 10.
-const mkPast = (currency, index, lang) => {
-  const ago = currency.days.length - 1 - index;
-  const price = currency.turned ? 1 / currency.days[index] : currency.days[index];
-  const written = ago ? mkAmount(currency.orb === "ex" && price >= 10 ? Math.round(price) : price) : currency.value;
-  return MK_TEXT[lang].ago(ago, `${written}${currency.turned ? " = 1" : ""} ${currency.orb}`);
+const mkGraph = (currency, look, lang) => `<canvas class="mk-graph" data-mk-graph="${look}" data-mk-of="${currency.of}" data-mk-lang="${lang}"></canvas>`;
+// A price in the orb of the currency, turned around as its row; as in the application, Exalted Orbs have no decimals from 10.
+const mkInOrb = (currency, day) => {
+  const price = currency.turned ? 1 / day : day;
+  return mkAmount(currency.orb === "ex" && price >= 10 ? Math.round(price) : price);
 };
+// The date of the day `index`: true whenever it is read, where "7 days ago" and "now" were wrong for an item copied before
+// (owner, 2026-12-29). The samples end on 28 December.
+const mkDate = (currency, index, lang) => {
+  const date = new Date(Date.UTC(2026, 11, 28 - currency.back - (currency.days.length - 1 - index)));
+  return MK_TEXT[lang].date(date.getUTCDate(), MK_TEXT[lang].months[date.getUTCMonth()]);
+};
+// The date and the price of a day, "Dec 22: 509 div"; the last day has its date alone, its price being on the row.
+const mkDayPrice = (currency, index, lang) =>
+  `${mkDate(currency, index, lang)}${MK_TEXT[lang].colon}${mkInOrb(currency, currency.days[index])}${currency.turned ? " = 1" : ""} ${currency.orb}`;
 
 // Room around the graph for what passes its edges, and the seconds a graph moves once opened: then it stays still, but
 // under the pointer, so that the application doesn't draw again and again over the game.
@@ -311,15 +317,15 @@ const mkFrame = time => {
 };
 requestAnimationFrame(mkFrame);
 
-// The day under the pointer: its price takes the place of that of 7 days ago, without a tooltip; that of now is written
-// beside it already.
+// The day under the pointer: its price takes the place of that of the first day, without a tooltip; that of the last one
+// is on the row already.
 const mkPoint = (canvas, index) => {
   if ((canvas.mkHover ?? null) === index) return;
   canvas.mkHover = index;
   if (index !== null && canvas.mkKicks) canvas.mkKicks[index] = canvas.mkClock;
   const currency = mkFind(canvas.dataset.mkOf);
   const day = index === currency.days.length - 1 ? 0 : index ?? 0;
-  canvas.closest(".mk-graph-box").querySelector("[data-mk-past]").textContent = mkPast(currency, day, canvas.dataset.mkLang);
+  canvas.closest(".mk-graph-box").querySelector("[data-mk-past]").textContent = mkDayPrice(currency, day, canvas.dataset.mkLang);
 };
 document.addEventListener("pointermove", event => {
   const canvas = event.target.closest?.(".mk-graph");

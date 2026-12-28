@@ -3,8 +3,9 @@
 // (js/market-data.js), the items copied and the offers made up. The order and the names of the categories wait for the
 // owner, who reads them in the game.
 
-// The items copied, the last one first: an item with its blocks, or a currency of the market (`currency`), at its price
-// of the moment; the age is that of the copy. The application remembers 50 of them, ten shown at first, from one launch to
+// The items copied, the last one first: an item with its blocks, or a currency of the market (`currency`). A line tells what
+// it was worth when it was copied, `back` days ago, a currency as a rare: the last known price is in the Market tab (owner,
+// 2026-12-29). The age is that of the copy. The application remembers 50 of them, ten shown at first, from one launch to
 // the next (owner, 2026-12-28); 24 here. No sign "≈" before an estimate (owner): every price of a trade is one.
 const MK_ESTIMATE = { estimate: true, values: ["4.2", "86", "1.5K"], offers: "18 similar", note: "Median of the 5 cheapest similar offers, 3.8 to 4.5 div." };
 const MK_SEARCHED = { count: "10 of 18", age: "searched 2m ago", columns: ["Price", "Listed"], rows: ["3.8", "4", "4", "4.2", "4.5", "4.5", "5", "5", "5.5", "6"]
@@ -20,13 +21,13 @@ const MK_ITEMS = [
   { rarity: "magic", name: "Glimmering Sapphire Ring of the Lynx", base: "Magic ring", worth: ["6", "ex"], age: "35m", it: MAGIC, price: { ...MK_ESTIMATE, values: ["0", "0.3", "6"], note: "Median of the 5 cheapest similar offers, 5 to 8 ex." }, offers: MK_SEARCHED },
   mkRare("Waystone (Tier 15)", "Rare waystone", null, "41m", { it: { rarity: "rare", tags: ["ilvl 80"], statsLabel: "Stats (5)" } }),
   mkRare("Storm Spiral", "Sapphire Ring", ["12", "ex"], "50m", { it: RING, stats: RING_FILTERS, price: { ...MK_ESTIMATE, values: ["0", "0.6", "12"], note: "Median of the 5 cheapest similar offers, 10 to 15 ex." }, offers: MK_SEARCHED }),
-  { rarity: "currency", name: "Perfect Exalted Orb", base: "Stack of 2", age: "1h", currency: "Perfect Exalted Orb" },
-  ...[["Grim Whorl", "Prismatic Ring", ["38", "ex"], "1h"], ["Doom Grip", "Stocky Mitts", null, "1h"], ["Essence of Horror", "Essence of Horror", null, "2h"],
-    ["Kraken Shell", "Vaal Cuirass", ["1.8", "div"], "2h"], ["Orb of Annulment", "Orb of Annulment", null, "2h"], ["Onslaught Song", "Attuned Wand", null, "3h"],
-    ["Beast Trail", "Laced Boots", ["9", "ex"], "3h"], ["Chaos Orb", "Chaos Orb", null, "3h"], ["Viper Coil", "Stellar Amulet", ["6.5", "div"], "1d"],
-    ["Mirror of Kalandra", "Mirror of Kalandra", null, "1d"], ["Dusk Pelt", "Hexer's Robe", null, "1d"], ["Gale Bite", "Gemini Bow", ["55", "ex"], "1d"],
+  { rarity: "currency", name: "Mirror of Kalandra", base: "Currency", age: "1d", back: 1, currency: "Mirror of Kalandra" },
+  ...[["Grim Whorl", "Prismatic Ring", ["38", "ex"], "1d"], ["Doom Grip", "Stocky Mitts", null, "1d"], ["Essence of Horror", "Essence of Horror", null, "1d"],
+    ["Kraken Shell", "Vaal Cuirass", ["1.8", "div"], "1d"], ["Orb of Annulment", "Orb of Annulment", null, "1d"], ["Onslaught Song", "Attuned Wand", null, "1d"],
+    ["Beast Trail", "Laced Boots", ["9", "ex"], "1d"], ["Chaos Orb", "Chaos Orb", null, "1d"], ["Viper Coil", "Stellar Amulet", ["6.5", "div"], "1d"],
+    ["Perfect Exalted Orb", "Perfect Exalted Orb", null, "1d"], ["Dusk Pelt", "Hexer's Robe", null, "1d"], ["Gale Bite", "Gemini Bow", ["55", "ex"], "1d"],
     ["Perfect Essence of Battle", "Perfect Essence of Battle", null, "2d"], ["Brood Ember", "Ruby", ["14", "ex"], "2d"]]
-    .map(([name, base, worth, age]) => name === base ? { rarity: "currency", name, base: "Currency", age, currency: name }
+    .map(([name, base, worth, age]) => name === base ? { rarity: "currency", name, base: "Currency", age, back: parseInt(age), currency: name }
       : mkRare(name, base, worth, age, { it: { rarity: "rare", tags: ["ilvl 80"], statsLabel: "Stats (6)" } })),
 ];
 
@@ -42,8 +43,10 @@ const mkItemBlock = (entry, stats) => {
   row.append(trade);
   return page.innerHTML;
 };
+// The currency of a line, as it was at the copy.
+const mkCopied = entry => mkFind(entry.back ? `${entry.currency}@${entry.back}` : entry.currency);
 const mkItemRow = (entry, { index, even, open, lang }) => {
-  const currency = entry.currency && mkFind(entry.currency);
+  const currency = entry.currency && mkCopied(entry);
   const worth = currency ? mkPrice(currency.value, currency.orb, currency.turned)
     : !entry.worth ? `<span class="mk-price is-none">${MK_TEXT[lang].unsearched}</span>`
       : mkPrice(...entry.worth);
@@ -63,7 +66,7 @@ const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((ent
   // item moves none of them.
   const row = mkItemRow(entry, { index, open, lang, even: index % 2 === 0 });
   if (!open) return row;
-  const inside = entry.currency ? mkDetail(mkFind(entry.currency), { searched: state.searched, lang })
+  const inside = entry.currency ? mkDetail(mkCopied(entry), { searched: state.searched, lang })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
 }).join("") + ((state.shown || 10) < MK_ITEMS.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
@@ -88,6 +91,7 @@ const MK_WINDOWS = {
   market: { ...MK_START },
   unfolded: { ...MK_START, category: "Essences", row: "Essences/Perfect Essence of Battle" },
   currency: { ...MK_START, tab: 0, item: 1 },
+  yesterday: { ...MK_START, tab: 0, item: 9, scrolled: true },
   history: { ...MK_START, tab: 0 },
   folded: { ...MK_START, tab: 0, item: null },
   fr: { ...MK_START, lang: "fr", category: "Runes" },
@@ -99,6 +103,8 @@ const mkRedraw = slot => {
   const state = MK_WINDOWS[slot.dataset.mkSlot];
   slot.innerHTML = mkWin(state);
   sbPlaceMark(slot);
+  // Opened further down: its line at the bottom of those over it.
+  if (state.scrolled) slot.querySelector(".mk-body")?.scrollTo(0, 230);
 };
 const mkRedrawAll = () => document.querySelectorAll("[data-mk-slot]").forEach(mkRedraw);
 // Only the list is drawn again, so that the search keeps its caret; `selector`, what was clicked, stays where it was
@@ -171,6 +177,7 @@ new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { ch
 
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
   ["Live · Item History, a currency unfolded, with the layout and the bars chosen at the top of the page", mkSlot("currency")],
+  ["Live · Item History, a currency copied yesterday: its price and its days of then", mkSlot("yesterday")],
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
   ["Live · Item History, everything folded", mkSlot("folded")],
   ["Live · Market, at the opening. Search, open a category, unfold a currency, search its offers", mkSlot("market")],
