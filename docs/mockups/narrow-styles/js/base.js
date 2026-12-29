@@ -7,8 +7,6 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
-  // Open (26b2): to look closer at the opening of a category (js/market-opening.js).
-  tempo: { label: "Speed of the openings", options: { full: "Normal", half: "½", slow: "⅕" }, fallback: "full" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.

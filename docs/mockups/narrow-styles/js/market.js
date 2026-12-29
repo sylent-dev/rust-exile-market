@@ -135,32 +135,31 @@ const mkResults = (typed, lang) => {
 // The rows of a list, ten by ten; `list`, its name in the keys of its rows.
 const mkRows = (currencies, list, state, lang) => {
   const shown = currencies.slice(0, state.shown || 10);
-  const rows = shown.map((currency, index) => {
+  return shown.map((currency, index) => {
     const key = `${list}/${currency.en}`;
     const open = state.row === key;
     // The backgrounds and what closes an open row are those of the item history.
     const row = mkRow(currency, { key, open, even: index % 2 === 0, lang });
     return open ? `<div class="mk-opened">${row}${mkDetail(currency, { searched: state.searched, lang, still: state.still })}<div class="mk-gap"></div></div>` : row;
   }).join("");
-  return rows + (currencies.length > shown.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
 };
+const mkMore = (currencies, state) => currencies.length > (state.shown || 10) ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "";
 
 // The list of the market: the results of a search, or Popular then the categories, one open at a time.
 const mkList = (state, lang) => {
   const t = MK_TEXT[lang];
   if (state.typed.trim()) {
     const found = mkResults(state.typed, lang);
-    return found.length ? mkRows(found, "results", state, lang) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
+    return found.length ? mkRows(found, "results", state, lang) + mkMore(found, state) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
   }
   const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
   return [popular, ...MK_CATEGORIES].map(category => {
     const open = state.category === category.name;
     const label = category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
     const head = `<div class="mk-category ${open ? "is-open" : ""}" data-mk-category="${category.name}"><span>${label}</span><em>${category.count}</em><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
-    if (!open) return head;
-    const rows = mkRows(category.rows, category.name, state, lang);
-    return `<div>${head}${rows}<div class="mk-gap"></div></div>`;
-  }).join("");
+    const rows = open ? `${mkRows(category.rows, category.name, state, lang)}<div class="mk-tail">${mkMore(category.rows, state)}<div class="mk-gap"></div></div>` : "";
+    return `<div>${head}<div class="mk-fold">${rows}</div></div>`;
+  }).join("") + `<div class="mk-room"></div>`;
 };
 
 const mkSearchField = (state, lang) => `<div class="mk-search"><label class="mk-field">${ICON.search(14)}<input data-mk-input value="${state.typed.replace(/"/g, "&quot;")}" placeholder="${MK_TEXT[lang].search}" spellcheck="false">

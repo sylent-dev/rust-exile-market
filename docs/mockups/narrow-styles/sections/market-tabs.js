@@ -101,7 +101,9 @@ const MK_WINDOWS = {
 const mkSlot = key => `<div data-mk-slot="${key}"></div>`;
 const mkRedraw = slot => {
   const state = MK_WINDOWS[slot.dataset.mkSlot];
+  slot.lift = null;
   slot.innerHTML = mkWin(state);
+  mkRaise(slot.querySelector(".mk-body"));
   sbPlaceMark(slot);
   // Opened further down: its line at the bottom of those over it.
   if (state.scrolled) slot.querySelector(".mk-body")?.scrollTo(0, 230);
@@ -111,11 +113,13 @@ const mkRedrawAll = () => document.querySelectorAll("[data-mk-slot]").forEach(mk
 // under the pointer when something above it folds.
 const mkRefresh = (slot, selector) => {
   const state = MK_WINDOWS[slot.dataset.mkSlot];
+  mkLiftEnd(slot);
   const body = slot.querySelector(".mk-body");
   const at = () => selector && body.querySelector(selector)?.getBoundingClientRect().top;
   const before = at();
   const scrolled = body.scrollTop;
   body.innerHTML = state.tab === 1 ? mkList(state, state.lang || "en") : mkHistory(state, state.lang || "en");
+  mkRoom(body);
   body.scrollTop = scrolled;
   const after = at();
   if (before !== undefined && after !== undefined) body.scrollTop += after - before;
@@ -152,9 +156,8 @@ document.addEventListener("click", event => {
     mkRedraw(slot);
     slot.querySelector("[data-mk-input]").focus();
   } else if (hit("category")) {
-    const name = hit("category").dataset.mkCategory;
-    Object.assign(state, { category: state.category === name ? null : name, row: null, shown: 10, searched: false });
-    mkRefresh(slot, `[data-mk-category="${CSS.escape(name)}"]`);
+    mkLift(slot, hit("category").dataset.mkCategory);
+    mkLiftPlay(slot);
   } else if (hit("row")) {
     const key = hit("row").dataset.mkRow;
     Object.assign(state, { row: state.row === key ? null : key, searched: false });
