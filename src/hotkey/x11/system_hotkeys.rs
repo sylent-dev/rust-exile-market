@@ -10,18 +10,30 @@
 //! X11 windows once the game is left. And when the X server refuses it a grab, to free those
 //! it got before ([`SystemHotkeys::grab`]).
 
+use std::collections::HashSet;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use global_hotkey::GlobalHotKeyManager;
 use global_hotkey::hotkey::HotKey;
 
 /// The hotkeys of the system, which the code of X11 reaches through [`Self::grab`] and
 /// [`Self::release`] alone: the `unregister` of `global-hotkey`, which leaves a key taken, can't
 /// be called on them.
-pub(super) struct SystemHotkeys(GlobalHotKeyManager);
+pub(super) struct SystemHotkeys {
+    manager: GlobalHotKeyManager,
+    /// The keys grabbed or being asked for. Behind a lock, since the threads that grab a key
+    /// share these hotkeys (the one that follows the active window, the one of the window, the
+    /// one of Esc): held for one statement, never while `global-hotkey` answers.
+    held: Mutex<HashSet<HotKey>>,
+}
 
 impl SystemHotkeys {
-    /// The hotkeys of `manager`.
+    /// The hotkeys of `manager`, none of them grabbed.
     pub(super) fn new(manager: GlobalHotKeyManager) -> Self {
-        Self(manager)
+        Self {
+            manager,
+            held: Mutex::default(),
+        }
     }
 
     /// Grabs `hotkey` for every window, whole or not at all. `global-hotkey` grabs a key four
@@ -30,29 +42,51 @@ impl SystemHotkeys {
     /// taken in those states of the locks and heard by nobody. A grab refused is released,
     /// which sends the requests that free them.
     ///
-    /// A key has one holder, which asks for it only while it doesn't hold it
-    /// ([`crate::hotkey::grab::Grab`] for the hotkey, [`crate::hotkey::escape::EscapeGrab`] for
-    /// Esc, which no hotkey can be): `global-hotkey` refuses a key it holds already as it
-    /// refuses one another client holds, and this release would then give the first grab back.
+    /// A key these hotkeys hold already, or are asking for, is refused here as `global-hotkey`
+    /// would refuse it, before it is asked: it refuses such a key as it refuses one another
+    /// client holds, and the release of that refusal would give the first grab back.
     pub(super) fn grab(&self, hotkey: HotKey) -> global_hotkey::Result<()> {
-        self.0.register(hotkey).inspect_err(|_| {
-            // Its failure isn't told: the refusal is, and whoever asked tries the grab again,
-            // this release with it.
-            let _ = self.release(hotkey);
-        })
+        let is_new = self.held().insert(hotkey);
+        if !is_new {
+            return Err(global_hotkey::Error::AlreadyRegistered(hotkey));
+        }
+        let grabbed = self.manager.register(hotkey);
+        if grabbed.is_err() {
+            // Its failure isn't told, the refusal is. A release that fails has read the keyboard
+            // mapping first, which sent the requests; the connection lost, the X server freed
+            // every grab.
+            let _ = self.send_release(hotkey);
+            // After the release: asked for meanwhile, the key would be grabbed, then freed by
+            // it.
+            self.held().remove(&hotkey);
+        }
+        grabbed
     }
 
-    /// Gives `hotkey` back to the X server at once, in one order that names it twice: the
-    /// second release reads the keyboard mapping first, which sends the requests of the first.
-    /// Its own requests wait in the buffer in turn and free nothing more: the connection sends
-    /// them before those of any grab that follows. One order, since `global-hotkey` carries out
-    /// one at each look, every 50 ms: released by two orders, the key would wait for two looks.
+    /// Gives `hotkey` back to the X server at once ([`Self::send_release`]).
     ///
     /// Fails as one release does, when the keycode of the key can no longer be read: the
     /// connection lost, where the X server gave the key back already, or the key gone from the
-    /// keyboard mapping since it was grabbed, where it stays taken.
+    /// keyboard mapping since it was grabbed, where it stays taken, and held for a later
+    /// release.
     pub(super) fn release(&self, hotkey: HotKey) -> global_hotkey::Result<()> {
-        self.0.unregister_all(&[hotkey, hotkey])
+        self.send_release(hotkey)?;
+        self.held().remove(&hotkey);
+        Ok(())
+    }
+
+    /// Releases `hotkey` in one order that names it twice: the second release reads the
+    /// keyboard mapping first, which sends the requests of the first. Its own requests wait in
+    /// the buffer in turn and free nothing more: the connection sends them before those of any
+    /// grab that follows. One order, since `global-hotkey` carries out one at each look, every
+    /// 50 ms: released by two orders, the key would wait for two looks.
+    fn send_release(&self, hotkey: HotKey) -> global_hotkey::Result<()> {
+        self.manager.unregister_all(&[hotkey, hotkey])
+    }
+
+    /// The keys grabbed or being asked for, locked for one statement.
+    fn held(&self) -> MutexGuard<'_, HashSet<HotKey>> {
+        self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -81,6 +115,12 @@ mod x_server_tests {
         /// Its keysym, from `X11/keysymdef.h`.
         keysym: u32,
     }
+
+    /// The key of the test of a key asked for twice.
+    const F10: TestKey = TestKey {
+        code: Code::F10,
+        keysym: 0xffc7,
+    };
 
     /// The key of the test of a release.
     const F11: TestKey = TestKey {
@@ -247,5 +287,21 @@ mod x_server_tests {
             "{refusal}"
         );
         assert_eq!(other.held_by_others(), held_by_the_holder);
+    }
+
+    #[test]
+    #[ignore = "asks a real X server: see the module"]
+    fn a_key_asked_for_twice_keeps_its_first_grab() {
+        let other = Client::connect(F10);
+        let hotkeys = system_hotkeys();
+        hotkeys.grab(F10.hotkey()).expect("the key grabbed");
+
+        let refusal = hotkeys.grab(F10.hotkey()).expect_err("a key held already");
+
+        assert!(
+            matches!(refusal, global_hotkey::Error::AlreadyRegistered(_)),
+            "{refusal}"
+        );
+        assert_eq!(other.held_by_others(), ALL);
     }
 }
