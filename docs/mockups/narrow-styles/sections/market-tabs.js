@@ -72,6 +72,7 @@ const mkHistory = (state, lang) => MK_ITEMS.map((entry, index) => {
 }).join("");
 
 const mkWin = state => {
+  if (state.over) return moWin(state);
   const lang = state.lang || "en";
   const tabs = MK_TEXT[lang].tabs.map((name, index) => `<span class="${index === state.tab ? "on" : ""}" data-mk-tab="${index}">${name}</span>`).join("");
   const market = state.tab === 1;
@@ -108,6 +109,7 @@ const mkRedraw = slot => {
   sbPlaceMark(slot);
   // Opened further down: its line at the bottom of those over it.
   if (state.scrolled) slot.querySelector(".mk-body")?.scrollTo(0, state.scrolled);
+  if (state.over) moAfter(slot);
 };
 const mkRedrawAll = () => document.querySelectorAll("[data-mk-slot]").forEach(mkRedraw);
 // Only the list is drawn again, so that the search keeps its caret; `selector`, what was clicked, stays where it was
@@ -123,7 +125,8 @@ const mkRefresh = (slot, selector) => {
   mkRoom(body);
   body.scrollTop = scrolled;
   const after = at();
-  if (before !== undefined && after !== undefined) body.scrollTop += after - before;
+  if (state.over) moAfter(slot);
+  else if (before !== undefined && after !== undefined) body.scrollTop += after - before;
 };
 window.addEventListener("load", () => document.fonts.ready.then(() => document.querySelectorAll("[data-mk-slot]").forEach(sbPlaceMark)));
 
@@ -150,7 +153,7 @@ document.addEventListener("click", event => {
     state.stats = !state.stats;
     mkRefresh(slot);
   } else if (hit("clear")) {
-    Object.assign(state, { typed: "", row: null });
+    Object.assign(state, { typed: "", row: null, lit: null });
     mkRedraw(slot);
     slot.querySelector("[data-mk-input]").focus();
   } else if (hit("category")) {
@@ -177,14 +180,16 @@ const mkTipClose = () => {
 const mkTip = (row, x) => {
   const name = row.querySelector(".mk-name, b");
   const lines = [name.scrollWidth > name.clientWidth && name.textContent, row.dataset.mkWhy].filter(Boolean);
-  const win = row.closest(".mk-win");
+  const win = row.closest(".mk-win, .mk-over");
   if (!lines.length || !win) return;
   win.insertAdjacentHTML("beforeend", `<div class="app-tip mk-tip">${lines.map(line => `<span>${line}</span>`).join("")}</div>`);
   const tip = win.lastElementChild;
   const [frame, line, foot] = [win, row, win.querySelector(".mk-body")].map(node => node.getBoundingClientRect());
-  const under = line.bottom + 4;
-  tip.style.left = `${Math.max(8, Math.min(x - frame.left - 12, frame.width - tip.offsetWidth - 8))}px`;
-  tip.style.top = `${(under + tip.offsetHeight > foot.bottom ? line.top - tip.offsetHeight - 4 : under) - frame.top}px`;
+  // The scene of the window over the game is at half scale.
+  const scale = frame.width / win.offsetWidth;
+  const [top, bottom, end] = [line.top, line.bottom, foot.bottom].map(edge => (edge - frame.top) / scale);
+  tip.style.left = `${Math.max(8, Math.min((x - frame.left) / scale - 12, win.offsetWidth - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${bottom + 4 + tip.offsetHeight > end ? top - tip.offsetHeight - 4 : bottom + 4}px`;
 };
 let mkTipRow;
 document.addEventListener("pointermove", event => {
@@ -200,7 +205,7 @@ document.addEventListener("input", event => {
   const slot = event.target.closest("[data-mk-slot]");
   if (!slot || event.target.dataset.mkInput === undefined) return;
   const state = MK_WINDOWS[slot.dataset.mkSlot];
-  Object.assign(state, { typed: event.target.value, row: null, searched: false });
+  Object.assign(state, { typed: event.target.value, row: null, searched: false, lit: event.target.value.trim() ? 0 : null });
   slot.querySelector("[data-mk-clear]").hidden = !state.typed;
   mkRefresh(slot);
   slot.querySelector(".mk-body").scrollTop = 0;

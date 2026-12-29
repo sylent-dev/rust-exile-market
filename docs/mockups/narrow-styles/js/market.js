@@ -1,5 +1,5 @@
 // The market (26b2): a currency as a row, unfolded in place, the categories and the search. Shared by the tabs of the
-// main window (sections/market-tabs.js) and, later, the window over the game (26b3).
+// main window (sections/market-tabs.js) and the window over the game (`over`, sections/market-over-game.js).
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
@@ -154,13 +154,16 @@ const mkRows = (currencies, list, state, lang) => currencies.map((currency, inde
 const mkArt = name => `<i class="mk-art" style="background-image: url(../../assets/categories/${name.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.jpg)"></i>`;
 const mkHead = (category, { open, even, label }) => `<div class="mk-category ${category.name === "Popular" ? "is-popular" : even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-category="${category.name}">${mkArt(category.name)}<span>${label}</span><em>${category.count}</em><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
 
-// The list of the market: the results of a search, or Popular then the categories, one open at a time.
+// The list of the market: the results of a search, or Popular then the categories, one open at a time; over the game, the
+// rows of Popular alone.
 const mkList = (state, lang) => {
   const t = MK_TEXT[lang];
+  if (state.prices) return moNoPrices(state, lang);
   if (state.typed.trim()) {
     const found = mkResults(state.typed, lang);
     return found.length ? mkRows(found, "results", state, lang) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
   }
+  if (state.over) return mkRows(MK_POPULAR.map(mkFind), "Popular", state, lang);
   const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
   const nameOf = category => category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
   const [currency, ...others] = MK_CATEGORIES;
