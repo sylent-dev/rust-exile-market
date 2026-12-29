@@ -67,8 +67,8 @@ impl SystemHotkeys {
     ///
     /// Fails as one release does, when the keycode of the key can no longer be read: the
     /// connection lost, where the X server gave the key back already, or the key gone from the
-    /// keyboard mapping since it was grabbed, where it stays taken, and held for a later
-    /// release.
+    /// keyboard mapping since it was grabbed, where it stays taken. Either way the key stays held
+    /// here, as its holder keeps it and tries the release again later.
     pub(super) fn release(&self, hotkey: HotKey) -> global_hotkey::Result<()> {
         self.send_release(hotkey)?;
         self.held().remove(&hotkey);

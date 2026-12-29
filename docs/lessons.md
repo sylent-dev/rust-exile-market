@@ -116,3 +116,4 @@ What working on the project taught: a correction of the owner, or a practice tha
 - 2026-12-29: the plan of 22ai said the CI has no X server; its image has Xvfb, read first in the list of the wrong Ubuntu. What a plan says of the CI starts from the log of its last run. May go to: `CLAUDE.md`.
 - 2026-12-29: the plan of 22ai named "the second test" of a guide from a search; the test meant was the third (code review). A hand test is named by its title, read in its guide. May go to: `CLAUDE.md`.
 - 2026-12-29: a precondition (a key has one holder) was left to a comment, out of reach; the review found it within reach at 26e. Before leaving a rule to a comment, read the steps to come. May go to: `docs/code-quality.md`.
+- 2026-12-29: the set of the keys held came with one test; the review found two rules untested. A state added to a type gets a test for each way a value enters, stays and leaves. May go to: `docs/code-quality.md`.
