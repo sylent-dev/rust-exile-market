@@ -379,6 +379,21 @@ fn a_day_without_a_date_or_a_quantity_leaves_the_price_and_the_other_days() {
 }
 
 /// Neither is needed for the price: of another type, they lose themselves alone.
+#[test]
+fn an_item_priced_at_zero_has_no_price() {
+    let page = CURRENCIES.replace(r#""CurrentPrice": 4259889"#, r#""CurrentPrice": 0"#);
+    assert_ne!(page, CURRENCIES);
+    let page: ApiPage<ApiCurrency> = serde_json::from_str(&page).expect("the answer parses");
+
+    let prices: Vec<CurrencyPrice> = page
+        .items
+        .into_iter()
+        .filter_map(|item| currency_price(&conversion(), item))
+        .collect();
+
+    assert_eq!(prices, []);
+}
+
 /// No such day was seen: 0 would be a price for the median, and divide the change of a price.
 #[test]
 fn a_day_priced_at_zero_is_a_day_without_price() {

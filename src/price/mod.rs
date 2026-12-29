@@ -122,18 +122,27 @@ impl Trend {
 }
 
 impl Price {
-    /// The change from the oldest known price of the history; none without a past price.
+    /// The change in Exalted Orbs from the oldest known price of the last 7 days; none without a
+    /// past price.
     #[must_use]
     pub fn trend(&self) -> Option<Trend> {
-        let (days_ago, oldest) = self
-            .history
-            .as_ref()?
+        self.trend_in(1.0, |_, _| Some(1.0))
+    }
+
+    /// The change in an orb worth `now` Exalted Orbs, and `past` on a day of the history, from
+    /// the oldest day of the last 7 where both are known; none without any.
+    fn trend_in(&self, now: f64, past: impl Fn(&History, u32) -> Option<f64>) -> Option<Trend> {
+        let history = self.history.as_ref()?;
+        let (days_ago, oldest) = history
             .prices()
             // The price itself is today's.
             .filter(|(days_ago, _)| (1..WEEK_DAYS).contains(days_ago))
+            .filter_map(|(days_ago, price)| {
+                Some((days_ago, price.exalted / past(history, days_ago)?))
+            })
             .last()?;
         Some(Trend {
-            change: self.exalted / oldest.exalted - 1.0,
+            change: self.exalted / now / oldest - 1.0,
             days: days_ago + 1,
         })
     }
@@ -238,6 +247,21 @@ impl PriceList {
         now.duration_since(self.updated).unwrap_or_default()
     }
 
+    /// The change of `price` in `orb` over the last 7 days, from the oldest one where the prices
+    /// of both are known: a Chaos Orb went from 12 to 28 Exalted Orbs in a week (2026-12-29), so
+    /// that a price that kept its Chaos Orbs doubled in Exalted Orbs.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
+    #[must_use]
+    pub fn trend_in(&self, price: &Price, orb: Orb) -> Option<Trend> {
+        if orb == Orb::Exalted {
+            return price.trend();
+        }
+        let days = self.currency(orb.id())?.price.history.as_ref()?;
+        price.trend_in(self.rates.exalted_per(orb), |history, days_ago| {
+            days.on_the_day_of(history, days_ago).map(|day| day.exalted)
+        })
+    }
+
     /// The number of priced items, for the log.
     #[must_use]
     pub fn item_count(&self) -> usize {
@@ -331,6 +355,44 @@ mod tests {
     fn without_a_past_price_there_is_no_trend() {
         assert_eq!(price(10.0, &[Some(10.0), None]).trend(), None);
         assert_eq!(price(10.0, &[]).trend(), None);
+    }
+
+    /// The prices of a league where a Divine Orb is worth 400 Exalted Orbs, and was worth
+    /// `divine_days`, that of 2026-12-28 first.
+    fn league(divine_days: &[Option<f64>]) -> PriceList {
+        let mut prices = fixtures::price_list(&[("divine", 400.0)]);
+        prices.currencies[0].price.history = fixtures::history(divine_days);
+        prices
+    }
+
+    #[test]
+    fn a_change_in_an_orb_leaves_out_that_of_the_orb() {
+        let prices = league(&[Some(390.0), Some(300.0), Some(200.0)]);
+        // Twice as many Exalted Orbs as two days before, as the Divine Orb.
+        let kept = price(800.0, &[Some(780.0), Some(620.0), Some(400.0)]);
+
+        let trend = |orb| prices.trend_in(&kept, orb).expect("a trend");
+
+        assert!(trend(Orb::Divine).change.abs() < 1e-9);
+        assert_eq!(trend(Orb::Divine).days, 3);
+        assert_eq!(Some(trend(Orb::Exalted)), kept.trend());
+        assert!((trend(Orb::Exalted).change - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_change_in_an_orb_starts_at_the_oldest_day_both_prices_are_known() {
+        let rise = price(800.0, &[Some(780.0), Some(400.0), Some(100.0)]);
+        // The Divine Orb has no price two days before: the day after is the oldest.
+        let trend = league(&[Some(390.0), Some(400.0), None])
+            .trend_in(&rise, Orb::Divine)
+            .expect("a trend");
+
+        assert!((trend.change - 1.0).abs() < 1e-9);
+        assert_eq!(trend.days, 2);
+        assert_eq!(league(&[Some(390.0)]).trend_in(&rise, Orb::Divine), None);
+        assert_eq!(league(&[]).trend_in(&rise, Orb::Divine), None);
+        // The league gives no price of the Chaos Orb.
+        assert_eq!(league(&[]).trend_in(&rise, Orb::Chaos), None);
     }
 
     #[test]

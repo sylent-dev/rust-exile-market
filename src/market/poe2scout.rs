@@ -571,9 +571,11 @@ impl Conversion {
         })
     }
 
-    /// The price in Exalted Orbs; none for an item without a current price.
+    /// The price in Exalted Orbs; none for an item without a current price above 0.
     fn price(&self, price: ApiPrice) -> Option<Price> {
-        let current = price.current_price.filter(|price| price.is_finite())?;
+        let current = price
+            .current_price
+            .filter(|price| price.is_finite() && *price > 0.0)?;
         Some(Price {
             exalted: current / self.exalted,
             quantity: price.current_quantity.unwrap_or(0),

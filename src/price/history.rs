@@ -54,6 +54,16 @@ impl History {
             .filter_map(|(day, days_ago)| day.map(|price| (days_ago, price)))
     }
 
+    /// The price on the day that was `days_ago` in `other`: a refresh over midnight reads some
+    /// histories before the new day and the others after it.
+    pub fn on_the_day_of(&self, other: &Self, days_ago: u32) -> Option<DayPrice> {
+        self.prices()
+            .find(|(own_days_ago, _)| {
+                self.today.after(days_ago) == other.today.after(*own_days_ago)
+            })
+            .map(|(_, price)| price)
+    }
+
     /// The median price of the last `days` days, today included, in Exalted Orbs; none without
     /// a price among them. Of two in the middle, the lower one: a wrong price is most often too
     /// high. Of the 4,410 daily prices poe2scout gave for the currencies of Conquerors of
@@ -119,6 +129,30 @@ mod tests {
             .map(|(days_ago, price)| (days_ago, price.exalted))
             .collect();
         assert_eq!(prices, [(0, 3.0), (2, 2.0)]);
+    }
+
+    #[test]
+    fn the_same_day_is_found_in_a_history_read_before_midnight() {
+        let before = History::new(vec![
+            Some(on("2026-12-28", 3.0)),
+            Some(on("2026-12-27", 2.0)),
+        ])
+        .expect("a history");
+        let after = History::new(vec![
+            Some(on("2026-12-29", 30.0)),
+            Some(on("2026-12-28", 20.0)),
+            Some(on("2026-12-27", 10.0)),
+        ])
+        .expect("a history");
+        let exalted = |history: &History, other, days_ago| {
+            history
+                .on_the_day_of(other, days_ago)
+                .map(|price| price.exalted)
+        };
+
+        assert_eq!(exalted(&before, &after, 1), Some(3.0));
+        assert_eq!(exalted(&after, &before, 1), Some(10.0));
+        assert_eq!(exalted(&before, &after, 0), None);
     }
 
     #[test]
