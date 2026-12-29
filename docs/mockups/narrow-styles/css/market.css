@@ -13,7 +13,8 @@
    2026-12-29), of the gray of the band over the item history. */
 .mk-search { background: var(--bg-a); }
 .mk-field { display: flex; align-items: center; gap: 8px; height: 50px; padding-left: 14px; color: var(--weak); cursor: text; }
-.mk-field > * { transform: translateY(var(--mk-search-shift)); }
+/* Over the exact middle, its lowercase letters weighing under it (tuned by the owner by eye, 2026-12-29). */
+.mk-field > * { transform: translateY(-1.5px); }
 .mk-field:focus-within > .ico { color: var(--text); }
 .mk-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
 .mk-field input::placeholder { color: var(--weak); opacity: 1; }
