@@ -68,6 +68,7 @@
 .mk-change.is-down { color: var(--fall); }
 .is-thin > :is(.mk-price, .mk-change) { color: var(--weak); }
 .mk-units.is-thin { color: var(--warn); }
+.mk-tip { display: block; right: auto; max-width: calc(100% - 16px); }
 
 /* A currency unfolded: the graph of its 7 days, and at the right its price in the other orbs and what is exchanged, on the
    same ground, since a panel of their own weighed on a window already full; then the search of the offers, as under an

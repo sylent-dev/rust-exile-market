@@ -3,11 +3,11 @@
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
-    worth: "Also worth", traded: "Exchanged", hourly: value => `${value}/h`,
+    worth: "Also worth", traded: "Exchanged", thin: count => `Low reliability: ${count} trade${count === 1 ? "" : "s"}`, hourly: value => `${value}/h`,
     nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], date: (day, month) => `${day} ${month}`, colon: " : ",
-    worth: "Vaut aussi", traded: "Échangés", hourly: value => `${value}/h`,
+    worth: "Vaut aussi", traded: "Échangés", thin: count => `Fiabilité faible : ${count} échange${count === 1 ? "" : "s"}`, hourly: value => `${value}/h`,
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
 // Approved by the owner, 2026-12-29.
@@ -45,6 +45,8 @@ const mkPrice = (value, orbKey, turned) => `<span class="mk-price">${value}${tur
 // A price on fewer than 10 exchanges in the hour stands on too little (MIN_TRADES of src/price/mod.rs): gray on its row, with
 // its change and the last bar of its graph; once unfolded, its volume in the yellow of the warnings says why (26b2).
 const mkThin = currency => currency?.units !== undefined && !/[KM]$/.test(currency.units) && Number(currency.units) < 10 ? "is-thin" : "";
+// Why, in the tooltip of the row (mkTip), in the words of the price of an item (`low-reliability-trades` of locales/).
+const mkWhy = (currency, lang) => mkThin(currency) && ` data-mk-why="${MK_TEXT[lang].thin(Number(currency.units))}"`;
 const mkRow = (currency, { key, open, even, lang }) => {
   const t = MK_TEXT[lang];
   const icon = currency.id ? `<img src="../../assets/exchange/${currency.id}.png" alt="">` : `<span class="mk-no-icon"></span>`;
@@ -52,7 +54,7 @@ const mkRow = (currency, { key, open, even, lang }) => {
   const price = currency.value === undefined ? `<span class="mk-price is-none">${t.none}</span>`
     : mkPrice(currency.value, currency.orb, currency.turned)
       + `<span class="mk-change ${currency.change > 0 ? "is-up" : currency.change < 0 ? "is-down" : ""}">${currency.days?.length > 1 ? `${sign}${Math.abs(currency.change)}%` : ""}</span>`;
-  return `<div class="mk-row ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-row="${key}" title="${currency[lang]}">${icon}`
+  return `<div class="mk-row ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-row="${key}"${open ? "" : mkWhy(currency, lang)}>${icon}`
     + `<span class="mk-name">${currency[lang]}</span>${price}</div>`;
 };
 
@@ -162,7 +164,8 @@ const mkList = (state, lang) => {
   const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
   const nameOf = category => category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
   const [currency, ...others] = MK_CATEGORIES;
-  if (chosen.order === "alphabet") others.sort((one, other) => nameOf(one).localeCompare(nameOf(other), lang));
+  // Popular, Currency, the most looked at, then from A to Z in the language of the player (owner, 2026-12-29).
+  others.sort((one, other) => nameOf(one).localeCompare(nameOf(other), lang));
   return [popular, currency, ...others].map((category, index) => {
     const open = state.category === category.name;
     const head = mkHead(category, { open, even: index % 2 === 0, label: nameOf(category) });

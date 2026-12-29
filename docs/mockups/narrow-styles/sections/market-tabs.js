@@ -52,7 +52,7 @@ const mkItemRow = (entry, { index, even, open, lang }) => {
       : mkPrice(...entry.worth);
   // Open, an item has its price in its block, right under: never written twice. No chevron: the row ends with its age, and
   // the pointer over it tells that it opens (owner, 2026-12-28).
-  return `<div class="mk-item ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
+  return `<div class="mk-item ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"${open ? "" : mkWhy(currency, lang)}><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
     + `${open && !currency ? "<span></span>" : worth}<span class="mk-age">${entry.age}</span></div>`;
 };
 // Clear history (owner, 2026-12-28): in a band over the list, always in view, where the market has its search; gray, red
@@ -166,6 +166,36 @@ document.addEventListener("click", event => {
     mkRefresh(slot, `[data-mk-item="${index}"]`);
   }
 });
+// The tooltip of a row (owner, 2026-12-29): why its price is gray, unless it is open, where the volume in yellow says it, and
+// its whole name when the window cuts it, as in the list of the leagues; nothing otherwise. Under the row, or over it at the
+// bottom of the window, where the pointer stopped for half a second.
+let mkTipWait;
+const mkTipClose = () => {
+  clearTimeout(mkTipWait);
+  document.querySelectorAll(".mk-tip").forEach(tip => tip.remove());
+};
+const mkTip = (row, x) => {
+  const name = row.querySelector(".mk-name, b");
+  const lines = [name.scrollWidth > name.clientWidth && name.textContent, row.dataset.mkWhy].filter(Boolean);
+  const win = row.closest(".mk-win");
+  if (!lines.length || !win) return;
+  win.insertAdjacentHTML("beforeend", `<div class="app-tip mk-tip">${lines.map(line => `<span>${line}</span>`).join("")}</div>`);
+  const tip = win.lastElementChild;
+  const [frame, line, foot] = [win, row, win.querySelector(".mk-body")].map(node => node.getBoundingClientRect());
+  const under = line.bottom + 4;
+  tip.style.left = `${Math.max(8, Math.min(x - frame.left - 12, frame.width - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${(under + tip.offsetHeight > foot.bottom ? line.top - tip.offsetHeight - 4 : under) - frame.top}px`;
+};
+let mkTipRow;
+document.addEventListener("pointermove", event => {
+  const row = event.target.closest?.(":is([data-mk-row], [data-mk-item])");
+  if (row === mkTipRow && (!row || document.querySelector(".mk-tip"))) return;
+  mkTipClose();
+  mkTipRow = row;
+  if (row) mkTipWait = setTimeout(() => row.isConnected && mkTip(row, event.clientX), 500);
+});
+for (const kind of ["pointerdown", "wheel"]) document.addEventListener(kind, mkTipClose, { passive: true });
+
 document.addEventListener("input", event => {
   const slot = event.target.closest("[data-mk-slot]");
   if (!slot || event.target.dataset.mkInput === undefined) return;
