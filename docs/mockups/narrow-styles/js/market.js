@@ -10,7 +10,7 @@ const MK_TEXT = {
     worth: "Vaut aussi", traded: "Échangés", hourly: value => `${value}/h`,
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
 };
-// Provisional: the owner reads the names of the game later.
+// Approved by the owner, 2026-12-29.
 const MK_CATEGORIES_FR = { Currency: "Monnaie", Essences: "Essences", Delirium: "Délire", Breach: "Brèche", Abyss: "Abysse",
   "Atziri's Temple": "Temple d'Atziri", Fragments: "Fragments", Runes: "Runes", Ritual: "Rituel", "Soul Cores": "Noyaux d'âme", Idols: "Idoles",
   "Uncut Gems": "Gemmes brutes", Expedition: "Expédition", "Lineage Gems": "Gemmes de lignée", Conquerors: "Conquérants" };
@@ -146,7 +146,7 @@ const mkRows = (currencies, list, state, lang) => currencies.map((currency, inde
 // 2026-12-29, among twelve looks). The bands are cut out of official illustrations of the game, © Grinding Gear Games
 // (assets/NOTICE.md).
 const mkArt = name => `<i class="mk-art" style="background-image: url(../../assets/categories/${name.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.jpg)"></i>`;
-const mkHead = (category, { open, even, label }) => `<div class="mk-category ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-category="${category.name}">${mkArt(category.name)}<span>${label}</span><em>${category.count}</em><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
+const mkHead = (category, { open, even, label }) => `<div class="mk-category ${category.name === "Popular" ? "is-popular" : even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-category="${category.name}">${mkArt(category.name)}<span>${label}</span><em>${category.count}</em><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
 
 // The list of the market: the results of a search, or Popular then the categories, one open at a time.
 const mkList = (state, lang) => {
@@ -156,10 +156,12 @@ const mkList = (state, lang) => {
     return found.length ? mkRows(found, "results", state, lang) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
   }
   const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
-  return [popular, ...MK_CATEGORIES].map((category, index) => {
+  const nameOf = category => category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
+  const [currency, ...others] = MK_CATEGORIES;
+  if (chosen.order === "alphabet") others.sort((one, other) => nameOf(one).localeCompare(nameOf(other), lang));
+  return [popular, currency, ...others].map((category, index) => {
     const open = state.category === category.name;
-    const label = category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
-    const head = mkHead(category, { open, even: index % 2 === 0, label });
+    const head = mkHead(category, { open, even: index % 2 === 0, label: nameOf(category) });
     const rows = open ? `${mkRows(category.rows, category.name, state, lang)}<div class="mk-gap"></div>` : "";
     return `<div>${head}<div class="mk-fold">${rows}</div></div>`;
   }).join("") + `<div class="mk-room"></div>`;

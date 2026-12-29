@@ -30,6 +30,9 @@
 }
 .mk-category.is-even { background: var(--row-alt); }
 .mk-category:is(:hover, .is-open) { background: var(--control-line); }
+/* Popular isn't a category of the game: a slightly orange ground sets it apart (owner, 2026-12-29). */
+.mk-category.is-popular { background: #2b2119; }
+.mk-category.is-popular:is(:hover, .is-open) { background: #3f2d1e; }
 .mk-category.is-open { position: sticky; top: 0; z-index: 1; }
 .mk-category > :is(span, em) { position: relative; }
 .mk-category em { font: 500 12px var(--font-body); }

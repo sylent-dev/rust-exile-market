@@ -7,6 +7,8 @@ const THEMES = {
 const VARIANTS = {
   theme: { label: "Style", options: Object.fromEntries(Object.entries(THEMES).map(([k, v]) => [k, v.title])), fallback: "slate" },
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
+  // The order of the categories of the market, under Popular (26b2).
+  order: { label: "Categories", options: { alphabet: "Currency, then A to Z", game: "As the exchange of the game" }, fallback: "alphabet" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.
