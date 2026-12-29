@@ -17,12 +17,13 @@ What comes next, in the order it is done, one version after the other, then what
 - [x] **26a, the structure, the probe and what poe2scout gives** (#387).
   - [x] **26a1, what poe2scout gives and the structure** (#387).
   - [x] **26a2, the probe of the keyboard taken at the opening** (#387).
-- [x] **26b, the wireframes, the mock-up and `specs.md`** (Opus 5.6; split accepted by the owner on 2026-12-28): two pull requests without code, a stop after each sub-step; no hand-test guide.
+- [x] **26b, the wireframes, the mock-up and `specs.md`** (#388, #389).
   - [x] **26b1, the wireframes of the window over the game** (#388).
   - [x] **26b2, the mock-up of the tabs Item History and Market** (#388).
-  - [x] **26b3, the mock-up of the window over the game** (second pull request): (1) its states of 26b1; (2) the setting of a key of its own; (3) the search of a category, in place of a mosaic; (4) the choices in `specs.md`.
-  - [x] **26b4, a copied currency** (same pull request; 25a): (1) its block over the game, in place of the pill Show the market; (2) its volume by day and the words of a price of low reliability; (3) the choices in `specs.md`.
-- [ ] **22ai, the keys given back at once on Linux**, released alone as v0.6.2 (Fable 5.2; after 26b, not at once, few players using the application yet: owner, 2026-12-28): after a pinned window over the game closes, Esc stays taken from the game until another X11 window is the active one, since v0.5.0. `global-hotkey` (0.9.0 and 0.11.0, tried on 2026-12-28) leaves the release in its buffer until its next request; Ctrl+D goes through the same code once the game is left. Commits: (1) the release asked for twice, the second one sending the first, written once for both keys, with a test that asks the X server, run by hand (the CI has none). One code review on Fable 5.2, then the patch release, its audit limited to the changes since v0.6.1.
+  - [x] **26b3, the mock-up of the window over the game** (#389).
+  - [x] **26b4, a copied currency** (#389).
+- [ ] **22ai, the keys given back at once on Linux** (Fable 5.2; after 26b, not at once, few players using the application yet: owner, 2026-12-28; split accepted by the owner on 2026-12-29: one pull request, no hand-test guide, the second test of `docs/tests/linux/overlay-veil.md` run again before the release): after a pinned window over the game closes, Esc stays taken from the game until another X11 window is the active one, since v0.5.0. `global-hotkey` (0.9.0 and 0.11.0, tried on 2026-12-28) leaves the release in its buffer until its next request; Ctrl+D goes through the same code once the game is left. Commits: (1) the release sent at once by one order that names the key twice, the second release sending the first (one look of `global-hotkey`, where two orders wait for two: tried on 2026-12-29), written once for both keys in `src/hotkey/x11/release.rs`, new, with a test that asks an X server; (2) that test run by the CI on the virtual X server of its image (Xvfb, in the list of the image `ubuntu-26.04` read on 2026-12-29). One code review on Fable 5.2.
+- [ ] **Release v0.6.2** (Fable 5.2): 22ai alone, its security audit limited to the changes since v0.6.1.
 - [ ] **26c, the search of the currencies** (Opus 5.6)
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)
