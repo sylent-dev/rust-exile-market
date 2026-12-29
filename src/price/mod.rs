@@ -6,6 +6,8 @@
 
 #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 pub mod currency_list;
+#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
+pub mod currency_search;
 pub mod estimate;
 pub mod fixed;
 mod history;
