@@ -53,11 +53,27 @@ impl History {
             .zip(0..)
             .filter_map(|(day, days_ago)| day.map(|price| (days_ago, price)))
     }
+
+    /// The median price of the last `days` days, today included, in Exalted Orbs; none without
+    /// a price among them. Of two in the middle, the lower one: a wrong price is most often too
+    /// high (of the days of 633 currencies on 2026-12-29, 29 at five times their median or
+    /// more, 13 at a fifth or less).
+    pub fn median(&self, days: u32) -> Option<f64> {
+        let mut prices: Vec<f64> = self
+            .prices()
+            .filter(|(days_ago, _)| *days_ago < days)
+            .map(|(_, price)| price.exalted)
+            .collect();
+        prices.sort_by(f64::total_cmp);
+        let middle = prices.len().checked_sub(1)? / 2;
+        prices.get(middle).copied()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::price::fixtures::history;
 
     /// The price of `exalted` on the day written `date`.
     fn on(date: &str, exalted: f64) -> (Day, DayPrice) {
@@ -102,6 +118,21 @@ mod tests {
             .map(|(days_ago, price)| (days_ago, price.exalted))
             .collect();
         assert_eq!(prices, [(0, 3.0), (2, 2.0)]);
+    }
+
+    #[test]
+    fn of_two_prices_in_the_middle_the_median_is_the_lower_one() {
+        let median =
+            |prices: &[Option<f64>], days| history(prices).expect("a history").median(days);
+
+        assert_eq!(median(&[Some(9.0), Some(3.0), Some(5.0)], 7), Some(5.0));
+        assert_eq!(
+            median(&[Some(900.0), None, Some(3.0), Some(5.0), Some(4.0)], 7),
+            Some(4.0)
+        );
+        assert_eq!(median(&[Some(900.0), Some(3.0)], 7), Some(3.0));
+        // The only price is older than the days asked.
+        assert_eq!(median(&[None, None, Some(3.0)], 2), None);
     }
 
     #[test]

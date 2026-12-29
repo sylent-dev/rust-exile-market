@@ -98,8 +98,8 @@ pub enum Direction {
     Stable,
 }
 
-/// The days of the history the trend looks at, today included.
-const TREND_DAYS: u32 = 7;
+/// The days of the history looked at, today included.
+const WEEK_DAYS: u32 = 7;
 
 impl Trend {
     /// Where the price goes: stable under 1 % of change.
@@ -122,12 +122,22 @@ impl Price {
             .as_ref()?
             .prices()
             // The price itself is today's.
-            .filter(|(days_ago, price)| (1..TREND_DAYS).contains(days_ago) && price.exalted > 0.0)
+            .filter(|(days_ago, price)| (1..WEEK_DAYS).contains(days_ago) && price.exalted > 0.0)
             .last()?;
         Some(Trend {
             change: self.exalted / oldest.exalted - 1.0,
             days: days_ago + 1,
         })
+    }
+
+    /// Its usual price in Exalted Orbs, which one wrong price doesn't move: the median of the
+    /// last 7 days, or the price itself when none is known.
+    #[must_use]
+    pub fn usual_exalted(&self) -> f64 {
+        self.history
+            .as_ref()
+            .and_then(|history| history.median(WEEK_DAYS))
+            .unwrap_or(self.exalted)
     }
 }
 
@@ -335,6 +345,28 @@ mod tests {
         };
 
         assert_eq!([days(8), days(7), days(6)], [4, 4, 7]);
+    }
+
+    #[test]
+    fn the_usual_price_is_the_median_of_the_last_seven_days() {
+        // Lesser Essence of Battle on 2026-12-29, read at 25,686 ex that evening, with an
+        // eighth day added.
+        let essence = price(
+            25_686.0,
+            &[
+                Some(6356.4),
+                Some(1.5),
+                Some(1.0),
+                Some(1.6),
+                Some(2.7),
+                Some(1.7),
+                Some(27.5),
+                Some(0.1),
+            ],
+        );
+
+        assert_eq!(essence.usual_exalted().to_string(), "1.7");
+        assert_eq!(price(12.0, &[]).usual_exalted().to_string(), "12");
     }
 
     #[test]
