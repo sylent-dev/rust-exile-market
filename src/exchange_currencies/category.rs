@@ -47,6 +47,25 @@ pub enum Category {
 }
 
 impl Category {
+    /// The categories, in the order of their declaration.
+    pub const ALL: [Self; 15] = [
+        Self::Currency,
+        Self::Abyss,
+        Self::AtzirisTemple,
+        Self::Breach,
+        Self::Conquerors,
+        Self::Delirium,
+        Self::Essences,
+        Self::Expedition,
+        Self::Fragments,
+        Self::Idols,
+        Self::LineageGems,
+        Self::Ritual,
+        Self::Runes,
+        Self::SoulCores,
+        Self::UncutGems,
+    ];
+
     /// The category of the item `id` of `group`, named `english`; none for a waystone, which the
     /// game doesn't exchange.
     pub(super) fn of(id: &str, group: Group, english: &str) -> Option<Self> {

@@ -1,10 +1,12 @@
 //! The currencies of a league, as the Market tab lists them: those with a price, and those the
-//! trade site still lists without one.
+//! trade site still lists without one; and their categories, in the order of the tab.
 
 use std::collections::HashMap;
 
 use super::{CurrencyPrice, PriceList};
 use crate::exchange_currencies::{self, Category, ExchangeCurrency};
+use crate::language::{Language, PerLanguage};
+use crate::plain_text::plain;
 
 /// A currency of a league.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -24,6 +26,30 @@ impl ListedCurrency<'_> {
             f64::from(price.quantity) * price.usual_exalted()
         })
     }
+}
+
+/// A category with its name in each language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedCategory {
+    pub category: Category,
+    pub names: PerLanguage<String>,
+}
+
+/// The categories, each with the names `names` gives, in the order of the Market tab: Currency,
+/// the most looked at, then the others from A to Z in `language`, that of the player.
+pub fn named_categories(
+    language: Language,
+    names: impl Fn(Category) -> PerLanguage<String>,
+) -> Vec<NamedCategory> {
+    let mut categories = Category::ALL.map(|category| NamedCategory {
+        category,
+        names: names(category),
+    });
+    categories.sort_by_cached_key(|named| {
+        let is_after_currency = named.category != Category::Currency;
+        (is_after_currency, plain(named.names.of(language)))
+    });
+    categories.into()
 }
 
 /// The currencies of the league of `prices`, from the most exchanged. An item gone from the trade site is listed
@@ -56,7 +82,58 @@ pub fn listed(prices: &PriceList) -> Vec<ListedCurrency<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::price::fixtures::{history, price_list};
+    use crate::price::fixtures::{history, price_list, translated_categories};
+
+    #[test]
+    fn the_categories_go_from_a_to_z_in_the_language_of_the_player_after_currency() {
+        let order = |language| {
+            translated_categories(language)
+                .into_iter()
+                .map(|named| named.names.of(language).clone())
+                .collect::<Vec<String>>()
+        };
+
+        assert_eq!(
+            order(Language::English),
+            [
+                "Currency",
+                "Abyss",
+                "Atziri's Temple",
+                "Breach",
+                "Conquerors",
+                "Delirium",
+                "Essences",
+                "Expedition",
+                "Fragments",
+                "Idols",
+                "Lineage Gems",
+                "Ritual",
+                "Runes",
+                "Soul Cores",
+                "Uncut Gems",
+            ]
+        );
+        assert_eq!(
+            order(Language::French),
+            [
+                "Monnaie",
+                "Abysse",
+                "Brèche",
+                "Conquérants",
+                "Délire",
+                "Essences",
+                "Expédition",
+                "Fragments",
+                "Gemmes brutes",
+                "Gemmes de lignée",
+                "Idoles",
+                "Noyaux d'âme",
+                "Rituel",
+                "Runes",
+                "Temple d'Atziri",
+            ]
+        );
+    }
 
     #[test]
     fn a_currency_is_listed_with_a_price_or_while_the_trade_site_lists_it() {

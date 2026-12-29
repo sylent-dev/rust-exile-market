@@ -25,7 +25,7 @@ What comes next, in the order it is done, one version after the other, then what
 - [ ] **26c, the search of the currencies** (Opus 5.6; split accepted by the owner on 2026-12-29): the logic apart from the window, which shows nothing new before 26d; two pull requests, a stop after each sub-step, one code review each; no hand test.
   - [x] **26c1, the days of a price** (#393).
   - [x] **26c2, the categories** (#393).
-  - [ ] **26c3, the search** (second pull request): (1) the names found whatever their accents and their case; (2) the results in the order of `specs.md`, a category too. The value exchanged in the last hour, which one wrong price misleads, measured first against that of the day before: the owner chooses.
+  - [x] **26c3, the search** (second pull request): (1) the names found whatever their accents and their case; (2) the currencies from the most exchanged, at their usual price; (3) the results in the order of `specs.md`, a category too.
   - [ ] **26c4, the price of a row** (same pull request): (1) the orb it reads best in, turned around or not, and its worth in the others; (2) its change over 7 days in that orb.
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)

@@ -1,10 +1,13 @@
-//! What the tests share of the prices: a history from its prices alone, and the prices of a few
-//! currencies.
+//! What the tests share of the prices: a history from its prices alone, the prices of a few
+//! currencies, and the categories as the interface names them.
 
 use std::time::SystemTime;
 
+use super::currency_list::{NamedCategory, named_categories};
 use super::{CurrencyPrice, DayPrice, History, Price, PriceList, Rates};
 use crate::dates::Day;
+use crate::i18n::Translator;
+use crate::language::{Language, PerLanguage};
 use crate::league::League;
 
 /// The prices of `currencies`, each by its id with its price in Exalted Orbs, on 10 units.
@@ -30,6 +33,16 @@ pub fn price_list(currencies: &[(&str, f64)]) -> PriceList {
             })
             .collect(),
     }
+}
+
+/// The categories in the order of a player who reads `language`.
+pub fn translated_categories(language: Language) -> Vec<NamedCategory> {
+    let english = Translator::new(Language::English);
+    let french = Translator::new(Language::French);
+    named_categories(language, |category| PerLanguage {
+        english: english.category(category),
+        french: french.category(category),
+    })
 }
 
 /// The history of `prices` in Exalted Orbs, that of 2026-12-28 first, on 10 units a day.
