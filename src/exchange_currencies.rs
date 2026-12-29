@@ -87,6 +87,15 @@ fn icon(id: &str) -> Option<&'static [u8]> {
         .map(|index| ICONS[index].1)
 }
 
+/// The id of the item named `name` in `language`.
+#[must_use]
+pub fn id_named(language: Language, name: &str) -> Option<&'static str> {
+    CURRENCIES
+        .values()
+        .find(|currency| currency.name(language) == name)
+        .map(|currency| currency.id.as_str())
+}
+
 /// Whether the application knows the item `id`, a waystone among them.
 #[must_use]
 pub fn known(id: &str) -> bool {

@@ -2,6 +2,7 @@
 //! fixed-name items: the items of the currency exchange and the uniques, found by their
 //! English name, or through the names of the trade site for an item copied in French.
 
+use crate::exchange_currencies;
 use crate::item::{Item, Rarity};
 use crate::item_names::{ItemNames, UniqueNames};
 use crate::language::Language;
@@ -65,6 +66,8 @@ pub fn price_of<'a>(
                 Language::English => prices.currency_named(name),
                 Language::French => names()?
                     .exchange_id(language, name)
+                    // An item the trade site no longer lists, but the game still has.
+                    .or_else(|| exchange_currencies::id_named(language, name))
                     .and_then(|id| prices.currency(id)),
             };
             currency
@@ -274,6 +277,20 @@ mod tests {
         // Priced from its similar offers, like a rare.
         assert_eq!(found(skill, None), Err(NoFixedPrice::NotFixedName));
         assert_eq!(found(without_level, None), Err(NoFixedPrice::NotPriced));
+    }
+
+    /// The trade site lists no lineage gem since Path of Exile 2 1.0 (2026-12-29), where the game
+    /// and the price database still have them: their names embedded in the application stay.
+    #[test]
+    fn a_french_item_gone_from_the_trade_site_is_found_by_its_embedded_name() {
+        let names = item_names();
+        let gem = "Classe d'objet: Gemmes de soutien\nRareté: Gemme\nDétermination de Garukhan";
+        assert_eq!(
+            names.exchange_id(Language::French, "Détermination de Garukhan"),
+            None
+        );
+
+        assert_eq!(found(gem, Some(&names)), ok("garukhans-resolve"));
     }
 
     #[test]
