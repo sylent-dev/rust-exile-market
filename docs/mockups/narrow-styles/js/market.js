@@ -1,11 +1,11 @@
 // The market (26b2): a currency as a row, unfolded in place, the categories and the search. Shared by the tabs of the
 // main window (sections/market-tabs.js) and the window over the game (`over`, sections/market-over-game.js).
 const MK_TEXT = {
-  en: { tabs: ["Item History", "Market"], search: "Search a currency", popular: "Popular", none: "No price yet",
+  en: { tabs: ["Item History", "Market"], search: "Search a currency or a category", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
     worth: "Also worth", traded: "Exchanged", thin: count => `Low reliability: ${count} trade${count === 1 ? "" : "s"}`, hourly: value => `${value}/h`,
     nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
-  fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie", popular: "Populaire", none: "Pas encore de prix",
+  fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie ou une catégorie", popular: "Populaire", none: "Pas encore de prix",
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], date: (day, month) => `${day} ${month}`, colon: " : ",
     worth: "Vaut aussi", traded: "Échangés", thin: count => `Fiabilité faible : ${count} échange${count === 1 ? "" : "s"}`, hourly: value => `${value}/h`,
     nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
@@ -129,22 +129,35 @@ const mkDetail = (currency, { searched, lang, still }) => {
   return `<div class="mk-detail">${known}${bottom}</div>`;
 };
 
+const mkNameOf = ({ name }, lang) => lang === "fr" ? MK_CATEGORIES_FR[name] : name;
+// Currency, the most looked at, then from A to Z in the language of the player (owner, 2026-12-29).
+const mkSorted = lang => {
+  const [currency, ...others] = MK_CATEGORIES;
+  return [currency, ...others.sort((one, other) => mkNameOf(one, lang).localeCompare(mkNameOf(other, lang), lang))];
+};
 const mkPlain = text => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'").toLowerCase();
 // The names that start with the text, then those with a word that does, then the others, each from the most exchanged.
+// After them, the currencies of each category one word of whose name starts with it, under the name of the category: no currency
+// of Ritual, Abyss or Delirium has it in its own name (owner, 2026-12-29, rather than a mosaic of the categories over the game).
 const mkResults = (typed, lang) => {
   const wanted = mkPlain(typed.trim());
   const rank = name => name.startsWith(wanted) ? 0 : name.split(/[^a-z0-9]+/).some(word => word.startsWith(wanted)) || name.includes(` ${wanted}`) ? 1 : 2;
-  return MK_ALL.filter(currency => mkPlain(currency.en).includes(wanted) || mkPlain(currency.fr).includes(wanted))
+  const named = MK_ALL.filter(currency => mkPlain(currency.en).includes(wanted) || mkPlain(currency.fr).includes(wanted))
     .sort((a, b) => rank(mkPlain(a[lang])) - rank(mkPlain(b[lang])) || (b.worth || 0) - (a.worth || 0));
+  const starts = name => ` ${mkPlain(name)}`.includes(` ${wanted}`);
+  const inside = mkSorted(lang).filter(({ name }) => starts(name) || starts(MK_CATEGORIES_FR[name]))
+    .map(category => ({ label: mkNameOf(category, lang), rows: category.rows.filter(currency => !named.includes(currency)) }));
+  return [{ rows: named }, ...inside].filter(({ rows }) => rows.length);
 };
 
 // The rows of a list, all of them: the double chevron is kept for the offers, where it asks the trade site for more (owner,
 // 2026-12-29). `list`, its name in the keys of its rows.
-const mkRows = (currencies, list, state, lang) => currencies.map((currency, index) => {
+// `before`, how many rows are over them.
+const mkRows = (currencies, list, state, lang, before = 0) => currencies.map((currency, index) => {
   const key = `${list}/${currency.en}`;
   const open = state.row === key;
   // The backgrounds and what closes an open row are those of the item history.
-  const row = mkRow(currency, { key, open, even: index % 2 === 0, lang });
+  const row = mkRow(currency, { key, open, even: (before + index) % 2 === 0, lang });
   return open ? `<div class="mk-opened">${row}${mkDetail(currency, { searched: state.searched, lang, still: state.still })}<div class="mk-gap"></div></div>` : row;
 }).join("");
 
@@ -161,17 +174,18 @@ const mkList = (state, lang) => {
   if (state.prices) return moNoPrices(state, lang);
   if (state.typed.trim()) {
     const found = mkResults(state.typed, lang);
-    return found.length ? mkRows(found, "results", state, lang) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
+    if (!found.length) return `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
+    let before = 0;
+    return found.map(({ label, rows }) => {
+      before += rows.length;
+      return (label ? `<div class="mk-from">${label}</div>` : "") + mkRows(rows, "results", state, lang, before - rows.length);
+    }).join("");
   }
   if (state.over) return mkRows(MK_POPULAR.map(mkFind), "Popular", state, lang);
   const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
-  const nameOf = category => category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
-  const [currency, ...others] = MK_CATEGORIES;
-  // Popular, Currency, the most looked at, then from A to Z in the language of the player (owner, 2026-12-29).
-  others.sort((one, other) => nameOf(one).localeCompare(nameOf(other), lang));
-  return [popular, currency, ...others].map((category, index) => {
+  return [popular, ...mkSorted(lang)].map((category, index) => {
     const open = state.category === category.name;
-    const head = mkHead(category, { open, even: index % 2 === 0, label: nameOf(category) });
+    const head = mkHead(category, { open, even: index % 2 === 0, label: category === popular ? t.popular : mkNameOf(category, lang) });
     const rows = open ? `${mkRows(category.rows, category.name, state, lang)}<div class="mk-gap"></div>` : "";
     return `<div>${head}<div class="mk-fold">${rows}</div></div>`;
   }).join("") + `<div class="mk-room"></div>`;

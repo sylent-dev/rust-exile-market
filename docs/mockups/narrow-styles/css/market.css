@@ -106,6 +106,8 @@
 .mk-worth .mk-price { font-size: 15.5px; line-height: 19px; }
 .mk-worth .mk-price img { width: 18px; height: 18px; }
 
+/* In the results, the category the rows under it come from: their name doesn't hold the text typed. As high as a row. */
+.mk-from { padding: 11px 14px 5px; background: var(--bg-a); color: var(--weak); font-size: 12px; line-height: 16px; }
 .mk-nothing { padding: 18px 14px; color: var(--weak); text-align: center; }
 
 /* An item of the history: its name in the color of its rarity over its base, then the columns of a currency. Open, it
