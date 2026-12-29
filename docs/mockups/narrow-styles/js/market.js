@@ -42,6 +42,9 @@ const mkPrice = (value, orbKey, turned) => `<span class="mk-price">${value}${tur
 
 // `key`, what a click on the row unfolds: one row at a time. No chevron, as in the item history: it is kept for the
 // categories (owner, 2026-12-29).
+// A price on fewer than 10 exchanges in the hour stands on too little (MIN_TRADES of src/price/mod.rs): gray on its row, with
+// its change and the last bar of its graph; once unfolded, its volume in the yellow of the warnings says why (26b2).
+const mkThin = currency => currency?.units !== undefined && !/[KM]$/.test(currency.units) && Number(currency.units) < 10 ? "is-thin" : "";
 const mkRow = (currency, { key, open, even, lang }) => {
   const t = MK_TEXT[lang];
   const icon = currency.id ? `<img src="../../assets/exchange/${currency.id}.png" alt="">` : `<span class="mk-no-icon"></span>`;
@@ -49,7 +52,7 @@ const mkRow = (currency, { key, open, even, lang }) => {
   const price = currency.value === undefined ? `<span class="mk-price is-none">${t.none}</span>`
     : mkPrice(currency.value, currency.orb, currency.turned)
       + `<span class="mk-change ${currency.change > 0 ? "is-up" : currency.change < 0 ? "is-down" : ""}">${currency.days?.length > 1 ? `${sign}${Math.abs(currency.change)}%` : ""}</span>`;
-  return `<div class="mk-row ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-row="${key}" title="${currency[lang]}">${icon}`
+  return `<div class="mk-row ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-row="${key}" title="${currency[lang]}">${icon}`
     + `<span class="mk-name">${currency[lang]}</span>${price}</div>`;
 };
 
@@ -90,11 +93,12 @@ const mkDayPrice = (currency, index, lang) =>
 // From 16 px for the lowest price to 92 for the highest; a price that moves by less than a tenth stays nearly flat, or 1 %
 // would look as wild as 30 %. A day without a known price leaves its place empty. `still`, without the rise of the opening.
 const MK_DAYS = 7;
-const mkBars = ({ days }, still) => {
+const mkBars = (currency, still) => {
+  const { days } = currency;
   const [low, high] = [Math.min(...days), Math.max(...days)];
   const span = Math.max(high - low, .1 * (high + low) / 2);
   const bars = days.map((price, index) => `<i data-mk-day="${index}"><b style="height: ${(54 + 76 * (price - (low + high) / 2) / span).toFixed(1)}px"></b></i>`);
-  return `<div class="mk-bars ${days.at(-1) < days[0] ? "is-down" : "is-up"} ${still ? "is-still" : ""}">${"<i></i>".repeat(MK_DAYS - days.length)}${bars.join("")}</div>`;
+  return `<div class="mk-bars ${mkThin(currency)} ${days.at(-1) < days[0] ? "is-down" : "is-up"} ${still ? "is-still" : ""}">${"<i></i>".repeat(MK_DAYS - days.length)}${bars.join("")}</div>`;
 };
 // The day under the pointer: its price takes the place of that of the first day, without a tooltip; that of the last one is
 // on the row already.
@@ -116,7 +120,7 @@ const mkDetail = (currency, { searched, lang, still }) => {
   const known = currency.value === undefined ? "" : `<div class="mk-detail-body">
       <div class="mk-graph" data-mk-of="${currency.of}" data-mk-lang="${lang}">${mkBars(currency, still)}
         <div class="mk-ends"><span data-mk-past>${currency.days.length > 1 ? mkDayPrice(currency, 0, lang) : ""}</span><span>${mkDate(currency, currency.days.length - 1, lang)}</span></div></div>
-      <div class="mk-known">${others}<div><span class="label">${t.traded}</span><span class="mk-units">${t.hourly(currency.units)}</span></div></div>
+      <div class="mk-known">${others}<div><span class="label">${t.traded}</span><span class="mk-units ${mkThin(currency)}">${t.hourly(currency.units)}</span></div></div>
     </div>`;
   const bottom = searched ? mkOffers(mkFind(currency.en), lang)
     : offers({ state: "idle" }, lang).replace('class="search-block"', 'class="search-block" data-mk-search');

@@ -52,7 +52,7 @@ const mkItemRow = (entry, { index, even, open, lang }) => {
       : mkPrice(...entry.worth);
   // Open, an item has its price in its block, right under: never written twice. No chevron: the row ends with its age, and
   // the pointer over it tells that it opens (owner, 2026-12-28).
-  return `<div class="mk-item ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
+  return `<div class="mk-item ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
     + `${open && !currency ? "<span></span>" : worth}<span class="mk-age">${entry.age}</span></div>`;
 };
 // Clear history (owner, 2026-12-28): in a band over the list, always in view, where the market has its search; gray, red
@@ -89,9 +89,10 @@ const mkWin = state => {
 const MK_START = { tab: 1, typed: "", category: "Popular", row: null, item: 0 };
 const MK_WINDOWS = {
   market: { ...MK_START },
+  thin: { ...MK_START, category: "Essences", row: "Essences/Lesser Essence of Seeking", scrolled: 2180 },
   unfolded: { ...MK_START, category: "Essences", row: "Essences/Perfect Essence of Battle" },
   currency: { ...MK_START, tab: 0, item: 1 },
-  yesterday: { ...MK_START, tab: 0, item: 9, scrolled: true },
+  yesterday: { ...MK_START, tab: 0, item: 9, scrolled: 230 },
   history: { ...MK_START, tab: 0 },
   folded: { ...MK_START, tab: 0, item: null },
   fr: { ...MK_START, lang: "fr", category: "Runes" },
@@ -106,7 +107,7 @@ const mkRedraw = slot => {
   mkRaise(slot.querySelector(".mk-body"));
   sbPlaceMark(slot);
   // Opened further down: its line at the bottom of those over it.
-  if (state.scrolled) slot.querySelector(".mk-body")?.scrollTo(0, 230);
+  if (state.scrolled) slot.querySelector(".mk-body")?.scrollTo(0, state.scrolled);
 };
 const mkRedrawAll = () => document.querySelectorAll("[data-mk-slot]").forEach(mkRedraw);
 // Only the list is drawn again, so that the search keeps its caret; `selector`, what was clicked, stays where it was
@@ -178,6 +179,7 @@ document.addEventListener("input", event => {
 new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { childList: true });
 
 SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
+  ["Live · Market, prices of low reliability: gray on the row, their volume in yellow once unfolded", mkSlot("thin")],
   ["Live · Item History, a currency unfolded", mkSlot("currency")],
   ["Live · Item History, a currency copied yesterday: its price and its days of then", mkSlot("yesterday")],
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
