@@ -4,7 +4,7 @@ What each step of the [roadmap](../roadmap.md) that isn't started yet must cover
 
 ## 26. The market
 
-Owner, 2026-12-23; before the post on Reddit, the players waiting for it most by the owner's guess; after 20c5, which settles how the window over the game closes; with 25a (below), whose volume and line of the 7 days its rows may show.
+Owner, 2026-12-23; before the post on Reddit, the players waiting for it most by the owner's guess; after 20c5, which settles how the window over the game closes; with 25a, the 7 days and the volume of a currency copied (owner, 2026-12-20), whose pill gave way on 2026-12-29 to the block of the Market tab.
 
 The prices of the currencies with no item to copy, as the economy pages of the price sites show them (none named in the interface). Ctrl+D in the game with no item under the pointer opens, near the pointer, a window over the game with a search bar and the most popular currencies, for the moments a price is needed with nothing to copy (the owner's: an expedition); and the main window gets two parts in tabs, the item and the market, the tabs in the main window alone, never over the game. Drawn before it is coded (owner, 2026-12-23): the structure, the wireframes, then the mock-up.
 
@@ -19,19 +19,11 @@ What it changes: a Ctrl+D on an empty cell opens nothing today, the copy waited 
 
 The skill gems, which no currency list prices, are out of it ([backlog.md](../backlog.md), Features; 26f until 2026-12-24).
 
-After 26b, under way in the [roadmap](../roadmap.md), three sub-steps and 25a2, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
+After 26b, under way in the [roadmap](../roadmap.md), three sub-steps, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
 
 - **26c, the search of the currencies** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, in the order of `specs.md`, or by their category, the days with their dates and their quantities (`PriceLogs`). Nothing saved.
-- **26d, the tabs Item History and Market of the main window** (model: Opus 5.6), the history of 50 items kept from one launch to the next in a sub-step of its own ([Technical choices](technical-choices.md#item-history-step-26d)).
+- **26d, the tabs Item History and Market of the main window** (model: Opus 5.6), the history of 50 items kept from one launch to the next in a sub-step of its own ([Technical choices](technical-choices.md#item-history-step-26d)); the block of a currency copied in the window over the game too, and the words that count trades.
 - **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own; the one shorter line of the status bar, for a field edited and an item on a single screen too, with the hand tests that quote the earlier ones.
-
-## 25a, the market of the currencies
-
-Owner, 2026-12-20; a part of step 25 brought before it, done with step 26 since 2026-12-24: both show the prices of the currencies over 7 days, so one reading of poe2scout (in 26a) and one mock-up (26b).
-
-For an item of the currency exchange, a pill **Show the market** (beside **Show filters** where an item has it; its place on the mock-up): how much of it was traded in the last 24, 48 or 72 hours, and its price over the last 7 days, from poe2scout. The currencies only, the other items later, little by little (owner, 2026-12-20): the trade site never tells an offer sold (gone, it may have been sold, withdrawn or priced again), and watching it in the background is out of its guardrails, so that a rare has no source of its sales; poe2scout counts the offers of a unique, not its sales.
-
-- **25a2, the pill and its block** (model: Opus 5.6): the code, after 26d, which draws the bars of the 7 days first; split once the API is known.
 
 ## 21a, the Windows executable signed
 
@@ -102,4 +94,4 @@ A plan B, after the polish, for when poe2scout can't be reached: the price of a 
 
 Model: Opus 5.6.
 
-At the very end, after the price fallback (owner's choice on 2026-10-31): wireframes then mock-up of the medium and wide layouts with the visual style, then these layouts in the application, with the 7-day history chart in the wide layout (that of the currencies brought before it in the narrow layout, 25a).
+At the very end, after the price fallback (owner's choice on 2026-10-31): wireframes then mock-up of the medium and wide layouts with the visual style, then these layouts in the application, with the 7-day history chart in the wide layout (that of the currencies brought before it in the narrow layout, step 26).
