@@ -25,7 +25,7 @@ fn the_hint_of_a_failed_search_holds_its_link_in_each_language() {
     for language in Language::ALL {
         let translator = Translator::new(language);
         for (hint, words) in [
-            (translator.offers_forbidden_hint(), OFFERS_REPORT),
+            (translator.offers_report_hint(), OFFERS_REPORT),
             (translator.offers_refused_hint(), OFFERS_REPORT),
             (translator.offers_unreadable_hint(), OFFERS_REPORT_START),
         ] {

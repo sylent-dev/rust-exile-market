@@ -290,6 +290,7 @@ fn a_failure_is_told_by_what_the_trade_site_answered() {
 
     assert_eq!(Failure::of(&status(400)), Failure::Refused);
     assert_eq!(Failure::of(&status(404)), Failure::Refused);
+    assert_eq!(Failure::of(&status(401)), Failure::AccountNeeded);
     assert_eq!(Failure::of(&status(302)), Failure::Unreadable);
     assert_eq!(Failure::of(&HttpError::Json(json)), Failure::Unreadable);
     assert_eq!(

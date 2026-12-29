@@ -8,8 +8,8 @@ use fluent_bundle::FluentArgs;
 
 use super::ids::{
     GOLD_FEE, OFFER_QUALITY_KIND, OFFERS_COUNT, OFFERS_COUNT_ONLINE, OFFERS_FORBIDDEN,
-    OFFERS_FORBIDDEN_HINT, OFFERS_LIMIT, OFFERS_NEXT_SEARCH_TOOLTIP, OFFERS_REFUSED_HINT,
-    OFFERS_REPORT, OFFERS_REPORT_START, OFFERS_SEARCHED, OFFERS_UNREADABLE_HINT, STATUS_TRADE,
+    OFFERS_LIMIT, OFFERS_NEXT_SEARCH_TOOLTIP, OFFERS_REFUSED_HINT, OFFERS_REPORT,
+    OFFERS_REPORT_HINT, OFFERS_REPORT_START, OFFERS_SEARCHED, OFFERS_UNREADABLE_HINT, STATUS_TRADE,
     STATUS_TRADE_WAIT,
 };
 use super::{Message, Translator, catalyst_id};
@@ -89,14 +89,23 @@ impl Translator {
         self.format_with(OFFERS_FORBIDDEN, "wait", self.wait(wait))
     }
 
-    /// What to do after a refusal of the trade site that names no limit, its words that open
-    /// the bug report told.
+    /// What to do after a refusal of the trade site that names no limit, or that of a search
+    /// without filters, its words that open the bug report told.
     #[must_use]
-    pub fn offers_forbidden_hint(&self) -> Linked {
-        self.linked(OFFERS_FORBIDDEN_HINT, OFFERS_REPORT)
+    pub fn offers_report_hint(&self) -> Linked {
+        self.linked(OFFERS_REPORT_HINT, OFFERS_REPORT)
     }
 
-    /// What to do after a search the trade site turned down, its words that open the bug
+    /// Where to see the offers the trade site gives to an account only: nothing to report.
+    #[must_use]
+    pub fn offers_account_hint(&self) -> Linked {
+        Linked {
+            text: self.text(Message::OffersAccountHint),
+            link: 0..0,
+        }
+    }
+
+    /// What to do after a search with filters the trade site turned down, its words that open the bug
     /// report told.
     #[must_use]
     pub fn offers_refused_hint(&self) -> Linked {

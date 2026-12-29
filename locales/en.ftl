@@ -498,20 +498,25 @@ offers-busy-tooltip = Waiting for the answer of the trade site
 offers-next-search-tooltip = Next search in { $wait }
 # Under the title, during a long wait, e.g. "4m".
 offers-limit = Trade site limit reached: next search in { $wait }.
-# During the wait of a refusal of the trade site that names no limit (HTTP 403), e.g. "1m", then what to do under it;
-# $report is offers-report.
+# During the wait of a refusal of the trade site that names no limit (HTTP 403), e.g. "1m", then what to do under it,
+# as under the refused search of a currency; $report is offers-report.
 offers-forbidden = Refused by the trade site: next search in { $wait }.
-offers-forbidden-hint = If it happens again, { $report }.
+offers-report-hint = If it happens again, { $report }.
 offers-none = No offer with these filters.
 # The same, when the sellers searched are those in person, all online or away.
 offers-none-online = No offer online with these filters.
 offers-none-hint = Uncheck a stat or lower a minimum, then search again.
+# No offer of a currency, which has no filter; its sellers are all online or away.
+offers-none-currency = No offer online for this item.
 offers-unreachable = The trade site can't be reached.
 # A search the trade site turned down with an error (a stat renamed by a patch, most often), then what to do under it;
 # $report is offers-report, a link that opens the bug report.
 offers-refused = The trade site refused this search.
 offers-refused-hint = Uncheck a filter and search again. If it happens again, { $report }.
 offers-report = report it
+# The trade site asks for an account, then where to see the offers.
+offers-account = The trade site asks for an account.
+offers-account-hint = Exile Market searches without one. See the offers in your browser, with { check-on-trade }.
 # An answer of the trade site the application can't read, then what to do under it; $report is offers-report-start.
 offers-unreadable = The answer of the trade site can't be read.
 offers-unreadable-hint = The game may have changed. { $report }, so that Exile Market can be fixed.

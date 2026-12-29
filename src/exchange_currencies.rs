@@ -214,6 +214,8 @@ mod tests {
         });
 
         assert_eq!(counted, recorded);
+        let categories: Vec<Category> = recorded.iter().filter_map(|(it, _)| *it).collect();
+        assert_eq!(categories, Category::ALL);
         assert_eq!(
             counted.iter().map(|(_, count)| count).sum::<usize>(),
             all().count()

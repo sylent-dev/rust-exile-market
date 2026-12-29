@@ -137,7 +137,7 @@ impl OffersBlock<'_> {
                 self.title_row(ui, &head, None)
             }
             &OffersState::Failed(failure) => {
-                let (line, hint) = failure_lines(i18n, failure);
+                let (line, hint) = failure_lines(i18n, failure, self.kind);
                 let head = Head::of(line, block(Block::Search, wait, busy));
                 self.title_row(ui, &head, hint.as_ref())
             }
@@ -222,8 +222,15 @@ impl OffersBlock<'_> {
 fn results_messages(i18n: &Translator, list: &List, wait: Duration) -> Vec<(String, Color32)> {
     let mut messages = Vec::from_iter(long_wait_line(i18n, wait));
     if no_offer(list.rows, list.more) {
-        messages.push((i18n.offers_none(list.sellers), color::WEAK));
-        messages.push((i18n.text(Message::OffersNoneHint), color::WEAK));
+        let lines = match list.shown {
+            Shown::Items { .. } => vec![
+                i18n.offers_none(list.sellers),
+                i18n.text(Message::OffersNoneHint),
+            ],
+            // A currency has no filter to change.
+            Shown::Exchange => vec![i18n.text(Message::OffersNoneCurrency)],
+        };
+        messages.extend(lines.into_iter().map(|line| (line, color::WEAK)));
     }
     messages
 }
