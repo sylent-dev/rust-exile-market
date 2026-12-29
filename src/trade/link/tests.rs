@@ -190,7 +190,7 @@ fn an_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
             price: Price {
                 exalted: 1.0,
                 quantity: 1000,
-                history: Vec::new(),
+                history: None,
             },
         }],
     };

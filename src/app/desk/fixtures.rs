@@ -5,6 +5,7 @@ use std::time::SystemTime;
 use crate::game_data::UniqueModifiers;
 use crate::item::Item;
 use crate::league::League;
+use crate::price::fixtures::history;
 use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
 
 /// The league the desks of the tests show.
@@ -18,7 +19,7 @@ pub(super) fn prices_of(item: &Item, quantity: u32) -> PriceList {
     let price = Price {
         exalted: 1234.5,
         quantity,
-        history: vec![Some(1200.0), None, Some(0.001), Some(98_765.4)],
+        history: history(&[Some(1200.0), None, Some(0.001), Some(98_765.4)]),
     };
     PriceList {
         league: league(),

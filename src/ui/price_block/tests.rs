@@ -307,7 +307,7 @@ fn a_fixed_price_on_too_little_has_a_low_reliability_and_says_on_what() {
     let price = |quantity| Price {
         exalted: 120.0,
         quantity,
-        history: Vec::new(),
+        history: None,
     };
     let currency = |quantity| CurrencyPrice {
         name: "Lesser Charging Rune".to_owned(),

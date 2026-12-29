@@ -127,7 +127,7 @@ mod tests {
         Price {
             exalted,
             quantity: 10,
-            history: Vec::new(),
+            history: None,
         }
     }
 

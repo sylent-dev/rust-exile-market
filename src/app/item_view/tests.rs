@@ -170,7 +170,7 @@ fn charging_rune(quantity: u32) -> crate::price::CurrencyPrice {
         price: crate::price::Price {
             exalted: 40_156.0,
             quantity,
-            history: Vec::new(),
+            history: None,
         },
     }
 }
@@ -340,7 +340,7 @@ fn the_price_of_a_unique_tells_its_suspicious_offers_in_every_priced_currency() 
     let price = |exalted| Price {
         exalted,
         quantity: 100,
-        history: Vec::new(),
+        history: None,
     };
     let unique = UniquePrice {
         name: "Storm Bite".to_owned(),
@@ -401,7 +401,7 @@ fn a_price_of_a_unique_on_few_offers_tells_no_suspicious_offer() {
         price: Price {
             exalted: 150.0,
             quantity,
-            history: Vec::new(),
+            history: None,
         },
         modifiers: UniqueModifiers::default(),
     };

@@ -2,11 +2,13 @@
 
 use std::time::{Duration, SystemTime};
 
+use serde::{Deserialize, Serialize};
+
 /// The seconds of a day.
 const DAY_SECONDS: u64 = 86_400;
 
 /// A day of UTC, by the days since 1970-01-01.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Day(u32);
 
 impl Day {
@@ -27,6 +29,12 @@ impl Day {
         u32::try_from(days_from_civil(year, month, day))
             .ok()
             .map(Self)
+    }
+
+    /// The day `days` later.
+    #[must_use]
+    pub fn after(self, days: u32) -> Self {
+        Self(self.0.saturating_add(days))
     }
 
     /// Its first instant.

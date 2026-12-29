@@ -6,6 +6,7 @@
 
 pub mod estimate;
 pub mod fixed;
+mod history;
 
 use std::time::{Duration, SystemTime};
 
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::game_data::UniqueModifiers;
 use crate::league::League;
+pub use history::{DayPrice, History};
 
 /// The orbs the prices show in: the Divine, Chaos and Exalted Orbs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,12 +68,12 @@ impl Rates {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Price {
     pub exalted: f64,
-    /// What stands behind the price: the number of offers of a unique, the trades of an item
-    /// of the currency exchange; 0 when the price database doesn't give it.
+    /// What stands behind the price: the number of offers of a unique; for an item of the
+    /// currency exchange, the units exchanged in the last hour. 0 when the price database
+    /// doesn't give it.
     pub quantity: u32,
-    /// The daily prices of the last days, the most recent first; `None` for a day without
-    /// price.
-    pub history: Vec<Option<f64>>,
+    /// The daily prices of the last days; none when the price database gives none.
+    pub history: Option<History>,
 }
 
 /// How a price changed lately.
@@ -93,7 +95,7 @@ pub enum Direction {
 }
 
 /// The days of the history the trend looks at, today included.
-const TREND_DAYS: usize = 7;
+const TREND_DAYS: u32 = 7;
 
 impl Trend {
     /// Where the price goes: stable under 1 % of change.
@@ -113,16 +115,14 @@ impl Price {
     pub fn trend(&self) -> Option<Trend> {
         let (days_ago, oldest) = self
             .history
-            .iter()
-            .enumerate()
-            .take(TREND_DAYS)
-            // The first price is today's.
-            .skip(1)
-            .rev()
-            .find_map(|(index, price)| price.filter(|price| *price > 0.0).map(|p| (index, p)))?;
+            .as_ref()?
+            .prices()
+            // The price itself is today's.
+            .filter(|(days_ago, price)| (1..TREND_DAYS).contains(days_ago) && price.exalted > 0.0)
+            .last()?;
         Some(Trend {
-            change: self.exalted / oldest - 1.0,
-            days: u32::try_from(days_ago + 1).unwrap_or(u32::MAX),
+            change: self.exalted / oldest.exalted - 1.0,
+            days: days_ago + 1,
         })
     }
 }
@@ -244,6 +244,8 @@ impl PriceList {
 }
 
 #[cfg(test)]
+pub mod fixtures;
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -272,7 +274,7 @@ mod tests {
         Price {
             exalted,
             quantity: 10,
-            history: history.to_vec(),
+            history: fixtures::history(history),
         }
     }
 
@@ -321,13 +323,14 @@ mod tests {
 
     #[test]
     fn the_trend_looks_at_seven_days_only() {
-        let mut history = vec![None; 9];
-        history[8] = Some(50.0);
-        history[3] = Some(100.0);
+        let days = |oldest_days_ago: usize| {
+            let mut history = vec![None; 9];
+            history[oldest_days_ago] = Some(50.0);
+            history[3] = Some(100.0);
+            price(110.0, &history).trend().expect("a trend").days
+        };
 
-        let trend = price(110.0, &history).trend().expect("a trend");
-
-        assert_eq!(trend.days, 4);
+        assert_eq!([days(8), days(7), days(6)], [4, 4, 7]);
     }
 
     #[test]

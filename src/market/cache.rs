@@ -9,8 +9,9 @@ use crate::logging;
 use crate::price::PriceList;
 
 /// Changed with the shape of [`PriceList`]: a file of another version is downloaded again.
-const VERSION: u32 = 6;
-/// The longest file read: the prices of a league weighed 295 KB on 2026-11-21.
+const VERSION: u32 = 7;
+/// The longest file read: the prices of a league weigh about 560 KB with the quantities of the
+/// days (worked out on those of 2026-12-29).
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
 
 /// The files of the cache.
@@ -93,6 +94,7 @@ mod tests {
     use super::*;
     use crate::files::TestDirectory;
     use crate::game_data::UniqueModifiers;
+    use crate::price::fixtures::history;
     use crate::price::{CurrencyPrice, Price, Rates, UniquePrice};
     use std::fs;
     use std::time::{Duration, SystemTime};
@@ -111,7 +113,7 @@ mod tests {
                 price: Price {
                     exalted: 12.0,
                     quantity: 40,
-                    history: Vec::new(),
+                    history: None,
                 },
                 modifiers: UniqueModifiers {
                     implicit: vec!["(15-20)% increased Charm Effect Duration".to_owned()],
@@ -126,7 +128,7 @@ mod tests {
                 price: Price {
                     exalted: 754.0,
                     quantity: 3000,
-                    history: vec![Some(750.0), None],
+                    history: history(&[Some(750.0), None, Some(748.5)]),
                 },
             }],
         }

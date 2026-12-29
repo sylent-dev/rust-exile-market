@@ -212,7 +212,7 @@ fn priced(exchange_id: &str, exalted: f64) -> CurrencyPrice {
         price: price::Price {
             exalted,
             quantity: 100,
-            history: Vec::new(),
+            history: None,
         },
     }
 }
