@@ -11,6 +11,7 @@ use std::sync::{Arc, Weak};
 
 use global_hotkey::GlobalHotKeyManager;
 
+use super::release::release;
 use crate::hotkey::escape::{self, Asked, EscapeGrab};
 
 /// Takes Esc from the game while the window over the game asks for it, on a thread of its own
@@ -71,7 +72,7 @@ fn carry_out(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
         grab.follow(
             wanted,
             || manager.register(escape::hotkey()),
-            || manager.unregister(escape::hotkey()),
+            || release(&manager, escape::hotkey()),
         );
     }
 }

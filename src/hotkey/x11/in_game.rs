@@ -8,6 +8,7 @@ use global_hotkey::GlobalHotKeyManager;
 
 use super::active_window::follow_active_window;
 use super::escape::EscapeKey;
+use super::release::release;
 use crate::hotkey::{EventSender, GameEvent, Shortcut, grab};
 
 /// The hotkeys of the system, shared on Linux with the thread that grabs the key while the game is
@@ -16,7 +17,7 @@ type Manager = Arc<GlobalHotKeyManager>;
 
 /// The grab of the key, shared on Linux between the thread that follows the active window and the
 /// thread of the window, which turns the hotkey on or off and reads whether its key is taken.
-/// Held across `register` and `unregister`, which wait for the thread of `global-hotkey`, so that
+/// Held across the grab and the release, which wait for the thread of `global-hotkey`, so that
 /// whether the hotkey is on, its key held and its failure change together; never locked by the
 /// handler of the hotkey events, nor while calling out (the wake of the window).
 type SharedGrab = Arc<Mutex<grab::Grab>>;
@@ -69,11 +70,7 @@ impl InGame {
         let manager = &self.manager;
         let mut grab = self.lock();
         let hotkey = grab.keys().hotkey();
-        grab.turn(
-            on,
-            || manager.register(hotkey),
-            || manager.unregister(hotkey),
-        );
+        grab.turn(on, || manager.register(hotkey), || release(manager, hotkey));
         self.taken.store(grab.taken(), Ordering::Relaxed);
     }
 
@@ -86,7 +83,7 @@ impl InGame {
         grab.change_keys(
             keys,
             || manager.register(keys.hotkey()),
-            || manager.unregister(previous),
+            || release(manager, previous),
         );
         self.taken.store(grab.taken(), Ordering::Relaxed);
         grab.keys()
@@ -131,7 +128,7 @@ fn grab_in_game(manager: &Manager, grab: &SharedGrab, taken: &SharedTaken, event
             grab.follow(
                 active,
                 || manager.register(hotkey),
-                || manager.unregister(hotkey),
+                || release(&manager, hotkey),
             );
             let now = grab.taken();
             taken.swap(now, Ordering::Relaxed) != now
