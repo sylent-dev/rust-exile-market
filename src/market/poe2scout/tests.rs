@@ -60,19 +60,43 @@ const UNIQUES: &str = r#"{"CurrentPage": 1, "Pages": 1, "Total": 2, "Items": [
      "ItemMetadata": {"name": "Bursting Decay", "base_type": "Unset Ring",
       "implicit_mods": ["Grants (1-1) additional Skill Slot"],
       "explicit_mods": ["(15-25)% increased Rarity of Items found", "+(17-23)% to Chaos Resistance"]},
-     "PriceLogs": [{"Price": 149.5, "Time": "2026-10-25T00:00:00Z", "Quantity": 4}, null],
+     "PriceLogs": [{"Price": 149.5, "Time": "2026-10-25T00:00:00.0000000Z", "Quantity": 4}, null],
      "CurrentPrice": 150.8, "CurrentQuantity": 4},
     {"UniqueItemId": 1, "Name": "Unlisted", "Type": "Ruby Ring", "PriceLogs": [],
      "CurrentPrice": null, "CurrentQuantity": null}
 ]}"#;
 
+/// The `PriceLogs` of the item of [`CURRENCIES`].
+const CURRENCY_LOGS: &str =
+    r#"[{"Price": 4207102, "Time": "2026-10-25T00:00:00.0000000Z", "Quantity": 125}]"#;
+
 /// The shape of a page of `/Currencies/ByCategory` on 2026-10-25.
 const CURRENCIES: &str = r#"{"CurrentPage": 1, "Pages": 1, "Total": 1, "Items": [
     {"CurrencyItemId": 18, "ApiId": "mirror", "Text": "Mirror of Kalandra",
      "CategoryApiId": "currency", "ItemMetadata": null,
-     "PriceLogs": [{"Price": 4207102, "Time": "2026-10-25T00:00:00Z", "Quantity": 125}],
+     "PriceLogs": [{"Price": 4207102, "Time": "2026-10-25T00:00:00.0000000Z", "Quantity": 125}],
      "CurrentPrice": 4259889, "CurrentQuantity": 15}
 ]}"#;
+
+/// The day written `date`, with its price in Exalted Orbs and its quantity.
+fn day(date: &str, exalted: f64, quantity: u64) -> (Day, DayPrice) {
+    let day = Day::parse(date).expect("a day");
+    (day, DayPrice { exalted, quantity })
+}
+
+/// The history of the item of [`CURRENCIES`], its `PriceLogs` replaced by `logs`, in a league
+/// whose prices are given in Exalted Orbs.
+fn history_of(logs: &str) -> Option<History> {
+    let page = CURRENCIES.replace(CURRENCY_LOGS, logs);
+    assert_ne!(page, CURRENCIES);
+    let page: ApiPage<ApiCurrency> = serde_json::from_str(&page).expect("the answer parses");
+    let conversion = Conversion {
+        exalted: 1.0,
+        ..conversion()
+    };
+    let item = page.items.into_iter().next().expect("an item");
+    conversion.price(item.price).expect("a price").history
+}
 
 fn conversion() -> Conversion {
     let currencies: Vec<ApiReferenceCurrency> =
@@ -140,7 +164,7 @@ fn reads_the_uniques_and_skips_those_without_a_price() {
                 Some(Price {
                     exalted: 150.8,
                     quantity: 4,
-                    history: vec![Some(149.5), None],
+                    history: History::new(vec![Some(day("2026-10-25", 149.5, 4)), None]),
                 })
             ),
             ("Unlisted".to_owned(), "Ruby Ring".to_owned(), None),
@@ -304,7 +328,73 @@ fn a_price_is_read_without_its_history() {
         .price(price.expect("an item"))
         .expect("a price");
     assert!((price.exalted - 4_259_889.0).abs() < 1e-6);
-    assert_eq!(price.history, [None; 0]);
+    assert_eq!(price.history, None);
+}
+
+/// The first days of the Mirror of Kalandra in the answer of 2026-12-28, the third one taken
+/// out, as an item not exchanged on a day has it.
+#[test]
+fn each_day_is_read_with_its_date_and_its_quantity() {
+    let history = history_of(
+        r#"[{"Price": 1008760.4, "Time": "2026-12-28T00:00:00.0000000Z", "Quantity": 343},
+            {"Price": 932788.94, "Time": "2026-12-27T00:00:00.0000000Z", "Quantity": 1213},
+            null,
+            {"Price": 681003.6, "Time": "2026-12-25T00:00:00.0000000Z", "Quantity": 978}]"#,
+    );
+
+    assert_eq!(
+        history,
+        History::new(vec![
+            Some(day("2026-12-28", 1_008_760.4, 343)),
+            Some(day("2026-12-27", 932_788.94, 1213)),
+            None,
+            Some(day("2026-12-25", 681_003.6, 978)),
+        ])
+    );
+}
+
+/// The Chaos Orb went at 423 million a day on 2026-12-27: ten times as many don't fit in 32 bits,
+/// and would lose the price of the orb.
+#[test]
+fn the_quantity_of_a_day_may_pass_32_bits() {
+    let log = r#"[{"Price": 1, "Time": "2026-12-27T00:00:00.0000000Z", "Quantity": 4300000000}]"#;
+
+    assert_eq!(
+        history_of(log),
+        History::new(vec![Some(day("2026-12-27", 1.0, 4_300_000_000))])
+    );
+}
+
+#[test]
+fn a_day_without_a_date_or_a_quantity_leaves_the_price_and_the_other_days() {
+    let history = history_of(
+        r#"[{"Price": 3, "Quantity": 1}, {"Price": 2, "Time": "yesterday", "Quantity": 1},
+            {"Price": 1, "Time": "2026-12-26T00:00:00.0000000Z"}]"#,
+    );
+
+    assert_eq!(
+        history,
+        History::new(vec![None, None, Some(day("2026-12-26", 1.0, 0))])
+    );
+}
+
+/// Neither is needed for the price: of another type, they lose themselves alone.
+#[test]
+fn a_date_or_a_quantity_of_another_type_leaves_the_price_and_the_other_days() {
+    let history = history_of(
+        r#"[{"Price": 3, "Time": 1798416000, "Quantity": 1},
+            {"Price": 2, "Time": "2026-12-27T00:00:00.0000000Z", "Quantity": 343.5},
+            {"Price": 1, "Time": "2026-12-26T00:00:00.0000000Z", "Quantity": -1}]"#,
+    );
+
+    assert_eq!(
+        history,
+        History::new(vec![
+            None,
+            Some(day("2026-12-27", 2.0, 0)),
+            Some(day("2026-12-26", 1.0, 0)),
+        ])
+    );
 }
 
 /// The security audit of 2026-11-29: seven daily prices are given (measured on 2026-11-29),
@@ -313,26 +403,17 @@ fn a_price_is_read_without_its_history() {
 fn the_daily_prices_of_an_item_are_read_up_to_a_bound() {
     let days = u32::try_from(MAX_PRICE_LOGS).expect("a small bound");
     let logs: Vec<String> = (1..=days + 1)
-        .map(|day| format!(r#"{{"Price": {day}, "Time": "2026-10-25T00:00:00Z", "Quantity": 1}}"#))
+        .map(|day| {
+            // From December 31 to 1, the bound being 30 days.
+            let date = format!("2026-12-{:02}", 32 - day);
+            format!(r#"{{"Price": {day}, "Time": "{date}T00:00:00.0000000Z", "Quantity": 1}}"#)
+        })
         .collect();
-    let page = CURRENCIES.replace(
-        r#"[{"Price": 4207102, "Time": "2026-10-25T00:00:00Z", "Quantity": 125}]"#,
-        &format!("[{}]", logs.join(",")),
-    );
-    let page: ApiPage<ApiCurrency> = serde_json::from_str(&page).expect("the answer parses");
-    let conversion = Conversion {
-        exalted: 1.0,
-        ..conversion()
-    };
+    let history = history_of(&format!("[{}]", logs.join(","))).expect("a history");
 
-    let price = page.items.into_iter().next().map(|item| item.price);
-
-    let history = conversion
-        .price(price.expect("an item"))
-        .expect("a price")
-        .history;
-    let kept: Vec<Option<f64>> = (1..=days).map(|day| Some(f64::from(day))).collect();
-    assert_eq!(history, kept, "the most recent first");
+    let read: Vec<f64> = history.prices().map(|(_, price)| price.exalted).collect();
+    let kept: Vec<f64> = (1..=days).map(f64::from).collect();
+    assert_eq!(read, kept, "the most recent first");
 }
 
 /// Whatever the other currencies of the answer: only the three rates are needed.

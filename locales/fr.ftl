@@ -566,6 +566,24 @@ whisper-copied = Copié
 # Le système a refusé le texte : un clic sur la pastille réessaie.
 whisper-copy-failed = Non copié, réessayer
 
+## Marché
+# Les catégories de la bourse aux monnaies du jeu.
+category-currency = Monnaie
+category-abyss = Abysse
+category-atziris-temple = Temple d'Atziri
+category-breach = Brèche
+category-conquerors = Conquérants
+category-delirium = Délire
+category-essences = Essences
+category-expedition = Expédition
+category-fragments = Fragments
+category-idols = Idoles
+category-lineage-gems = Gemmes de lignée
+category-ritual = Rituel
+category-runes = Runes
+category-soul-cores = Noyaux d'âme
+category-uncut-gems = Gemmes brutes
+
 ## Réglages
 
 # Le premier onglet des réglages : la langue, le jeu et le raccourci.

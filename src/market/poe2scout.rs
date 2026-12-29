@@ -9,11 +9,12 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::{DownloadObserver, Failure, PriceDatabase};
+use crate::dates::Day;
 use crate::game_data::UniqueModifiers;
 use crate::http::{self, HttpError, Pace};
 use crate::league::League;
 use crate::logging;
-use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
+use crate::price::{CurrencyPrice, DayPrice, History, Price, PriceList, Rates, UniquePrice};
 
 /// The address of the API, before the path of each request.
 const BASE_URL: &str = "https://api.poe2scout.com/poe2";
@@ -270,17 +271,23 @@ fn currency_price(conversion: &Conversion, item: ApiCurrency) -> Option<Currency
 struct ApiPrice {
     current_price: Option<f64>,
     current_quantity: Option<u32>,
-    /// The daily prices, the most recent first; `null` for a day without price. Only drawn:
-    /// a price without them is still a price.
+    /// The days, the most recent first; `null` for a day without price. A price without them is
+    /// still a price.
     #[serde(default)]
     price_logs: Vec<Option<ApiPriceLog>>,
 }
 
-/// The price of a day in `PriceLogs`.
+/// A day in `PriceLogs`; without its date, it is a day without price. The date and the quantity
+/// are read leniently: of another type, they lose themselves, never the price of the item.
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct ApiPriceLog {
     price: f64,
+    /// Its first instant, e.g. `2026-12-28T00:00:00.0000000Z`.
+    #[serde(default)]
+    time: serde_json::Value,
+    #[serde(default)]
+    quantity: serde_json::Value,
 }
 
 /// The kinds of categories, each with its own path.
@@ -570,13 +577,25 @@ impl Conversion {
         Some(Price {
             exalted: current / self.exalted,
             quantity: price.current_quantity.unwrap_or(0),
-            history: price
-                .price_logs
-                .into_iter()
-                .take(MAX_PRICE_LOGS)
-                .map(|log| log.map(|log| log.price / self.exalted))
-                .collect(),
+            history: History::new(
+                price
+                    .price_logs
+                    .into_iter()
+                    .take(MAX_PRICE_LOGS)
+                    .map(|log| self.day_price(&log?))
+                    .collect(),
+            ),
         })
+    }
+
+    /// The day of `log` and its price in Exalted Orbs; none without a date that can be read.
+    fn day_price(&self, log: &ApiPriceLog) -> Option<(Day, DayPrice)> {
+        let (date, _) = log.time.as_str()?.split_once('T')?;
+        let price = DayPrice {
+            exalted: log.price / self.exalted,
+            quantity: log.quantity.as_u64().unwrap_or(0),
+        };
+        Some((Day::parse(date)?, price))
     }
 }
 

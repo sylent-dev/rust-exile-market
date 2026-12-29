@@ -579,7 +579,7 @@ fn soul_tether_prices() -> PriceList {
             price: Price {
                 exalted: 1.0,
                 quantity: 3981,
-                history: Vec::new(),
+                history: None,
             },
             modifiers: UniqueModifiers {
                 implicit: written(&["(15-20)% increased Charm Effect Duration"]),

@@ -222,11 +222,11 @@ What the code of step 26e keeps from it:
 
 **Choice.** Trade site data in both languages (`/api/trade2/data/items`, `/data/static` and `/data/stats` on `www.` and `fr.pathofexile.com`, six requests one second apart), read on their own thread, cached and refreshed once a day; the old names stay when the trade site can't be reached, with a new attempt every hour, every minute while no name is known (but not after a refusal of the trade site, 403 or 429: an hour later at the earliest, after its `Retry-After` delay, and never during the wait of a refused search); while no name is known and the trade site does answer, with an error or with names the application can't read, or stops answering after the first of the six requests, the next attempt waits 1, 2, 4… minutes, an hour at most (`Backoff` in `src/http.rs`). They go through the transport of the searches: no redirection followed. The templates of the stats (`/data/stats`) come with them since step 13d, as a second lookup of the stat of a line (see [Game data](game-data.md))
 
-**Reason.** The price database only knows the English names. The items of the currency exchange have ids shared by both languages and by poe2scout (all of them on 2026-10-25): a French name gives the id, which gives the price, without translation. The uniques have no id, but each category lists them in the same order in both languages (771 pairs without a contradiction on 2026-10-25), checked again at each download: a category whose lists don't line up (another number of uniques, a variant in one language only, a base type paired two ways) is left out rather than paired wrong, and an answer without a kind of names keeps the cache. An unidentified unique can be each unique of its base known by the trade site, priced or not: the price database only has the uniques listed lately. The base types don't line up (some are missing in French) and need no translation: the base of a magic item is found among those of its language, and the searches use the trade site of its language.
+**Reason.** The price database only knows the English names. The items of the currency exchange have ids shared by both languages and by poe2scout (all of them on 2026-10-25): a French name gives the id, which gives the price, without translation; that of an item the trade site no longer lists (the lineage gems since Path of Exile 2 1.0) comes from the index of the embedded icons. The uniques have no id, but each category lists them in the same order in both languages (771 pairs without a contradiction on 2026-10-25), checked again at each download: a category whose lists don't line up (another number of uniques, a variant in one language only, a base type paired two ways) is left out rather than paired wrong, and an answer without a kind of names keeps the cache. An unidentified unique can be each unique of its base known by the trade site, priced or not: the price database only has the uniques listed lately. The base types don't line up (some are missing in French) and need no translation: the base of a magic item is found among those of its language, and the searches use the trade site of its language.
 
 ## Images
 
-**Choice.** Orb icons, the icons of the currency exchange, logo and emblem bundled from `assets/`; the 771 icons of the currency exchange embedded by `build.rs`, which writes the table of their ids from `assets/exchange/` (a table by hand would change at each run of `tools/exchange-icons`), each decoded by the PNG loader of `egui_extras` only once shown
+**Choice.** Orb icons, the icons of the currency exchange, logo and emblem bundled from `assets/`; the 805 icons of the currency exchange embedded by `build.rs`, which writes the table of their ids from `assets/exchange/` (a table by hand would change at each run of `tools/exchange-icons`), each decoded by the PNG loader of `egui_extras` only once shown
 
 **Reason.** See [Images](images.md).
 
@@ -259,6 +259,12 @@ What the code of step 26e keeps from it:
 **Choice.** [`directories`](https://github.com/dirs-dev/directories-rs) for the configuration, cache and log directories; the settings in TOML with `serde` and [`toml`](https://github.com/toml-rs/toml), written to a new file then renamed; the size and position of the window kept by eframe (`persistence` feature, `window.ron` next to the settings, without the state of the widgets)
 
 **Reason.** Standard locations on each system. A crash while saving never leaves half a settings file. eframe brings the window back onto a connected screen when its screen is gone, which the application can't do itself: the screens are unknown before the window opens (decided on 2026-10-24).
+
+## Categories of the currencies
+
+**Choice.** The group of each item on the trade site (`assets/exchange/currencies.ndjson`), and 27 exceptions by hand (`src/exchange_currencies/category.rs`)
+
+**Reason.** The game shows its own categories, which no service gives in its answers: the groups of the trade site agree with them for 703 of 730 items, compared one by one on 2026-12-29 with [the page of poe2db](https://poe2db.tw/us/Currency_Exchange). To compare again when `tools/exchange-icons` brings new items: the test of the numbers of each category fails then.
 
 ## Item history (step 26d)
 

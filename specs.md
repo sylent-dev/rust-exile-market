@@ -237,7 +237,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 
 #### Market
 
-- **From the top**: the search, **Popular**, then the categories of the currency exchange of the game, each with the number of its currencies. Popular alone is open at the opening; one category is open at a time.
+- **From the top**: the search, **Popular**, then the categories of the currency exchange of the game, each with the number of its currencies. They aren't always the groups of the trade site: Omen of Light is of Abyss, not of Ritual. Popular alone is open at the opening; one category is open at a time.
 - **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in their category too. Its ground is slightly orange, since it isn't a category of the game (owner, 2026-12-29).
 - **The categories**: Currency, the most looked at, then the others from A to Z in the language of the player (owner, 2026-12-29): Abyss, Atziri's Temple, Breach, Conquerors, Delirium, Essences, Expedition (with Verisium), Fragments, Idols, Lineage Gems, Ritual, Runes, Soul Cores and Uncut Gems.
 - **The title of a category**: its name on one gray out of two, into which fades a band of the art of its mechanic, on the right ([Images](docs/images.md)).
@@ -246,7 +246,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **The search**, "Search a currency or a category", a flat band as wide as the window, looks in every category, and its results take the place of the list.
   - **Their order**: the names that start with the text typed, then those with a word that does, then the others, each from the most exchanged. Two letters are enough for most of the 100 most exchanged currencies (measured on 2026-12-28); by the value exchanged alone, the Exalted Orb would always stay behind the Perfect Exalted Orb.
   - **A category** (owner, 2026-12-29), found by the start of a word of its name, in either language: the rest of its currencies come after the names, under its own in weak text. No currency of Ritual, Abyss or Delirium has the name of its category in its own.
-- **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price, however large. A currency without a price reads "No price yet"; one with a single day of prices has no change.
+- **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price, however large. A currency without a price reads "No price yet", and isn't listed when the trade site no longer lists it either, but for the lineage gems, none of which it lists; one with a single day of prices has no change.
 - **The orb of a price** is the one it reads best in: Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs. When two or more make one orb, the price is turned around: "4.2 = 1 ex". No currency is priced in itself: the Divine Orb is in Chaos Orbs, the Chaos Orb in Exalted Orbs, the Exalted Orb in Divine Orbs ("347 = 1 div").
 - **A currency unfolded** (owner, 2026-12-29):
   - **on the left, a bar per day for 7 days**, the older the fainter, the last one, the price of the row, in the color of the change, gray for a price of low reliability. A price that moves by less than 10 % stays nearly flat, and a day without a price leaves its place empty.

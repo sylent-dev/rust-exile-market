@@ -7,7 +7,6 @@ use crate::item::{
     Catalyst, QualityKind, Rarity, Requirements, USUAL_QUALITY, WaystoneValue, whole_percent,
 };
 
-mod dates;
 mod exchange;
 mod fetch;
 mod item_properties;

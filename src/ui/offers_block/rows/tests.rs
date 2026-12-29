@@ -152,7 +152,7 @@ fn an_offer_in_a_currency_of_the_price_database_may_be_suspicious() {
         price: crate::price::Price {
             exalted: 150.0,
             quantity: 100,
-            history: Vec::new(),
+            history: None,
         },
     }];
     let reference = Reference {
@@ -240,7 +240,7 @@ fn an_offer_in_a_currency_the_estimate_doesnt_count_is_marked_for_an_item_priced
             price: crate::price::Price {
                 exalted: 40_156.0,
                 quantity: 1,
-                history: Vec::new(),
+                history: None,
             },
         },
         crate::price::CurrencyPrice {
@@ -249,7 +249,7 @@ fn an_offer_in_a_currency_the_estimate_doesnt_count_is_marked_for_an_item_priced
             price: crate::price::Price {
                 exalted: 150.0,
                 quantity: 100,
-                history: Vec::new(),
+                history: None,
             },
         },
     ];

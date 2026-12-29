@@ -6,6 +6,7 @@ use super::*;
 use crate::filters::Property;
 use crate::item::CopiedItem;
 use crate::item_names::fixtures::item_names;
+use crate::price::{CurrencyPrice, Price, Rates};
 use crate::trade::query::{PropertyFilter, RulesOut, SearchedBase, Sellers, StatFilter};
 use serde_json::Value;
 
@@ -173,10 +174,9 @@ fn the_other_items_are_searched_by_their_base_type() {
     );
 }
 
-#[test]
-fn an_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
-    use crate::price::{CurrencyPrice, Price, Rates};
-    let prices = PriceList {
+/// The prices of a league where the item of the currency exchange named `name` alone has one.
+fn prices_of(name: &str, exchange_id: &str) -> PriceList {
+    PriceList {
         league: League::new("Standard"),
         updated: std::time::SystemTime::UNIX_EPOCH,
         rates: Rates {
@@ -185,15 +185,20 @@ fn an_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
         },
         uniques: Vec::new(),
         currencies: vec![CurrencyPrice {
-            name: "Exalted Orb".to_owned(),
-            exchange_id: "exalted".to_owned(),
+            name: name.to_owned(),
+            exchange_id: exchange_id.to_owned(),
             price: Price {
                 exalted: 1.0,
                 quantity: 1000,
-                history: Vec::new(),
+                history: None,
             },
         }],
-    };
+    }
+}
+
+#[test]
+fn an_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
+    let prices = prices_of("Exalted Orb", "exalted");
     let orb = parse("Item Class: Stackable Currency\nRarity: Currency\nExalted Orb");
 
     let target = target(&orb, None, Some(&prices)).expect("a target");
@@ -206,6 +211,22 @@ fn an_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
         &target.query(Sellers::default()),
     );
     assert_eq!(query(&url)["exchange"]["have"], json!(["divine"]));
+}
+
+/// The exchange of the trade site lists no lineage gem since Path of Exile 2 1.0, while the price
+/// database still prices them.
+#[test]
+fn an_english_item_the_names_dont_list_on_the_exchange_is_searched_by_its_base_type() {
+    let names = item_names();
+    let prices = prices_of("Garukhan's Resolve", "garukhans-resolve");
+    let gem = parse("Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve");
+
+    assert_eq!(
+        target(&gem, Some(&names), Some(&prices)),
+        Some(TradeTarget::Base {
+            base_type: "Garukhan's Resolve"
+        })
+    );
 }
 
 /// The states searched for the ring of `rarity` written with `states`, the player having

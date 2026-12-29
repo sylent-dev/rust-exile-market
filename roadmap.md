@@ -22,7 +22,11 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26b2, the mock-up of the tabs Item History and Market** (#388).
   - [x] **26b3, the mock-up of the window over the game** (#389).
   - [x] **26b4, a copied currency** (#389).
-- [ ] **26c, the search of the currencies** (Opus 5.6)
+- [ ] **26c, the search of the currencies** (Opus 5.6; split accepted by the owner on 2026-12-29): the logic apart from the window, which shows nothing new before 26d; two pull requests, a stop after each sub-step, one code review each; no hand test.
+  - [x] **26c1, the days of a price**: (1) the days of the calendar in a module of their own; (2) each day of `PriceLogs` kept with its date and its quantity, the prices downloaded once more by each player, the file of the cache changing.
+  - [x] **26c2, the categories** (same pull request): (1) `tools/exchange-icons` keeps the items the trade site no longer lists, the 76 lineage gems among them, 73 of which have a price, and downloads the missing icons alone; (2) its run, for the 34 items of 1.0; (3) the category of each currency, without those that have neither a price nor a place on the trade site; (4) the price of a lineage gem copied in French, lost with that list.
+  - [ ] **26c3, the search** (second pull request): (1) the names found whatever their accents and their case; (2) the results in the order of `specs.md`, a category too. The value exchanged in the last hour, which one wrong price misleads, measured first against that of the day before: the owner chooses.
+  - [ ] **26c4, the price of a row** (same pull request): (1) the orb it reads best in, turned around or not, and its worth in the others; (2) its change over 7 days in that orb.
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0**, then **Release v0.7.0** (Opus 5.6)

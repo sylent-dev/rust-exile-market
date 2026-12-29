@@ -555,6 +555,24 @@ whisper-copied = Copied
 # The system refused the text: a click on the pill tries again.
 whisper-copy-failed = Not copied, try again
 
+## Market
+# The categories of the currency exchange of the game.
+category-currency = Currency
+category-abyss = Abyss
+category-atziris-temple = Atziri's Temple
+category-breach = Breach
+category-conquerors = Conquerors
+category-delirium = Delirium
+category-essences = Essences
+category-expedition = Expedition
+category-fragments = Fragments
+category-idols = Idols
+category-lineage-gems = Lineage Gems
+category-ritual = Ritual
+category-runes = Runes
+category-soul-cores = Soul Cores
+category-uncut-gems = Uncut Gems
+
 ## Settings
 
 # The first tab of the settings: the language, the game and the hotkey.

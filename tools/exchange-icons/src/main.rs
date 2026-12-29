@@ -4,13 +4,17 @@
 //!
 //! - `cargo run -p exchange-icons`.
 //!
-//! It reads `/api/trade2/data/static` in English and in French, downloads the image of each
-//! item from the CDN of Grinding Gear Games, shrinks it to [`ICON_PIXELS`] pixels and writes it as
-//! `<id>.png`, then writes their names and groups to `currencies.ndjson`, one item per line,
-//! so that the changes of a league read well in a diff. The images and the names replace
-//! those of the last run.
+//! It reads `/api/trade2/data/static` in English and in French, downloads the image of each item
+//! without an icon yet from the CDN of Grinding Gear Games, shrinks it to [`ICON_PIXELS`] pixels
+//! and writes it as `<id>.png`, then writes their names and groups to `currencies.ndjson`, one
+//! item per line, so that the changes of a league read well in a diff. To take the icon of a
+//! listed item again, remove it first.
+//!
+//! An item the trade site no longer lists keeps its icon and its line, marked `gone`: the game
+//! may still have it. The 76 lineage gems left the list with Path of Exile 2 1.0, and
+//! poe2scout priced 73 of them on 2026-12-29.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::fs;
 use std::io::Read;
@@ -55,6 +59,17 @@ struct StaticData {
     result: Vec<Group>,
 }
 
+impl StaticData {
+    /// The name of each item, by its id.
+    fn names(&self) -> BTreeMap<&str, &str> {
+        self.result
+            .iter()
+            .flat_map(|group| &group.entries)
+            .map(|entry| (entry.id.as_str(), entry.text.trim()))
+            .collect()
+    }
+}
+
 /// A group of the currency exchange, e.g. `Currency`, and its items.
 #[derive(Deserialize)]
 struct Group {
@@ -72,24 +87,65 @@ struct Entry {
 }
 
 /// An item of `currencies.ndjson`.
-#[derive(Serialize)]
-struct Currency<'a> {
-    id: &'a str,
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Currency {
+    id: String,
     /// Its group on the trade site, e.g. `Currency`, `Waystones`.
-    group: &'a str,
-    english: &'a str,
-    french: &'a str,
+    group: String,
+    english: String,
+    french: String,
+    /// The trade site no longer lists it; written for these alone.
+    #[serde(default, rename = "gone", skip_serializing_if = "std::ops::Not::not")]
+    is_gone: bool,
 }
 
 fn main() -> Result<()> {
     let agent = ureq::Agent::new_with_defaults();
+    let known = known_currencies()?;
+    let icons = icons_on_disk()?;
     let [english, french] = static_data(&agent)?;
-    // Every icon is taken before any file is replaced, so that a failure halfway leaves the
+    let update = Update::new(known, &icons, &english, &french)?;
+    let gone = update.currencies.iter().filter(|currency| currency.is_gone);
+    println!(
+        "{} items, {} of them gone from the trade site; {} icons to download",
+        update.currencies.len(),
+        gone.count(),
+        update.missing.len()
+    );
+    // Every icon is taken before any file is written, so that a failure halfway leaves the
     // icons of the last run as they were.
-    let icons = download_icons(&agent, &english, &french)?;
-    icons.replace_those_of_the_last_run()?;
-    println!("{} icons written to {OUTPUT}/", icons.files.len());
+    let icons = download_icons(&agent, &update.missing)?;
+    write(&icons, &update.currencies)?;
+    println!("{} icons written to {OUTPUT}/", icons.len());
     Ok(())
+}
+
+/// The items of `currencies.ndjson` written by the last run; none before the first one.
+fn known_currencies() -> Result<Vec<Currency>> {
+    let index = Path::new(OUTPUT).join(INDEX);
+    if !index.exists() {
+        return Ok(Vec::new());
+    }
+    let currencies: std::result::Result<_, _> = fs::read_to_string(index)?
+        .lines()
+        .map(serde_json::from_str)
+        .collect();
+    Ok(currencies?)
+}
+
+/// The ids of the items whose icon is in [`OUTPUT`].
+fn icons_on_disk() -> Result<BTreeSet<String>> {
+    let output = Path::new(OUTPUT);
+    if !output.exists() {
+        return Ok(BTreeSet::new());
+    }
+    let mut icons = BTreeSet::new();
+    for file in fs::read_dir(output)? {
+        if let Some(id) = file?.file_name().to_string_lossy().strip_suffix(".png") {
+            icons.insert(id.to_owned());
+        }
+    }
+    Ok(icons)
 }
 
 /// The static data of the trade site in English and in French, a pause between the two.
@@ -100,106 +156,142 @@ fn static_data(agent: &ureq::Agent) -> Result<[StaticData; 2]> {
     Ok([english, french])
 }
 
-/// The static data at `url`, in `language`, its count of groups printed.
+/// The static data at `url`, in `language`, the items of each group counted in what it prints.
 fn read_static_data(agent: &ureq::Agent, language: &str, url: &str) -> Result<StaticData> {
     let data: StaticData = serde_json::from_slice(&get(agent, url)?)?;
-    println!("{language}: {} groups", data.result.len());
+    let groups: Vec<String> = data
+        .result
+        .iter()
+        .map(|group| format!("{} {}", group.id, group.entries.len()))
+        .collect();
+    println!("{language}: {}", groups.join(", "));
     Ok(data)
 }
 
-/// The icons of the items of the currency exchange and their index.
-struct Icons {
-    /// Each icon, by the name of its file.
-    files: Vec<(String, Vec<u8>)>,
-    /// `currencies.ndjson`.
-    index: String,
+/// What a run changes: the items of the index, and the icons they miss.
+#[derive(Debug, PartialEq)]
+struct Update<'a> {
+    /// Those the trade site lists, in its order, then those it no longer lists.
+    currencies: Vec<Currency>,
+    missing: Vec<MissingIcon<'a>>,
 }
 
-/// The icon of each item of `english` with an image, downloaded from the CDN, a pause between
-/// two, and the index of their names in English and in `french` ([`wanted_icon`]).
-fn download_icons(agent: &ureq::Agent, english: &StaticData, french: &StaticData) -> Result<Icons> {
-    let french_names: BTreeMap<&str, &str> = french
-        .result
-        .iter()
-        .flat_map(|group| &group.entries)
-        .map(|entry| (entry.id.as_str(), entry.text.trim()))
-        .collect();
-    let mut icons = Icons {
-        files: Vec::new(),
-        index: String::new(),
-    };
-    for group in &english.result {
-        for entry in &group.entries {
-            let Some(wanted) = wanted_icon(group, entry, &french_names)? else {
-                continue;
-            };
-            if !icons.files.is_empty() {
-                thread::sleep(CDN_PAUSE);
+/// An icon to download: the id of its item, and its path on the CDN.
+#[derive(Debug, PartialEq)]
+struct MissingIcon<'a> {
+    id: &'a str,
+    image: &'a str,
+}
+
+impl<'a> Update<'a> {
+    /// The items listed in `english`, named in `french` too, and those of `known`, the last run,
+    /// that are listed no more; `icons`, the ids of those on the disk. A new item without image is
+    /// left out. An error for an icon to download whose id can't name a file, an item without a
+    /// French name, or one gone without its icon.
+    fn new(
+        known: Vec<Currency>,
+        icons: &BTreeSet<String>,
+        english: &'a StaticData,
+        french: &'a StaticData,
+    ) -> Result<Self> {
+        let french_names = french.names();
+        let with_icon: BTreeSet<&str> = known
+            .iter()
+            .map(|currency| currency.id.as_str())
+            .filter(|&id| icons.contains(id))
+            .collect();
+        let mut listed = Vec::new();
+        let mut missing = Vec::new();
+        for group in &english.result {
+            for entry in &group.entries {
+                let id = entry.id.as_str();
+                if !with_icon.contains(id) {
+                    let Some(image) = &entry.image else {
+                        continue;
+                    };
+                    if !is_file_name(id) {
+                        return Err(format!("{id:?}: not a file name").into());
+                    }
+                    missing.push(MissingIcon { id, image });
+                }
+                let french = french_names
+                    .get(id)
+                    .ok_or_else(|| format!("{id}: no French name"))?;
+                listed.push(Currency {
+                    id: id.to_owned(),
+                    group: group.id.clone(),
+                    english: entry.text.trim().to_owned(),
+                    french: (*french).to_owned(),
+                    is_gone: false,
+                });
             }
-            let png = shrunk(&get(agent, &format!("{CDN}{}", wanted.image))?)
-                .map_err(|error| format!("{}: {error}", entry.id))?;
-            icons.files.push((wanted.file_name, png));
-            icons.index.push_str(&wanted.index_line);
-            icons.index.push('\n');
         }
+        let gone = gone(known, icons, &listed)?;
+        listed.extend(gone);
+        Ok(Self {
+            currencies: listed,
+            missing,
+        })
+    }
+}
+
+/// The items of `known` missing from `listed`, marked so; an error for one without its icon
+/// among `icons`, which nothing can download again.
+fn gone(
+    known: Vec<Currency>,
+    icons: &BTreeSet<String>,
+    listed: &[Currency],
+) -> Result<Vec<Currency>> {
+    let listed: BTreeSet<&str> = listed.iter().map(|currency| currency.id.as_str()).collect();
+    known
+        .into_iter()
+        .filter(|currency| !listed.contains(currency.id.as_str()))
+        .map(|currency| {
+            if !icons.contains(&currency.id) {
+                let id = currency.id;
+                return Err(
+                    format!("{id}: gone from the trade site, take its icon back from Git").into(),
+                );
+            }
+            Ok(Currency {
+                is_gone: true,
+                ..currency
+            })
+        })
+        .collect()
+}
+
+/// The `missing` icons by id, downloaded from the CDN, a pause between two.
+fn download_icons<'a>(
+    agent: &ureq::Agent,
+    missing: &[MissingIcon<'a>],
+) -> Result<Vec<(&'a str, Vec<u8>)>> {
+    let mut icons = Vec::new();
+    for MissingIcon { id, image } in missing {
+        if !icons.is_empty() {
+            thread::sleep(CDN_PAUSE);
+        }
+        let png = shrunk(&get(agent, &format!("{CDN}{image}"))?)
+            .map_err(|error| format!("{id}: {error}"))?;
+        icons.push((*id, png));
     }
     Ok(icons)
 }
 
-/// An icon to download: its path on the CDN, the name of its file, and its line of the index.
-#[derive(Debug, PartialEq)]
-struct WantedIcon<'a> {
-    image: &'a str,
-    file_name: String,
-    index_line: String,
-}
-
-/// The icon `entry` of `group` asks for, none for an item without image. An error for an id that
-/// can't name a file, or an item without a name among `french_names`.
-fn wanted_icon<'a>(
-    group: &Group,
-    entry: &'a Entry,
-    french_names: &BTreeMap<&str, &str>,
-) -> Result<Option<WantedIcon<'a>>> {
-    let Some(image) = &entry.image else {
-        return Ok(None);
-    };
-    if !is_file_name(&entry.id) {
-        return Err(format!("{:?}: not a file name", entry.id).into());
+/// Writes the new `icons` in [`OUTPUT`], then the index of `currencies` in place of the last one.
+fn write(icons: &[(&str, Vec<u8>)], currencies: &[Currency]) -> Result<()> {
+    let output = Path::new(OUTPUT);
+    fs::create_dir_all(output)?;
+    for (id, png) in icons {
+        fs::write(output.join(format!("{id}.png")), png)?;
     }
-    let french = french_names
-        .get(entry.id.as_str())
-        .ok_or_else(|| format!("{}: no French name", entry.id))?;
-    let index_line = serde_json::to_string(&Currency {
-        id: &entry.id,
-        group: &group.id,
-        english: entry.text.trim(),
-        french,
-    })?;
-    Ok(Some(WantedIcon {
-        image,
-        file_name: format!("{}.png", entry.id),
-        index_line,
-    }))
-}
-
-impl Icons {
-    /// Writes the icons and their index in [`OUTPUT`], in place of the icons of the last run.
-    fn replace_those_of_the_last_run(&self) -> Result<()> {
-        let output = Path::new(OUTPUT);
-        fs::create_dir_all(output)?;
-        for file in fs::read_dir(output)? {
-            let path = file?.path();
-            if path.extension().is_some_and(|extension| extension == "png") {
-                fs::remove_file(path)?;
-            }
-        }
-        for (name, png) in &self.files {
-            fs::write(output.join(name), png)?;
-        }
-        fs::write(output.join(INDEX), &self.index)?;
-        Ok(())
+    let mut index = String::new();
+    for currency in currencies {
+        index.push_str(&serde_json::to_string(currency)?);
+        index.push('\n');
     }
+    fs::write(output.join(INDEX), index)?;
+    Ok(())
 }
 
 /// Whether the id of an item can name its file on every system: no separator of a path, no
@@ -287,63 +379,178 @@ mod tests {
         );
     }
 
-    /// The group `Currency` with `entries`, written as the static data write them.
-    fn currency_group(entries: &str) -> Group {
-        serde_json::from_str(&format!(r#"{{"id": "Currency", "entries": [{entries}]}}"#))
-            .expect("a group")
+    /// Static data of one group, `Currency`, with `entries`, written as the trade site writes them.
+    fn static_data_of(entries: &str) -> StaticData {
+        serde_json::from_str(&format!(
+            r#"{{"result": [{{"id": "Currency", "entries": [{entries}]}}]}}"#
+        ))
+        .expect("static data")
     }
 
-    /// The French names of two items, one of an id that can't name a file.
-    fn french_names() -> BTreeMap<&'static str, &'static str> {
-        BTreeMap::from([("exalted", "Orbe exalté"), ("a/b", "Une barre")])
+    /// The French names of three items, one of an id that can't name a file.
+    fn french() -> StaticData {
+        static_data_of(
+            r#"{"id": "exalted", "text": "Orbe exalté"}, {"id": "vaal", "text": "Orbe vaal"},
+               {"id": "a/b", "text": "Une barre"}"#,
+        )
+    }
+
+    /// An item of the group `Currency` the trade site lists.
+    fn currency(id: &str, english: &str, french: &str) -> Currency {
+        Currency {
+            id: id.to_owned(),
+            group: "Currency".to_owned(),
+            english: english.to_owned(),
+            french: french.to_owned(),
+            is_gone: false,
+        }
+    }
+
+    /// The `ids` of the items that have their icon.
+    fn icons(ids: &[&str]) -> BTreeSet<String> {
+        ids.iter().map(|&id| id.to_owned()).collect()
     }
 
     #[test]
-    fn an_item_with_an_image_asks_for_its_icon_and_its_line_of_the_index() {
-        let group = currency_group(
-            r#"{"id": "exalted", "text": " Exalted Orb ", "image": "/gen/image/exalted.png"}"#,
-        );
+    fn a_known_item_whose_icon_is_missing_asks_for_it_again() {
+        let known = vec![currency("vaal", "Vaal Orb", "Orbe vaal")];
+        let english = static_data_of(r#"{"id": "vaal", "text": "Vaal Orb", "image": "/vaal.png"}"#);
+        let french = french();
 
-        let wanted = wanted_icon(&group, &group.entries[0], &french_names()).expect("wanted");
+        let update = Update::new(known, &icons(&[]), &english, &french).expect("an update");
 
         assert_eq!(
-            wanted,
-            Some(WantedIcon {
-                image: "/gen/image/exalted.png",
-                file_name: "exalted.png".to_owned(),
-                index_line: r#"{"id":"exalted","group":"Currency","english":"Exalted Orb","french":"Orbe exalté"}"#
-                    .to_owned(),
-            })
+            update.missing,
+            [MissingIcon {
+                id: "vaal",
+                image: "/vaal.png"
+            }]
+        );
+    }
+
+    /// Nothing can give its icon again: leaving it out would lose its line too.
+    #[test]
+    fn an_item_gone_from_the_trade_site_without_its_icon_stops_the_tool() {
+        let known = vec![currency(
+            "diallas-desire",
+            "Dialla's Desire",
+            "Désir de Dialla",
+        )];
+
+        let error =
+            Update::new(known, &icons(&[]), &static_data_of(""), &french()).expect_err("an error");
+
+        assert_eq!(
+            error.to_string(),
+            "diallas-desire: gone from the trade site, take its icon back from Git"
         );
     }
 
     #[test]
-    fn an_item_without_image_asks_for_no_icon() {
+    fn a_new_item_asks_for_its_icon_and_a_known_one_keeps_its_own() {
+        let known = vec![currency("exalted", "Exalted Orb (old name)", "Orbe exalté")];
+        let english = static_data_of(
+            r#"{"id": "vaal", "text": " Vaal Orb ", "image": "/gen/image/vaal.png"},
+               {"id": "exalted", "text": "Exalted Orb", "image": "/gen/image/exalted.png"}"#,
+        );
+
+        let french = french();
+        let update =
+            Update::new(known, &icons(&["exalted"]), &english, &french).expect("an update");
+
+        assert_eq!(
+            update,
+            Update {
+                currencies: vec![
+                    currency("vaal", "Vaal Orb", "Orbe vaal"),
+                    currency("exalted", "Exalted Orb", "Orbe exalté"),
+                ],
+                missing: vec![MissingIcon {
+                    id: "vaal",
+                    image: "/gen/image/vaal.png"
+                }],
+            }
+        );
+    }
+
+    #[test]
+    fn an_item_the_trade_site_no_longer_lists_is_kept_as_gone_until_it_is_back() {
+        let gem = currency("diallas-desire", "Dialla's Desire", "Désir de Dialla");
+        let known = vec![
+            gem.clone(),
+            currency("exalted", "Exalted Orb", "Orbe exalté"),
+        ];
+        // Without its image: it has its icon already.
+        let english = static_data_of(r#"{"id": "exalted", "text": "Exalted Orb"}"#);
+        let french = french();
+
+        let icons = icons(&["diallas-desire", "exalted"]);
+        let update = Update::new(known, &icons, &english, &french).expect("an update");
+
+        let gone = Currency {
+            is_gone: true,
+            ..gem.clone()
+        };
+        assert_eq!(
+            update.currencies,
+            [currency("exalted", "Exalted Orb", "Orbe exalté"), gone]
+        );
+        assert_eq!(update.missing, []);
+
+        let back = static_data_of(r#"{"id": "diallas-desire", "text": "Dialla's Desire"}"#);
+        let french = static_data_of(r#"{"id": "diallas-desire", "text": "Désir de Dialla"}"#);
+        let update = Update::new(update.currencies, &icons, &back, &french).expect("an update");
+        assert_eq!(update.currencies[0], gem);
+    }
+
+    #[test]
+    fn a_line_of_the_index_tells_an_item_that_is_gone_alone() {
+        let listed = currency("exalted", "Exalted Orb", "Orbe exalté");
+        let gone = Currency {
+            is_gone: true,
+            ..listed.clone()
+        };
+        let line = |currency: &Currency| serde_json::to_string(currency).expect("a line");
+
+        let start =
+            r#"{"id":"exalted","group":"Currency","english":"Exalted Orb","french":"Orbe exalté""#;
+        assert_eq!(line(&listed), format!("{start}}}"));
+        assert_eq!(line(&gone), format!(r#"{start},"gone":true}}"#));
+        for currency in [listed, gone] {
+            let read: Currency = serde_json::from_str(&line(&currency)).expect("an item");
+            assert_eq!(read, currency);
+        }
+    }
+
+    #[test]
+    fn a_new_item_without_image_is_left_out() {
         // Neither its id nor its French name is checked.
-        let group = currency_group(r#"{"id": "a/b", "text": "Gold"}"#);
+        let english = static_data_of(r#"{"id": "a|b", "text": "Gold"}"#);
+        let french = french();
 
-        let wanted = wanted_icon(&group, &group.entries[0], &BTreeMap::new()).expect("wanted");
+        let update = Update::new(Vec::new(), &icons(&[]), &english, &french).expect("an update");
 
-        assert_eq!(wanted, None);
+        assert_eq!(update.currencies, []);
+        assert_eq!(update.missing, []);
+    }
+
+    /// The error of a first run on the item `entry`.
+    fn error_of(entry: &str) -> String {
+        Update::new(Vec::new(), &icons(&[]), &static_data_of(entry), &french())
+            .expect_err("an error")
+            .to_string()
     }
 
     #[test]
-    fn an_id_that_cant_name_a_file_stops_the_tool() {
-        let group = currency_group(r#"{"id": "a/b", "text": "A bar", "image": "/bar.png"}"#);
-
-        let error = wanted_icon(&group, &group.entries[0], &french_names()).expect_err("an error");
-
-        assert_eq!(error.to_string(), r#""a/b": not a file name"#);
-    }
-
-    #[test]
-    fn an_item_without_french_name_stops_the_tool() {
-        let group =
-            currency_group(r#"{"id": "divine", "text": "Divine Orb", "image": "/divine.png"}"#);
-
-        let error = wanted_icon(&group, &group.entries[0], &french_names()).expect_err("an error");
-
-        assert_eq!(error.to_string(), "divine: no French name");
+    fn an_id_that_cant_name_a_file_or_an_item_without_french_name_stops_the_tool() {
+        assert_eq!(
+            error_of(r#"{"id": "a/b", "text": "A bar", "image": "/bar.png"}"#),
+            r#""a/b": not a file name"#
+        );
+        assert_eq!(
+            error_of(r#"{"id": "divine", "text": "Divine Orb", "image": "/divine.png"}"#),
+            "divine: no French name"
+        );
     }
 
     #[test]

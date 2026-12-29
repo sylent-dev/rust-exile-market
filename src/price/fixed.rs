@@ -1,7 +1,9 @@
 //! The price of a copied item among the prices of the price database. For now, the
 //! fixed-name items: the items of the currency exchange and the uniques, found by their
-//! English name, or through the names of the trade site for an item copied in French.
+//! English name, or, for an item copied in French, through the names of the trade site, then
+//! those embedded with the icons for an item of the currency exchange it no longer lists.
 
+use crate::exchange_currencies;
 use crate::item::{Item, Rarity};
 use crate::item_names::{ItemNames, UniqueNames};
 use crate::language::Language;
@@ -65,6 +67,8 @@ pub fn price_of<'a>(
                 Language::English => prices.currency_named(name),
                 Language::French => names()?
                     .exchange_id(language, name)
+                    // An item the trade site no longer lists, but the game still has.
+                    .or_else(|| exchange_currencies::id_named(language, name))
                     .and_then(|id| prices.currency(id)),
             };
             currency
@@ -118,6 +122,7 @@ mod tests {
     use super::*;
     use crate::game_data::UniqueModifiers;
     use crate::item::CopiedItem;
+    use crate::item_names::Names;
     use crate::item_names::fixtures::item_names;
     use crate::league::League;
     use crate::price::{Price, Rates};
@@ -127,7 +132,7 @@ mod tests {
         Price {
             exalted,
             quantity: 10,
-            history: Vec::new(),
+            history: None,
         }
     }
 
@@ -274,6 +279,34 @@ mod tests {
         // Priced from its similar offers, like a rare.
         assert_eq!(found(skill, None), Err(NoFixedPrice::NotFixedName));
         assert_eq!(found(without_level, None), Err(NoFixedPrice::NotPriced));
+    }
+
+    /// The trade site lists no lineage gem since Path of Exile 2 1.0 (2026-12-29), where the game
+    /// and the price database still have them: their names embedded in the application stay.
+    #[test]
+    fn a_french_item_gone_from_the_trade_site_is_found_by_its_embedded_name() {
+        let names = item_names();
+        let gem = "Classe d'objet: Gemmes de soutien\nRareté: Gemme\nDétermination de Garukhan";
+        assert_eq!(
+            names.exchange_id(Language::French, "Détermination de Garukhan"),
+            None
+        );
+
+        assert_eq!(found(gem, Some(&names)), ok("garukhans-resolve"));
+    }
+
+    /// The names move from an item to another: the French one of Craiceann's Rune of Warding was
+    /// that of Saqawal's until 2026-12-29.
+    #[test]
+    fn the_name_of_the_trade_site_comes_before_the_embedded_one() {
+        let french = Names {
+            exchange: [("Détermination de Garukhan".to_owned(), "divine".to_owned())].into(),
+            ..Names::default()
+        };
+        let names = ItemNames::new(SystemTime::UNIX_EPOCH, Names::default(), french, Vec::new());
+        let gem = "Classe d'objet: Gemmes de soutien\nRareté: Gemme\nDétermination de Garukhan";
+
+        assert_eq!(found(gem, Some(&names)), ok("divine"));
     }
 
     #[test]
