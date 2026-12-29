@@ -3,12 +3,12 @@
 const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency or a category", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
-    worth: "Also worth", traded: "Exchanged", thin: count => `Low reliability: ${count} trade${count === 1 ? "" : "s"}`, hourly: value => `${value}/h`,
-    nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, wipe: "Clear history" },
+    worth: "Also worth", traded: "Exchanged", thin: count => `Low reliability: ${count || "none"} exchanged in an hour`, hourly: value => `${value}/h`,
+    nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, stack: (size, price) => `Stack of ${size} · ${price} each`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie ou une catégorie", popular: "Populaire", none: "Pas encore de prix",
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], date: (day, month) => `${day} ${month}`, colon: " : ",
-    worth: "Vaut aussi", traded: "Échangés", thin: count => `Fiabilité faible : ${count} échange${count === 1 ? "" : "s"}`, hourly: value => `${value}/h`,
-    nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, wipe: "Vider l'historique" },
+    worth: "Vaut aussi", traded: "Échangés", thin: count => `Fiabilité faible : ${count || "aucun"} échangé${count > 1 ? "s" : ""} en une heure`, hourly: value => `${value}/h`,
+    nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, stack: (size, price) => `Pile de ${size} · ${price} l'unité`, wipe: "Vider l'historique" },
 };
 // Approved by the owner, 2026-12-29.
 const MK_CATEGORIES_FR = { Currency: "Monnaie", Essences: "Essences", Delirium: "Délire", Breach: "Brèche", Abyss: "Abysse",
@@ -18,7 +18,7 @@ const MK_CATEGORIES_FR = { Currency: "Monnaie", Essences: "Essences", Delirium: 
 // `days`, a price per day: the day under way has its average so far in the data, whose place the last price takes, so that
 // no day has two bars. `of`, what finds the currency again (mkFind).
 const mkCurrency = ([id, en, fr, value, orbKey, turned, change, units, days, others, worth]) =>
-  ({ id, en, fr, of: en, value, orb: orbKey, turned, change, units, days: days && [...days.slice(0, -2), days.at(-1)], others, worth, back: 0 });
+  ({ id, en, fr, of: en, volumes: MARKET_VOLUMES[en], value, orb: orbKey, turned, change, units, days: days && [...days.slice(0, -2), days.at(-1)], others, worth, back: 0 });
 const MK_CATEGORIES = MARKET.map(({ name, count, rows }) => ({ name, count, rows: rows.map(mkCurrency) }));
 const MK_ALL = MK_CATEGORIES.flatMap(category => category.rows);
 // A currency by its name, or as it was some days ago when it was copied, "Mirror of Kalandra@1": the item history keeps the
@@ -31,7 +31,8 @@ const mkFind = key => {
   const days = [...Array.from({ length: back }, (_, index) => currency.days[0] * (.97 - .02 * index)).reverse(), ...currency.days.slice(0, -back)];
   const share = days.at(-1) / currency.days.at(-1);
   const amount = written => parseFloat(written) * (written.endsWith("M") ? 1e6 : written.endsWith("K") ? 1e3 : 1);
-  return { ...currency, of: key, back: Number(back), days, value: mkInOrb(currency, days.at(-1)), others: currency.others.map(([value, orbKey]) => [mkAmount(amount(value) * share), orbKey]) };
+  const volumes = currency.volumes && [...Array.from({ length: back }, (_, index) => currency.volumes[0] * (.97 - .02 * index)).reverse(), ...currency.volumes.slice(0, -back)];
+  return { ...currency, of: key, back: Number(back), days, volumes, value: mkInOrb(currency, days.at(-1)), others: currency.others.map(([value, orbKey]) => [mkAmount(amount(value) * share), orbKey]) };
 };
 // Popular, not the favorites of the player: none for now, so no star either (owner, 2026-12-28).
 const MK_POPULAR = ["Divine Orb", "Chaos Orb", "Exalted Orb"];
@@ -62,6 +63,21 @@ const mkRow = (currency, { key, open, even, lang }) => {
 const mkAmount = value => {
   const [small, unit] = value >= 999500 ? [value / 1e6, "M"] : value >= 1000 ? [value / 1000, "K"] : [value, ""];
   return `${unit && small < 100 ? +small.toFixed(1) : +small.toPrecision(3)}${unit}`;
+};
+
+// What one orb is worth in Exalted Orbs, to price a stack in the orb it reads best in.
+const MK_RATES = { div: 395, c: 19.36, ex: 1 };
+const mkOrbAmount = (exalted, orbKey) => {
+  const amount = exalted / MK_RATES[orbKey];
+  return mkAmount(orbKey === "ex" && amount >= 10 ? Math.round(amount) : amount < 1 ? +amount.toFixed(2) : amount);
+};
+// A stack copied is worth the whole of it, as in the price block of today; under its name, the price of one, that of its graph
+// and of its offers (26b4).
+const mkStack = (currency, size, lang) => {
+  const whole = size * parseFloat(currency.value) * MK_RATES[currency.orb];
+  const best = whole >= 2 * MK_RATES.div ? "div" : whole >= MK_RATES.c ? "c" : "ex";
+  return { value: mkOrbAmount(whole, best), orb: best, under: MK_TEXT[lang].stack(size, `${currency.value} ${currency.orb}`),
+    others: ["div", "c", "ex"].filter(key => key !== best && whole / MK_RATES[key] >= .01).map(key => [mkOrbAmount(whole, key), key]) };
 };
 
 // The offers of a currency, made up around its price: the unit price, turned around as the row, the stock, the age.
@@ -102,14 +118,21 @@ const mkBars = (currency, still) => {
   const bars = days.map((price, index) => `<i data-mk-day="${index}"><b style="height: ${(54 + 76 * (price - (low + high) / 2) / span).toFixed(1)}px"></b></i>`);
   return `<div class="mk-bars ${mkThin(currency)} ${days.at(-1) < days[0] ? "is-down" : "is-up"} ${still ? "is-still" : ""}">${"<i></i>".repeat(MK_DAYS - days.length)}${bars.join("")}</div>`;
 };
-// The day under the pointer: its price takes the place of that of the first day, without a tooltip; that of the last one is
-// on the row already.
+// The day under the pointer: its price takes the place of that of the first day, and what was exchanged that day the place of
+// the last hour, without a tooltip nor a request (26b4).
 document.addEventListener("pointerover", event => {
   const graph = event.target.closest?.(".mk-graph");
   document.querySelectorAll(".mk-graph").forEach(other => {
     const day = other === graph && event.target.closest("[data-mk-day]")?.dataset.mkDay;
     const currency = mkFind(other.dataset.mkOf);
-    if (currency.days.length > 1) other.querySelector("[data-mk-past]").textContent = mkDayPrice(currency, day && Number(day) < currency.days.length - 1 ? Number(day) : 0, other.dataset.mkLang);
+    if (currency.days.length < 2) return;
+    // The last day is under way: the row and the last hour tell it.
+    const past = day && Number(day) < currency.days.length - 1;
+    other.querySelector("[data-mk-past]").textContent = mkDayPrice(currency, past ? Number(day) : 0, other.dataset.mkLang);
+    const units = other.closest(".mk-detail-body").querySelector("[data-mk-units]");
+    const volume = past && currency.volumes?.at(Number(day) - (currency.days.length - 1));
+    if (units) units.textContent = volume ? mkAmount(volume) : MK_TEXT[other.dataset.mkLang].hourly(currency.units);
+    units?.classList.toggle("is-thin", !volume && Boolean(mkThin(currency)));
   });
 });
 
@@ -122,7 +145,7 @@ const mkDetail = (currency, { searched, lang, still }) => {
   const known = currency.value === undefined ? "" : `<div class="mk-detail-body">
       <div class="mk-graph" data-mk-of="${currency.of}" data-mk-lang="${lang}">${mkBars(currency, still)}
         <div class="mk-ends"><span data-mk-past>${currency.days.length > 1 ? mkDayPrice(currency, 0, lang) : ""}</span><span>${mkDate(currency, currency.days.length - 1, lang)}</span></div></div>
-      <div class="mk-known">${others}<div><span class="label">${t.traded}</span><span class="mk-units ${mkThin(currency)}">${t.hourly(currency.units)}</span></div></div>
+      <div class="mk-known">${others}<div><span class="label">${t.traded}</span><span class="mk-units ${mkThin(currency)}" data-mk-units>${t.hourly(currency.units)}</span></div></div>
     </div>`;
   const bottom = searched ? mkOffers(mkFind(currency.en), lang)
     : offers({ state: "idle" }, lang).replace('class="search-block"', 'class="search-block" data-mk-search');

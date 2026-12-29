@@ -17,7 +17,7 @@ const MK_ITEMS = [
   mkRare("Dread Suit", "Expert Hexer's Robe", null, "9m", { it: { rarity: "rare", tags: ["ilvl 79"], props: [["Energy Shield", "312"]], req: "Requires Level 65 · 157 Int", statsLabel: "Stats (6)" } }),
   { rarity: "unique", name: "Headhunter", base: "Heavy Belt", worth: ["12.4", "div"], age: "14m", it: HH, stats: HH_STATS, price: HH_PRICE, offers: HH_OFFERS },
   mkRare("Rage Barb", "Gemini Bow", ["1.1", "div"], "21m", { it: BOW_RARE, stats: BOW_FILTERS, price: { ...MK_ESTIMATE, values: ["1.1", "22", "430"], note: "Median of the 5 cheapest similar offers, 0.9 to 1.2 div." }, offers: MK_SEARCHED }),
-  { rarity: "currency", name: "Greater Exalted Orb", base: "Stack of 7", age: "22m", currency: "Greater Exalted Orb" },
+  { rarity: "currency", name: "Greater Exalted Orb", size: 7, age: "22m", currency: "Greater Exalted Orb" },
   { rarity: "magic", name: "Glimmering Sapphire Ring of the Lynx", base: "Magic ring", worth: ["6", "ex"], age: "35m", it: MAGIC, price: { ...MK_ESTIMATE, values: ["0", "0.3", "6"], note: "Median of the 5 cheapest similar offers, 5 to 8 ex." }, offers: MK_SEARCHED },
   mkRare("Waystone (Tier 15)", "Rare waystone", null, "41m", { it: { rarity: "rare", tags: ["ilvl 80"], statsLabel: "Stats (5)" } }),
   mkRare("Storm Spiral", "Sapphire Ring", ["12", "ex"], "50m", { it: RING, stats: RING_FILTERS, price: { ...MK_ESTIMATE, values: ["0", "0.6", "12"], note: "Median of the 5 cheapest similar offers, 10 to 15 ex." }, offers: MK_SEARCHED }),
@@ -47,12 +47,13 @@ const mkItemBlock = (entry, stats) => {
 const mkCopied = entry => mkFind(entry.back ? `${entry.currency}@${entry.back}` : entry.currency);
 const mkItemRow = (entry, { index, even, open, lang }) => {
   const currency = entry.currency && mkCopied(entry);
-  const worth = currency ? mkPrice(currency.value, currency.orb, currency.turned)
+  const stack = entry.size && mkStack(currency, entry.size, lang);
+  const worth = stack ? mkPrice(stack.value, stack.orb) : currency ? mkPrice(currency.value, currency.orb, currency.turned)
     : !entry.worth ? `<span class="mk-price is-none">${MK_TEXT[lang].unsearched}</span>`
       : mkPrice(...entry.worth);
   // Open, an item has its price in its block, right under: never written twice. No chevron: the row ends with its age, and
   // the pointer over it tells that it opens (owner, 2026-12-28).
-  return `<div class="mk-item ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"${open ? "" : mkWhy(currency, lang)}><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
+  return `<div class="mk-item ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"${open ? "" : mkWhy(currency, lang)}><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${stack ? stack.under : entry.base}</small></span>`
     + `${open && !currency ? "<span></span>" : worth}<span class="mk-age">${entry.age}</span></div>`;
 };
 // Clear history (owner, 2026-12-28): in a band over the list, always in view, where the market has its search; gray, red
@@ -66,7 +67,8 @@ const mkHistory = (state, lang) => MK_ITEMS.map((entry, index) => {
   // item moves none of them.
   const row = mkItemRow(entry, { index, open, lang, even: index % 2 === 0 });
   if (!open) return row;
-  const inside = entry.currency ? mkDetail(mkCopied(entry), { searched: state.searched, lang, still: state.still })
+  const copied = entry.currency && mkCopied(entry);
+  const inside = copied ? mkDetail(entry.size ? { ...copied, others: mkStack(copied, entry.size, lang).others } : copied, { searched: state.searched, lang, still: state.still })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
 }).join("");
