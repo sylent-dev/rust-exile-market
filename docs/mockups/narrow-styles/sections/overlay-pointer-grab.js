@@ -28,10 +28,8 @@ const pgWindow = ({ note, typing = false } = {}) => {
 
 const PG_A = "Keys go to this window · Click the game: back";
 const PG_A_FR = "Les touches vont ici · Clic dans le jeu\u00a0: retour";
-// Shorter since 2026-12-29 (owner, 26b3), the same whatever closes the window: « Esc or click outside », and « Esc or move
-// away » until it was pinned (20c), didn't fit beside « Conquerors of Wraeclast » (275 px and 266 in 243).
-const PG_B = "Keys go here · Esc: back to the game";
-const PG_B_FR = "Les touches vont ici · Échap\u00a0: retour au jeu";
+const PG_B = KB_LINE;
+const PG_B_FR = KB_LINE_FR;
 
 SECTIONS.unshift(["Window over the game on a single screen: B chosen, the keys go to the window, Esc closes it", [
   ["Chosen · B · Opened: the same line, Esc closes the window too", pgWindow({ note: PG_B })],

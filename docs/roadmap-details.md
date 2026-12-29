@@ -23,7 +23,7 @@ After 26b, under way in the [roadmap](../roadmap.md), three sub-steps and 25a2, 
 
 - **26c, the search of the currencies** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, in the order of `specs.md`, or by their category, the days with their dates and their quantities (`PriceLogs`). Nothing saved.
 - **26d, the tabs Item History and Market of the main window** (model: Opus 5.6), the history of 50 items kept from one launch to the next in a sub-step of its own ([Technical choices](technical-choices.md#item-history-step-26d)).
-- **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own; the shorter line of the status bar, for an item on a single screen too.
+- **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own; the one shorter line of the status bar, for a field edited and an item on a single screen too, with the hand tests that quote the earlier ones.
 
 ## 25a, the market of the currencies
 

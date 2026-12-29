@@ -270,7 +270,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 
 - **The game keeps the focus and the keyboard**: a click in the window stays in it, and the keys go to the game, but while a min or max field is edited, or [on a single screen](#on-a-single-screen) on Linux.
 - **On Windows, a click in the window takes the focus** for a moment: the window gives it back to the game once the button is released. A click that opens a link (Check on trade) leaves it to the browser, one in a field keeps it. When Windows refuses to give it back, a click in the game does.
-- **A click in a min or max field** gives the keyboard to the window, so that the number typed doesn't reach the game (its flasks and charms). The status bar says it, in the color of the text, in place of the ages: "Keys go to this window · Enter or Esc: back to the game".
+- **A click in a min or max field** gives the keyboard to the window, so that the number typed doesn't reach the game (its flasks and charms). The status bar says it, in the color of the text, in place of the ages: "Keys go here · Esc: back to the game" from v0.7.0 (owner, 2026-12-29), the longer line of today being cut beside the name of a long league. Enter gives them back too.
 - **The game gets the keyboard back** as soon as no field is edited: Enter, Esc, a click elsewhere in the window, the window closed. The number typed is settled as when the player leaves the field. A keyboard that went to another window meanwhile (a click in the main window, Alt+Tab) stays there.
 - **Ctrl+D while a field is edited** gives the keyboard back to the game before the copy, and leaves the field. When Windows refuses, nothing is copied, so that the clipboard keeps what the player had in it.
 
