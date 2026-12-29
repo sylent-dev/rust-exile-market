@@ -116,6 +116,12 @@ mod x_server_tests {
         keysym: u32,
     }
 
+    /// The key of the test of a key refused, then free.
+    const F9: TestKey = TestKey {
+        code: Code::F9,
+        keysym: 0xffc6,
+    };
+
     /// The key of the test of a key asked for twice.
     const F10: TestKey = TestKey {
         code: Code::F10,
@@ -154,6 +160,11 @@ mod x_server_tests {
             ModMask::LOCK,
             ModMask::M2 | ModMask::LOCK,
         ]
+    }
+
+    /// The modifiers of a [`TestKey`] as the X server names them, with `locks`.
+    fn modifiers_with(locks: ModMask) -> ModMask {
+        ModMask::CONTROL | ModMask::M1 | ModMask::SHIFT | locks
     }
 
     /// The key held with every state of the locks ([`Client::held_by_others`]).
@@ -204,7 +215,7 @@ mod x_server_tests {
                 .grab_key(
                     false,
                     self.root,
-                    ModMask::CONTROL | ModMask::M1 | ModMask::SHIFT | locks,
+                    modifiers_with(locks),
                     self.keycode,
                     GrabMode::ASYNC,
                     GrabMode::ASYNC,
@@ -213,10 +224,20 @@ mod x_server_tests {
                 .check()
         }
 
-        /// Holds the key with `locks` until this client is dropped. A client that holds it
-        /// never asks who else does ([`Self::held_by_others`]), which would free it.
+        /// Holds the key with `locks` until this client frees it or is dropped. A client that
+        /// holds it never asks who else does ([`Self::held_by_others`]), which would free it.
         fn hold(&self, locks: ModMask) {
             self.ask(locks).expect("the key held");
+        }
+
+        /// Frees the key with `locks`, which this client holds: free for the others once the X
+        /// server has answered.
+        fn free(&self, locks: ModMask) {
+            self.connection
+                .ungrab_key(self.keycode, self.root, modifiers_with(locks))
+                .expect("a grab freed")
+                .check()
+                .expect("a grab freed");
         }
 
         /// For each of [`lock_states`], whether another client holds the key: asked for here,
@@ -224,15 +245,7 @@ mod x_server_tests {
         fn held_by_others(&self) -> [bool; 4] {
             lock_states().map(|locks| match self.ask(locks) {
                 Ok(()) => {
-                    self.connection
-                        .ungrab_key(
-                            self.keycode,
-                            self.root,
-                            ModMask::CONTROL | ModMask::M1 | ModMask::SHIFT | locks,
-                        )
-                        .expect("a grab freed")
-                        .check()
-                        .expect("a grab freed");
+                    self.free(locks);
                     false
                 }
                 Err(ReplyError::X11Error(error)) if error.error_kind == ErrorKind::Access => true,
@@ -302,6 +315,26 @@ mod x_server_tests {
             matches!(refusal, global_hotkey::Error::AlreadyRegistered(_)),
             "{refusal}"
         );
+        // Asked for once more: still refused here, the key still held.
+        hotkeys.grab(F10.hotkey()).expect_err("a key still held");
+        assert_eq!(other.held_by_others(), ALL);
+    }
+
+    #[test]
+    #[ignore = "asks a real X server: see the module"]
+    fn a_key_refused_is_grabbed_once_it_is_free() {
+        let other = Client::connect(F9);
+        let holder = Client::connect(F9);
+        let hotkeys = system_hotkeys();
+        holder.hold(ModMask::default());
+        hotkeys.grab(F9.hotkey()).expect_err("a grab refused");
+
+        // The other client lets go: tried again, as at the next activation of the game.
+        holder.free(ModMask::default());
+        hotkeys
+            .grab(F9.hotkey())
+            .expect("the key grabbed once it is free");
+
         assert_eq!(other.held_by_others(), ALL);
     }
 }
