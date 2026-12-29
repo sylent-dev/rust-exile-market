@@ -208,14 +208,14 @@ document.addEventListener("input", event => {
 // The sheet is drawn again at each choice of the header: the slots are filled again.
 new MutationObserver(mkRedrawAll).observe(document.getElementById("sheet"), { childList: true });
 
-SECTIONS.unshift(["The tabs Item History and Market (26b2): a first base", [
-  ["Live · Market, prices of low reliability: gray on the row, their volume in yellow once unfolded", mkSlot("thin")],
+SECTIONS.unshift(["The tabs Item History and Market (26b2)", [
   ["Live · Item History, a currency unfolded", mkSlot("currency")],
   ["Live · Item History, a currency copied yesterday: its price and its days of then", mkSlot("yesterday")],
   ["Live · Item History, an item just copied. Unfold the others, a currency too", mkSlot("history")],
   ["Live · Item History, everything folded", mkSlot("folded")],
   ["Live · Market, at the opening. Search, open a category, unfold a currency, search its offers", mkSlot("market")],
   ["Live · Market, a currency unfolded", mkSlot("unfolded")],
+  ["Live · Market, prices of low reliability: gray on the row, why in its tooltip, their volume in yellow once unfolded", mkSlot("thin")],
   ["Live · en français, les Runes ouvertes (les noms les plus longs)", mkSlot("fr")],
   ["Live · the lowest and narrowest window (360 × 420)", mkSlot("low")],
   ["Item History before the first item, as today", mkSlot("before")],
