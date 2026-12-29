@@ -22,7 +22,7 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26b2, the mock-up of the tabs Item History and Market** (#388).
   - [x] **26b3, the mock-up of the window over the game** (#389).
   - [x] **26b4, a copied currency** (#389).
-- [ ] **26c, the search of the currencies** (Opus 5.6; split accepted by the owner on 2026-12-29): the logic apart from the window, which shows nothing new before 26d; two pull requests, a stop after each sub-step, one code review each; no hand test.
+- [x] **26c, the search of the currencies** (Opus 5.6; split accepted by the owner on 2026-12-29): the logic apart from the window, which shows nothing new before 26d; two pull requests, a stop after each sub-step, one code review each; no hand test.
   - [x] **26c1, the days of a price** (#393).
   - [x] **26c2, the categories** (#393).
   - [x] **26c3, the search** (second pull request): (1) the names found whatever their accents and their case; (2) the currencies from the most exchanged, at their usual price; (3) the results in the order of `specs.md`, a category too.

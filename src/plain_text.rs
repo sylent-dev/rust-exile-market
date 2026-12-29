@@ -3,15 +3,20 @@
 
 /// `text` as it is compared with another one, its words one space apart, without the marks a
 /// player may leave out: "jewellers orb" for "Jeweller's Orb", "level 19" for "(Level 19)". The
-/// apostrophe of a French word stays, which separates it from the one before: "d'augmentation".
+/// apostrophe of a French word separates it from the one before, as a space: "d augmentation".
 #[must_use]
 pub fn comparable(text: &str) -> String {
-    let words: Vec<String> = plain_letters(text)
-        .split(|letter: char| !letter.is_alphanumeric() && letter != '\'')
+    let is_mark = |letter: char| !letter.is_alphanumeric();
+    let joined: Vec<String> = plain_letters(text)
+        .split(|letter| is_mark(letter) && letter != '\'')
         .map(|word| match word.strip_suffix("'s") {
             Some(owner) => format!("{owner}s"),
-            None => word.trim_matches('\'').to_owned(),
+            None => word.to_owned(),
         })
+        .collect();
+    let joined = joined.join(" ");
+    let words: Vec<&str> = joined
+        .split(is_mark)
         .filter(|word| !word.is_empty())
         .collect();
     words.join(" ")
@@ -54,11 +59,11 @@ mod tests {
             ("Éclat de transmutation", "eclat de transmutation"),
             // The accent apart from its letter.
             ("E\u{301}clat", "eclat"),
-            ("Médaille d’Arjun", "medaille d'arjun"),
+            ("Médaille d’Arjun", "medaille d arjun"),
             ("Perfect Jeweller's Orb", "perfect jewellers orb"),
             ("Uul-Netol's Catalyst", "uul netols catalyst"),
             ("Uncut Skill Gem (Level 19)", "uncut skill gem level 19"),
-            ("Héritage de « À l'unisson »", "heritage de a l'unisson"),
+            ("Héritage de « À l'unisson »", "heritage de a l unisson"),
             ("Rune de Sauvegarde du Cœur", "rune de sauvegarde du coeur"),
             ("Mjölner", "mjolner"),
         ] {

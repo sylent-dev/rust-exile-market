@@ -56,12 +56,21 @@ impl History {
 
     /// The price on the day that was `days_ago` in `other`: a refresh over midnight reads some
     /// histories before the new day and the others after it.
-    pub fn on_the_day_of(&self, other: &Self, days_ago: u32) -> Option<DayPrice> {
+    fn on_the_day_of(&self, other: &Self, days_ago: u32) -> Option<DayPrice> {
         self.prices()
             .find(|(own_days_ago, _)| {
                 self.today.after(days_ago) == other.today.after(*own_days_ago)
             })
             .map(|(_, price)| price)
+    }
+
+    /// The prices known in the orb whose history is `orb`, the most recent first, each with how
+    /// many days ago it was: none on a day where that of the orb isn't known.
+    pub fn in_orb(&self, orb: &Self) -> impl Iterator<Item = (u32, f64)> {
+        self.prices().filter_map(|(days_ago, price)| {
+            let orb = orb.on_the_day_of(self, days_ago)?;
+            Some((days_ago, price.exalted / orb.exalted))
+        })
     }
 
     /// The median price of the last `days` days, today included, in Exalted Orbs; none without

@@ -378,7 +378,6 @@ fn a_day_without_a_date_or_a_quantity_leaves_the_price_and_the_other_days() {
     );
 }
 
-/// Neither is needed for the price: of another type, they lose themselves alone.
 #[test]
 fn an_item_priced_at_zero_has_no_price() {
     let page = CURRENCIES.replace(r#""CurrentPrice": 4259889"#, r#""CurrentPrice": 0"#);
@@ -408,6 +407,7 @@ fn a_day_priced_at_zero_is_a_day_without_price() {
     );
 }
 
+/// Neither is needed for the price: of another type, they lose themselves alone.
 #[test]
 fn a_date_or_a_quantity_of_another_type_leaves_the_price_and_the_other_days() {
     let history = history_of(

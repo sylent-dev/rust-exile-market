@@ -95,28 +95,18 @@ impl SearchedText {
         })
     }
 
-    /// Where `name` holds the text.
+    /// Where `name` holds the text, their words one space apart.
     fn place_in(&self, name: &str) -> Option<Place> {
         let name = comparable(name);
         let text = self.0.as_str();
         if name.starts_with(text) {
             Some(Place::NameStart)
-        } else if word_starts(&name).any(|start| name[start..].starts_with(text)) {
+        } else if name.contains(&format!(" {text}")) {
             Some(Place::WordStart)
         } else {
             name.contains(text).then_some(Place::Elsewhere)
         }
     }
-}
-
-/// Where the words of `name` start: "Orbe d'augmentation" has three.
-fn word_starts(name: &str) -> impl Iterator<Item = usize> {
-    name.char_indices()
-        .map(|(start, _)| start)
-        .filter(|&start| {
-            name[start..].starts_with(char::is_alphanumeric)
-                && !name[..start].ends_with(char::is_alphanumeric)
-        })
 }
 
 #[cfg(test)]
@@ -174,6 +164,7 @@ mod tests {
             // The accent apart from its letter.
             ("e\u{301}clat", "Éclat de transmutation"),
             ("medaille d'arjun", "Médaille d’Arjun"),
+            ("orbe d augmentation", "Orbe d'augmentation"),
             ("médaille d’arjun", "Médaille d’Arjun"),
             (" legacy of mjolner ", "Legacy of Mjölner"),
         ] {
@@ -188,21 +179,17 @@ mod tests {
         }
     }
 
-    /// An apostrophe of a French name separates two words, unlike the others: it is typed.
+    /// The apostrophe of "Jeweller's" left out, which some French names have ("Chernobog's
+    /// Pillar"), any other mark as a space, that of "d'Arjun" too.
     #[test]
     fn every_name_is_found_typed_without_its_punctuation() {
-        let spaced = |name: &str, kept: &[char]| {
-            name.replace(
-                |letter: char| !letter.is_alphanumeric() && !kept.contains(&letter),
-                " ",
-            )
-        };
+        let spaced = |name: &str| name.replace(|letter: char| !letter.is_alphanumeric(), " ");
         for currency in exchange_currencies::all() {
             let english = currency.name(Language::English);
-            let typed = spaced(&english.replace(['\'', '’'], ""), &[]);
+            let typed = spaced(&english.replace(['\'', '’'], ""));
             assert_eq!(place_in(&typed, english), Some(Place::NameStart), "{typed}");
             let french = currency.name(Language::French);
-            let typed = spaced(french, &['\'', '’']);
+            let typed = spaced(&french.replace("'s ", "s "));
             assert_eq!(place_in(&typed, french), Some(Place::NameStart), "{typed}");
         }
     }

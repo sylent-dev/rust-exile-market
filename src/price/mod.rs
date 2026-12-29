@@ -12,7 +12,7 @@ pub mod estimate;
 pub mod fixed;
 mod history;
 #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
-pub mod orb_price;
+pub mod in_orbs;
 
 use std::time::{Duration, SystemTime};
 
@@ -110,6 +110,20 @@ pub enum Direction {
 const WEEK_DAYS: u32 = 7;
 
 impl Trend {
+    /// The change to the price `now` from the oldest of the last 7 of its `days`, the most recent
+    /// first, each with how many days ago it was; none without a day before today.
+    fn since_the_oldest(days: impl IntoIterator<Item = (u32, f64)>, now: f64) -> Option<Self> {
+        let (days_ago, oldest) = days
+            .into_iter()
+            // The price itself is today's.
+            .filter(|(days_ago, _)| (1..WEEK_DAYS).contains(days_ago))
+            .last()?;
+        Some(Self {
+            change: now / oldest - 1.0,
+            days: days_ago + 1,
+        })
+    }
+
     /// Where the price goes: stable under 1 % of change.
     #[must_use]
     pub fn direction(self) -> Direction {
@@ -122,29 +136,19 @@ impl Trend {
 }
 
 impl Price {
-    /// The change in Exalted Orbs from the oldest known price of the last 7 days; none without a
-    /// past price.
+    /// The change in Exalted Orbs over the last 7 days ([`Trend::since_the_oldest`]).
     #[must_use]
     pub fn trend(&self) -> Option<Trend> {
-        self.trend_in(1.0, |_, _| Some(1.0))
+        Trend::since_the_oldest(self.days(), self.exalted)
     }
 
-    /// The change in an orb worth `now` Exalted Orbs, and `past` on a day of the history, from
-    /// the oldest day of the last 7 where both are known; none without any.
-    fn trend_in(&self, now: f64, past: impl Fn(&History, u32) -> Option<f64>) -> Option<Trend> {
-        let history = self.history.as_ref()?;
-        let (days_ago, oldest) = history
-            .prices()
-            // The price itself is today's.
-            .filter(|(days_ago, _)| (1..WEEK_DAYS).contains(days_ago))
-            .filter_map(|(days_ago, price)| {
-                Some((days_ago, price.exalted / past(history, days_ago)?))
-            })
-            .last()?;
-        Some(Trend {
-            change: self.exalted / now / oldest - 1.0,
-            days: days_ago + 1,
-        })
+    /// The daily prices known in Exalted Orbs, the most recent first, each with how many days ago
+    /// it was.
+    fn days(&self) -> impl Iterator<Item = (u32, f64)> {
+        self.history
+            .iter()
+            .flat_map(History::prices)
+            .map(|(days_ago, price)| (days_ago, price.exalted))
     }
 
     /// Its usual price in Exalted Orbs, which one wrong price doesn't move: the median of the
@@ -247,19 +251,30 @@ impl PriceList {
         now.duration_since(self.updated).unwrap_or_default()
     }
 
-    /// The change of `price` in `orb` over the last 7 days, from the oldest one where the prices
-    /// of both are known: a Chaos Orb went from 12 to 28 Exalted Orbs in a week (2026-12-29), so
-    /// that a price that kept its Chaos Orbs doubled in Exalted Orbs.
+    /// The change of `price` in `orb` over the last 7 days ([`Trend::since_the_oldest`]): a Chaos
+    /// Orb went from 12 to 28 Exalted Orbs in a week (2026-12-29), so that a price that kept its
+    /// Chaos Orbs doubled in Exalted Orbs.
     #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
     #[must_use]
     pub fn trend_in(&self, price: &Price, orb: Orb) -> Option<Trend> {
+        let now = self.rates.amount_in(orb, price.exalted);
+        Trend::since_the_oldest(self.days_in(price, orb), now)
+    }
+
+    /// The daily prices known of `price` in `orb`, the most recent first, each with how many days
+    /// ago it was: none on a day where that of the orb isn't known.
+    #[must_use]
+    pub fn days_in(&self, price: &Price, orb: Orb) -> Vec<(u32, f64)> {
         if orb == Orb::Exalted {
-            return price.trend();
+            return price.days().collect();
         }
-        let days = self.currency(orb.id())?.price.history.as_ref()?;
-        price.trend_in(self.rates.exalted_per(orb), |history, days_ago| {
-            days.on_the_day_of(history, days_ago).map(|day| day.exalted)
-        })
+        let orb = self
+            .currency(orb.id())
+            .and_then(|orb| orb.price.history.as_ref());
+        match (&price.history, orb) {
+            (Some(history), Some(orb)) => history.in_orb(orb).collect(),
+            _ => Vec::new(),
+        }
     }
 
     /// The number of priced items, for the log.
@@ -355,6 +370,9 @@ mod tests {
     fn without_a_past_price_there_is_no_trend() {
         assert_eq!(price(10.0, &[Some(10.0), None]).trend(), None);
         assert_eq!(price(10.0, &[]).trend(), None);
+        // Yesterday alone: a currency not exchanged yet today, its price that of its last exchange.
+        let yesterday = price(10.0, &[None, Some(8.0)]).trend();
+        assert_eq!(yesterday.map(|trend| trend.days), Some(2));
     }
 
     /// The prices of a league where a Divine Orb is worth 400 Exalted Orbs, and was worth
@@ -393,6 +411,40 @@ mod tests {
         assert_eq!(league(&[]).trend_in(&rise, Orb::Divine), None);
         // The league gives no price of the Chaos Orb.
         assert_eq!(league(&[]).trend_in(&rise, Orb::Chaos), None);
+    }
+
+    /// The history of the orb was read before midnight, that of the currency after it.
+    #[test]
+    fn a_change_in_an_orb_compares_the_prices_of_the_same_day() {
+        let on = |date: &str, exalted| {
+            let day = crate::dates::Day::parse(date).expect("a day");
+            Some((
+                day,
+                DayPrice {
+                    exalted,
+                    quantity: 10,
+                },
+            ))
+        };
+        let mut prices = league(&[]);
+        prices.currencies[0].price.history =
+            History::new(vec![on("2026-12-28", 300.0), on("2026-12-27", 200.0)]);
+        let mut rise = price(800.0, &[]);
+        rise.history = History::new(vec![
+            on("2026-12-29", 800.0),
+            on("2026-12-28", 600.0),
+            on("2026-12-27", 200.0),
+        ]);
+
+        assert_eq!(
+            prices.days_in(&rise, Orb::Divine),
+            [(1, 2.0), (2, 1.0)],
+            "none today, not known for the orb"
+        );
+        // From 1 Divine Orb to 2.
+        let trend = prices.trend_in(&rise, Orb::Divine).expect("a trend");
+        assert!((trend.change - 1.0).abs() < 1e-9);
+        assert_eq!(trend.days, 3);
     }
 
     #[test]
