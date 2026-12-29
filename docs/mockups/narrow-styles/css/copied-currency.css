@@ -1,13 +1,11 @@
 /* A copied currency (26b4): its title is that of the item history, over the block of the market, and opens nothing. */
 .mc-head { grid-template-columns: minmax(0, 1fr) auto 44px; cursor: default; }
 .mc-head.mk-item.is-open { position: static; }
-/* 2, the pill under the price of today. */
-.mc-more { padding: 0 14px 12px; background: var(--bg-a); }
-.mk-over:has(.mc-more) .mk-detail-body { background: var(--bg-a); }
-/* 4, the hours of the volume. */
-.mc-spans { display: flex; gap: 7px; font-size: 11px; line-height: 14px; color: var(--faint); }
-.mc-spans span { cursor: pointer; }
-.mc-spans span:hover, .mc-spans .on { color: var(--text); }
+/* The link to the trade site, beside the number of the offers of a currency. */
+.app-offers-trade { align-self: center; margin-left: auto; }
+.app-offers-trade + .right { margin-left: 0; }
+.flat-head:has(.app-offers-trade) { gap: 8px; white-space: nowrap; }
+.flat-head:has(.app-offers-trade) .right { padding: 0 4px; }
 .mc-tips { display: grid; gap: 44px; }
 .mc-tip { position: relative; }
 .mc-tip .mk-row { pointer-events: none; }

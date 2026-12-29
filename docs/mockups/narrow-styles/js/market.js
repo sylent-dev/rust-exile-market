@@ -81,12 +81,13 @@ const mkStack = (currency, size, lang) => {
 };
 
 // The offers of a currency, made up around its price: the unit price, turned around as the row, the stock, the age.
+// Their rows open nothing: Check on trade, beside their number, is the way to buy one, so it comes with them only (26b4).
 const mkOffers = (currency, lang) => {
   const fr = lang === "fr";
   const near = [.96, .98, 1, 1, 1.02, 1.03, 1.05, 1.05, 1.08, 1.1];
   const ages = ["4m", "11m", "2m", "38m", "1h", "7m", "2h", "3h", "25m", "5h"];
   const price = parseFloat(currency.value) * (/K$/.test(currency.value) ? 1000 : 1);
-  return offers({ count: fr ? "10 sur 64" : "10 of 64", age: fr ? "cherché à l'instant" : "searched just now",
+  return offers({ trade: true, count: fr ? "10 sur 64" : "10 of 64", age: fr ? "cherché à l'instant" : "searched just now",
     columns: fr ? ["Par unité", "Stock", "Publiée"] : ["Per unit", "Stock", "Listed"],
     rows: near.map((share, index) => ({ v: currency.turned ? `${mkAmount(price / share)} <i>= 1</i>` : mkAmount(price * share), k: currency.orb === "c" ? "chaos" : currency.orb,
       stock: [12, 3, 40, 7, 1, 25, 9, 60, 2, 18][index], when: fr ? `il y a ${ages[index]}` : `${ages[index]} ago` })) }, lang);
