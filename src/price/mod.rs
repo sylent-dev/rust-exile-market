@@ -11,6 +11,8 @@ pub mod currency_search;
 pub mod estimate;
 pub mod fixed;
 mod history;
+#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
+pub mod orb_price;
 
 use std::time::{Duration, SystemTime};
 
@@ -65,6 +67,12 @@ impl Rates {
             Orb::Chaos => self.chaos,
             Orb::Exalted => 1.0,
         }
+    }
+
+    /// How many `orb` make `exalted` Exalted Orbs.
+    #[must_use]
+    pub fn amount_in(self, orb: Orb, exalted: f64) -> f64 {
+        exalted / self.exalted_per(orb)
     }
 }
 

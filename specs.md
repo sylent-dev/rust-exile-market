@@ -251,7 +251,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **A currency unfolded** (owner, 2026-12-29):
   - **on the left, a bar per day for 7 days**, the older the fainter, the last one, the price of the row, in the color of the change, gray for a price of low reliability. A price that moves by less than 10 % stays nearly flat, and a day without a price leaves its place empty.
   - **under the bars**, the price of the first day on the left, "Dec 22: 509 div", that of the bar under the pointer in its place, and the last date on the right. Dates, never "7 days ago" nor "now": the history keeps them for days.
-  - **on the right**, "Also worth", its price in the other orbs, and "Exchanged", the units exchanged in the last hour, "180/h", the same in every language, or, in its place, on the day of the bar under the pointer, "4.4K": the days are downloaded with the prices, where the last 24 to 72 hours would take a request for each currency.
+  - **on the right**, "Also worth", its price in the other orbs, from a hundredth of one, and "Exchanged", the units exchanged in the last hour, "180/h", the same in every language, or, in its place, on the day of the bar under the pointer, "4.4K": the days are downloaded with the prices, where the last 24 to 72 hours would take a request for each currency.
   - **at the bottom**, the search of the offers, as under an item, whose offers come there, without **Check on trade** (owner, 2026-12-29): they give a look at the prices asked before going to Ange, whose currency exchange sells at once in the game, where the trade site takes many more steps.
 
 ### Window over the game

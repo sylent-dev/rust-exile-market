@@ -602,7 +602,7 @@ fn unit_amounts(exalted: f64, rates: Rates) -> String {
 /// always in Exalted Orbs, the smallest currency; in Divine or Chaos Orbs, when the amount as
 /// written, rounded to two decimals, reaches [`SMALL_AMOUNT`].
 fn shown_amount(exalted: f64, currency: Orb, rates: Rates) -> Option<(String, &'static str)> {
-    let written = (value_in(exalted, currency, rates) * 100.0).round() / 100.0;
+    let written = (rates.amount_in(currency, exalted) * 100.0).round() / 100.0;
     (currency == Orb::Exalted || written >= SMALL_AMOUNT)
         .then(|| in_currency(exalted, currency, rates))
 }
@@ -616,14 +616,9 @@ fn in_currency(exalted: f64, currency: Orb, rates: Rates) -> (String, &'static s
         Orb::Exalted => "ex",
     };
     (
-        format::amount(value_in(exalted, currency, rates), currency),
+        format::amount(rates.amount_in(currency, exalted), currency),
         abbreviation,
     )
-}
-
-/// `exalted` Exalted Orbs in `currency`.
-fn value_in(exalted: f64, currency: Orb, rates: Rates) -> f64 {
-    exalted / rates.exalted_per(currency)
 }
 
 /// The part of a `row` of a list its price takes, `width` across on its right.
