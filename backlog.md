@@ -134,6 +134,7 @@ With the next change of their files, small findings of the reviews:
 
 ## Features
 
+- **Favorite currencies in the market** (owner, 2026-12-28): Popular holds three orbs, the same for everyone. A star would add the player's own, saved in the settings; once players ask, mock-up first.
 - **A stash tab of waystones or tablets sorted by what they bring** (owner's friend, 2026-12-28, after v0.7.0): each copy joins a list, sorted by property or affix, no request. Prices later, by group, on a click; a guardrail.
 - **A shorter wait between two searches** (owner, 2026-12-26, after v0.7.0): 10 seconds fixed, where the site allows 5 searches in 10 seconds. First read how Exiled Exchange 2 paces its own; a guardrail, critical code.
 - **The offers sorted by a column** (a player, 2026-12-19): the currency, the date. Sorting those shown costs no request, a new search does. Two sub-steps, mock-up first.

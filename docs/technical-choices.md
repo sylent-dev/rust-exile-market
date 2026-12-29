@@ -258,6 +258,12 @@ What the code of step 26e keeps from it:
 
 **Reason.** Standard locations on each system. A crash while saving never leaves half a settings file. eframe brings the window back onto a connected screen when its screen is gone, which the application can't do itself: the screens are unknown before the window opens (decided on 2026-10-24).
 
+## Item history (step 26d)
+
+**Choice.** A JSON file with a version (`files::write_versioned_json`), in the folder of the log rather than in the cache; a file of another version is dropped whole
+
+**Reason.** The helper serves the other files already, and a copied text of many lines reads badly in the TOML of the settings. A cache is what can be downloaded again, and a history can't. The owner wants no conversion from one version to the next (2026-12-29): the patch notes tell when a version starts the history again.
+
 ## Log
 
 **Choice.** The [`log`](https://github.com/rust-lang/log) facade and [`simplelog`](https://github.com/Drakulix/simplelog.rs): a file per session (the previous one kept), the error output in debug builds, the panics logged
@@ -266,9 +272,9 @@ What the code of step 26e keeps from it:
 
 ## Price history chart
 
-**Choice.** [`egui_plot`](https://github.com/emilk/egui_plot)
+**Choice.** Seven bars drawn by the painter of egui, without a library
 
-**Reason.** Made for egui, no other dependency (wide layout, step 25).
+**Reason.** The graph approved by the owner on 2026-12-29 has neither axis, grid nor curve: seven rectangles and two texts. [`egui_plot`](https://github.com/emilk/egui_plot), chosen before the mock-up for the wide layout (step 25), would bring a dependency to turn most of it off.
 
 ## Executable and application icon (step 17a)
 
