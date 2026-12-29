@@ -43,6 +43,11 @@ impl SystemHotkeys {
 
 #[cfg(test)]
 mod x_server_tests {
+    //! The tests that ask a real X server, which a machine may not have: `cargo test` leaves
+    //! them out, and the CI runs them on a virtual one (`.github/scripts/x-server-tests.sh`,
+    //! which finds them by the name of this module and counts them by the reason they are
+    //! ignored for).
+
     use global_hotkey::hotkey::{Code, Modifiers};
     use x11rb::connection::Connection as _;
     use x11rb::errors::ReplyError;
@@ -150,8 +155,7 @@ mod x_server_tests {
     }
 
     #[test]
-    #[ignore = "asks a real X server, which a machine may not have: run by the CI on a virtual \
-                one (`.github/scripts/x-server-tests.sh`)"]
+    #[ignore = "asks a real X server: see the module"]
     fn a_key_released_is_free_at_once_and_grabbed_again_after() {
         let other = OtherClient::connect();
         let hotkeys =
