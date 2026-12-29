@@ -24,6 +24,7 @@
 {"id":"mirror","group":"Currency","english":"Mirror of Kalandra","french":"Miroir de Kalandra"}
 {"id":"hinekoras-lock","group":"Currency","english":"Hinekora's Lock","french":"Mèche de cheveux d'Hinekora"}
 {"id":"cryptic-key","group":"Currency","english":"Cryptic Key","french":"Clé cryptique"}
+{"id":"mark-of-silas","group":"Currency","english":"Mark of Silas","french":"Marque de Silas"}
 {"id":"lesser-jewellers-orb","group":"Currency","english":"Lesser Jeweller's Orb","french":"Orbe de joaillier mineur"}
 {"id":"greater-jewellers-orb","group":"Currency","english":"Greater Jeweller's Orb","french":"Orbe de joaillier majeur"}
 {"id":"perfect-jewellers-orb","group":"Currency","english":"Perfect Jeweller's Orb","french":"Orbe de joaillier parfait"}
@@ -51,7 +52,13 @@
 {"id":"tertiary-calamity-fragment","group":"Fragments","english":"Tertiary Calamity Fragment","french":"Fragment de Calamité tertiaire"}
 {"id":"origin-spark","group":"Fragments","english":"Origin Spark","french":"Étincelle des origines"}
 {"id":"origin-cradle","group":"Fragments","english":"Origin Cradle","french":"Berceau des origines"}
+{"id":"ravens-reflection","group":"Fragments","english":"Raven's Reflection","french":"Reflet du Corbeau"}
 {"id":"origin-core","group":"Fragments","english":"Origin Core","french":"Noyau des origines"}
+{"id":"shattered-triskelion","group":"Fragments","english":"Shattered Triskelion","french":"Triskèle brisé"}
+{"id":"the-triskelion-reforged","group":"Fragments","english":"The Triskelion Reforged","french":"Le Triskèle reforgé"}
+{"id":"seviras-first-signet","group":"Fragments","english":"Sevira's First Signet","french":"Première chevalière de Sévira"}
+{"id":"seviras-second-signet","group":"Fragments","english":"Sevira's Second Signet","french":"Deuxième chevalière de Sévira"}
+{"id":"seviras-third-signet","group":"Fragments","english":"Sevira's Third Signet","french":"Troisième chevalière de Sévira"}
 {"id":"twilight-reliquary-key","group":"Fragments","english":"Twilight Reliquary Key","french":"Clé du Reliquaire du Crépuscule"}
 {"id":"xeshts-reliquary-key","group":"Fragments","english":"Xesht's Reliquary Key","french":"Clé du Reliquaire de Xesht"}
 {"id":"the-trialmasters-reliquary-key","group":"Fragments","english":"The Trialmaster's Reliquary Key","french":"Clé du Reliquaire du Maître des Épreuves"}
@@ -65,11 +72,26 @@
 {"id":"sekhemas-resolve","group":"Fragments","english":"Zarokh's Reliquary Key: Sekhema's Resolve","french":"Clé du Reliquaire de Zarokh : Détermination des Sekhemas"}
 {"id":"temporalis","group":"Fragments","english":"Zarokh's Reliquary Key: Temporalis","french":"Clé du Reliquaire de Zarokh : Temporalis"}
 {"id":"azmeri-reliquary-key","group":"Fragments","english":"Azmeri Reliquary Key","french":"Clé du Reliquaire azmérien"}
+{"id":"crimson-iron","group":"Forgemarks","english":"Crimson Iron","french":"Fer cramoisi"}
+{"id":"sanguine-iron","group":"Forgemarks","english":"Sanguine Iron","french":"Fer sanguin"}
+{"id":"sovereign-iron","group":"Forgemarks","english":"Sovereign Iron","french":"Fer souverain"}
+{"id":"sanguar-resin","group":"Forgemarks","english":"Sanguar Resin","french":"Résine sanguar"}
+{"id":"scarlet-hide","group":"Forgemarks","english":"Scarlet Hide","french":"Peau écarlate"}
+{"id":"incurable-hide","group":"Forgemarks","english":"Incurable Hide","french":"Peau incurable"}
+{"id":"undying-hide","group":"Forgemarks","english":"Undying Hide","french":"Peau immortelle"}
+{"id":"sanguar-thread","group":"Forgemarks","english":"Sanguar Thread","french":"Fil sanguar"}
+{"id":"vermilion-gold","group":"Forgemarks","english":"Vermilion Gold","french":"Or vermillon"}
+{"id":"auric-gold","group":"Forgemarks","english":"Auric Gold","french":"Or aurique"}
+{"id":"eternal-gold","group":"Forgemarks","english":"Eternal Gold","french":"Or éternel"}
+{"id":"sanguar-oil","group":"Forgemarks","english":"Sanguar Oil","french":"Huile sanguar"}
+{"id":"raw-bloodstone","group":"Forgemarks","english":"Raw Bloodstone","french":"Pierre de sang brute"}
+{"id":"bloodvial-of-komaki","group":"Forgemarks","english":"Bloodvial of Komaki","french":"Fiole de sang de Komaki"}
+{"id":"bloodvial-of-eldra","group":"Forgemarks","english":"Bloodvial of Eldra","french":"Fiole de sang d'Eldra"}
+{"id":"bloodvial-of-rithva","group":"Forgemarks","english":"Bloodvial of Rithva","french":"Fiole de sang de Rithva"}
+{"id":"bloodvial-of-sevira","group":"Forgemarks","english":"Bloodvial of Sevira","french":"Fiole de sang de Sévira"}
+{"id":"bloodstone-of-sevira","group":"Forgemarks","english":"Bloodstone of Sevira","french":"Pierre de sang de Sévira"}
 {"id":"verisium","group":"Verisium","english":"Verisium","french":"Vérisium"}
 {"id":"exceptional-verisium","group":"Verisium","english":"Exceptional Verisium","french":"Vérisium exceptionnel"}
-{"id":"mutated-verisium","group":"Verisium","english":"Mutated Verisium","french":"Vérisium altéré"}
-{"id":"corrupted-verisium","group":"Verisium","english":"Corrupted Verisium","french":"Vérisium corrompu"}
-{"id":"founders-verisium","group":"Verisium","english":"Founders Verisium","french":"Vérisium des fondateurs"}
 {"id":"medveds-crest-of-the-circle","group":"Verisium","english":"Medved's Crest of the Circle","french":"Insigne du Cercle de Medved"}
 {"id":"voranas-crest-of-the-scythe","group":"Verisium","english":"Vorana's Crest of the Scythe","french":"Insigne de la Faux de Vorana"}
 {"id":"uhtreds-crest-of-the-chalice","group":"Verisium","english":"Uhtred's Crest of the Chalice","french":"Insigne du Calice d'Uthred"}
@@ -162,7 +184,7 @@
 {"id":"fenumus-rune-of-agony","group":"Runes","english":"Fenumus' Rune of Agony","french":"Rune d'Agonie de Fénumus"}
 {"id":"farruls-rune-of-grace","group":"Runes","english":"Farrul's Rune of Grace","french":"Rune de Grâce de Farrul"}
 {"id":"farruls-rune-of-the-chase","group":"Runes","english":"Farrul's Rune of the Chase","french":"Rune de la Poursuite de Farrul"}
-{"id":"craiceanns-rune-of-warding","group":"Runes","english":"Craiceann's Rune of Warding","french":"Rune de Protection de Saqawal"}
+{"id":"craiceanns-rune-of-warding","group":"Runes","english":"Craiceann's Rune of Warding","french":"Rune de Protection de Craïcéann"}
 {"id":"saqawals-rune-of-memory","group":"Runes","english":"Saqawal's Rune of Memory","french":"Rune de Souvenir de Saqawal"}
 {"id":"saqawals-rune-of-erosion","group":"Runes","english":"Saqawal's Rune of Erosion","french":"Rune d'Érosion de Saqawal"}
 {"id":"farruls-rune-of-the-hunt","group":"Runes","english":"Farrul's Rune of the Hunt","french":"Rune de la Chasse de Farrul"}
@@ -180,7 +202,7 @@
 {"id":"the-greatwolfs-rune-of-willpower","group":"Runes","english":"The Greatwolf's Rune of Willpower","french":"Rune de la Volonté du Grand loup"}
 {"id":"rune-of-vitality","group":"Runes","english":"Rune of Vitality","french":"Rune de Vitalité"}
 {"id":"rune-of-the-hunt","group":"Runes","english":"Rune of the Hunt","french":"Rune de la Chasse"}
-{"id":"rune-of-acrobatics","group":"Runes","english":"Rune of Acrobatics","french":"Rune des Acrobaties"}
+{"id":"rune-of-acrobatics","group":"Runes","english":"Rune of Liberation","french":"Rune de la Libération"}
 {"id":"rune-of-culmination","group":"Runes","english":"Rune of Culmination","french":"Rune de Culmination"}
 {"id":"rune-of-renown","group":"Runes","english":"Rune of Renown","french":"Rune de Renom"}
 {"id":"rune-of-accumulation","group":"Runes","english":"Rune of Accumulation","french":"Rune d'Accumulation"}
@@ -191,6 +213,9 @@
 {"id":"rune-of-reach","group":"Runes","english":"Rune of Reach","french":"Rune d'Allonge"}
 {"id":"rune-of-vital-flame","group":"Runes","english":"Rune of Vital Flame","french":"Rune de la Flamme vitale"}
 {"id":"rune-of-confrontation","group":"Runes","english":"Rune of Confrontation","french":"Rune de Portée"}
+{"id":"ancient-rune-of-extraction","group":"Runes","english":"Ancient Rune of Extraction","french":"Rune antique de l'Extraction"}
+{"id":"ancient-rune-of-blades","group":"Runes","english":"Ancient Rune of Blades","french":"Rune antique des Lames"}
+{"id":"ancient-rune-of-mechanism","group":"Runes","english":"Ancient Rune of Mechanism","french":"Rune antique du Mécanisme"}
 {"id":"masterwork-rune","group":"Runes","english":"Masterwork Rune","french":"Rune magistrale"}
 {"id":"passion-of-aldur","group":"Runes","english":"Passion of Aldur","french":"Passion d'Aldur"}
 {"id":"breath-of-aldur","group":"Runes","english":"Breath of Aldur","french":"Souffle d'Aldur"}
@@ -236,69 +261,6 @@
 {"id":"ancient-rune-of-animosity","group":"Runes","english":"Ancient Rune of Animosity","french":"Rune antique de l'Animosité"}
 {"id":"ancient-rune-of-detonation","group":"Runes","english":"Ancient Rune of Detonation","french":"Rune antique de la Détonation"}
 {"id":"ancient-rune-of-retaliation","group":"Runes","english":"Ancient Rune of Retaliation","french":"Rune antique de la Riposte"}
-{"id":"legacy-of-bramblejack","group":"Runes","english":"Legacy of Bramblejack","french":"Héritage de « Veste de ronces »"}
-{"id":"legacy-of-blackbraid","group":"Runes","english":"Legacy of Blackbraid","french":"Héritage de « Tressenoire »"}
-{"id":"legacy-of-edyrns-tusks","group":"Runes","english":"Legacy of Edyrn's Tusks","french":"Héritage de « Défenses d'Édyrn »"}
-{"id":"legacy-of-kingsguard","group":"Runes","english":"Legacy of Kingsguard","french":"Héritage de « La Bise glaçante »"}
-{"id":"legacy-of-bristleboar","group":"Runes","english":"Legacy of Bristleboar","french":"Héritage de « Soie de sanglier »"}
-{"id":"legacy-of-foxshade","group":"Runes","english":"Legacy of Foxshade","french":"Héritage de « Ombrenard »"}
-{"id":"legacy-of-ashrend","group":"Runes","english":"Legacy of Ashrend","french":"Héritage de « Cendrelambeaux »"}
-{"id":"legacy-of-briskwrap","group":"Runes","english":"Legacy of Briskwrap","french":"Héritage de « Vifharnais »"}
-{"id":"legacy-of-the-unleashed","group":"Runes","english":"Legacy of The Unleashed","french":"Héritage de « Le Déchaîné »"}
-{"id":"legacy-of-horns-of-bynden","group":"Runes","english":"Legacy of Horns of Bynden","french":"Héritage de « Cornes de Bynden »"}
-{"id":"legacy-of-wings-of-caelyn","group":"Runes","english":"Legacy of Wings of Caelyn","french":"Héritage de « Ailes de Caelyn »"}
-{"id":"legacy-of-ezomyte-peak","group":"Runes","english":"Legacy of Ezomyte Peak","french":"Héritage de « Pointe ézomyte »"}
-{"id":"legacy-of-deidbell","group":"Runes","english":"Legacy of Deidbell","french":"Héritage de « Glas du Trépas »"}
-{"id":"legacy-of-elevore","group":"Runes","english":"Legacy of Elevore","french":"Héritage de « Élévore »"}
-{"id":"legacy-of-starkonjas-head","group":"Runes","english":"Legacy of Starkonja's Head","french":"Héritage de « Tête de Starkonja »"}
-{"id":"legacy-of-crown-of-thorns","group":"Runes","english":"Legacy of Crown of Thorns","french":"Héritage de « Couronne d'épines »"}
-{"id":"legacy-of-greymake","group":"Runes","english":"Legacy of Greymake","french":"Héritage de « Grisaille »"}
-{"id":"legacy-of-erians-cobble","group":"Runes","english":"Legacy of Erian's Cobble","french":"Héritage de « Rafistolage d'Érian »"}
-{"id":"legacy-of-the-smiling-knight","group":"Runes","english":"Legacy of The Smiling Knight","french":"Héritage de « Le Chevalier au sourire »"}
-{"id":"legacy-of-the-vile-knight","group":"Runes","english":"Legacy of The Vile Knight","french":"Héritage de « Le vil Chevalier »"}
-{"id":"legacy-of-northpaw","group":"Runes","english":"Legacy of Northpaw","french":"Héritage de « Griffe du Nord »"}
-{"id":"legacy-of-candlemaker","group":"Runes","english":"Legacy of Candlemaker","french":"Héritage de « Attise-cierge »"}
-{"id":"legacy-of-deathblow","group":"Runes","english":"Legacy of Deathblow","french":"Héritage de « Coup fatal »"}
-{"id":"legacy-of-legionstride","group":"Runes","english":"Legacy of Legionstride","french":"Héritage de « Marche de la Légion »"}
-{"id":"legacy-of-trampletoe","group":"Runes","english":"Legacy of Trampletoe","french":"Héritage de « Piétineur »"}
-{"id":"legacy-of-briarpatch","group":"Runes","english":"Legacy of Briarpatch","french":"Héritage de « Rapiéceronces »"}
-{"id":"legacy-of-bushwhack","group":"Runes","english":"Legacy of Bushwhack","french":"Héritage de « Bushwhack »"}
-{"id":"legacy-of-wanderlust","group":"Runes","english":"Legacy of Wanderlust","french":"Héritage de « Pérambulations »"}
-{"id":"legacy-of-the-knight-errant","group":"Runes","english":"Legacy of The Knight-errant","french":"Héritage de « Le Chevalier errant »"}
-{"id":"legacy-of-oberns-bastion","group":"Runes","english":"Legacy of Obern's Bastion","french":"Héritage de « Bastion d'Obern »"}
-{"id":"legacy-of-dionadair","group":"Runes","english":"Legacy of Dionadair","french":"Héritage de « Dionadair »"}
-{"id":"legacy-of-wulfsbane","group":"Runes","english":"Legacy of Wulfsbane","french":"Héritage de « Fléau des loups »"}
-{"id":"legacy-of-chernobogs-pillar","group":"Runes","english":"Legacy of Chernobog's Pillar","french":"Héritage de « Chernobog's Pillar »"}
-{"id":"legacy-of-alkem-eira","group":"Runes","english":"Legacy of Alkem Eira","french":"Héritage de « Alkem Eira »"}
-{"id":"legacy-of-oaksworn","group":"Runes","english":"Legacy of Oaksworn","french":"Héritage de « Serment du Chêne »"}
-{"id":"legacy-of-dunkelhalt","group":"Runes","english":"Legacy of Dunkelhalt","french":"Héritage de « Dunkelhalt »"}
-{"id":"legacy-of-rondel-de-ezo","group":"Runes","english":"Legacy of Rondel de Ezo","french":"Héritage de « Rondeau d'Ezo »"}
-{"id":"legacy-of-brynhands-mark","group":"Runes","english":"Legacy of Brynhand's Mark","french":"Héritage de « Marque de Brynhand »"}
-{"id":"legacy-of-trenchtimbre","group":"Runes","english":"Legacy of Trenchtimbre","french":"Héritage de « À l'unisson »"}
-{"id":"legacy-of-mjölner","group":"Runes","english":"Legacy of Mjölner","french":"Héritage de « Mjöllnir »"}
-{"id":"legacy-of-twisted-empyrean","group":"Runes","english":"Legacy of Twisted Empyrean","french":"Héritage de « Empyrée déformé »"}
-{"id":"legacy-of-hoghunt","group":"Runes","english":"Legacy of Hoghunt","french":"Héritage de « Porchasse »"}
-{"id":"legacy-of-hrimnors-hymn","group":"Runes","english":"Legacy of Hrimnor's Hymn","french":"Héritage de « Hymne de Hrimnor »"}
-{"id":"legacy-of-brain-rattler","group":"Runes","english":"Legacy of Brain Rattler","french":"Héritage de « Secoueur de Cervelle »"}
-{"id":"legacy-of-lifesprig","group":"Runes","english":"Legacy of Lifesprig","french":"Héritage de « Bourgeon de vie »"}
-{"id":"legacy-of-duality","group":"Runes","english":"Legacy of Duality","french":"Héritage de « Dualité »"}
-{"id":"legacy-of-tyrannys-grip","group":"Runes","english":"Legacy of Tyranny's Grip","french":"Héritage de « Poigne de la tyrannie »"}
-{"id":"legacy-of-the-sentry","group":"Runes","english":"Legacy of The Sentry","french":"Héritage de « La Sentinelle »"}
-{"id":"legacy-of-adonias-ego","group":"Runes","english":"Legacy of Adonia's Ego","french":"Héritage de « Ego d'Adonia »"}
-{"id":"legacy-of-cursecarver","group":"Runes","english":"Legacy of Cursecarver","french":"Héritage de « Graveuse de malédictions »"}
-{"id":"legacy-of-dusk-vigil","group":"Runes","english":"Legacy of Dusk Vigil","french":"Héritage de « Vigile crépusculaire »"}
-{"id":"legacy-of-the-blood-thorn","group":"Runes","english":"Legacy of The Blood Thorn","french":"Héritage de « L'Épine de sang »"}
-{"id":"legacy-of-quill-rain","group":"Runes","english":"Legacy of Quill Rain","french":"Héritage de « Pluie d'aiguillons »"}
-{"id":"legacy-of-ironbound","group":"Runes","english":"Legacy of Ironbound","french":"Héritage de « Ricochefer »"}
-{"id":"legacy-of-amor-mandragora","group":"Runes","english":"Legacy of Amor Mandragora","french":"Héritage de « Amor Mandragora »"}
-{"id":"legacy-of-spiteful-floret","group":"Runes","english":"Legacy of Spiteful Floret","french":"Héritage de « Fleuron malveillant »"}
-{"id":"legacy-of-svalinn","group":"Runes","english":"Legacy of Svalinn","french":"Héritage de « Svalinn »"}
-{"id":"legacy-of-keeper-of-the-arc","group":"Runes","english":"Legacy of Keeper of the Arc","french":"Héritage de « Gardien de la destinée »"}
-{"id":"legacy-of-olrovasara","group":"Runes","english":"Legacy of Olrovasara","french":"Héritage de « Olrovasara »"}
-{"id":"legacy-of-a-worthy-foe","group":"Runes","english":"Legacy of A Worthy Foe","french":"Héritage de « Yeux du Père des runes »"}
-{"id":"legacy-of-serles-grit","group":"Runes","english":"Legacy of Serle's Grit","french":"Héritage de « Détermination de Serle »"}
-{"id":"legacy-of-runeseekers-call","group":"Runes","english":"Legacy of Runeseeker's Call","french":"Héritage de « Appel du Chercheur de runes »"}
-{"id":"legacy-of-facebreaker","group":"Runes","english":"Legacy of Facebreaker","french":"Héritage de « Brise-face »"}
 {"id":"expedition-logbook","group":"Expedition","english":"Expedition Logbook","french":"Journal de bord d'Expédition"}
 {"id":"aldurs-saga","group":"Expedition","english":"Aldur's Saga","french":"Saga d'Aldur"}
 {"id":"medveds-saga","group":"Expedition","english":"Medved's Saga","french":"Saga de Medved"}
@@ -309,12 +271,6 @@
 {"id":"chilling-flux","group":"Expedition","english":"Chilling Flux","french":"Flux glaçant"}
 {"id":"crackling-flux","group":"Expedition","english":"Crackling Flux","french":"Flux crépitant"}
 {"id":"void-flux","group":"Expedition","english":"Void Flux","french":"Flux du néant"}
-{"id":"thaumaturgic-flux-2","group":"Expedition","english":"Thaumaturgic Flux (Level 2)","french":"Flux thaumaturgique (Niveau 2)"}
-{"id":"thaumaturgic-flux-3","group":"Expedition","english":"Thaumaturgic Flux (Level 3)","french":"Flux thaumaturgique (Niveau 3)"}
-{"id":"thaumaturgic-flux-4","group":"Expedition","english":"Thaumaturgic Flux (Level 4)","french":"Flux thaumaturgique (Niveau 4)"}
-{"id":"thaumaturgic-flux-5","group":"Expedition","english":"Thaumaturgic Flux (Level 5)","french":"Flux thaumaturgique (Niveau 5)"}
-{"id":"thaumaturgic-flux-6","group":"Expedition","english":"Thaumaturgic Flux (Level 6)","french":"Flux thaumaturgique (Niveau 6)"}
-{"id":"thaumaturgic-flux-7","group":"Expedition","english":"Thaumaturgic Flux (Level 7)","french":"Flux thaumaturgique (Niveau 7)"}
 {"id":"thaumaturgic-flux-8","group":"Expedition","english":"Thaumaturgic Flux (Level 8)","french":"Flux thaumaturgique (Niveau 8)"}
 {"id":"thaumaturgic-flux-9","group":"Expedition","english":"Thaumaturgic Flux (Level 9)","french":"Flux thaumaturgique (Niveau 9)"}
 {"id":"thaumaturgic-flux-10","group":"Expedition","english":"Thaumaturgic Flux (Level 10)","french":"Flux thaumaturgique (Niveau 10)"}
@@ -520,6 +476,10 @@
 {"id":"ox-idol","group":"Ritual","english":"Ox Idol","french":"Idole du Bœuf"}
 {"id":"fox-idol","group":"Ritual","english":"Fox Idol","french":"Idole du Renard"}
 {"id":"rabbit-idol","group":"Ritual","english":"Rabbit Idol","french":"Idole du Lapin"}
+{"id":"panther-idol","group":"Ritual","english":"Panther Idol","french":"Idole panthère"}
+{"id":"hawk-idol","group":"Ritual","english":"Hawk Idol","french":"Idole faucon"}
+{"id":"stoat-idol","group":"Ritual","english":"Stoat Idol","french":"Idole hermine"}
+{"id":"bat-idol","group":"Ritual","english":"Bat Idol","french":"Idole chauve-souris"}
 {"id":"idol-of-sirrius","group":"Ritual","english":"Idol of Sirrius","french":"Idole de Sirrius"}
 {"id":"idol-of-thruldana","group":"Ritual","english":"Idol of Thruldana","french":"Idole de Thruldana"}
 {"id":"idol-of-grold","group":"Ritual","english":"Idol of Grold","french":"Idole de Grold"}
@@ -635,6 +595,8 @@
 {"id":"essence-of-insanity","group":"Essences","english":"Essence of Insanity","french":"Essence de la Démence"}
 {"id":"essence-of-the-abyss","group":"Essences","english":"Essence of the Abyss","french":"Essence de l'Abysse"}
 {"id":"essence-of-the-breach","group":"Essences","english":"Essence of the Breach","french":"Essence de la Brèche"}
+{"id":"essence-of-the-sanguar","group":"Essences","english":"Essence of the Sanguar","french":"Essence des Sanguars"}
+{"id":"bloodbound-essence","group":"Essences","english":"Bloodbound Essence","french":"Essence sangliée"}
 {"id":"uncut-support-gem-1","group":"UncutGems","english":"Uncut Support Gem (Level 1)","french":"Gemme de soutien brute (Niveau 1)"}
 {"id":"uncut-support-gem-2","group":"UncutGems","english":"Uncut Support Gem (Level 2)","french":"Gemme de soutien brute (Niveau 2)"}
 {"id":"uncut-support-gem-3","group":"UncutGems","english":"Uncut Support Gem (Level 3)","french":"Gemme de soutien brute (Niveau 3)"}
@@ -677,82 +639,6 @@
 {"id":"uncut-skill-gem-18","group":"UncutGems","english":"Uncut Skill Gem (Level 18)","french":"Gemme d'aptitude brute (Niveau 18)"}
 {"id":"uncut-skill-gem-19","group":"UncutGems","english":"Uncut Skill Gem (Level 19)","french":"Gemme d'aptitude brute (Niveau 19)"}
 {"id":"uncut-skill-gem-20","group":"UncutGems","english":"Uncut Skill Gem (Level 20)","french":"Gemme d'aptitude brute (Niveau 20)"}
-{"id":"ataluis-bloodletting","group":"LineageSupportGems","english":"Atalui's Bloodletting","french":"Saignée d'Atalui"}
-{"id":"einhars-beastrite","group":"LineageSupportGems","english":"Einhar's Beastrite","french":"Rituel bestial d'Einhar"}
-{"id":"brutus-brain","group":"LineageSupportGems","english":"Brutus' Brain","french":"Cerveau de Brutus"}
-{"id":"uruks-smelting","group":"LineageSupportGems","english":"Uruk's Smelting","french":"Fonderie d'Uruk"}
-{"id":"paquates-pact","group":"LineageSupportGems","english":"Paquate's Pact","french":"Pacte de Paquate"}
-{"id":"vilentas-propulsion","group":"LineageSupportGems","english":"Vilenta's Propulsion","french":"Propulsion de Vilenta"}
-{"id":"ailiths-chimes","group":"LineageSupportGems","english":"Ailith's Chimes","french":"Carillons d'Ailith"}
-{"id":"tecrods-revenge","group":"LineageSupportGems","english":"Tecrod's Revenge","french":"Vengeance de Tecrod"}
-{"id":"doedres-undoing","group":"LineageSupportGems","english":"Doedre's Undoing","french":"Annulation de Doedre"}
-{"id":"rathas-assault","group":"LineageSupportGems","english":"Ratha's Assault","french":"Assaut de Ratha"}
-{"id":"arjuns-medal","group":"LineageSupportGems","english":"Arjun's Medal","french":"Médaille d’Arjun"}
-{"id":"kaoms-madness","group":"LineageSupportGems","english":"Kaom's Madness","french":"Folie de Kaom"}
-{"id":"siones-temper","group":"LineageSupportGems","english":"Sione's Temper","french":"Tempérament de Sione"}
-{"id":"ixchels-torment","group":"LineageSupportGems","english":"Ixchel's Torment","french":"Tourment d'Ixchel"}
-{"id":"romiras-requital","group":"LineageSupportGems","english":"Romira's Requital","french":"Récompense de Romira"}
-{"id":"tawhoas-tending","group":"LineageSupportGems","english":"Tawhoa's Tending","french":"Garde de Tawhoa"}
-{"id":"dominus-grasp","group":"LineageSupportGems","english":"Dominus' Grasp","french":"Poigne de Dominus"}
-{"id":"diallas-desire","group":"LineageSupportGems","english":"Dialla's Desire","french":"Désir de Dialla"}
-{"id":"kalisas-crescendo","group":"LineageSupportGems","english":"Kalisa's Crescendo","french":"Crescendo de Kalisa"}
-{"id":"kulemaks-dominion","group":"LineageSupportGems","english":"Kulemak's Dominion","french":"Domination de Kulemak"}
-{"id":"amanamus-tithe","group":"LineageSupportGems","english":"Amanamu's Tithe","french":"Dîme d'Amanamu"}
-{"id":"xophs-pyre","group":"LineageSupportGems","english":"Xoph's Pyre","french":"Bûcher de Xoph"}
-{"id":"eshs-radiance","group":"LineageSupportGems","english":"Esh's Radiance","french":"Radiance d'Esh"}
-{"id":"tuls-stillness","group":"LineageSupportGems","english":"Tul's Stillness","french":"Immobilité de Tul"}
-{"id":"uul-netols-embrace","group":"LineageSupportGems","english":"Uul-Netol's Embrace","french":"Étreinte d'Uul-Netol"}
-{"id":"rakiatas-flow","group":"LineageSupportGems","english":"Rakiata's Flow","french":"Flux de Rakiata"}
-{"id":"garukhans-resolve","group":"LineageSupportGems","english":"Garukhan's Resolve","french":"Détermination de Garukhan"}
-{"id":"tasalios-rhythm","group":"LineageSupportGems","english":"Tasalio's Rhythm","french":"Rythme de Tasalio"}
-{"id":"tacatis-ire","group":"LineageSupportGems","english":"Tacati's Ire","french":"Ire de Tacati"}
-{"id":"rigwalds-ferocity","group":"LineageSupportGems","english":"Rigwald's Ferocity","french":"Férocité de Rigwald"}
-{"id":"khatals-rejuvenation","group":"LineageSupportGems","english":"Khatal's Rejuvenation","french":"Dynamisation de Khatal"}
-{"id":"bhatairs-vengeance","group":"LineageSupportGems","english":"Bhatair's Vengeance","french":"Vengeance de Bhatair"}
-{"id":"uhtreds-exodus","group":"LineageSupportGems","english":"Uhtred's Exodus","french":"Exode d'Uthred"}
-{"id":"uhtreds-omen","group":"LineageSupportGems","english":"Uhtred's Omen","french":"Présage d'Uthred"}
-{"id":"uhtreds-augury","group":"LineageSupportGems","english":"Uhtred's Augury","french":"Augure d'Uthred"}
-{"id":"daressos-passion","group":"LineageSupportGems","english":"Daresso's Passion","french":"Passion de Daresso"}
-{"id":"ahns-citadel","group":"LineageSupportGems","english":"Ahn's Citadel","french":"Citadelle d'Ahn"}
-{"id":"atziris-allure","group":"LineageSupportGems","english":"Atziri's Allure","french":"Envoûtement d'Atziri"}
-{"id":"hayoxis-fulmination","group":"LineageSupportGems","english":"Hayoxi's Fulmination","french":"Fulmination d'Hayoxi"}
-{"id":"zarokhs-refrain","group":"LineageSupportGems","english":"Zarokh's Refrain","french":"Refrain de Zarokh"}
-{"id":"kurgals-leash","group":"LineageSupportGems","english":"Kurgal's Leash","french":"Laisse de Kurgal"}
-{"id":"varashtas-blessing","group":"LineageSupportGems","english":"Varashta's Blessing","french":"Bénédiction de Varashta"}
-{"id":"arbiters-ignition","group":"LineageSupportGems","english":"Arbiter's Ignition","french":"Ignition de l'Arbitre"}
-{"id":"arakaalis-lust","group":"LineageSupportGems","english":"Arakaali's Lust","french":"Convoitise d'Arakaali"}
-{"id":"xibaquas-rending","group":"LineageSupportGems","english":"Xibaqua's Rending","french":"Déchirure de Xibaqua"}
-{"id":"guatelitzis-ablation","group":"LineageSupportGems","english":"Guatelitzi's Ablation","french":"Ablation de Guatelitzi"}
-{"id":"atziris-communion","group":"LineageSupportGems","english":"Atziri's Communion","french":"Communion d'Atziri"}
-{"id":"atziris-impatience","group":"LineageSupportGems","english":"Atziri's Impatience","french":"Impatience d'Atziri"}
-{"id":"zerphis-infamy","group":"LineageSupportGems","english":"Zerphi's Infamy","french":"Infamie de Zerphi"}
-{"id":"zarokhs-revolt","group":"LineageSupportGems","english":"Zarokh's Revolt","french":"Révolte de Zarokh"}
-{"id":"oisins-oath","group":"LineageSupportGems","english":"Oisín's Oath","french":"Serment d'Oisín"}
-{"id":"cirels-cultivation","group":"LineageSupportGems","english":"Cirel's Cultivation","french":"Culture de Cirel"}
-{"id":"morganas-tempest","group":"LineageSupportGems","english":"Morgana's Tempest","french":"Tempête de Morgana"}
-{"id":"her-declaration","group":"LineageSupportGems","english":"Her Declaration","french":"Sa déclaration"}
-{"id":"prototype-seventeen","group":"LineageSupportGems","english":"Prototype Seventeen","french":"Prototype dix-sept"}
-{"id":"seraphs-heart","group":"LineageSupportGems","english":"Seraph's Heart","french":"Cœur de Séraphin"}
-{"id":"uhtreds-rite","group":"LineageSupportGems","english":"Uhtred's Rite","french":"Rite d'Uhtred"}
-{"id":"tricksters-shard","group":"LineageSupportGems","english":"Trickster's Shard","french":"Éclat du Malicieux"}
-{"id":"arbiters-reach","group":"LineageSupportGems","english":"Arbiter's Reach","french":"Allonge de l'Arbitre"}
-{"id":"tangmazus-thurible","group":"LineageSupportGems","english":"Tangmazu's Thurible","french":"Encensoir de Tangmazu"}
-{"id":"eshs-prowess","group":"LineageSupportGems","english":"Esh's Prowess","french":"Prouesse d'Esh"}
-{"id":"breachlords-rift","group":"LineageSupportGems","english":"Breachlord's Rift","french":"Rupture du Seigneur de Brèche"}
-{"id":"breachlords-amalgam","group":"LineageSupportGems","english":"Breachlord's Amalgam","french":"Amalgame du Seigneur de Brèche"}
-{"id":"vruuns-aftermath","group":"LineageSupportGems","english":"Vruun's Aftermath","french":"Répercussions de Vruun"}
-{"id":"vruuns-inevitability","group":"LineageSupportGems","english":"Vruun's Inevitability","french":"Inévitabilité de Vruun"}
-{"id":"uhtreds-constellation","group":"LineageSupportGems","english":"Uhtred's Constellation","french":"Constellation d'Uthred"}
-{"id":"medveds-felling","group":"LineageSupportGems","english":"Medved's Felling","french":"Chute de Medved"}
-{"id":"voranas-siege","group":"LineageSupportGems","english":"Vorana's Siege","french":"Siège de Vorana"}
-{"id":"styrns-mountain","group":"LineageSupportGems","english":"Styrn's Mountain","french":"Montagne de Styrn"}
-{"id":"styrns-ferocity","group":"LineageSupportGems","english":"Styrn's Ferocity","french":"Férocité de Styrn"}
-{"id":"styrns-anthem","group":"LineageSupportGems","english":"Styrn's Anthem","french":"Hymne de Styrn"}
-{"id":"cathas-brilliance","group":"LineageSupportGems","english":"Catha's Brilliance","french":"Brillance de Catha"}
-{"id":"mórrigans-insight","group":"LineageSupportGems","english":"Mórrigan's Insight","french":"Clairvoyance de la Mórrigan"}
-{"id":"tuls-avalanche","group":"LineageSupportGems","english":"Tul's Avalanche","french":"Avalanche de Tul"}
-{"id":"olroths-hubris","group":"LineageSupportGems","english":"Olroth's Hubris","french":"Orgueil d'Olroth"}
-{"id":"olroths-conviction","group":"LineageSupportGems","english":"Olroth's Conviction","french":"Conviction d'Olroth"}
 {"id":"waystone-1","group":"Waystones","english":"Waystone (Tier 1)","french":"Pierre de téléportation (Palier 1)"}
 {"id":"waystone-2","group":"Waystones","english":"Waystone (Tier 2)","french":"Pierre de téléportation (Palier 2)"}
 {"id":"waystone-3","group":"Waystones","english":"Waystone (Tier 3)","french":"Pierre de téléportation (Palier 3)"}
@@ -769,3 +655,151 @@
 {"id":"waystone-14","group":"Waystones","english":"Waystone (Tier 14)","french":"Pierre de téléportation (Palier 14)"}
 {"id":"waystone-15","group":"Waystones","english":"Waystone (Tier 15)","french":"Pierre de téléportation (Palier 15)"}
 {"id":"waystone-16","group":"Waystones","english":"Waystone (Tier 16)","french":"Pierre de téléportation (Palier 16)"}
+{"id":"mutated-verisium","group":"Verisium","english":"Mutated Verisium","french":"Vérisium altéré","gone":true}
+{"id":"corrupted-verisium","group":"Verisium","english":"Corrupted Verisium","french":"Vérisium corrompu","gone":true}
+{"id":"founders-verisium","group":"Verisium","english":"Founders Verisium","french":"Vérisium des fondateurs","gone":true}
+{"id":"legacy-of-bramblejack","group":"Runes","english":"Legacy of Bramblejack","french":"Héritage de « Veste de ronces »","gone":true}
+{"id":"legacy-of-blackbraid","group":"Runes","english":"Legacy of Blackbraid","french":"Héritage de « Tressenoire »","gone":true}
+{"id":"legacy-of-edyrns-tusks","group":"Runes","english":"Legacy of Edyrn's Tusks","french":"Héritage de « Défenses d'Édyrn »","gone":true}
+{"id":"legacy-of-kingsguard","group":"Runes","english":"Legacy of Kingsguard","french":"Héritage de « La Bise glaçante »","gone":true}
+{"id":"legacy-of-bristleboar","group":"Runes","english":"Legacy of Bristleboar","french":"Héritage de « Soie de sanglier »","gone":true}
+{"id":"legacy-of-foxshade","group":"Runes","english":"Legacy of Foxshade","french":"Héritage de « Ombrenard »","gone":true}
+{"id":"legacy-of-ashrend","group":"Runes","english":"Legacy of Ashrend","french":"Héritage de « Cendrelambeaux »","gone":true}
+{"id":"legacy-of-briskwrap","group":"Runes","english":"Legacy of Briskwrap","french":"Héritage de « Vifharnais »","gone":true}
+{"id":"legacy-of-the-unleashed","group":"Runes","english":"Legacy of The Unleashed","french":"Héritage de « Le Déchaîné »","gone":true}
+{"id":"legacy-of-horns-of-bynden","group":"Runes","english":"Legacy of Horns of Bynden","french":"Héritage de « Cornes de Bynden »","gone":true}
+{"id":"legacy-of-wings-of-caelyn","group":"Runes","english":"Legacy of Wings of Caelyn","french":"Héritage de « Ailes de Caelyn »","gone":true}
+{"id":"legacy-of-ezomyte-peak","group":"Runes","english":"Legacy of Ezomyte Peak","french":"Héritage de « Pointe ézomyte »","gone":true}
+{"id":"legacy-of-deidbell","group":"Runes","english":"Legacy of Deidbell","french":"Héritage de « Glas du Trépas »","gone":true}
+{"id":"legacy-of-elevore","group":"Runes","english":"Legacy of Elevore","french":"Héritage de « Élévore »","gone":true}
+{"id":"legacy-of-starkonjas-head","group":"Runes","english":"Legacy of Starkonja's Head","french":"Héritage de « Tête de Starkonja »","gone":true}
+{"id":"legacy-of-crown-of-thorns","group":"Runes","english":"Legacy of Crown of Thorns","french":"Héritage de « Couronne d'épines »","gone":true}
+{"id":"legacy-of-greymake","group":"Runes","english":"Legacy of Greymake","french":"Héritage de « Grisaille »","gone":true}
+{"id":"legacy-of-erians-cobble","group":"Runes","english":"Legacy of Erian's Cobble","french":"Héritage de « Rafistolage d'Érian »","gone":true}
+{"id":"legacy-of-the-smiling-knight","group":"Runes","english":"Legacy of The Smiling Knight","french":"Héritage de « Le Chevalier au sourire »","gone":true}
+{"id":"legacy-of-the-vile-knight","group":"Runes","english":"Legacy of The Vile Knight","french":"Héritage de « Le vil Chevalier »","gone":true}
+{"id":"legacy-of-northpaw","group":"Runes","english":"Legacy of Northpaw","french":"Héritage de « Griffe du Nord »","gone":true}
+{"id":"legacy-of-candlemaker","group":"Runes","english":"Legacy of Candlemaker","french":"Héritage de « Attise-cierge »","gone":true}
+{"id":"legacy-of-deathblow","group":"Runes","english":"Legacy of Deathblow","french":"Héritage de « Coup fatal »","gone":true}
+{"id":"legacy-of-legionstride","group":"Runes","english":"Legacy of Legionstride","french":"Héritage de « Marche de la Légion »","gone":true}
+{"id":"legacy-of-trampletoe","group":"Runes","english":"Legacy of Trampletoe","french":"Héritage de « Piétineur »","gone":true}
+{"id":"legacy-of-briarpatch","group":"Runes","english":"Legacy of Briarpatch","french":"Héritage de « Rapiéceronces »","gone":true}
+{"id":"legacy-of-bushwhack","group":"Runes","english":"Legacy of Bushwhack","french":"Héritage de « Bushwhack »","gone":true}
+{"id":"legacy-of-wanderlust","group":"Runes","english":"Legacy of Wanderlust","french":"Héritage de « Pérambulations »","gone":true}
+{"id":"legacy-of-the-knight-errant","group":"Runes","english":"Legacy of The Knight-errant","french":"Héritage de « Le Chevalier errant »","gone":true}
+{"id":"legacy-of-oberns-bastion","group":"Runes","english":"Legacy of Obern's Bastion","french":"Héritage de « Bastion d'Obern »","gone":true}
+{"id":"legacy-of-dionadair","group":"Runes","english":"Legacy of Dionadair","french":"Héritage de « Dionadair »","gone":true}
+{"id":"legacy-of-wulfsbane","group":"Runes","english":"Legacy of Wulfsbane","french":"Héritage de « Fléau des loups »","gone":true}
+{"id":"legacy-of-chernobogs-pillar","group":"Runes","english":"Legacy of Chernobog's Pillar","french":"Héritage de « Chernobog's Pillar »","gone":true}
+{"id":"legacy-of-alkem-eira","group":"Runes","english":"Legacy of Alkem Eira","french":"Héritage de « Alkem Eira »","gone":true}
+{"id":"legacy-of-oaksworn","group":"Runes","english":"Legacy of Oaksworn","french":"Héritage de « Serment du Chêne »","gone":true}
+{"id":"legacy-of-dunkelhalt","group":"Runes","english":"Legacy of Dunkelhalt","french":"Héritage de « Dunkelhalt »","gone":true}
+{"id":"legacy-of-rondel-de-ezo","group":"Runes","english":"Legacy of Rondel de Ezo","french":"Héritage de « Rondeau d'Ezo »","gone":true}
+{"id":"legacy-of-brynhands-mark","group":"Runes","english":"Legacy of Brynhand's Mark","french":"Héritage de « Marque de Brynhand »","gone":true}
+{"id":"legacy-of-trenchtimbre","group":"Runes","english":"Legacy of Trenchtimbre","french":"Héritage de « À l'unisson »","gone":true}
+{"id":"legacy-of-mjölner","group":"Runes","english":"Legacy of Mjölner","french":"Héritage de « Mjöllnir »","gone":true}
+{"id":"legacy-of-twisted-empyrean","group":"Runes","english":"Legacy of Twisted Empyrean","french":"Héritage de « Empyrée déformé »","gone":true}
+{"id":"legacy-of-hoghunt","group":"Runes","english":"Legacy of Hoghunt","french":"Héritage de « Porchasse »","gone":true}
+{"id":"legacy-of-hrimnors-hymn","group":"Runes","english":"Legacy of Hrimnor's Hymn","french":"Héritage de « Hymne de Hrimnor »","gone":true}
+{"id":"legacy-of-brain-rattler","group":"Runes","english":"Legacy of Brain Rattler","french":"Héritage de « Secoueur de Cervelle »","gone":true}
+{"id":"legacy-of-lifesprig","group":"Runes","english":"Legacy of Lifesprig","french":"Héritage de « Bourgeon de vie »","gone":true}
+{"id":"legacy-of-duality","group":"Runes","english":"Legacy of Duality","french":"Héritage de « Dualité »","gone":true}
+{"id":"legacy-of-tyrannys-grip","group":"Runes","english":"Legacy of Tyranny's Grip","french":"Héritage de « Poigne de la tyrannie »","gone":true}
+{"id":"legacy-of-the-sentry","group":"Runes","english":"Legacy of The Sentry","french":"Héritage de « La Sentinelle »","gone":true}
+{"id":"legacy-of-adonias-ego","group":"Runes","english":"Legacy of Adonia's Ego","french":"Héritage de « Ego d'Adonia »","gone":true}
+{"id":"legacy-of-cursecarver","group":"Runes","english":"Legacy of Cursecarver","french":"Héritage de « Graveuse de malédictions »","gone":true}
+{"id":"legacy-of-dusk-vigil","group":"Runes","english":"Legacy of Dusk Vigil","french":"Héritage de « Vigile crépusculaire »","gone":true}
+{"id":"legacy-of-the-blood-thorn","group":"Runes","english":"Legacy of The Blood Thorn","french":"Héritage de « L'Épine de sang »","gone":true}
+{"id":"legacy-of-quill-rain","group":"Runes","english":"Legacy of Quill Rain","french":"Héritage de « Pluie d'aiguillons »","gone":true}
+{"id":"legacy-of-ironbound","group":"Runes","english":"Legacy of Ironbound","french":"Héritage de « Ricochefer »","gone":true}
+{"id":"legacy-of-amor-mandragora","group":"Runes","english":"Legacy of Amor Mandragora","french":"Héritage de « Amor Mandragora »","gone":true}
+{"id":"legacy-of-spiteful-floret","group":"Runes","english":"Legacy of Spiteful Floret","french":"Héritage de « Fleuron malveillant »","gone":true}
+{"id":"legacy-of-svalinn","group":"Runes","english":"Legacy of Svalinn","french":"Héritage de « Svalinn »","gone":true}
+{"id":"legacy-of-keeper-of-the-arc","group":"Runes","english":"Legacy of Keeper of the Arc","french":"Héritage de « Gardien de la destinée »","gone":true}
+{"id":"legacy-of-olrovasara","group":"Runes","english":"Legacy of Olrovasara","french":"Héritage de « Olrovasara »","gone":true}
+{"id":"legacy-of-a-worthy-foe","group":"Runes","english":"Legacy of A Worthy Foe","french":"Héritage de « Yeux du Père des runes »","gone":true}
+{"id":"legacy-of-serles-grit","group":"Runes","english":"Legacy of Serle's Grit","french":"Héritage de « Détermination de Serle »","gone":true}
+{"id":"legacy-of-runeseekers-call","group":"Runes","english":"Legacy of Runeseeker's Call","french":"Héritage de « Appel du Chercheur de runes »","gone":true}
+{"id":"legacy-of-facebreaker","group":"Runes","english":"Legacy of Facebreaker","french":"Héritage de « Brise-face »","gone":true}
+{"id":"thaumaturgic-flux-2","group":"Expedition","english":"Thaumaturgic Flux (Level 2)","french":"Flux thaumaturgique (Niveau 2)","gone":true}
+{"id":"thaumaturgic-flux-3","group":"Expedition","english":"Thaumaturgic Flux (Level 3)","french":"Flux thaumaturgique (Niveau 3)","gone":true}
+{"id":"thaumaturgic-flux-4","group":"Expedition","english":"Thaumaturgic Flux (Level 4)","french":"Flux thaumaturgique (Niveau 4)","gone":true}
+{"id":"thaumaturgic-flux-5","group":"Expedition","english":"Thaumaturgic Flux (Level 5)","french":"Flux thaumaturgique (Niveau 5)","gone":true}
+{"id":"thaumaturgic-flux-6","group":"Expedition","english":"Thaumaturgic Flux (Level 6)","french":"Flux thaumaturgique (Niveau 6)","gone":true}
+{"id":"thaumaturgic-flux-7","group":"Expedition","english":"Thaumaturgic Flux (Level 7)","french":"Flux thaumaturgique (Niveau 7)","gone":true}
+{"id":"ataluis-bloodletting","group":"LineageSupportGems","english":"Atalui's Bloodletting","french":"Saignée d'Atalui","gone":true}
+{"id":"einhars-beastrite","group":"LineageSupportGems","english":"Einhar's Beastrite","french":"Rituel bestial d'Einhar","gone":true}
+{"id":"brutus-brain","group":"LineageSupportGems","english":"Brutus' Brain","french":"Cerveau de Brutus","gone":true}
+{"id":"uruks-smelting","group":"LineageSupportGems","english":"Uruk's Smelting","french":"Fonderie d'Uruk","gone":true}
+{"id":"paquates-pact","group":"LineageSupportGems","english":"Paquate's Pact","french":"Pacte de Paquate","gone":true}
+{"id":"vilentas-propulsion","group":"LineageSupportGems","english":"Vilenta's Propulsion","french":"Propulsion de Vilenta","gone":true}
+{"id":"ailiths-chimes","group":"LineageSupportGems","english":"Ailith's Chimes","french":"Carillons d'Ailith","gone":true}
+{"id":"tecrods-revenge","group":"LineageSupportGems","english":"Tecrod's Revenge","french":"Vengeance de Tecrod","gone":true}
+{"id":"doedres-undoing","group":"LineageSupportGems","english":"Doedre's Undoing","french":"Annulation de Doedre","gone":true}
+{"id":"rathas-assault","group":"LineageSupportGems","english":"Ratha's Assault","french":"Assaut de Ratha","gone":true}
+{"id":"arjuns-medal","group":"LineageSupportGems","english":"Arjun's Medal","french":"Médaille d’Arjun","gone":true}
+{"id":"kaoms-madness","group":"LineageSupportGems","english":"Kaom's Madness","french":"Folie de Kaom","gone":true}
+{"id":"siones-temper","group":"LineageSupportGems","english":"Sione's Temper","french":"Tempérament de Sione","gone":true}
+{"id":"ixchels-torment","group":"LineageSupportGems","english":"Ixchel's Torment","french":"Tourment d'Ixchel","gone":true}
+{"id":"romiras-requital","group":"LineageSupportGems","english":"Romira's Requital","french":"Récompense de Romira","gone":true}
+{"id":"tawhoas-tending","group":"LineageSupportGems","english":"Tawhoa's Tending","french":"Garde de Tawhoa","gone":true}
+{"id":"dominus-grasp","group":"LineageSupportGems","english":"Dominus' Grasp","french":"Poigne de Dominus","gone":true}
+{"id":"diallas-desire","group":"LineageSupportGems","english":"Dialla's Desire","french":"Désir de Dialla","gone":true}
+{"id":"kalisas-crescendo","group":"LineageSupportGems","english":"Kalisa's Crescendo","french":"Crescendo de Kalisa","gone":true}
+{"id":"kulemaks-dominion","group":"LineageSupportGems","english":"Kulemak's Dominion","french":"Domination de Kulemak","gone":true}
+{"id":"amanamus-tithe","group":"LineageSupportGems","english":"Amanamu's Tithe","french":"Dîme d'Amanamu","gone":true}
+{"id":"xophs-pyre","group":"LineageSupportGems","english":"Xoph's Pyre","french":"Bûcher de Xoph","gone":true}
+{"id":"eshs-radiance","group":"LineageSupportGems","english":"Esh's Radiance","french":"Radiance d'Esh","gone":true}
+{"id":"tuls-stillness","group":"LineageSupportGems","english":"Tul's Stillness","french":"Immobilité de Tul","gone":true}
+{"id":"uul-netols-embrace","group":"LineageSupportGems","english":"Uul-Netol's Embrace","french":"Étreinte d'Uul-Netol","gone":true}
+{"id":"rakiatas-flow","group":"LineageSupportGems","english":"Rakiata's Flow","french":"Flux de Rakiata","gone":true}
+{"id":"garukhans-resolve","group":"LineageSupportGems","english":"Garukhan's Resolve","french":"Détermination de Garukhan","gone":true}
+{"id":"tasalios-rhythm","group":"LineageSupportGems","english":"Tasalio's Rhythm","french":"Rythme de Tasalio","gone":true}
+{"id":"tacatis-ire","group":"LineageSupportGems","english":"Tacati's Ire","french":"Ire de Tacati","gone":true}
+{"id":"rigwalds-ferocity","group":"LineageSupportGems","english":"Rigwald's Ferocity","french":"Férocité de Rigwald","gone":true}
+{"id":"khatals-rejuvenation","group":"LineageSupportGems","english":"Khatal's Rejuvenation","french":"Dynamisation de Khatal","gone":true}
+{"id":"bhatairs-vengeance","group":"LineageSupportGems","english":"Bhatair's Vengeance","french":"Vengeance de Bhatair","gone":true}
+{"id":"uhtreds-exodus","group":"LineageSupportGems","english":"Uhtred's Exodus","french":"Exode d'Uthred","gone":true}
+{"id":"uhtreds-omen","group":"LineageSupportGems","english":"Uhtred's Omen","french":"Présage d'Uthred","gone":true}
+{"id":"uhtreds-augury","group":"LineageSupportGems","english":"Uhtred's Augury","french":"Augure d'Uthred","gone":true}
+{"id":"daressos-passion","group":"LineageSupportGems","english":"Daresso's Passion","french":"Passion de Daresso","gone":true}
+{"id":"ahns-citadel","group":"LineageSupportGems","english":"Ahn's Citadel","french":"Citadelle d'Ahn","gone":true}
+{"id":"atziris-allure","group":"LineageSupportGems","english":"Atziri's Allure","french":"Envoûtement d'Atziri","gone":true}
+{"id":"hayoxis-fulmination","group":"LineageSupportGems","english":"Hayoxi's Fulmination","french":"Fulmination d'Hayoxi","gone":true}
+{"id":"zarokhs-refrain","group":"LineageSupportGems","english":"Zarokh's Refrain","french":"Refrain de Zarokh","gone":true}
+{"id":"kurgals-leash","group":"LineageSupportGems","english":"Kurgal's Leash","french":"Laisse de Kurgal","gone":true}
+{"id":"varashtas-blessing","group":"LineageSupportGems","english":"Varashta's Blessing","french":"Bénédiction de Varashta","gone":true}
+{"id":"arbiters-ignition","group":"LineageSupportGems","english":"Arbiter's Ignition","french":"Ignition de l'Arbitre","gone":true}
+{"id":"arakaalis-lust","group":"LineageSupportGems","english":"Arakaali's Lust","french":"Convoitise d'Arakaali","gone":true}
+{"id":"xibaquas-rending","group":"LineageSupportGems","english":"Xibaqua's Rending","french":"Déchirure de Xibaqua","gone":true}
+{"id":"guatelitzis-ablation","group":"LineageSupportGems","english":"Guatelitzi's Ablation","french":"Ablation de Guatelitzi","gone":true}
+{"id":"atziris-communion","group":"LineageSupportGems","english":"Atziri's Communion","french":"Communion d'Atziri","gone":true}
+{"id":"atziris-impatience","group":"LineageSupportGems","english":"Atziri's Impatience","french":"Impatience d'Atziri","gone":true}
+{"id":"zerphis-infamy","group":"LineageSupportGems","english":"Zerphi's Infamy","french":"Infamie de Zerphi","gone":true}
+{"id":"zarokhs-revolt","group":"LineageSupportGems","english":"Zarokh's Revolt","french":"Révolte de Zarokh","gone":true}
+{"id":"oisins-oath","group":"LineageSupportGems","english":"Oisín's Oath","french":"Serment d'Oisín","gone":true}
+{"id":"cirels-cultivation","group":"LineageSupportGems","english":"Cirel's Cultivation","french":"Culture de Cirel","gone":true}
+{"id":"morganas-tempest","group":"LineageSupportGems","english":"Morgana's Tempest","french":"Tempête de Morgana","gone":true}
+{"id":"her-declaration","group":"LineageSupportGems","english":"Her Declaration","french":"Sa déclaration","gone":true}
+{"id":"prototype-seventeen","group":"LineageSupportGems","english":"Prototype Seventeen","french":"Prototype dix-sept","gone":true}
+{"id":"seraphs-heart","group":"LineageSupportGems","english":"Seraph's Heart","french":"Cœur de Séraphin","gone":true}
+{"id":"uhtreds-rite","group":"LineageSupportGems","english":"Uhtred's Rite","french":"Rite d'Uhtred","gone":true}
+{"id":"tricksters-shard","group":"LineageSupportGems","english":"Trickster's Shard","french":"Éclat du Malicieux","gone":true}
+{"id":"arbiters-reach","group":"LineageSupportGems","english":"Arbiter's Reach","french":"Allonge de l'Arbitre","gone":true}
+{"id":"tangmazus-thurible","group":"LineageSupportGems","english":"Tangmazu's Thurible","french":"Encensoir de Tangmazu","gone":true}
+{"id":"eshs-prowess","group":"LineageSupportGems","english":"Esh's Prowess","french":"Prouesse d'Esh","gone":true}
+{"id":"breachlords-rift","group":"LineageSupportGems","english":"Breachlord's Rift","french":"Rupture du Seigneur de Brèche","gone":true}
+{"id":"breachlords-amalgam","group":"LineageSupportGems","english":"Breachlord's Amalgam","french":"Amalgame du Seigneur de Brèche","gone":true}
+{"id":"vruuns-aftermath","group":"LineageSupportGems","english":"Vruun's Aftermath","french":"Répercussions de Vruun","gone":true}
+{"id":"vruuns-inevitability","group":"LineageSupportGems","english":"Vruun's Inevitability","french":"Inévitabilité de Vruun","gone":true}
+{"id":"uhtreds-constellation","group":"LineageSupportGems","english":"Uhtred's Constellation","french":"Constellation d'Uthred","gone":true}
+{"id":"medveds-felling","group":"LineageSupportGems","english":"Medved's Felling","french":"Chute de Medved","gone":true}
+{"id":"voranas-siege","group":"LineageSupportGems","english":"Vorana's Siege","french":"Siège de Vorana","gone":true}
+{"id":"styrns-mountain","group":"LineageSupportGems","english":"Styrn's Mountain","french":"Montagne de Styrn","gone":true}
+{"id":"styrns-ferocity","group":"LineageSupportGems","english":"Styrn's Ferocity","french":"Férocité de Styrn","gone":true}
+{"id":"styrns-anthem","group":"LineageSupportGems","english":"Styrn's Anthem","french":"Hymne de Styrn","gone":true}
+{"id":"cathas-brilliance","group":"LineageSupportGems","english":"Catha's Brilliance","french":"Brillance de Catha","gone":true}
+{"id":"mórrigans-insight","group":"LineageSupportGems","english":"Mórrigan's Insight","french":"Clairvoyance de la Mórrigan","gone":true}
+{"id":"tuls-avalanche","group":"LineageSupportGems","english":"Tul's Avalanche","french":"Avalanche de Tul","gone":true}
+{"id":"olroths-hubris","group":"LineageSupportGems","english":"Olroth's Hubris","french":"Orgueil d'Olroth","gone":true}
+{"id":"olroths-conviction","group":"LineageSupportGems","english":"Olroth's Conviction","french":"Conviction d'Olroth","gone":true}

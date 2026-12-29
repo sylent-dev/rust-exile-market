@@ -226,7 +226,7 @@ What the code of step 26e keeps from it:
 
 ## Images
 
-**Choice.** Orb icons, the icons of the currency exchange, logo and emblem bundled from `assets/`; the 771 icons of the currency exchange embedded by `build.rs`, which writes the table of their ids from `assets/exchange/` (a table by hand would change at each run of `tools/exchange-icons`), each decoded by the PNG loader of `egui_extras` only once shown
+**Choice.** Orb icons, the icons of the currency exchange, logo and emblem bundled from `assets/`; the 805 icons of the currency exchange embedded by `build.rs`, which writes the table of their ids from `assets/exchange/` (a table by hand would change at each run of `tools/exchange-icons`), each decoded by the PNG loader of `egui_extras` only once shown
 
 **Reason.** See [Images](images.md).
 
