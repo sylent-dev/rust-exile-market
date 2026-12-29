@@ -378,6 +378,25 @@ fn a_day_without_a_date_or_a_quantity_leaves_the_price_and_the_other_days() {
     );
 }
 
+/// Neither is needed for the price: of another type, they lose themselves alone.
+#[test]
+fn a_date_or_a_quantity_of_another_type_leaves_the_price_and_the_other_days() {
+    let history = history_of(
+        r#"[{"Price": 3, "Time": 1798416000, "Quantity": 1},
+            {"Price": 2, "Time": "2026-12-27T00:00:00.0000000Z", "Quantity": 343.5},
+            {"Price": 1, "Time": "2026-12-26T00:00:00.0000000Z", "Quantity": -1}]"#,
+    );
+
+    assert_eq!(
+        history,
+        History::new(vec![
+            None,
+            Some(day("2026-12-27", 2.0, 0)),
+            Some(day("2026-12-26", 1.0, 0)),
+        ])
+    );
+}
+
 /// The security audit of 2026-11-29: seven daily prices are given (measured on 2026-11-29),
 /// and an answer with far more would be kept whole, for each item.
 #[test]
@@ -385,7 +404,9 @@ fn the_daily_prices_of_an_item_are_read_up_to_a_bound() {
     let days = u32::try_from(MAX_PRICE_LOGS).expect("a small bound");
     let logs: Vec<String> = (1..=days + 1)
         .map(|day| {
-            format!(r#"{{"Price": {day}, "Time": "2026-10-25T00:00:00.0000000Z", "Quantity": 1}}"#)
+            // From December 31 to 1, the bound being 30 days.
+            let date = format!("2026-12-{:02}", 32 - day);
+            format!(r#"{{"Price": {day}, "Time": "{date}T00:00:00.0000000Z", "Quantity": 1}}"#)
         })
         .collect();
     let history = history_of(&format!("[{}]", logs.join(","))).expect("a history");

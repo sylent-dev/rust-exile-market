@@ -26,20 +26,24 @@ pub struct History {
 
 impl History {
     /// The history of `days`, each with its date, the most recent first, `None` for a day
-    /// without price, which keeps its place; none without any price.
+    /// without price, which keeps its place; none without any price. A price whose date
+    /// contradicts its place is left out.
     #[must_use]
     pub fn new(days: Vec<Option<(Day, DayPrice)>>) -> Option<Self> {
         let (days_ago, day) = days
             .iter()
             .zip(0..)
             .find_map(|(day, days_ago)| day.map(|(day, _)| (days_ago, day)))?;
-        Some(Self {
-            today: day.after(days_ago),
-            days: days
-                .into_iter()
-                .map(|day| day.map(|(_, price)| price))
-                .collect(),
-        })
+        let today = day.after(days_ago);
+        let days = days
+            .into_iter()
+            .zip(0..)
+            .map(|(day, days_ago)| {
+                let (day, price) = day?;
+                (day.after(days_ago) == today).then_some(price)
+            })
+            .collect();
+        Some(Self { today, days })
     }
 
     /// The prices known, the most recent first, each with how many days ago it was.
@@ -80,6 +84,24 @@ mod tests {
             .map(|(days_ago, price)| (days_ago, price.exalted))
             .collect();
         assert_eq!(prices, [(1, 3.0), (3, 1.0)]);
+    }
+
+    /// Rather an empty day than a price under a wrong date.
+    #[test]
+    fn a_price_whose_date_contradicts_its_place_is_left_out() {
+        let history = History::new(vec![
+            Some(on("2026-12-31", 3.0)),
+            // December 30 is missing, without a `None` in its place.
+            Some(on("2026-12-29", 1.0)),
+            Some(on("2026-12-29", 2.0)),
+        ])
+        .expect("a history");
+
+        let prices: Vec<(u32, f64)> = history
+            .prices()
+            .map(|(days_ago, price)| (days_ago, price.exalted))
+            .collect();
+        assert_eq!(prices, [(0, 3.0), (2, 2.0)]);
     }
 
     #[test]

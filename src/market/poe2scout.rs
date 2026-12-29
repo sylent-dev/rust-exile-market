@@ -277,14 +277,17 @@ struct ApiPrice {
     price_logs: Vec<Option<ApiPriceLog>>,
 }
 
-/// A day in `PriceLogs`; without its date, it is a day without price.
+/// A day in `PriceLogs`; without its date, it is a day without price. The date and the quantity
+/// are read leniently: of another type, they lose themselves, never the price of the item.
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct ApiPriceLog {
     price: f64,
     /// Its first instant, e.g. `2026-12-28T00:00:00.0000000Z`.
-    time: Option<String>,
-    quantity: Option<u64>,
+    #[serde(default)]
+    time: serde_json::Value,
+    #[serde(default)]
+    quantity: serde_json::Value,
 }
 
 /// The kinds of categories, each with its own path.
@@ -587,10 +590,10 @@ impl Conversion {
 
     /// The day of `log` and its price in Exalted Orbs; none without a date that can be read.
     fn day_price(&self, log: &ApiPriceLog) -> Option<(Day, DayPrice)> {
-        let (date, _) = log.time.as_deref()?.split_once('T')?;
+        let (date, _) = log.time.as_str()?.split_once('T')?;
         let price = DayPrice {
             exalted: log.price / self.exalted,
-            quantity: log.quantity.unwrap_or(0),
+            quantity: log.quantity.as_u64().unwrap_or(0),
         };
         Some((Day::parse(date)?, price))
     }

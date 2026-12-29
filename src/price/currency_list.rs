@@ -16,8 +16,9 @@ pub struct ListedCurrency<'a> {
 }
 
 /// The currencies of the league of `prices`, by id. An item gone from the trade site is listed
-/// with a price alone: without any, the game no longer has it (75 of the 148 gone on 2026-12-29,
-/// 63 of them the runes named "Legacy of…"). A currency priced but not embedded yet is left out,
+/// with a price alone: without any, the game most likely no longer has it (72 on 2026-12-29, 63 of
+/// them the runes named "Legacy of…"). But a lineage gem always is: the trade site lists none of
+/// them, those the game has included. A currency priced but not embedded yet is left out,
 /// as its offers are, until `tools/exchange-icons` runs again.
 #[must_use]
 pub fn listed(prices: &PriceList) -> Vec<ListedCurrency<'_>> {
@@ -33,7 +34,8 @@ pub fn listed(prices: &PriceList) -> Vec<ListedCurrency<'_>> {
                 category: currency.category?,
                 price: prices.get(currency.id.as_str()).copied(),
             };
-            (listed.price.is_some() || !currency.is_gone).then_some(listed)
+            let is_in_game = !currency.is_gone || listed.category == Category::LineageGems;
+            (listed.price.is_some() || is_in_game).then_some(listed)
         })
         .collect()
 }
@@ -74,6 +76,11 @@ mod tests {
         );
         // Listed by the trade site, not exchanged lately.
         assert_eq!(price_of("chaos"), Some((Category::Currency, None)));
+        // Of the lineage gems, none of which the trade site lists.
+        assert_eq!(
+            price_of("tuls-stillness"),
+            Some((Category::LineageGems, None))
+        );
         // Gone, without a price.
         assert_eq!(price_of("legacy-of-mjölner"), None);
         assert_eq!(price_of("waystone-15"), None);
