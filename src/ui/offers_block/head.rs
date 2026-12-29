@@ -17,6 +17,7 @@ use super::{
 };
 use crate::i18n::{Linked, Message, Translator};
 use crate::offers_state::{Offers, is_long_wait};
+use crate::trade::query::SearchKind;
 use crate::trade::search::{Failure, WaitCause};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{icons, widgets};
@@ -156,16 +157,25 @@ fn paint_countdown(ui: &Ui, i18n: &Translator, rect: Rect, wait: Duration) {
     paint(unit, rect.center().x, unit_top, unit_height);
 }
 
-/// The line of the title row after a search that failed for `failure`, and what to do under
-/// the row: nothing when trying again is enough.
+/// The line of the title row after a search of `kind` that failed for `failure`, and what to
+/// do under the row: nothing when trying again is enough.
 pub(super) fn failure_lines(
     i18n: &Translator,
     failure: Failure,
+    kind: SearchKind,
 ) -> ((String, Color32), Option<Linked>) {
     let line = i18n.text(failure_message(failure));
     match failure {
         Failure::Unreachable => ((line, color::WEAK), None),
-        Failure::Refused => ((line, color::WARNING), Some(i18n.offers_refused_hint())),
+        Failure::Refused => {
+            let hint = match kind {
+                SearchKind::Items => i18n.offers_refused_hint(),
+                // A currency has no filter to uncheck.
+                SearchKind::Exchange => i18n.offers_report_hint(),
+            };
+            ((line, color::WARNING), Some(hint))
+        }
+        Failure::AccountNeeded => ((line, color::WARNING), Some(i18n.offers_account_hint())),
         Failure::Unreadable => ((line, color::WARNING), Some(i18n.offers_unreadable_hint())),
     }
 }
@@ -185,7 +195,7 @@ pub(super) fn limited_lines(
         WaitCause::Limits | WaitCause::TooManyRequests => (limit_line(i18n, wait), None),
         WaitCause::Forbidden => (
             (i18n.offers_forbidden(wait), color::WARNING),
-            Some(i18n.offers_forbidden_hint()),
+            Some(i18n.offers_report_hint()),
         ),
     })
 }
@@ -229,6 +239,7 @@ pub(super) fn failure_message(failure: Failure) -> Message {
     match failure {
         Failure::Unreachable => Message::OffersUnreachable,
         Failure::Refused => Message::OffersRefused,
+        Failure::AccountNeeded => Message::OffersAccount,
         Failure::Unreadable => Message::OffersUnreadable,
     }
 }
@@ -360,10 +371,10 @@ impl OffersBlock<'_> {
     }
 
     /// What to do after a failed search, `hint`, wrapped at `width`: its words that open the
-    /// bug report are a link in the window that has it, plain elsewhere. Whether they were
-    /// clicked.
+    /// bug report, when it has some, are a link in the window that has the report, plain
+    /// elsewhere. Whether they were clicked.
     fn failure_hint(&self, ui: &mut Ui, hint: &Linked, width: f32) -> bool {
-        if self.has_bug_report {
+        if self.has_bug_report && !hint.link.is_empty() {
             linked_hint(ui, hint, width, &self.i18n.text(Message::BugReportTooltip))
         } else {
             let galley = widgets::wrapped_line(ui, &hint.text, text::item_line(), width);

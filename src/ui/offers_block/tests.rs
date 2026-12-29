@@ -229,11 +229,7 @@ fn no_offer_says_online_only_when_every_seller_searched_is_online() {
 
     assert_eq!(
         Sellers::ALL.map(|sellers| none(&List::of_items(&found_among(sellers, 0), &[], None))),
-        [plain.clone(), plain, online.clone()]
-    );
-    assert_eq!(
-        none(&List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH)),
-        online
+        [plain.clone(), plain, online]
     );
 }
 
@@ -315,5 +311,66 @@ fn the_offers_of_an_item_whose_level_is_compared_have_the_column_of_the_levels()
         List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH)
             .item_offers()
             .is_none()
+    );
+}
+
+/// The player's report of 2026-12-29: a currency has no filter to uncheck.
+#[test]
+fn an_empty_search_of_a_currency_advises_no_filter() {
+    let list = List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH);
+    let messages = |language| {
+        results_messages(&Translator::new(language), &list, Duration::ZERO)
+            .into_iter()
+            .map(|(message, _)| message)
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        messages(Language::English),
+        ["No offer online for this item."]
+    );
+    assert_eq!(
+        messages(Language::French),
+        ["Aucune offre en ligne pour cet objet."]
+    );
+}
+
+#[test]
+fn a_refused_search_of_a_currency_advises_no_filter() {
+    use crate::http::HttpError;
+
+    let lines = |language, status, kind| {
+        let failure = Failure::of(&HttpError::Request(ureq::Error::StatusCode(status)));
+        let ((line, tint), hint) = failure_lines(&Translator::new(language), failure, kind);
+        assert_eq!(tint, color::WARNING);
+        [line, hint.expect("a hint").text]
+    };
+    let english = |status, kind| lines(Language::English, status, kind);
+    let refused = "The trade site refused this search.";
+    let account = [
+        "The trade site asks for an account.",
+        "Exile Market searches without one. See the offers in your browser, with Check on trade.",
+    ];
+
+    assert_eq!(
+        english(400, SearchKind::Items),
+        [
+            refused,
+            "Uncheck a filter and search again. If it happens again, report it."
+        ]
+    );
+    assert_eq!(
+        english(400, SearchKind::Exchange),
+        [refused, "If it happens again, report it."]
+    );
+    assert_eq!(english(401, SearchKind::Exchange), account);
+    assert_eq!(english(401, SearchKind::Items), account);
+    assert_eq!(
+        lines(Language::French, 401, SearchKind::Exchange),
+        [
+            "Le site d'échange demande un compte.",
+            "Exile Market cherche sans compte. Voyez les offres dans votre navigateur, avec \
+             «\u{a0}Voir sur l'échange\u{a0}»."
+        ]
     );
 }

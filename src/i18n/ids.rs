@@ -270,9 +270,14 @@ messages! {
     OffersNone => "offers-none",
     OffersNoneOnline => "offers-none-online",
     OffersNoneHint => "offers-none-hint",
+    /// No offer of a currency, which has no filter.
+    OffersNoneCurrency => "offers-none-currency",
     OffersUnreachable => "offers-unreachable",
     /// The trade site turned the search down with an error.
     OffersRefused => "offers-refused",
+    /// The trade site asks for an account, then where to see the offers.
+    OffersAccount => "offers-account",
+    OffersAccountHint => "offers-account-hint",
     /// The answer of the trade site can't be read.
     OffersUnreadable => "offers-unreadable",
     OffersIdentify => "offers-identify",
@@ -433,7 +438,7 @@ pub(super) const OFFERS_COUNT_ONLINE: &str = "offers-count-online";
 pub(super) const OFFERS_NEXT_SEARCH_TOOLTIP: &str = "offers-next-search-tooltip";
 pub(super) const OFFERS_LIMIT: &str = "offers-limit";
 pub(super) const OFFERS_FORBIDDEN: &str = "offers-forbidden";
-pub(super) const OFFERS_FORBIDDEN_HINT: &str = "offers-forbidden-hint";
+pub(super) const OFFERS_REPORT_HINT: &str = "offers-report-hint";
 pub(super) const OFFERS_REFUSED_HINT: &str = "offers-refused-hint";
 pub(super) const OFFERS_UNREADABLE_HINT: &str = "offers-unreadable-hint";
 /// The words of the three hints above that open the bug report, inside a sentence and first.

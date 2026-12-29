@@ -323,10 +323,15 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
         ..answer(kind, interface)
     });
     scene.draw_each_way(ctx, drawn);
-    // The trade site can't be reached, turns the search down, can't be read, then refuses,
-    // with a long wait: without naming a limit, whose line has a hint under it too (the wait
-    // allows no other search).
-    for failure in [Failure::Unreachable, Failure::Refused, Failure::Unreadable] {
+    // The trade site can't be reached, turns the search down, asks for an account, can't be
+    // read, then refuses, with a long wait: without naming a limit, whose line has a hint under
+    // it too (the wait allows no other search).
+    for failure in [
+        Failure::Unreachable,
+        Failure::Refused,
+        Failure::AccountNeeded,
+        Failure::Unreadable,
+    ] {
         scene.search_answered(Answer {
             outcome: Outcome::Failed(failure),
             ..answer(kind, interface)

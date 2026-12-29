@@ -124,9 +124,12 @@ impl WaitCause {
 pub enum Failure {
     /// No answer, or a trouble of the trade site (a status from 500), which may pass.
     Unreachable,
-    /// The trade site turned the request down (a status from 400 to 499, but 403 and 429,
-    /// which ask to wait): the likely one after a patch renames a stat id.
+    /// The trade site turned the request down (a status from 400 to 499, but 401, and 403 and
+    /// 429, which ask to wait): the likely one after a patch renames a stat id.
     Refused,
+    /// The trade site asks for an account (401), which the application searches without: the
+    /// answer of the currency exchange since 2026-12-29 (`docs/trade-site-usage.md`).
+    AccountNeeded,
     /// An answer of another form than expected: a redirection, a body too large, a JSON the
     /// application can't read, or more than half of the offers of a page unreadable.
     Unreadable,
@@ -136,15 +139,11 @@ impl Failure {
     /// Why the request that failed with `error` failed.
     #[must_use]
     pub fn of(error: &HttpError) -> Self {
-        if error.is_unreadable() {
-            Self::Unreadable
-        } else if matches!(
-            error,
-            HttpError::Request(ureq::Error::StatusCode(400..=499))
-        ) {
-            Self::Refused
-        } else {
-            Self::Unreachable
+        match error {
+            error if error.is_unreadable() => Self::Unreadable,
+            HttpError::Request(ureq::Error::StatusCode(401)) => Self::AccountNeeded,
+            HttpError::Request(ureq::Error::StatusCode(400..=499)) => Self::Refused,
+            _ => Self::Unreachable,
         }
     }
 }

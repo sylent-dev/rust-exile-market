@@ -511,19 +511,24 @@ offers-next-search-tooltip = Prochaine recherche dans { $wait }
 # Sous le titre, pendant une longue attente, par exemple « 4m ».
 offers-limit = Limite du site atteinte : prochaine recherche dans { $wait }.
 # Pendant l'attente d'un refus du site d'échange qui ne nomme pas de limite (HTTP 403), par exemple « 1m », puis
-# quoi faire dessous ; $report est offers-report.
+# quoi faire dessous, comme sous la recherche refusée d'une monnaie ; $report est offers-report.
 offers-forbidden = Refus du site d'échange : prochaine recherche dans { $wait }.
-offers-forbidden-hint = Si cela se répète, { $report }.
+offers-report-hint = Si cela se répète, { $report }.
 offers-none = Aucune offre avec ces filtres.
 # La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.
 offers-none-online = Aucune offre en ligne avec ces filtres.
 offers-none-hint = Décochez une stat ou baissez un minimum, puis cherchez à nouveau.
+# Aucune offre d'une monnaie, qui n'a pas de filtre ; ses vendeurs sont tous en ligne ou absents.
+offers-none-currency = Aucune offre en ligne pour cet objet.
 offers-unreachable = Le site d'échange est injoignable.
 # Une recherche que le site d'échange a refusée avec une erreur (une stat renommée par un patch, le plus souvent),
 # puis quoi faire en dessous ; $report est offers-report, un lien qui ouvre le signalement de bug.
 offers-refused = Le site d'échange a refusé cette recherche.
 offers-refused-hint = Décochez un filtre et cherchez à nouveau. Si cela se répète, { $report }.
 offers-report = signalez-le
+# Le site d'échange demande un compte, puis où voir les offres.
+offers-account = Le site d'échange demande un compte.
+offers-account-hint = Exile Market cherche sans compte. Voyez les offres dans votre navigateur, avec « { check-on-trade } ».
 # Une réponse du site d'échange que l'application ne sait pas lire, puis quoi faire en dessous ; $report est offers-report-start.
 offers-unreadable = La réponse du site d'échange est illisible.
 offers-unreadable-hint = Le jeu a peut-être changé. { $report }, pour qu'Exile Market soit corrigé.
