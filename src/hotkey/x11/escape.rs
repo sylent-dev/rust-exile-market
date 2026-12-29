@@ -9,9 +9,7 @@
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Weak};
 
-use global_hotkey::GlobalHotKeyManager;
-
-use super::release::release;
+use super::system_hotkeys::SystemHotkeys;
 use crate::hotkey::escape::{self, Asked, EscapeGrab};
 
 /// Takes Esc from the game while the window over the game asks for it, on a thread of its own
@@ -26,7 +24,7 @@ pub struct EscapeKey {
 impl EscapeKey {
     /// Starts the thread, which grabs Esc with `manager`; without it, written to the log, Esc
     /// stays the game's.
-    pub fn start(manager: &Arc<GlobalHotKeyManager>) -> Self {
+    pub fn start(manager: &Arc<SystemHotkeys>) -> Self {
         let (orders, received) = std::sync::mpsc::channel();
         let manager = Arc::downgrade(manager);
         let started = std::thread::Builder::new()
@@ -62,7 +60,7 @@ impl EscapeKey {
 
 /// Grabs and releases Esc as `orders` say, until they end or the hotkeys of the system are
 /// dropped.
-fn carry_out(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
+fn carry_out(orders: &Receiver<bool>, manager: &Weak<SystemHotkeys>) {
     let mut grab = EscapeGrab::default();
     while let Ok(first) = orders.recv() {
         let wanted = last_order(first, orders);
@@ -71,8 +69,8 @@ fn carry_out(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
         };
         grab.follow(
             wanted,
-            || manager.register(escape::hotkey()),
-            || release(&manager, escape::hotkey()),
+            || manager.grab(escape::hotkey()),
+            || manager.release(escape::hotkey()),
         );
     }
 }

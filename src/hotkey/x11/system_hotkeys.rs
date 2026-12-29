@@ -1,29 +1,48 @@
-//! A key given back to the X server at once ([`release`]).
+//! The hotkeys of the system under X11 ([`SystemHotkeys`]): the only way the code of X11 grabs a
+//! key and gives it back.
 //!
 //! `global-hotkey` writes the `UngrabKey` requests of a release in the buffer of its connection
 //! and never sends them: they leave with the next request it waits an answer for, the keyboard
 //! mapping it reads at its next grab or release (`unregister_hotkey` and `keysym_to_keycode` in
 //! its `src/platform_impl/x11/mod.rs`, 0.9.0 and 0.11.0, read on 2026-12-28). Released once, a
-//! key stayed taken from the game until then: Esc after a pinned window closed, the hotkey once
-//! the game was left.
+//! key would stay taken until then: Esc from the game after a pinned window closes, the hotkey
+//! from the other X11 windows once the game is left.
 
 use global_hotkey::GlobalHotKeyManager;
 use global_hotkey::hotkey::HotKey;
 
-/// Gives `hotkey` back to the X server at once, in one order that names it twice: the second
-/// release reads the keyboard mapping first, which sends the requests of the first. Its own
-/// requests wait in the buffer in turn and free nothing more: the connection sends them before
-/// those of any grab that follows. One order, since `global-hotkey` carries out one at each
-/// look, every 50 ms: released by two orders, the key would wait for two looks.
-///
-/// Fails as one release does: when the keycode of the key can no longer be read, the connection
-/// lost, where the X server gave the key back already.
-pub(super) fn release(manager: &GlobalHotKeyManager, hotkey: HotKey) -> global_hotkey::Result<()> {
-    manager.unregister_all(&[hotkey, hotkey])
+/// The hotkeys of the system, which the code of X11 reaches through [`Self::grab`] and
+/// [`Self::release`] alone: the `unregister` of `global-hotkey`, which leaves a key taken, can't
+/// be called on them.
+pub(super) struct SystemHotkeys(GlobalHotKeyManager);
+
+impl SystemHotkeys {
+    /// The hotkeys of `manager`.
+    pub(super) fn new(manager: GlobalHotKeyManager) -> Self {
+        Self(manager)
+    }
+
+    /// Grabs `hotkey` for every window.
+    pub(super) fn grab(&self, hotkey: HotKey) -> global_hotkey::Result<()> {
+        self.0.register(hotkey)
+    }
+
+    /// Gives `hotkey` back to the X server at once, in one order that names it twice: the
+    /// second release reads the keyboard mapping first, which sends the requests of the first.
+    /// Its own requests wait in the buffer in turn and free nothing more: the connection sends
+    /// them before those of any grab that follows. One order, since `global-hotkey` carries out
+    /// one at each look, every 50 ms: released by two orders, the key would wait for two looks.
+    ///
+    /// Fails as one release does, when the keycode of the key can no longer be read: the
+    /// connection lost, where the X server gave the key back already, or the key gone from the
+    /// keyboard mapping since it was grabbed, where it stays taken.
+    pub(super) fn release(&self, hotkey: HotKey) -> global_hotkey::Result<()> {
+        self.0.unregister_all(&[hotkey, hotkey])
+    }
 }
 
 #[cfg(test)]
-mod tests {
+mod x_server_tests {
     use global_hotkey::hotkey::{Code, Modifiers};
     use x11rb::connection::Connection as _;
     use x11rb::errors::ReplyError;
@@ -67,6 +86,7 @@ mod tests {
     }
 
     impl OtherClient {
+        /// Connects to the X server, and finds the keycode of F11 on its keyboard.
         fn connect() -> Self {
             let (connection, screen) =
                 x11rb::connect(None).expect("an X server to ask (`xvfb-run` starts one)");
@@ -134,7 +154,8 @@ mod tests {
                 one (`.github/scripts/x-server-tests.sh`)"]
     fn a_key_released_is_free_at_once_and_grabbed_again_after() {
         let other = OtherClient::connect();
-        let manager = GlobalHotKeyManager::new().expect("the hotkeys of the system");
+        let hotkeys =
+            SystemHotkeys::new(GlobalHotKeyManager::new().expect("the hotkeys of the system"));
         let key = test_key();
         assert_eq!(
             other.grabs_held(),
@@ -142,14 +163,14 @@ mod tests {
             "the key of the test is taken already"
         );
 
-        manager.register(key).expect("the key grabbed");
+        hotkeys.grab(key).expect("the key grabbed");
         assert_eq!(other.grabs_held(), 4);
 
-        release(&manager, key).expect("the key released");
+        hotkeys.release(key).expect("the key released");
         assert_eq!(other.grabs_held(), 0);
 
         // The requests of the release that wait in the buffer leave before those of a grab.
-        manager.register(key).expect("the key grabbed again");
+        hotkeys.grab(key).expect("the key grabbed again");
         assert_eq!(other.grabs_held(), 4);
     }
 }

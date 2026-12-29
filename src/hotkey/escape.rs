@@ -47,9 +47,10 @@ impl EscapeGrab {
     /// application) leaves Esc to the game, and is tried again the next time it is wanted. A
     /// release that fails keeps the key taken, and is only tried again once the key, wanted
     /// again meanwhile, no longer is: after the next pin, since this is asked at each change
-    /// only ([`Asked`]). `global-hotkey` 0.9.0 fails to release a key under X11 only when it
-    /// can no longer read its keycode, the connection lost, where the X server gave the key
-    /// back already (`unregister_hotkey` in its `src/platform_impl/x11/mod.rs`); on Windows,
+    /// only ([`Asked`]). `global-hotkey` 0.9.0 fails to release a key under X11 when it can no
+    /// longer read its keycode: the connection lost, where the X server gave the key back
+    /// already, or the key gone from the keyboard mapping since it was grabbed, where it stays
+    /// taken (`unregister_hotkey` in its `src/platform_impl/x11/mod.rs`); on Windows,
     /// when `UnregisterHotKey` refuses (`unregister` in its `src/platform_impl/windows/mod.rs`;
     /// both read on 2026-12-24). That function frees a key "registered by the calling thread",
     /// as the thread of the window, which registers Esc and releases it, is; Microsoft Learn

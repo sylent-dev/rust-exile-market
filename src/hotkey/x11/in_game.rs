@@ -8,12 +8,12 @@ use global_hotkey::GlobalHotKeyManager;
 
 use super::active_window::follow_active_window;
 use super::escape::EscapeKey;
-use super::release::release;
+use super::system_hotkeys::SystemHotkeys;
 use crate::hotkey::{EventSender, GameEvent, Shortcut, grab};
 
 /// The hotkeys of the system, shared on Linux with the thread that grabs the key while the game is
 /// the active window, which stops at the next change of the active window once they are dropped.
-type Manager = Arc<GlobalHotKeyManager>;
+type Manager = Arc<SystemHotkeys>;
 
 /// The grab of the key, shared on Linux between the thread that follows the active window and the
 /// thread of the window, which turns the hotkey on or off and reads whether its key is taken.
@@ -46,7 +46,7 @@ impl InGame {
         on: bool,
         events: EventSender,
     ) -> Self {
-        let manager = Arc::new(manager);
+        let manager = Arc::new(SystemHotkeys::new(manager));
         let grab = Arc::new(Mutex::new(grab::Grab::new(on, shortcut)));
         let taken = SharedTaken::default();
         grab_in_game(&manager, &grab, &taken, events);
@@ -70,7 +70,7 @@ impl InGame {
         let manager = &self.manager;
         let mut grab = self.lock();
         let hotkey = grab.keys().hotkey();
-        grab.turn(on, || manager.register(hotkey), || release(manager, hotkey));
+        grab.turn(on, || manager.grab(hotkey), || manager.release(hotkey));
         self.taken.store(grab.taken(), Ordering::Relaxed);
     }
 
@@ -82,8 +82,8 @@ impl InGame {
         let previous = grab.keys().hotkey();
         grab.change_keys(
             keys,
-            || manager.register(keys.hotkey()),
-            || release(manager, previous),
+            || manager.grab(keys.hotkey()),
+            || manager.release(previous),
         );
         self.taken.store(grab.taken(), Ordering::Relaxed);
         grab.keys()
@@ -125,11 +125,7 @@ fn grab_in_game(manager: &Manager, grab: &SharedGrab, taken: &SharedTaken, event
             let mut grab = grab.lock().unwrap_or_else(PoisonError::into_inner);
             // The keys of the moment: the player may have replaced them.
             let hotkey = grab.keys().hotkey();
-            grab.follow(
-                active,
-                || manager.register(hotkey),
-                || release(&manager, hotkey),
-            );
+            grab.follow(active, || manager.grab(hotkey), || manager.release(hotkey));
             let now = grab.taken();
             taken.swap(now, Ordering::Relaxed) != now
         };
