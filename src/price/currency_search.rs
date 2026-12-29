@@ -1,10 +1,10 @@
 //! The search of the Market tab: the currencies a typed text finds, by their name or by that of
-//! their category, whatever the accents and the case.
+//! their category, whatever the accents, the case and the punctuation.
 
 use super::currency_list::{ListedCurrency, NamedCategory};
 use crate::exchange_currencies::{Category, ExchangeCurrency};
 use crate::language::{Language, PerLanguage};
-use crate::plain_text::plain;
+use crate::plain_text::comparable;
 
 /// The currencies a text finds, in the order of the rows.
 #[derive(Debug, PartialEq)]
@@ -26,20 +26,21 @@ enum Place {
     Elsewhere,
 }
 
-/// A text typed in the search, as it is compared with the names ([`plain`]).
+/// A text typed in the search, as it is compared with the names ([`comparable`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchedText(String);
 
 impl SearchedText {
-    /// The text `typed` without the spaces around it; none when nothing is left.
+    /// The text `typed`; none without a letter nor a digit.
     #[must_use]
     pub fn new(typed: &str) -> Option<Self> {
-        let text = plain(typed.trim());
+        let text = comparable(typed);
         (!text.is_empty()).then_some(Self(text))
     }
 
     /// What the text finds among `currencies` and `categories`, both in the order of the Market
-    /// tab, which is kept within a place, for a player who reads `language`.
+    /// tab, which is kept within a place, for a player who reads `language`. Each call reads
+    /// every name: to call when the text or the prices change, not at every frame.
     #[must_use]
     pub fn find<'a>(
         &self,
@@ -88,6 +89,7 @@ impl SearchedText {
         self.place_in(currency.name(language)).or_else(|| {
             Language::ALL
                 .into_iter()
+                .filter(|other| *other != language)
                 .any(|other| self.place_in(currency.name(other)).is_some())
                 .then_some(Place::Elsewhere)
         })
@@ -95,7 +97,7 @@ impl SearchedText {
 
     /// Where `name` holds the text.
     fn place_in(&self, name: &str) -> Option<Place> {
-        let name = plain(name);
+        let name = comparable(name);
         let text = self.0.as_str();
         if name.starts_with(text) {
             Some(Place::NameStart)
@@ -186,6 +188,25 @@ mod tests {
         }
     }
 
+    /// An apostrophe of a French name separates two words, unlike the others: it is typed.
+    #[test]
+    fn every_name_is_found_typed_without_its_punctuation() {
+        let spaced = |name: &str, kept: &[char]| {
+            name.replace(
+                |letter: char| !letter.is_alphanumeric() && !kept.contains(&letter),
+                " ",
+            )
+        };
+        for currency in exchange_currencies::all() {
+            let english = currency.name(Language::English);
+            let typed = spaced(&english.replace(['\'', '’'], ""), &[]);
+            assert_eq!(place_in(&typed, english), Some(Place::NameStart), "{typed}");
+            let french = currency.name(Language::French);
+            let typed = spaced(french, &['\'', '’']);
+            assert_eq!(place_in(&typed, french), Some(Place::NameStart), "{typed}");
+        }
+    }
+
     #[test]
     fn a_text_is_placed_at_the_start_of_the_name_then_of_a_word_then_elsewhere() {
         for (typed, name, place) in [
@@ -248,6 +269,15 @@ mod tests {
                 Vec::new()
             )
         );
+    }
+
+    #[test]
+    fn the_places_are_those_of_the_language_of_the_player() {
+        let ids = ["divine", "annul"];
+
+        // "Orb of Annulment" alone starts with it in English, both "Orbe" in French.
+        assert_eq!(found("orb", &ids, Language::English).0, ["annul", "divine"]);
+        assert_eq!(found("orb", &ids, Language::French).0, ["divine", "annul"]);
     }
 
     #[test]
@@ -316,5 +346,6 @@ mod tests {
     fn a_blank_text_searches_nothing() {
         assert_eq!(SearchedText::new(""), None);
         assert_eq!(SearchedText::new("  "), None);
+        assert_eq!(SearchedText::new(" (' "), None);
     }
 }

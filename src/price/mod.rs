@@ -122,7 +122,7 @@ impl Price {
             .as_ref()?
             .prices()
             // The price itself is today's.
-            .filter(|(days_ago, price)| (1..WEEK_DAYS).contains(days_ago) && price.exalted > 0.0)
+            .filter(|(days_ago, _)| (1..WEEK_DAYS).contains(days_ago))
             .last()?;
         Some(Trend {
             change: self.exalted / oldest.exalted - 1.0,

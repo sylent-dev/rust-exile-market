@@ -8,7 +8,7 @@ use crate::dates::Day;
 /// The price of an item on one day.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct DayPrice {
-    /// The average price of the day, in Exalted Orbs.
+    /// The average price of the day, in Exalted Orbs, above 0.
     pub exalted: f64,
     /// The units of a currency exchanged that day (423 million Chaos Orbs on 2026-12-27), or
     /// the offers of a unique; 0 when the price database doesn't give it.
@@ -56,8 +56,9 @@ impl History {
 
     /// The median price of the last `days` days, today included, in Exalted Orbs; none without
     /// a price among them. Of two in the middle, the lower one: a wrong price is most often too
-    /// high (of the days of 633 currencies on 2026-12-29, 29 at five times their median or
-    /// more, 13 at a fifth or less).
+    /// high. Of the 4,410 daily prices poe2scout gave for the currencies of Conquerors of
+    /// Wraeclast on 2026-12-29, 29 were five times the median of their week or more, 13 a fifth
+    /// or less.
     pub fn median(&self, days: u32) -> Option<f64> {
         let mut prices: Vec<f64> = self
             .prices()

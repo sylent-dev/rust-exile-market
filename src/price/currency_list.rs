@@ -1,12 +1,13 @@
 //! The currencies of a league, as the Market tab lists them: those with a price, and those the
 //! trade site still lists without one; and their categories, in the order of the tab.
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use super::{CurrencyPrice, PriceList};
 use crate::exchange_currencies::{self, Category, ExchangeCurrency};
 use crate::language::{Language, PerLanguage};
-use crate::plain_text::plain;
+use crate::plain_text::comparable;
 
 /// A currency of a league.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -18,13 +19,20 @@ pub struct ListedCurrency<'a> {
 }
 
 impl ListedCurrency<'_> {
-    /// The worth of its units exchanged in the last hour, in Exalted Orbs, at its usual price: at
-    /// that of the hour, a Lesser Essence of Battle read once at 25,686 ex for 2 came second of
-    /// the Essences on ten units (2026-12-29).
-    fn exchanged_worth(&self) -> f64 {
-        self.price.map_or(0.0, |CurrencyPrice { price, .. }| {
-            f64::from(price.quantity) * price.usual_exalted()
-        })
+    /// The worth of its units exchanged in the last hour, in Exalted Orbs, at its usual price;
+    /// none without a price. At the price of the hour, a Lesser Essence of Battle, worth about 2
+    /// and read once at 25,686, came second of the Essences on ten units (2026-12-29).
+    fn exchanged_worth(&self) -> Option<f64> {
+        self.price
+            .map(|CurrencyPrice { price, .. }| f64::from(price.quantity) * price.usual_exalted())
+    }
+}
+
+/// The order from the most worth, those without a worth last.
+fn from_the_most_worth(one: Option<f64>, other: Option<f64>) -> Ordering {
+    match (one, other) {
+        (Some(one), Some(other)) => other.total_cmp(&one),
+        (one, other) => other.is_some().cmp(&one.is_some()),
     }
 }
 
@@ -47,16 +55,18 @@ pub fn named_categories(
     });
     categories.sort_by_cached_key(|named| {
         let is_after_currency = named.category != Category::Currency;
-        (is_after_currency, plain(named.names.of(language)))
+        (is_after_currency, comparable(named.names.of(language)))
     });
     categories.into()
 }
 
-/// The currencies of the league of `prices`, from the most exchanged. An item gone from the trade site is listed
-/// with a price alone: without any, the game most likely no longer has it (72 on 2026-12-29, 63 of
-/// them the runes named "Legacy of…"). But a lineage gem always is: the trade site lists none of
-/// them, those the game has included. A currency priced but not embedded yet is left out,
-/// as its offers are, until `tools/exchange-icons` runs again.
+/// The currencies of the league of `prices`, from the most exchanged, then those without a price.
+/// An item gone from the trade site is listed with a price alone: without any, the game most
+/// likely no longer has it (72 on 2026-12-29, 63 of them the runes named "Legacy of…"). But a
+/// lineage gem always is: the trade site lists none of them, those the game has included. A
+/// currency priced but not embedded yet is left out, as its offers are, until
+/// `tools/exchange-icons` runs again. Each call sorts them all: to call when the prices change,
+/// not at every frame.
 #[must_use]
 pub fn listed(prices: &PriceList) -> Vec<ListedCurrency<'_>> {
     let prices: HashMap<&str, &CurrencyPrice> = prices
@@ -64,7 +74,7 @@ pub fn listed(prices: &PriceList) -> Vec<ListedCurrency<'_>> {
         .iter()
         .map(|price| (price.exchange_id.as_str(), price))
         .collect();
-    let mut currencies: Vec<ListedCurrency<'_>> = exchange_currencies::all()
+    let mut currencies: Vec<(Option<f64>, ListedCurrency<'_>)> = exchange_currencies::all()
         .filter_map(|currency| {
             let listed = ListedCurrency {
                 currency,
@@ -72,11 +82,11 @@ pub fn listed(prices: &PriceList) -> Vec<ListedCurrency<'_>> {
                 price: prices.get(currency.id.as_str()).copied(),
             };
             let is_in_game = !currency.is_gone || listed.category == Category::LineageGems;
-            (listed.price.is_some() || is_in_game).then_some(listed)
+            (listed.price.is_some() || is_in_game).then(|| (listed.exchanged_worth(), listed))
         })
         .collect();
-    currencies.sort_by(|one, other| other.exchanged_worth().total_cmp(&one.exchanged_worth()));
-    currencies
+    currencies.sort_by(|(one, _), (other, _)| from_the_most_worth(*one, *other));
+    currencies.into_iter().map(|(_, listed)| listed).collect()
 }
 
 #[cfg(test)]
@@ -136,6 +146,24 @@ mod tests {
     }
 
     #[test]
+    fn an_accent_doesnt_move_a_category() {
+        let categories = named_categories(Language::French, |category| {
+            let name = match category {
+                Category::Abyss => "Éclats",
+                Category::Breach => "Zone",
+                _ => "Autre",
+            };
+            PerLanguage {
+                english: String::new(),
+                french: name.to_owned(),
+            }
+        });
+
+        let last: Vec<Category> = categories.iter().map(|named| named.category).collect();
+        assert_eq!(last[13..], [Category::Abyss, Category::Breach]);
+    }
+
+    #[test]
     fn a_currency_is_listed_with_a_price_or_while_the_trade_site_lists_it() {
         let prices = price_list(&[
             ("divine", 400.0),
@@ -186,12 +214,15 @@ mod tests {
             ("chaos", 28.0),
             ("mirror", 200_000.0),
             ("divine", 423.0),
+            ("vaal", 2.0),
         ]);
         let units_and_days = [
             (10, vec![Some(6356.4), Some(1.5), Some(1.0)]),
             (20_000, vec![Some(28.0)]),
             (1, vec![Some(200_000.0)]),
             (5000, vec![Some(423.0)]),
+            // Priced, but not exchanged in the last hour.
+            (0, vec![Some(2.0)]),
         ];
         for (currency, (units, days)) in prices.currencies.iter_mut().zip(units_and_days) {
             currency.price.quantity = units;
@@ -202,14 +233,20 @@ mod tests {
 
         let first: Vec<&str> = listed
             .iter()
-            .take(4)
+            .take(5)
             .map(|listed| listed.currency.id.as_str())
             .collect();
         assert_eq!(
             first,
-            ["divine", "chaos", "mirror", "lesser-essence-of-battle"]
+            [
+                "divine",
+                "chaos",
+                "mirror",
+                "lesser-essence-of-battle",
+                "vaal"
+            ]
         );
         // Then those without a price.
-        assert!(listed[4..].iter().all(|listed| listed.price.is_none()));
+        assert!(listed[5..].iter().all(|listed| listed.price.is_none()));
     }
 }

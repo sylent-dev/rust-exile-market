@@ -1,9 +1,25 @@
-//! The texts compared as a player types them, whatever their accents and their case.
+//! The texts compared as a player types them, whatever their accents, their case and their
+//! punctuation.
+
+/// `text` as it is compared with another one, its words one space apart, without the marks a
+/// player may leave out: "jewellers orb" for "Jeweller's Orb", "level 19" for "(Level 19)". The
+/// apostrophe of a French word stays, which separates it from the one before: "d'augmentation".
+#[must_use]
+pub fn comparable(text: &str) -> String {
+    let words: Vec<String> = plain_letters(text)
+        .split(|letter: char| !letter.is_alphanumeric() && letter != '\'')
+        .map(|word| match word.strip_suffix("'s") {
+            Some(owner) => format!("{owner}s"),
+            None => word.trim_matches('\'').to_owned(),
+        })
+        .filter(|word| !word.is_empty())
+        .collect();
+    words.join(" ")
+}
 
 /// `text` in lower case, its letters without their accents and its apostrophes straight: a
 /// player types "ame" for "âme", and "coeur" for "Cœur".
-#[must_use]
-pub fn plain(text: &str) -> String {
+fn plain_letters(text: &str) -> String {
     let mut plain = String::with_capacity(text.len());
     for letter in text.chars().flat_map(char::to_lowercase) {
         match letter {
@@ -33,26 +49,30 @@ mod tests {
     use crate::language::Language;
 
     #[test]
-    fn a_text_loses_its_accents_and_its_case() {
+    fn a_text_loses_its_accents_its_case_and_its_punctuation() {
         for (text, expected) in [
             ("Éclat de transmutation", "eclat de transmutation"),
             // The accent apart from its letter.
             ("E\u{301}clat", "eclat"),
             ("Médaille d’Arjun", "medaille d'arjun"),
+            ("Perfect Jeweller's Orb", "perfect jewellers orb"),
+            ("Uul-Netol's Catalyst", "uul netols catalyst"),
+            ("Uncut Skill Gem (Level 19)", "uncut skill gem level 19"),
+            ("Héritage de « À l'unisson »", "heritage de a l'unisson"),
             ("Rune de Sauvegarde du Cœur", "rune de sauvegarde du coeur"),
             ("Mjölner", "mjolner"),
         ] {
-            assert_eq!(plain(text), expected);
+            assert_eq!(comparable(text), expected);
         }
     }
 
-    /// A letter of a new item that [`plain`] doesn't know would hide it from a player who types
-    /// it without its accent.
+    /// A letter of a new item that [`comparable`] doesn't know would hide it from a player who
+    /// types it without its accent.
     #[test]
     fn every_letter_of_the_names_can_be_typed_without_an_accent() {
         for currency in exchange_currencies::all() {
             for language in Language::ALL {
-                let name = plain(currency.name(language));
+                let name = comparable(currency.name(language));
                 assert!(
                     name.chars()
                         .all(|letter| !letter.is_alphabetic() || letter.is_ascii()),

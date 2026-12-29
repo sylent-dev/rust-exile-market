@@ -379,6 +379,20 @@ fn a_day_without_a_date_or_a_quantity_leaves_the_price_and_the_other_days() {
 }
 
 /// Neither is needed for the price: of another type, they lose themselves alone.
+/// No such day was seen: 0 would be a price for the median, and divide the change of a price.
+#[test]
+fn a_day_priced_at_zero_is_a_day_without_price() {
+    let history = history_of(
+        r#"[{"Price": 0, "Time": "2026-12-28T00:00:00.0000000Z", "Quantity": 4},
+            {"Price": 20, "Time": "2026-12-27T00:00:00.0000000Z", "Quantity": 6}]"#,
+    );
+
+    assert_eq!(
+        history,
+        History::new(vec![None, Some(day("2026-12-27", 20.0, 6))])
+    );
+}
+
 #[test]
 fn a_date_or_a_quantity_of_another_type_leaves_the_price_and_the_other_days() {
     let history = history_of(

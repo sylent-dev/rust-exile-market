@@ -588,8 +588,12 @@ impl Conversion {
         })
     }
 
-    /// The day of `log` and its price in Exalted Orbs; none without a date that can be read.
+    /// The day of `log` and its price in Exalted Orbs; none without a date that can be read, nor
+    /// without a positive price.
     fn day_price(&self, log: &ApiPriceLog) -> Option<(Day, DayPrice)> {
+        if log.price <= 0.0 {
+            return None;
+        }
         let (date, _) = log.time.as_str()?.split_once('T')?;
         let price = DayPrice {
             exalted: log.price / self.exalted,
