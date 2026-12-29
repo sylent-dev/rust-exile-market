@@ -107,7 +107,7 @@ Each one replaces a guess of the parser or of a test:
 - **`global-hotkey` isn't told of the keys it leaves taken under X11** (2026-12-29): requests left unsent (a release, a refused grab), the keycode read again at a release. A report to prepare after v0.6.2, which the owner reads first.
 - **Archives that prove their origin** (security, 2026-11-10): immutable releases, `attest-build-provenance`, and the owner's approval before the publication.
 - **The certificates of the system** rather than built-in ones (2026-11-10): with step 21.
-- **The four exceptions of `zbus` in `deny.toml`** (2026-12-27): on Linux, a program of the player's session can cut the screen reader off. Remove them once eframe brings `zbus` 6 ([AccessKit #881](https://github.com/AccessKit/accesskit/issues/881)).
+- **The three exceptions of `zbus` in `deny.toml`** (2026-12-29): crates merged into `zbus` 6, without a flaw, on Linux for the screen readers. Remove them once eframe brings `zbus` 6 ([AccessKit #881](https://github.com/AccessKit/accesskit/issues/881)).
 
 ## Code
 
@@ -133,6 +133,7 @@ With the next change of their files, small findings of the reviews:
 ## Process
 
 - **The tests run on Windows in the CI** (2026-12-25): only Clippy does. One run of the whole suite tells how many fail there and the minutes it costs.
+- **An accepted advisory that gets a fix is told by nothing** (2026-12-29): the Advisories workflow stays green, Dependabot is silent on an indirect crate. Lead: `cargo audit` in that workflow, which names the fixed versions.
 - **A red run of `main` hidden by the documentation commit after it** (2026-11-20): decided at step 23.
 
 ## Features
