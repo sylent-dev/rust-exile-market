@@ -133,6 +133,7 @@ With the next change of their files, small findings of the reviews:
 ## Process
 
 - **The tests run on Windows in the CI** (2026-12-25): only Clippy does. One run of the whole suite tells how many fail there and the minutes it costs.
+- **An accepted advisory that gets a fix is told by nothing** (2026-12-29): the Advisories workflow stays green, Dependabot is silent on an indirect crate. Lead: `cargo audit` in that workflow, which names the fixed versions.
 - **A red run of `main` hidden by the documentation commit after it** (2026-11-20): decided at step 23.
 
 ## Features
