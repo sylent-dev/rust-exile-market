@@ -41,7 +41,7 @@ const mcTip = (words, lang = "en") => `<div class="mk-card mc-tip">${mkRow(mkFin
 
 SECTIONS.unshift(["A copied currency (26b4)", [
   ["Live · over the game, a stack: the whole of it, the price of one under its name", mcSlot("block")],
-  ["Live · its offers searched: Check on trade comes with them", mcSlot("searched")],
+  ["Live · its offers searched: a look before the exchange of the game, without Check on trade", mcSlot("searched")],
   ["Live · en français, les offres cherchées", mcSlot("fr")],
   ["Live · one currency; under the cursor, a day gives its price and its volume", mcSlot("single")],
   ["Live · a price of low reliability: gray, its volume in yellow", mcSlot("thin")],

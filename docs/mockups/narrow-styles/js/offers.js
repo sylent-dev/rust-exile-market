@@ -80,7 +80,7 @@ function offers(o, lang = "en") {
   const rows = o.rows.map((r, i) => `${r.before || ""}<div class="row-o ${r.cls || ""} ${r.sus ? "sus" : ""} ${r.other || r.kindTag || r.faint ? "is-other" : ""} ${o.hover === i ? "hovered" : ""}">
       <span class="p"><span class="app-amount">${r.v}</span> ${currencyMark(r)}${r.other ? `<span class="app-other-kind">${r.other}</span>` : ""}${r.kindTag ? `<span class="app-kind-dot">·</span><span class="app-kind-tag">${r.kindTag}</span>` : ""}</span>${three ? `<span>${r.stock}</span>` : ""}<span>${r.mark !== undefined ? r.mark : `<i class="online ${r.away ? "away" : ""}"></i>`}${r.when}</span>${o.hover === i ? offerTooltip(o.tooltip) : ""}</div>`).join("");
   return `<div class="band b">
-    <div class="head flat-head"><span class="title-stack"><span class="label">${label}</span><span class="age">${o.age || "searched 2m ago"}</span></span>${o.trade ? `<span class="pill app-offers-trade">${fr ? "Voir sur l'échange" : "Check on trade"}</span>` : ""}<span class="right">${o.count}</span>${again}</div>
+    <div class="head flat-head"><span class="title-stack"><span class="label">${label}</span><span class="age">${o.age || "searched 2m ago"}</span></span><span class="right">${o.count}</span>${again}</div>
     <div class="offers ${three ? "three" : ""}"><div class="cols">${o.columns.map(c => `<span>${c}</span>`).join("")}</div>${rows}</div>
     ${o.footNote ? `<div class="more-note">${o.footNote}</div>` : ""}${more(o.more, fr)}</div>`;
 }
