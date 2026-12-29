@@ -52,16 +52,17 @@ pub fn target<'a>(
         // Never on the exchange: priced from its similar offers ([`Item::is_skill_gem`]).
         Rarity::Gem if item.is_skill_gem() => TradeTarget::Base { base_type },
         Rarity::Currency | Rarity::Gem => {
-            let id = names
-                .and_then(|names| names.exchange_id(language, base_type))
-                .or_else(|| match language {
-                    Language::English => prices
-                        .and_then(|prices| prices.currency_named(base_type))
-                        .map(|currency| currency.exchange_id.as_str()),
-                    // The prices only know the English names: a French name needs the names
-                    // of the trade site.
-                    Language::French => None,
-                });
+            let id = match (names, language) {
+                // Missing from them, it isn't on the exchange of the trade site, even priced: a
+                // lineage gem since Path of Exile 2 1.0.
+                (Some(names), _) => names.exchange_id(language, base_type),
+                (None, Language::English) => prices
+                    .and_then(|prices| prices.currency_named(base_type))
+                    .map(|currency| currency.exchange_id.as_str()),
+                // The prices only know the English names: a French name needs the names of the
+                // trade site.
+                (None, Language::French) => None,
+            };
             match id {
                 Some(id) => TradeTarget::Exchange { id },
                 // A gem without level missing from the exchange, or another item missing
