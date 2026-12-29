@@ -145,8 +145,12 @@ const mkRows = (currencies, list, state, lang) => {
 };
 const mkMore = (currencies, state) => currencies.length > (state.shown || 10) ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "";
 
-// The title of a category; a window of sections/market-looks.js gives its own (`state.look`).
-const mkHead = (category, { open, label }) => `<div class="mk-category ${open ? "is-open" : ""}" data-mk-category="${category.name}"><span>${label}</span><em>${category.count}</em><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
+// The title of a category: a band of the art of its mechanic comes out of the right side, its name on a plain ground (owner,
+// 2026-12-29, among twelve looks). The bands are cut out of official illustrations of the game, © Grinding Gear Games: they
+// stay in outputs/, out of the repository, while its rules allow the icons alone (docs/images.md). Without them, the titles
+// show on their plain ground.
+const mkArt = name => `<i class="mk-art" style="background-image: url(../../outputs/2026-12-29-league-art/${name.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.jpg)"></i>`;
+const mkHead = (category, { open, even, label }) => `<div class="mk-category ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-category="${category.name}">${mkArt(category.name)}<span>${label}</span><em>${category.count}</em><span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
 
 // The list of the market: the results of a search, or Popular then the categories, one open at a time.
 const mkList = (state, lang) => {
@@ -156,12 +160,10 @@ const mkList = (state, lang) => {
     return found.length ? mkRows(found, "results", state, lang) + mkMore(found, state) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
   }
   const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
-  const categories = [popular, ...MK_CATEGORIES];
-  if (state.look?.list) return state.look.list(categories, state, lang);
-  return categories.map(category => {
+  return [popular, ...MK_CATEGORIES].map((category, index) => {
     const open = state.category === category.name;
     const label = category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
-    const head = (state.look?.head || mkHead)(category, { open, label });
+    const head = mkHead(category, { open, even: index % 2 === 0, label });
     const rows = open ? `${mkRows(category.rows, category.name, state, lang)}<div class="mk-tail">${mkMore(category.rows, state)}<div class="mk-gap"></div></div>` : "";
     return `<div>${head}<div class="mk-fold">${rows}</div></div>`;
   }).join("") + `<div class="mk-room"></div>`;

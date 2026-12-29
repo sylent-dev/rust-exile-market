@@ -9,31 +9,33 @@
 .mk-win .app-league { min-width: 0; }
 .mk-win .app-league-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The search, over the list, which scrolls under it: pressed into its band as the min–max fields. */
-.mk-search { padding: 10px 14px; background: var(--bg-b); }
-.mk-field {
-  display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: var(--radius);
-  background: var(--bg-a); box-shadow: var(--soft-pressed); color: var(--weak);
-}
-.mk-field:focus-within { background: var(--control); }
-.mk-field input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
+/* The search, over the list, which scrolls under it: the whole band is the field, flat, without a border (owner,
+   2026-12-29), of the gray of the band over the item history. */
+.mk-search { background: var(--bg-a); }
+.mk-field { display: flex; align-items: center; gap: 8px; height: 50px; padding-left: 14px; color: var(--weak); cursor: text; }
+.mk-field:focus-within > .ico { color: var(--text); }
+.mk-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
 .mk-field input::placeholder { color: var(--weak); opacity: 1; }
-.mk-clear { display: grid; place-items: center; cursor: pointer; }
+.mk-clear { display: grid; place-items: center; width: 40px; height: 100%; cursor: pointer; }
 .mk-clear[hidden] { display: none; }
 .mk-clear:hover { color: var(--accent); }
 
-/* A category: its name, the number of its currencies, the chevron. Open, its title is a dark band which stays at the
-   top while its rows scroll. */
+/* A category: its name on one gray out of two, the number of its currencies and the chevron over its art, which fades into
+   that gray. Open, it stays lit as a currency, at the top while its rows scroll. */
 .mk-category {
-  display: grid; grid-template-columns: 1fr auto 14px; gap: 10px; align-items: center; height: 30px; padding: 0 14px;
-  color: var(--text); font-weight: 600; cursor: pointer;
+  position: relative; display: grid; grid-template-columns: 1fr auto 14px; gap: 10px; align-items: center; height: 42px; padding: 0 14px;
+  overflow: hidden; background: var(--bg-b); color: var(--text); font-weight: 600; cursor: pointer;
 }
-.mk-category:hover { background: var(--control-line); }
-.mk-category em { color: var(--faint); font: 500 12px var(--font-body); }
-.mk-category.is-open { position: sticky; top: 0; z-index: 1; height: 34px; background: var(--bg-a); }
-.mk-category.is-open:hover { background: var(--control); }
-.mk-chevron { color: var(--faint); transition: transform .15s ease; }
-.is-open > .mk-chevron { color: var(--text); transform: rotate(90deg); }
+.mk-category.is-even { background: var(--row-alt); }
+.mk-category:is(:hover, .is-open) { background: var(--control-line); }
+.mk-category.is-open { position: sticky; top: 0; z-index: 1; }
+.mk-category > :is(span, em) { position: relative; }
+.mk-category em { font: 500 12px var(--font-body); }
+.mk-category :is(em, .mk-chevron) { color: var(--text); text-shadow: 0 0 4px #000, 0 0 8px #000; }
+.mk-art { position: absolute; inset: 0 0 0 26%; background-position: center; background-size: cover; opacity: .55; mask-image: linear-gradient(90deg, transparent, #000 75%); transition: opacity .18s ease; }
+.mk-category:is(:hover, .is-open) .mk-art { opacity: .95; }
+.mk-chevron { display: grid; place-items: center; transition: transform .15s ease; }
+.is-open > .mk-chevron { transform: rotate(90deg); }
 /* The space under the rows of an open category, before the next one. */
 .mk-gap { height: 8px; }
 /* The ground on which its rows rise (js/market-opening.js). */
