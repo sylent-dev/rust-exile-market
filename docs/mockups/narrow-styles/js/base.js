@@ -11,7 +11,9 @@ const VARIANTS = {
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
 // value shown, so that a percent sets an opacity); the address keeps them too.
 const SLIDERS = {
-  // None open: the depth, the softness and the opacities of the relief of the controls were settled by the owner
+  // The height of the text and the icon of the search in their band, 0 their exact middle (26b2).
+  searchShift: { label: "Search text, up or down", variable: "--mk-search-shift", min: -8, max: 4, step: .5, unit: "px", fallback: -2 },
+  // Settled: the depth, the softness and the opacities of the relief of the controls were settled by the owner
   // on 2026-11-19 (css/soft-relief.css), the sizes of the countdown of the waiting block on 2026-12-26
   // (css/offers.css), the spaces and the sizes of a currency unfolded on 2026-12-29 (css/market.css).
 };
