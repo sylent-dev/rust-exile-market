@@ -7,8 +7,8 @@
 //! It reads `/api/trade2/data/static` in English and in French, downloads the image of each item
 //! without an icon yet from the CDN of Grinding Gear Games, shrinks it to [`ICON_PIXELS`] pixels
 //! and writes it as `<id>.png`, then writes their names and groups to `currencies.ndjson`, one
-//! item per line, so that the changes of a league read well in a diff. To take an icon again,
-//! remove it and its line first.
+//! item per line, so that the changes of a league read well in a diff. To take the icon of a
+//! listed item again, remove it first.
 //!
 //! An item the trade site no longer lists keeps its icon and its line, marked `gone`: the game
 //! may still have it. The 76 lineage gems left the list with Path of Exile 2 1.0, and
@@ -102,8 +102,9 @@ struct Currency {
 fn main() -> Result<()> {
     let agent = ureq::Agent::new_with_defaults();
     let known = known_currencies()?;
+    let icons = icons_on_disk()?;
     let [english, french] = static_data(&agent)?;
-    let update = Update::new(known, &english, &french)?;
+    let update = Update::new(known, &icons, &english, &french)?;
     let gone = update.currencies.iter().filter(|currency| currency.is_gone);
     println!(
         "{} items, {} of them gone from the trade site; {} icons to download",
@@ -130,6 +131,21 @@ fn known_currencies() -> Result<Vec<Currency>> {
         .map(serde_json::from_str)
         .collect();
     Ok(currencies?)
+}
+
+/// The ids of the items whose icon is in [`OUTPUT`].
+fn icons_on_disk() -> Result<BTreeSet<String>> {
+    let output = Path::new(OUTPUT);
+    if !output.exists() {
+        return Ok(BTreeSet::new());
+    }
+    let mut icons = BTreeSet::new();
+    for file in fs::read_dir(output)? {
+        if let Some(id) = file?.file_name().to_string_lossy().strip_suffix(".png") {
+            icons.insert(id.to_owned());
+        }
+    }
+    Ok(icons)
 }
 
 /// The static data of the trade site in English and in French, a pause between the two.
@@ -169,17 +185,27 @@ struct MissingIcon<'a> {
 
 impl<'a> Update<'a> {
     /// The items listed in `english`, named in `french` too, and those of `known`, the last run,
-    /// that are listed no more. An item without an icon yet and without image is left out; an
-    /// error for a new one whose id can't name a file, or an item without a French name.
-    fn new(known: Vec<Currency>, english: &'a StaticData, french: &'a StaticData) -> Result<Self> {
+    /// that are listed no more; `icons`, the ids of those on the disk. A new item without image is
+    /// left out. An error for an icon to download whose id can't name a file, an item without a
+    /// French name, or one gone without its icon.
+    fn new(
+        known: Vec<Currency>,
+        icons: &BTreeSet<String>,
+        english: &'a StaticData,
+        french: &'a StaticData,
+    ) -> Result<Self> {
         let french_names = french.names();
-        let known_ids: BTreeSet<&str> = known.iter().map(|currency| currency.id.as_str()).collect();
+        let with_icon: BTreeSet<&str> = known
+            .iter()
+            .map(|currency| currency.id.as_str())
+            .filter(|&id| icons.contains(id))
+            .collect();
         let mut listed = Vec::new();
         let mut missing = Vec::new();
         for group in &english.result {
             for entry in &group.entries {
                 let id = entry.id.as_str();
-                if !known_ids.contains(id) {
+                if !with_icon.contains(id) {
                     let Some(image) = &entry.image else {
                         continue;
                     };
@@ -200,21 +226,39 @@ impl<'a> Update<'a> {
                 });
             }
         }
-        let listed_ids: BTreeSet<String> =
-            listed.iter().map(|currency| currency.id.clone()).collect();
-        let gone = known
-            .into_iter()
-            .filter(|currency| !listed_ids.contains(&currency.id))
-            .map(|currency| Currency {
-                is_gone: true,
-                ..currency
-            });
+        let gone = gone(known, icons, &listed)?;
         listed.extend(gone);
         Ok(Self {
             currencies: listed,
             missing,
         })
     }
+}
+
+/// The items of `known` missing from `listed`, marked so; an error for one without its icon
+/// among `icons`, which nothing can download again.
+fn gone(
+    known: Vec<Currency>,
+    icons: &BTreeSet<String>,
+    listed: &[Currency],
+) -> Result<Vec<Currency>> {
+    let listed: BTreeSet<&str> = listed.iter().map(|currency| currency.id.as_str()).collect();
+    known
+        .into_iter()
+        .filter(|currency| !listed.contains(currency.id.as_str()))
+        .map(|currency| {
+            if !icons.contains(&currency.id) {
+                let id = currency.id;
+                return Err(
+                    format!("{id}: gone from the trade site, take its icon back from Git").into(),
+                );
+            }
+            Ok(Currency {
+                is_gone: true,
+                ..currency
+            })
+        })
+        .collect()
 }
 
 /// The `missing` icons by id, downloaded from the CDN, a pause between two.
@@ -362,6 +406,46 @@ mod tests {
         }
     }
 
+    /// The `ids` of the items that have their icon.
+    fn icons(ids: &[&str]) -> BTreeSet<String> {
+        ids.iter().map(|&id| id.to_owned()).collect()
+    }
+
+    #[test]
+    fn a_known_item_whose_icon_is_missing_asks_for_it_again() {
+        let known = vec![currency("vaal", "Vaal Orb", "Orbe vaal")];
+        let english = static_data_of(r#"{"id": "vaal", "text": "Vaal Orb", "image": "/vaal.png"}"#);
+        let french = french();
+
+        let update = Update::new(known, &icons(&[]), &english, &french).expect("an update");
+
+        assert_eq!(
+            update.missing,
+            [MissingIcon {
+                id: "vaal",
+                image: "/vaal.png"
+            }]
+        );
+    }
+
+    /// Nothing can give its icon again: leaving it out would lose its line too.
+    #[test]
+    fn an_item_gone_from_the_trade_site_without_its_icon_stops_the_tool() {
+        let known = vec![currency(
+            "diallas-desire",
+            "Dialla's Desire",
+            "Désir de Dialla",
+        )];
+
+        let error =
+            Update::new(known, &icons(&[]), &static_data_of(""), &french()).expect_err("an error");
+
+        assert_eq!(
+            error.to_string(),
+            "diallas-desire: gone from the trade site, take its icon back from Git"
+        );
+    }
+
     #[test]
     fn a_new_item_asks_for_its_icon_and_a_known_one_keeps_its_own() {
         let known = vec![currency("exalted", "Exalted Orb (old name)", "Orbe exalté")];
@@ -371,7 +455,8 @@ mod tests {
         );
 
         let french = french();
-        let update = Update::new(known, &english, &french).expect("an update");
+        let update =
+            Update::new(known, &icons(&["exalted"]), &english, &french).expect("an update");
 
         assert_eq!(
             update,
@@ -399,7 +484,8 @@ mod tests {
         let english = static_data_of(r#"{"id": "exalted", "text": "Exalted Orb"}"#);
         let french = french();
 
-        let update = Update::new(known, &english, &french).expect("an update");
+        let icons = icons(&["diallas-desire", "exalted"]);
+        let update = Update::new(known, &icons, &english, &french).expect("an update");
 
         let gone = Currency {
             is_gone: true,
@@ -413,7 +499,7 @@ mod tests {
 
         let back = static_data_of(r#"{"id": "diallas-desire", "text": "Dialla's Desire"}"#);
         let french = static_data_of(r#"{"id": "diallas-desire", "text": "Désir de Dialla"}"#);
-        let update = Update::new(update.currencies, &back, &french).expect("an update");
+        let update = Update::new(update.currencies, &icons, &back, &french).expect("an update");
         assert_eq!(update.currencies[0], gem);
     }
 
@@ -442,7 +528,7 @@ mod tests {
         let english = static_data_of(r#"{"id": "a|b", "text": "Gold"}"#);
         let french = french();
 
-        let update = Update::new(Vec::new(), &english, &french).expect("an update");
+        let update = Update::new(Vec::new(), &icons(&[]), &english, &french).expect("an update");
 
         assert_eq!(update.currencies, []);
         assert_eq!(update.missing, []);
@@ -450,7 +536,7 @@ mod tests {
 
     /// The error of a first run on the item `entry`.
     fn error_of(entry: &str) -> String {
-        Update::new(Vec::new(), &static_data_of(entry), &french())
+        Update::new(Vec::new(), &icons(&[]), &static_data_of(entry), &french())
             .expect_err("an error")
             .to_string()
     }

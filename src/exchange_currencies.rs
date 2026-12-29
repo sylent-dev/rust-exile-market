@@ -121,6 +121,7 @@ pub fn shown(id: &str) -> Option<&'static ExchangeCurrency> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
 
     #[test]
     fn every_item_of_the_index_has_its_icon_and_every_icon_its_item() {
@@ -161,6 +162,15 @@ mod tests {
                 let name = currency.name(language);
                 assert!(!name.is_empty() && name.trim() == name, "{name:?}");
             }
+        }
+    }
+
+    /// An item is found by its name ([`id_named`]).
+    #[test]
+    fn no_two_items_have_the_same_name() {
+        for language in Language::ALL {
+            let names: BTreeSet<&str> = all().map(|currency| currency.name(language)).collect();
+            assert_eq!(names.len(), CURRENCIES.len(), "{language:?}");
         }
     }
 

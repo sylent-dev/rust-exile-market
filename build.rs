@@ -49,8 +49,8 @@ fn exchange_icons() {
     let left_over: Vec<&String> = icons.difference(&ids).collect();
     assert!(
         missing.is_empty() && left_over.is_empty(),
-        "{FOLDER}: icons missing {missing:?}, icons without item {left_over:?}: \
-         run `cargo run -p exchange-icons` again"
+        "{FOLDER}: icons missing {missing:?}: run `cargo run -p exchange-icons` again; \
+         icons without item {left_over:?}: remove them, or take {INDEX} back from Git"
     );
 
     let mut table = String::from(
