@@ -1,0 +1,144 @@
+/* The tabs Item History and Market of the main window (26b2), drawn on docs/wireframes/item-history.excalidraw and
+   market-popular.excalidraw. The band of the tabs is that of the settings (css/settings-tabs.css). */
+.mk-win { height: 720px; display: flex; flex-direction: column; }
+.mk-win.is-low { width: 360px; height: 420px; }
+.mk-win > * { flex: none; }
+.mk-win > .mk-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; background: var(--bg-b); }
+.mk-win > .empty { flex: 1 1 auto; }
+/* A long league in the narrowest window: cut, whole in its tooltip. */
+.mk-win .app-league { min-width: 0; }
+.mk-win .app-league-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The search, over the list, which scrolls under it: the whole band is the field, flat, without a border (owner,
+   2026-12-29), of the gray of the band over the item history. */
+.mk-search { background: var(--bg-a); }
+.mk-field { display: flex; align-items: center; gap: 8px; height: 50px; padding-left: 14px; color: var(--weak); cursor: text; }
+/* Over the exact middle, its lowercase letters weighing under it (tuned by the owner by eye, 2026-12-29). */
+.mk-field > * { transform: translateY(-1.5px); }
+.mk-field:focus-within > .ico { color: var(--text); }
+.mk-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
+.mk-field input::placeholder { color: var(--weak); opacity: 1; }
+.mk-clear { display: grid; place-items: center; width: 40px; height: 100%; cursor: pointer; }
+.mk-clear[hidden] { display: none; }
+.mk-clear:hover { color: var(--accent); }
+
+/* A category: its name on one gray out of two, the number of its currencies and the chevron over its art, which fades into
+   that gray. Open, it stays lit as a currency, at the top while its rows scroll. */
+.mk-category {
+  position: relative; display: grid; grid-template-columns: 1fr auto 14px; gap: 10px; align-items: center; height: 42px; padding: 0 14px;
+  overflow: hidden; background: var(--bg-b); color: var(--text); font-weight: 600; cursor: pointer;
+}
+.mk-category.is-even { background: var(--row-alt); }
+.mk-category:is(:hover, .is-open) { background: var(--control-line); }
+/* Popular isn't a category of the game: a slightly orange ground sets it apart (owner, 2026-12-29). */
+.mk-category.is-popular { background: #2b2119; }
+.mk-category.is-popular:is(:hover, .is-open) { background: #3f2d1e; }
+.mk-category.is-open { position: sticky; top: 0; z-index: 1; }
+.mk-category > :is(span, em) { position: relative; }
+.mk-category em { font: 500 12px var(--font-body); }
+.mk-category :is(em, .mk-chevron) { color: var(--text); text-shadow: 0 0 4px #000, 0 0 8px #000; }
+.mk-art { position: absolute; inset: 0 0 0 26%; background-position: center; background-size: cover; opacity: .55; mask-image: linear-gradient(90deg, transparent, #000 75%); transition: opacity .18s ease; }
+.mk-category:is(:hover, .is-open) .mk-art { opacity: .95; }
+.mk-chevron { display: grid; place-items: center; transition: transform .15s ease; }
+.is-open > .mk-chevron { transform: rotate(90deg); }
+/* The space under the rows of an open category, before the next one. */
+.mk-gap { height: 8px; }
+/* The ground on which its rows rise (js/market-opening.js). */
+.mk-fold { overflow: hidden; background: var(--bg-a); }
+.mk-fold > .mk-gap { background: var(--bg-b); }
+
+/* A currency: its icon, its name, its price, its change over 7 days. Open, it stays lit as under the pointer, as an
+   item of the history: the title of what it unfolds, which its own background, one time out of two, didn't set apart. */
+.mk-row {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 50px; gap: 8px; align-items: center; height: 32px;
+  padding: 0 14px; background: var(--bg-b); cursor: pointer;
+}
+.mk-row.is-even { background: var(--row-alt); }
+.mk-row > img, .mk-row > .mk-no-icon { width: 22px; height: 22px; object-fit: contain; }
+.mk-no-icon { border-radius: 50%; background: var(--control); }
+.mk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-price { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; font: 600 13.5px/1 var(--font-number); white-space: nowrap; }
+.mk-price img { width: 17px; height: 17px; }
+:is(.mk-price, .app-amount) i { color: var(--weak); font-style: normal; font-weight: 500; }
+.mk-price.is-none { grid-column: 3 / 5; color: var(--faint); font: 400 12px var(--font-body); }
+/* The age of an item keeps its column beside "Not searched". */
+.mk-item .mk-price.is-none { grid-column: auto; }
+.mk-change { text-align: right; font-size: 12px; color: var(--weak); }
+.mk-change.is-up { color: var(--rise); }
+.mk-change.is-down { color: var(--fall); }
+.is-thin > :is(.mk-price, .mk-change) { color: var(--weak); }
+.mk-units.is-thin { color: var(--warn); }
+.mk-tip { display: block; right: auto; max-width: calc(100% - 16px); }
+
+/* A currency unfolded: the graph of its 7 days, and at the right its price in the other orbs and what is exchanged, on the
+   same ground, since a panel of their own weighed on a window already full; then the search of the offers, as under an
+   item. The ground and the spaces were set by the owner on 2026-12-29. */
+.mk-detail { background: var(--bg-a); }
+.mk-detail-body { display: grid; grid-template-columns: minmax(0, 1fr) 96px; }
+.mk-graph { padding: 14px 14px 10px; }
+/* 5 px between two bars, shared by their columns, so that the pointer goes from day to day without a gap. */
+.mk-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 92px; margin: 0 -2.5px; }
+.mk-bars i { position: relative; display: flex; align-items: flex-end; padding: 0 2.5px; }
+.mk-bars b { width: 100%; animation: mk-rise .32s cubic-bezier(.33, 1, .68, 1) backwards; }
+.mk-bars.is-still b { animation: none; }
+@keyframes mk-rise { from { height: 0; } }
+.mk-bars i[data-mk-day]:hover::after { content: ""; position: absolute; inset: 0 2.5px; background: var(--accent); opacity: .09; }
+.mk-bars i:nth-child(1) b { background: #202a35; }
+.mk-bars i:nth-child(2) b { background: #252e3a; animation-delay: .035s; }
+.mk-bars i:nth-child(3) b { background: #29333f; animation-delay: .07s; }
+.mk-bars i:nth-child(4) b { background: #323d4c; animation-delay: .105s; }
+.mk-bars i:nth-child(5) b { background: #3a485a; animation-delay: .14s; }
+.mk-bars i:nth-child(6) b { background: #435268; animation-delay: .175s; }
+.mk-bars i:nth-child(7) b { background: var(--rise); animation-delay: .21s; }
+.mk-bars.is-down i:nth-child(7) b { background: var(--fall); }
+.mk-bars.is-thin i:nth-child(7) b { background: var(--weak); }
+.mk-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 8px; color: var(--faint); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
+/* Its first title starts at the top of the highest bar, its last value stands on the line of the dates, as far from the
+   bottom as the title from the top (owner, 2026-12-29). */
+.mk-known { display: flex; flex-direction: column; padding: 11px 14px 10px 10px; white-space: nowrap; }
+.mk-known > div { display: grid; gap: 4px; justify-items: start; }
+.mk-known > div:last-child { margin-top: auto; }
+/* The values stand out, not their titles (owner, 2026-12-29): what is exchanged as the prices, its "/h" as white
+   as its number. */
+.mk-known .label { font-size: 10px; font-weight: 400; line-height: 12px; }
+.mk-units { font: 600 15.5px/19px var(--font-number); }
+.mk-worth { display: grid; gap: 2px; justify-items: start; }
+.mk-worth .mk-price { font-size: 15.5px; line-height: 19px; }
+.mk-worth .mk-price img { width: 18px; height: 18px; }
+
+.mk-nothing { padding: 18px 14px; color: var(--weak); text-align: center; }
+
+/* An item of the history: its name in the color of its rarity over its base, then the columns of a currency. Open, it
+   stays lit, as a currency of the market. */
+.mk-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; gap: 8px; align-items: center; height: 46px; padding: 0 14px;
+  background: var(--bg-b); cursor: pointer;
+}
+.mk-item.is-even { background: var(--row-alt); }
+:is(.mk-row, .mk-item):is(:hover, .is-open) { background: var(--control-line); }
+.mk-item.is-open { position: sticky; top: 0; z-index: 1; }
+.mk-item b, .mk-item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.mk-item b { font-weight: 700; }
+.mk-item small { color: var(--weak); font-size: 12px; }
+.mk-age { color: var(--faint); font-size: 12px; text-align: right; }
+/* What closes an item open: without it, the next row may have the background of the offers above. */
+.mk-opened .mk-gap { background: var(--bg-a); }
+.mk-opened .item-band { padding-top: 10px; }
+.mk-opened .facts { margin-top: 0; }
+.mk-opened .stats-toggle { margin-top: 12px; }
+.mk-opened .stats-toggle .trade { margin: 0 0 0 auto; }
+
+/* The band over the history, of the shade of the status bar: how many items, and Clear history, red under the pointer (the red of the Corrupted tag);
+   the bubble that undoes it, over the status bar. */
+.mk-count { display: flex; align-items: stretch; justify-content: space-between; height: 32px; padding-left: 14px; background: var(--bg-a); color: var(--weak); font-size: 12.5px; }
+.mk-count > span:first-child { align-self: center; }
+.mk-wipe { display: grid; place-items: center; padding: 0 14px; font-weight: 600; cursor: pointer; }
+.mk-wipe:hover { background: var(--state-corrupted-bg); color: var(--state-corrupted); }
+.app-notice.mk-cleared { top: auto; bottom: 40px; left: 50%; width: 230px; transform: translateX(-50%); }
+
+@media (prefers-reduced-motion: reduce) { .mk-chevron { transition: none; } .mk-bars b { animation: none; } }
+
+/* The cases of a currency unfolded, three by line. */
+.row:has(> .slot > .mk-card) { flex-wrap: wrap; width: 1340px; gap: 32px 40px; }
+.mk-card { background: var(--bg-b); color: var(--text); font: var(--body-size)/1.4 var(--font-body); }
+.mk-card .mk-item { position: static; pointer-events: none; }

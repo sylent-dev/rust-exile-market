@@ -31,10 +31,12 @@ The single source of truth of the interface is the mock-up [docs/mockups/narrow-
 |---|---|---|
 | Band A | `#0f1216` | Title bar, price block, status bar; the fill of the unchecked boxes and radios and of the min–max fields ([Shapes](#shapes)). |
 | Band B | `#151a20` | Item block, offers block, settings, bug report. |
-| Band of the tabs | `#090b0d` | The tabs of the settings, 40 % darker than the title bar above, so that the two bands don't run into each other (owner, 2026-12-25). |
-| Alternate row | `#1a2028` | Every other row of the offers. |
+| Band of the tabs | `#090b0d` | The tabs of the settings and of the main window, 40 % darker than the title bar above, so that the two bands don't run into each other (owner, 2026-12-25). |
+| Alternate row | `#1a2028` | Every other row of the offers, of the item history and of the market. |
 | Control | `#1d242d` | Pills, a min–max field being typed in, the waiting countdown. |
-| Control line | `#2a3440` | Separators, hover of the pills, Copy whisper of a seller away. |
+| Control line | `#2a3440` | Separators, hover of the pills, Copy whisper of a seller away, the row under the pointer or open. |
+| Popular | `#2b2119` (`#3f2d1e` on hover and open) | The title of Popular in the Market tab (owner, 2026-12-29). |
+| Days | `#202a35`, `#252e3a`, `#29333f`, `#323d4c`, `#3a485a`, `#435268` | The bars of the price of a currency, from the oldest day. |
 | Bubble | `#20272f` | What opens over the content: the tooltip of an offer, the bubble of a new league. |
 | Darker shade | `#161b21` | The left half of the band at the bottom of the tooltip of an offer. |
 | Text | `#e3e8ef` | Main text. |
@@ -90,6 +92,7 @@ The single source of truth of the interface is the mock-up [docs/mockups/narrow-
 - **The icons of the offers move under the pointer**, in about 0.2 s with a slight overshoot: search grows by 15 %, refresh by 12 % with a quarter turn, the chevron of more offers slides down by 2 px.
 - **The buttons at the bottom of the tooltip of an offer** (owner, 2026-11-28): their label grows by 4 %, without a change of shade; the bolt of an offer of instant buyout lights up while **Check on trade** is under the pointer.
 - **What slides**, the mark under the tab of the settings and the white pill of the log in the bug report, takes 0.22 s and slows down at its end, without an overshoot (owner, 2026-11-04).
+- **A category of the market opens** in 0.46 s, its title first, then its rows one after the other, and the bars of a currency rise in 0.3 s, both slowing down at their end (owner, 2026-12-29).
 - **The veil over the game** shows and goes at once: a fade would draw its window several times (owner, 2026-12-20).
 - **The keyboard focus** has no design of its own, the default of the toolkit is kept.
 
@@ -177,7 +180,7 @@ On Linux and Windows. None on macOS, on standby: the game has a client there sin
 
 - **Only the texts that look like an item** are read: they start with the item class line of the game, in English or in French (`Item Class: `), and aren't longer than any item (16 KB or 300 lines). Any other copied text, a whisper copied by the application among them, leaves the last item shown.
 - **The same item copied again** after another text shows again, with the latest known price. Copied twice in a row with Ctrl+C, it leaves the same text in the clipboard, and the window as it is.
-- **The last 10 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; an eleventh item makes the oldest one forgotten. They are kept while the application runs, not from one launch to the next.
+- **The last 10 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; an eleventh item makes the oldest one forgotten. They are kept while the application runs, not from one launch to the next. From v0.7.0, 50 items, kept ([Item History](#item-history)).
 
 #### What is read from the copy
 
@@ -207,35 +210,46 @@ From the top: the title bar, the band of the warnings when there are any, the it
 
 ### Item History and Market
 
-The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until then, the main window shows the last item copied alone. Their layout is drawn in `docs/wireframes/item-history.excalidraw` and `docs/wireframes/market-popular.excalidraw`.
+The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until then, the main window shows the last item copied alone. The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
 
 #### What both tabs share
 
-- **A row unfolds in place** at a click anywhere on it, and folds at the next one. Opening one folds the one that was open.
-- **One chevron**, on the right of all that unfolds: to the side while folded, down once unfolded.
+- **A row unfolds in place** at a click anywhere on it, and folds at the next one. Opening one folds the one that was open. The open one stays lit, in the gray of the hover, and a dark gap closes what it unfolds.
+- **No chevron on a row** (owner, 2026-12-28): the pointer over it tells that it opens. The title of a category alone has one, to the side while folded, down once unfolded.
 - **The title of what is open** (an item, a category) stays at the top while its content scrolls, so that it folds from anywhere.
-- **The same columns**: the name, the price, then a weak detail (the age of the copy, the change of the price), then the chevron. A name too long is cut with "…", and shows whole once unfolded.
-- **A price is never written twice**: a row and its unfolded block show it once between them.
-- **The next rows** of a list come ten by ten with the double chevron of the offers, a space under it when something else follows.
+- **The same columns**: the name, the price, then a weak detail (the age of the copy, the change of the price). The backgrounds alternate from the first row.
+- **A price is never written twice**: an item open shows it in its block, no longer on its row.
+- **Every row is in the list**, scrolled with the wheel: the double chevron is kept for the offers, where it asks the trade site for more (owner, 2026-12-29).
+- **A price of low reliability**, on fewer than 10 units exchanged in the last hour, is in weak gray with its change; once unfolded, its volume is in the yellow of the warnings.
+- **The tooltip of a row** tells only what the row doesn't, after half a second (owner, 2026-12-29): why its price is gray, "Low reliability: 2 trades", unless it is open, and its whole name when the window cuts it.
 
 #### Item History
 
-- **The [last 10 items copied](#copied-texts-and-the-last-items)**, the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone. An estimate has "≈" before it; an item to estimate, not searched yet, reads "Not searched".
+- **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone. An item to estimate, not searched yet, reads "Not searched".
+- **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters. Not the offers, out of date by then.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
-- **A currency** unfolds as in the Market tab.
+- **A currency** unfolds as in the Market tab, with its price, its days and its volume at the time of the copy.
+- **Clear history** (owner, 2026-12-28) is in a band over the list, across from the number of items ("24 items"), always in view: red under the pointer, without a question nor a tooltip. The invitation of the first launch comes back, with a bubble: "24 items cleared.", **Undo**.
 - **Before the first item**, the tab shows the invitation of the [window layout](#window-layout).
 
 #### Market
 
 - **From the top**: the search, **Popular**, then the categories of the currency exchange of the game, each with the number of its currencies. Popular alone is open at the opening; one category is open at a time.
-- **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in Currency too.
-- **The categories**: Currency, Essences, Delirium, Breach, Abyss, Atziri's Temple, Fragments, Runes, Ritual, Soul Cores, Idols, Uncut Gems, Expedition (with Verisium), Lineage Gems and Conquerors.
-- **A category open** shows its currencies from the most exchanged, by the value exchanged in the last hour, without a sort menu.
-- **The search** looks in every category, and its results take the place of the list.
-- **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price. A currency without a price reads "No price yet".
+- **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in their category too. Its ground is slightly orange, since it isn't a category of the game (owner, 2026-12-29).
+- **The categories**: Currency, the most looked at, then the others from A to Z in the language of the player (owner, 2026-12-29): Abyss, Atziri's Temple, Breach, Conquerors, Delirium, Essences, Expedition (with Verisium), Fragments, Idols, Lineage Gems, Ritual, Runes, Soul Cores and Uncut Gems.
+- **The title of a category**: its name on one gray out of two, into which fades a band of the art of its mechanic, on the right ([Images](docs/images.md)).
+- **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked (owner, 2026-12-29).
+- **A category open** shows its currencies from the most exchanged, by the value exchanged in the last hour, without a sort menu. The rows keep their place when the prices refresh, until it is opened again, so that none moves under a click (owner, 2026-12-29).
+- **The search**, a flat band as wide as the window, looks in every category, and its results take the place of the list.
+  - **Their order**: the names that start with the text typed, then those with a word that does, then the others, each from the most exchanged. Two letters are enough for most of the 100 most exchanged currencies (measured on 2026-12-28); by the value exchanged alone, the Exalted Orb would always stay behind the Perfect Exalted Orb.
+- **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price, however large. A currency without a price reads "No price yet"; one with a single day of prices has no change.
 - **The orb of a price** is the one it reads best in: Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs. When two or more make one orb, the price is turned around: "4.2 = 1 ex". No currency is priced in itself: the Divine Orb is in Chaos Orbs, the Chaos Orb in Exalted Orbs, the Exalted Orb in Divine Orbs ("347 = 1 div").
-- **A currency unfolded** shows the curve of its last 7 days, the units exchanged in the last hour, its price in the other orbs, and **Search offers**, whose offers come under it. No tooltip: it would keep the pointer from the next currency.
+- **A currency unfolded** (owner, 2026-12-29):
+  - **on the left, a bar per day for 7 days**, the older the fainter, the last one, the price of the row, in the color of the change, gray for a price of low reliability. A price that moves by less than 10 % stays nearly flat, and a day without a price leaves its place empty.
+  - **under the bars**, the price of the first day on the left, "Dec 22: 509 div", that of the bar under the pointer in its place, and the last date on the right. Dates, never "7 days ago" nor "now": the history keeps them for days.
+  - **on the right**, "Also worth", its price in the other orbs, and "Exchanged", the units exchanged in the last hour: "180/h", the same in every language.
+  - **at the bottom**, the search of the offers, as under an item, whose offers come there.
 
 ### Window over the game
 
@@ -243,7 +257,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 
 #### Opening, content and place
 
-- **Every Ctrl+D opens it**, even on the item it already shows; on another item, it moves beside that one. On an empty cell, nothing opens.
+- **Every Ctrl+D opens it**, even on the item it already shows; on another item, it moves beside that one. On an empty cell, nothing opens ([the market](#the-market-over-the-game) from v0.7.0).
 - **A marker in the clipboard**: just before the copy, the hotkey replaces the item in the clipboard with "Exile Market: copying an item from the game", kept out of the history of the clipboard, since the same item copied again would change nothing in it. Any other text stays. When the game copies nothing, the marker stays in place of the item.
 - **When it can't open at the right place**, the item only shows in the main window, and an open window over the game closes rather than show it beside another item: the pointer or the window of the game can't be read, or the clipboard can't be prepared. When the clicks that close it can't be read, it no longer opens, written to the log.
 - **A Ctrl+C** only updates the main window, and closes the window over the game, which would show an item beside one it isn't (owner, 2026-11-01).
@@ -305,6 +319,19 @@ In each state, the game left closes it, and Ctrl+D on another item opens it ther
 #### Display mode
 
 The game must be in windowed fullscreen or in a window. In exclusive fullscreen, Ctrl+D copies nothing and D reaches the game (checked by the owner on 2026-11-01). The empty window, the README, the download page and the release notes say it.
+
+#### The market over the game
+
+Built in v0.7.0 ([roadmap](roadmap.md)): until then, nothing opens without an item. Settled by the owner on 2026-12-28, drawn in `docs/wireframes/market-overlay.excalidraw`.
+
+- **Ctrl+D with no item under the cursor** opens the search and Popular of the [Market tab](#market), with the same rows and the same unfolded block, neither tabs nor categories, over the status bar. An item that comes later takes its place.
+- **Where**: beside the cursor, its top level with it, or higher when ten results wouldn't fit under it. This top is chosen once, so that the search never moves while the player types; a currency unfolded past the bottom scrolls.
+- **The search has the keyboard from the opening**, without a click. Should Windows refuse it, a click in the search gives it.
+- **The first letter typed pins the window**, as a click in it does: the cursor may leave, and the veil shows. Before it, the window [closes by moving away](#closing-by-moving-away), so that a Ctrl+D missed in a fight soon gives the keys back.
+- **While text is typed**, the results take the place of Popular, ten in view, the others with the wheel. Without any: "No currency found for “anul”".
+- **Enter** unfolds the first result, lit like a hovered row; ↓ and ↑ light another one. The search keeps the keyboard, for another name.
+- **Esc** closes the window at once, whatever is typed, and gives the keyboard back to the game.
+- **The status bar** says where the keys go with the two lines of a [single screen](#on-a-single-screen), and shows the ages of the sources once the game has the keyboard.
 
 ### Item block
 

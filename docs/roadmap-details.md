@@ -6,18 +6,14 @@ What each step of the [roadmap](../roadmap.md) that isn't started yet must cover
 
 Owner, 2026-12-23; before the post on Reddit, the players waiting for it most by the owner's guess; after 20c5, which settles how the window over the game closes; with 25a (below), whose volume and line of the 7 days its rows may show.
 
-The prices of the currencies with no item to copy, as the economy pages of the price sites show them (none named in the interface). Ctrl+D in the game with no item under the pointer opens, near the pointer, a window over the game with a search bar and the player's favorite currencies, for the moments a price is needed with nothing to copy (the owner's: an expedition); and the main window gets two parts in tabs, the item and the market, the tabs in the main window alone, never over the game. Drawn before it is coded (owner, 2026-12-23): the structure, the wireframes, then the mock-up.
+The prices of the currencies with no item to copy, as the economy pages of the price sites show them (none named in the interface). Ctrl+D in the game with no item under the pointer opens, near the pointer, a window over the game with a search bar and the most popular currencies, for the moments a price is needed with nothing to copy (the owner's: an expedition); and the main window gets two parts in tabs, the item and the market, the tabs in the main window alone, never over the game. Drawn before it is coded (owner, 2026-12-23): the structure, the wireframes, then the mock-up.
 
-The owner's choices of 2026-12-23: the favorites, which the player manages, shown at the opening, and the search bar alone while there is none; a search shows ten results, then "…" for the others; the hotkey of the price check, with a setting for the player who wants a key of its own for the market; the window near the pointer; the keyboard taken at the opening, so that the player types at once, Esc giving it back to the game and closing the window (Claude Code's advice, on a probe first).
+The owner's choices of 2026-12-23, beside what `specs.md` holds: the hotkey of the price check, with a setting for the player who wants a key of its own for the market.
 
-The two tabs of the main window are settled (owner, 2026-12-28): [Item History and Market](../specs.md#item-history-and-market). Left for later:
+The two tabs of the main window and the window over the game are settled (owner, 2026-12-28 and 2026-12-29): [Item History and Market](../specs.md#item-history-and-market), [The market over the game](../specs.md#the-market-over-the-game). Left for later:
 
-- **The favorites**, after the search: they start with the three orbs of Popular; when they take its place (from five of them, or by a setting) is decided then.
-- **For the mock-up**: a faint background on the line of each category, in its color (Delirium gray, Breach purple, Abyss green, Atziri's Temple red), in three leads: the icon of one of its currencies enlarged, images of the game, a texture of our own. The images of the game are tried outside Git, the repository being public, and never taken from the game files, which the [terms](https://www.pathofexile.com/developer/docs) forbid a program to touch; keeping them would change the rule of [Images](images.md).
-- **To settle with it**: a mark on the row of a price of low reliability, the rows that keep their order when the prices refresh, and the order and the names of the categories, checked in the game by the owner.
+- **The art of twelve categories**, stand-ins today ([Images](images.md)): the owner takes captures in the game little by little, and nothing waits for them. A band is cut at 800 × 134 px.
 - **The icons** of the 34 items the trade site added with 1.0 (Conquerors among them), taken again by `tools/exchange-icons`: an offer priced in one of them is left out of the list until then.
-
-To decide on the mock-up of the window over the game (the owner's "to see"): a setting that picks the categories shown, by league mechanic (the 14 groups of `assets/exchange/currencies.ndjson`: Currency, Fragments, Verisium, Runes, Expedition and the others); a few rows shown without a search, the dearest or the most traded lately; the columns of a row (Claude Code's advice: the icon, the name, the price, the change over 7 days); a click on a row (the advice: its price block, as if the currency were copied); what the market of the main window shows that the one over the game doesn't.
 
 What the application has already (read on 2026-12-23): the icons of the 771 items of the currency exchange, with their English and French names and their group ([Images](images.md)), and the prices of the league from poe2scout, refreshed every hour (630 currencies of Conquerors of Wraeclast that day, each with its price, the units exchanged in the last hour and its daily prices of the last days): the market makes no request of its own and needs no new image.
 
@@ -25,11 +21,10 @@ What it changes: a Ctrl+D on an empty cell opens nothing today, the copy waited 
 
 The skill gems, which no currency list prices, are out of it ([backlog.md](../backlog.md), Features; 26f until 2026-12-24).
 
-After 26a, under way in the [roadmap](../roadmap.md), four sub-steps and 25a2, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
+After 26b, under way in the [roadmap](../roadmap.md), three sub-steps and 25a2, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
 
-- **26b, the wireframes, the mock-up and `specs.md`** (model: Opus 5.6; a pull request without code): the window over the game (the search and what Enter does in it, with the keyboard from its opening or, should Windows refuse it, from a click; the favorites, the ten results, no favorite yet, the line of the keyboard), the Market tab of the main window, the settings of the market, the pill **Show the market** of a copied currency (25a) in two or three leads (the volume, a small line of the 7 days drawn by hand rather than `egui_plot` in the 420 px of the narrow layout), each open decision with its control. Two decisions from 26a1 ([poe2scout usage](poe2scout-usage.md)): the volume by day, which costs no request, or over the last 24, 48 or 72 hours, one request per currency looked at; the words of "Low reliability: 3 trades", which counts the units exchanged.
-- **26c, the favorites and the search** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, ten results, the favorites kept in the settings file.
-- **26d, the tabs Item History and Market of the main window** (model: Opus 5.6).
+- **26c, the search of the currencies** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, in the order of `specs.md`, their category, the days with their dates and their quantities (`PriceLogs`). Nothing saved.
+- **26d, the tabs Item History and Market of the main window** (model: Opus 5.6), the history of 50 items kept from one launch to the next in a sub-step of its own ([Technical choices](technical-choices.md#item-history-step-26d)).
 - **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own.
 
 ## 25a, the market of the currencies
@@ -38,7 +33,7 @@ Owner, 2026-12-20; a part of step 25 brought before it, done with step 26 since 
 
 For an item of the currency exchange, a pill **Show the market** (beside **Show filters** where an item has it; its place on the mock-up): how much of it was traded in the last 24, 48 or 72 hours, and its price over the last 7 days, from poe2scout. The currencies only, the other items later, little by little (owner, 2026-12-20): the trade site never tells an offer sold (gone, it may have been sold, withdrawn or priced again), and watching it in the background is out of its guardrails, so that a rare has no source of its sales; poe2scout counts the offers of a unique, not its sales.
 
-- **25a2, the pill and its block** (model: Opus 5.6): the code, after 26d, which draws the line of the 7 days first; split once the API is known.
+- **25a2, the pill and its block** (model: Opus 5.6): the code, after 26d, which draws the bars of the 7 days first; split once the API is known.
 
 ## 21a, the Windows executable signed
 
