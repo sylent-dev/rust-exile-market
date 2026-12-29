@@ -6,6 +6,7 @@ mod active_window;
 mod copy;
 mod escape;
 mod in_game;
+mod system_hotkeys;
 
 pub use copy::{CopySender, SENT_AT};
 pub use in_game::InGame;

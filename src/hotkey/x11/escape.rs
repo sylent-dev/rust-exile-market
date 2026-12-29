@@ -9,8 +9,7 @@
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Weak};
 
-use global_hotkey::GlobalHotKeyManager;
-
+use super::system_hotkeys::SystemHotkeys;
 use crate::hotkey::escape::{self, Asked, EscapeGrab};
 
 /// Takes Esc from the game while the window over the game asks for it, on a thread of its own
@@ -23,14 +22,14 @@ pub struct EscapeKey {
 }
 
 impl EscapeKey {
-    /// Starts the thread, which grabs Esc with `manager`; without it, written to the log, Esc
+    /// Starts the thread, which grabs Esc with `hotkeys`; without it, written to the log, Esc
     /// stays the game's.
-    pub fn start(manager: &Arc<GlobalHotKeyManager>) -> Self {
+    pub fn start(hotkeys: &Arc<SystemHotkeys>) -> Self {
         let (orders, received) = std::sync::mpsc::channel();
-        let manager = Arc::downgrade(manager);
+        let hotkeys = Arc::downgrade(hotkeys);
         let started = std::thread::Builder::new()
             .name("escape-key".to_owned())
-            .spawn(move || carry_out(&received, &manager));
+            .spawn(move || carry_out(&received, &hotkeys));
         let orders = match started {
             Ok(_) => Some(orders),
             Err(error) => {
@@ -61,17 +60,17 @@ impl EscapeKey {
 
 /// Grabs and releases Esc as `orders` say, until they end or the hotkeys of the system are
 /// dropped.
-fn carry_out(orders: &Receiver<bool>, manager: &Weak<GlobalHotKeyManager>) {
+fn carry_out(orders: &Receiver<bool>, hotkeys: &Weak<SystemHotkeys>) {
     let mut grab = EscapeGrab::default();
     while let Ok(first) = orders.recv() {
         let wanted = last_order(first, orders);
-        let Some(manager) = manager.upgrade() else {
+        let Some(hotkeys) = hotkeys.upgrade() else {
             return;
         };
         grab.follow(
             wanted,
-            || manager.register(escape::hotkey()),
-            || manager.unregister(escape::hotkey()),
+            || hotkeys.grab(escape::hotkey()),
+            || hotkeys.release(escape::hotkey()),
         );
     }
 }

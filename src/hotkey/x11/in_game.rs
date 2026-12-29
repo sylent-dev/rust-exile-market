@@ -8,15 +8,16 @@ use global_hotkey::GlobalHotKeyManager;
 
 use super::active_window::follow_active_window;
 use super::escape::EscapeKey;
+use super::system_hotkeys::SystemHotkeys;
 use crate::hotkey::{EventSender, GameEvent, Shortcut, grab};
 
 /// The hotkeys of the system, shared on Linux with the thread that grabs the key while the game is
 /// the active window, which stops at the next change of the active window once they are dropped.
-type Manager = Arc<GlobalHotKeyManager>;
+type SharedHotkeys = Arc<SystemHotkeys>;
 
 /// The grab of the key, shared on Linux between the thread that follows the active window and the
 /// thread of the window, which turns the hotkey on or off and reads whether its key is taken.
-/// Held across `register` and `unregister`, which wait for the thread of `global-hotkey`, so that
+/// Held across the grab and the release, which wait for the thread of `global-hotkey`, so that
 /// whether the hotkey is on, its key held and its failure change together; never locked by the
 /// handler of the hotkey events, nor while calling out (the wake of the window).
 type SharedGrab = Arc<Mutex<grab::Grab>>;
@@ -24,10 +25,11 @@ type SharedGrab = Arc<Mutex<grab::Grab>>;
 /// The hotkey grabbed only while the game is the active window, followed by a thread of its own
 /// until it is dropped.
 pub struct InGame {
-    manager: Manager,
+    hotkeys: SharedHotkeys,
     grab: SharedGrab,
     /// [`grab::Grab::taken`], written under the lock of the grab and read by each frame without
-    /// it: the follow thread holds the lock while `global-hotkey` answers, up to 50 ms.
+    /// it: the follow thread holds the lock while `global-hotkey` answers, up to 50 ms an order,
+    /// two for a grab refused, which is released.
     taken: SharedTaken,
     /// Esc, taken from the game while the window over the game asks for it.
     escape: EscapeKey,
@@ -45,13 +47,13 @@ impl InGame {
         on: bool,
         events: EventSender,
     ) -> Self {
-        let manager = Arc::new(manager);
+        let hotkeys = Arc::new(SystemHotkeys::new(manager));
         let grab = Arc::new(Mutex::new(grab::Grab::new(on, shortcut)));
         let taken = SharedTaken::default();
-        grab_in_game(&manager, &grab, &taken, events);
-        let escape = EscapeKey::start(&manager);
+        grab_in_game(&hotkeys, &grab, &taken, events);
+        let escape = EscapeKey::start(&hotkeys);
         Self {
-            manager,
+            hotkeys,
             grab,
             taken,
             escape,
@@ -66,27 +68,23 @@ impl InGame {
 
     /// Turns the hotkey on or off at once.
     pub fn turn(&mut self, on: bool) {
-        let manager = &self.manager;
+        let hotkeys = &self.hotkeys;
         let mut grab = self.lock();
         let hotkey = grab.keys().hotkey();
-        grab.turn(
-            on,
-            || manager.register(hotkey),
-            || manager.unregister(hotkey),
-        );
+        grab.turn(on, || hotkeys.grab(hotkey), || hotkeys.release(hotkey));
         self.taken.store(grab.taken(), Ordering::Relaxed);
     }
 
     /// Replaces its keys at once; the keys of the grab after the change, the previous ones when
     /// they couldn't be released.
     pub fn change_keys(&mut self, keys: Shortcut) -> Shortcut {
-        let manager = &self.manager;
+        let hotkeys = &self.hotkeys;
         let mut grab = self.lock();
         let previous = grab.keys().hotkey();
         grab.change_keys(
             keys,
-            || manager.register(keys.hotkey()),
-            || manager.unregister(previous),
+            || hotkeys.grab(keys.hotkey()),
+            || hotkeys.release(previous),
         );
         self.taken.store(grab.taken(), Ordering::Relaxed);
         grab.keys()
@@ -104,18 +102,23 @@ impl InGame {
 }
 
 /// Grabs the keys of `grab` only while the game is the active window, followed on a thread of its
-/// own until `manager` is dropped, so that Ctrl+D stays to the other windows; the window is told
+/// own until `hotkeys` is dropped, so that Ctrl+D stays to the other windows; the window is told
 /// through `events` when the game is left for another window ([`grab::leaves_game`]), which
 /// closes the window over the game, and woken when its key becomes taken or free, which it
 /// tells. When the X server can't be reached, the hotkey stays off, written to the log; when
 /// the desktop doesn't tell its active window, it is grabbed for every window.
-fn grab_in_game(manager: &Manager, grab: &SharedGrab, taken: &SharedTaken, events: EventSender) {
-    let manager = Arc::downgrade(manager);
+fn grab_in_game(
+    hotkeys: &SharedHotkeys,
+    grab: &SharedGrab,
+    taken: &SharedTaken,
+    events: EventSender,
+) {
+    let hotkeys = Arc::downgrade(hotkeys);
     let grab = Arc::clone(grab);
     let taken = Arc::clone(taken);
     let mut last_active = grab::LastActive::default();
     let followed = follow_active_window(move |active| {
-        let Some(manager) = manager.upgrade() else {
+        let Some(hotkeys) = hotkeys.upgrade() else {
             return false;
         };
         // Told before the key is released, which waits for `global-hotkey`: the window over the
@@ -128,11 +131,7 @@ fn grab_in_game(manager: &Manager, grab: &SharedGrab, taken: &SharedTaken, event
             let mut grab = grab.lock().unwrap_or_else(PoisonError::into_inner);
             // The keys of the moment: the player may have replaced them.
             let hotkey = grab.keys().hotkey();
-            grab.follow(
-                active,
-                || manager.register(hotkey),
-                || manager.unregister(hotkey),
-            );
+            grab.follow(active, || hotkeys.grab(hotkey), || hotkeys.release(hotkey));
             let now = grab.taken();
             taken.swap(now, Ordering::Relaxed) != now
         };
