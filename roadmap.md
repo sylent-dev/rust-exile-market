@@ -22,8 +22,6 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26b2, the mock-up of the tabs Item History and Market** (#388).
   - [x] **26b3, the mock-up of the window over the game** (#389).
   - [x] **26b4, a copied currency** (#389).
-- [x] **22ai, the keys given back at once on Linux** (#390)
-- [x] **Release v0.6.2** (Fable 5.2): 22ai, and `zbus` updated to 5.19.2 for the fix of its advisory, in this version on the owner's word (2026-12-29); its security audit limited to the changes since v0.6.1 (Fable 5.2, 12 minutes, 232,726 tokens), which found that fix.
 - [ ] **26c, the search of the currencies** (Opus 5.6)
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)
@@ -58,6 +56,7 @@ The detail of each step is in the [archive](docs/roadmap-archive.md) (`grep -n '
 - **v0.5.0** (2026-12-25): 20c1 to 20c4 (#352, #353), 1.0d and 1.0e (#354 to #357), 20c5b and 20c5c (#358), 20c5e1 (#359), 20d1 and 20d2 (#360, #361), 20c5d and 20c5e2 (#362), 20c5f (#365).
 - **v0.6.0** (2026-12-27): 20e (#367), 22ae (#368), 22ag (#369), 22x (#370), the refactoring pass before v0.6.0 (Q1 to Q8, #371 to #377 and #379), D1 (#378).
 - **v0.6.1** (2026-12-27): 22ah (#382).
+- **v0.6.2** (2026-12-29): 22ai (#390).
 
 ## Models
 
