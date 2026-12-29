@@ -80,7 +80,7 @@ const mkWin = state => {
   const body = !market && state.cleared ? `${ovEmptyNote}${mkCleared}`
     : !market && state.before ? ovEmptyNote
     : `${market ? mkSearchField(state, lang) : band}<div class="mk-body app-scroller">${market ? mkList(state, lang) : mkHistory(state, lang)}</div><span class="app-scroll-bar"></span>`;
-  return `<div class="win mk-win ${state.low ? "is-low" : ""}">${rpTopBar({ fr: lang === "fr" }).replaceAll("Forbidden Rites", "Conquerors of Wraeclast")}`
+  return `<div class="win mk-win ${state.low ? "is-low" : ""} ${state.look?.name || ""}">${rpTopBar({ fr: lang === "fr" }).replaceAll("Forbidden Rites", "Conquerors of Wraeclast")}`
     + `<div class="sb-tabs">${tabs}<i class="sb-mark"></i></div>${body}`
     + `${status}</div>`;
 };
@@ -156,7 +156,9 @@ document.addEventListener("click", event => {
     mkRedraw(slot);
     slot.querySelector("[data-mk-input]").focus();
   } else if (hit("category")) {
-    mkLift(slot, hit("category").dataset.mkCategory);
+    const name = hit("category").dataset.mkCategory;
+    if (state.look?.list) return mkLookSwap(slot, name);
+    mkLift(slot, name);
     mkLiftPlay(slot);
   } else if (hit("row")) {
     const key = hit("row").dataset.mkRow;
