@@ -23,7 +23,7 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26b3, the mock-up of the window over the game** (#389).
   - [x] **26b4, a copied currency** (#389).
 - [x] **22ai, the keys given back at once on Linux** (#390)
-- [ ] **Release v0.6.2** (Fable 5.2): 22ai alone, its security audit limited to the changes since v0.6.1.
+- [x] **Release v0.6.2** (Fable 5.2): 22ai, and `zbus` updated to 5.19.2 for the fix of its advisory, in this version on the owner's word (2026-12-29); its security audit limited to the changes since v0.6.1 (Fable 5.2, 12 minutes, 232,726 tokens), which found that fix.
 - [ ] **26c, the search of the currencies** (Opus 5.6)
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)
