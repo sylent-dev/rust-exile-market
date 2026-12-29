@@ -9,6 +9,7 @@
 mod app;
 mod bug_report;
 mod clipboard;
+mod dates;
 mod exchange_currencies;
 mod files;
 mod filters;
