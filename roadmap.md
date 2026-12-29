@@ -22,11 +22,12 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26b2, the mock-up of the tabs Item History and Market** (#388).
   - [x] **26b3, the mock-up of the window over the game** (#389).
   - [x] **26b4, a copied currency** (#389).
-- [x] **26c, the search of the currencies** (Opus 5.6; split accepted by the owner on 2026-12-29): the logic apart from the window, which shows nothing new before 26d; two pull requests, a stop after each sub-step, one code review each; no hand test.
+- [ ] **26c, the search of the currencies** (#393, #394).
   - [x] **26c1, the days of a price** (#393).
   - [x] **26c2, the categories** (#393).
-  - [x] **26c3, the search** (second pull request): (1) the names found whatever their accents and their case; (2) the currencies from the most exchanged, at their usual price; (3) the results in the order of `specs.md`, a category too.
-  - [x] **26c4, the price of a row** (same pull request): (1) the orb it reads best in, turned around or not, and its worth in the others; (2) its change over 7 days in that orb.
+  - [x] **26c3, the search** (#394).
+  - [x] **26c4, the price of a row** (#394).
+  - [ ] **26c5, the offers of a currency among the items** (Opus 5.6; owner, 2026-12-30; its own pull request, one code review, no hand test): the trade site refuses the searches of its currency exchange sent without an account, and answers those of the same currency among the items. After the approval of the mock-up: (1) the search by its name, in the orb its price reads best in, from half that price; (2) its rows, the price of one and the size of the stack; (3) the search of the currency exchange taken out, its page still opened by Check on trade.
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0**, then **Release v0.7.0** (Opus 5.6)
