@@ -40,7 +40,8 @@ const mkOrb = key => orb(key === "c" ? "chaos" : key);
 // An amount before its orb, as in the offers; turned around, "395 = 1" before it.
 const mkPrice = (value, orbKey, turned) => `<span class="mk-price">${value}${turned ? " <i>= 1</i>" : ""}${mkOrb(orbKey)}</span>`;
 
-// `key`, what a click on the row unfolds: one row at a time.
+// `key`, what a click on the row unfolds: one row at a time. No chevron, as in the item history: it is kept for the
+// categories (owner, 2026-12-29).
 const mkRow = (currency, { key, open, even, lang }) => {
   const t = MK_TEXT[lang];
   const icon = currency.id ? `<img src="../../assets/exchange/${currency.id}.png" alt="">` : `<span class="mk-no-icon"></span>`;
@@ -49,7 +50,7 @@ const mkRow = (currency, { key, open, even, lang }) => {
     : mkPrice(currency.value, currency.orb, currency.turned)
       + `<span class="mk-change ${currency.change > 0 ? "is-up" : currency.change < 0 ? "is-down" : ""}">${sign}${Math.abs(currency.change)}%</span>`;
   return `<div class="mk-row ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-row="${key}" title="${currency[lang]}">${icon}`
-    + `<span class="mk-name">${currency[lang]}</span>${price}<span class="mk-chevron">${ICON.chevron(12)}</span></div>`;
+    + `<span class="mk-name">${currency[lang]}</span>${price}</div>`;
 };
 
 // An amount as the application writes it (src/format.rs): three digits at most, then K and M.
@@ -137,7 +138,9 @@ const mkRows = (currencies, list, state, lang) => {
   const rows = shown.map((currency, index) => {
     const key = `${list}/${currency.en}`;
     const open = state.row === key;
-    return mkRow(currency, { key, open, even: index % 2 === 1, lang }) + (open ? mkDetail(currency, { searched: state.searched, lang, still: state.still }) : "");
+    // The backgrounds and what closes an open row are those of the item history.
+    const row = mkRow(currency, { key, open, even: index % 2 === 0, lang });
+    return open ? `<div class="mk-opened">${row}${mkDetail(currency, { searched: state.searched, lang, still: state.still })}<div class="mk-gap"></div></div>` : row;
   }).join("");
   return rows + (currencies.length > shown.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
 };
