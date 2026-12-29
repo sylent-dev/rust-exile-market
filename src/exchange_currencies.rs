@@ -1,30 +1,33 @@
 //! The items of the currency exchange of the trade site, the currencies an offer may be
-//! priced in: their icon and their names in English and French, embedded from
-//! `assets/exchange/` (taken by `tools/exchange-icons`, see `docs/images.md`), so that they
-//! show without a download.
+//! priced in: their icon, their names in English and French and their category in the game,
+//! embedded from `assets/exchange/` (taken by `tools/exchange-icons`, see `docs/images.md`), so
+//! that they show without a download.
 
-use std::collections::HashMap;
+mod category;
+
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use serde::Deserialize;
 
 use crate::language::{Language, PerLanguage};
+pub use category::Category;
+use category::Group;
 
 include!(concat!(env!("OUT_DIR"), "/exchange_icons.rs"));
 
 /// The names and groups of the icons, one item per line.
 const INDEX: &str = include_str!("../assets/exchange/currencies.ndjson");
-/// The group of the waystones, whose offers are left out: a waystone isn't stackable, a price
-/// in waystones pollutes the market.
-const WAYSTONES: &str = "Waystones";
 
 /// An item of the currency exchange.
 #[derive(Debug, PartialEq, Eq)]
 pub struct ExchangeCurrency {
     /// Its id on the trade site, e.g. `vaal`.
     pub id: String,
-    /// Its group on the trade site, e.g. `Currency`, `Waystones`.
-    group: String,
+    /// Its category in the currency exchange of the game; none for a waystone alone.
+    pub category: Option<Category>,
+    /// The trade site no longer lists it: the game may still have it, or not.
+    pub is_gone: bool,
     names: PerLanguage<String>,
     /// Its icon, a PNG.
     pub icon: &'static [u8],
@@ -42,15 +45,17 @@ impl ExchangeCurrency {
 #[derive(Deserialize)]
 struct Entry {
     id: String,
-    group: String,
+    group: Group,
     english: String,
     french: String,
+    #[serde(default, rename = "gone")]
+    is_gone: bool,
 }
 
-static CURRENCIES: LazyLock<HashMap<String, ExchangeCurrency>> = LazyLock::new(|| read(INDEX));
+static CURRENCIES: LazyLock<BTreeMap<String, ExchangeCurrency>> = LazyLock::new(|| read(INDEX));
 
 /// The items of `index` that have an icon, by id.
-fn read(index: &str) -> HashMap<String, ExchangeCurrency> {
+fn read(index: &str) -> BTreeMap<String, ExchangeCurrency> {
     index
         .lines()
         .filter_map(|line| {
@@ -60,8 +65,9 @@ fn read(index: &str) -> HashMap<String, ExchangeCurrency> {
             Some((
                 entry.id.clone(),
                 ExchangeCurrency {
+                    category: Category::of(&entry.id, entry.group, &entry.english),
                     id: entry.id,
-                    group: entry.group,
+                    is_gone: entry.is_gone,
                     names: PerLanguage {
                         english: entry.english,
                         french: entry.french,
@@ -87,13 +93,20 @@ pub fn known(id: &str) -> bool {
     CURRENCIES.contains_key(id)
 }
 
-/// The currency `id` of a price, when the application shows its offers: one it knows, never
-/// a waystone (owner's choice on 2026-11-01, see specifications, Offers block).
+/// The items the application knows, by id, the waystones among them.
+#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
+pub fn all() -> impl Iterator<Item = &'static ExchangeCurrency> {
+    CURRENCIES.values()
+}
+
+/// The currency `id` of a price, when the application shows its offers: one it knows, never a
+/// waystone, which isn't stackable: a price in waystones pollutes the market (owner's choice on
+/// 2026-11-01, see specifications, Offers block).
 #[must_use]
 pub fn shown(id: &str) -> Option<&'static ExchangeCurrency> {
     CURRENCIES
         .get(id)
-        .filter(|currency| currency.group != WAYSTONES)
+        .filter(|currency| currency.category.is_some())
 }
 
 #[cfg(test)]
@@ -148,6 +161,90 @@ mod tests {
         assert!(!known("not-a-currency"));
         assert_eq!(shown("waystone-12"), None);
         assert_eq!(shown("not-a-currency"), None);
+    }
+
+    /// Recorded on 2026-12-29, the items gone from the trade site among them: a run of the tool
+    /// that moves these numbers brings items whose category is to check on the page `moved` names.
+    #[test]
+    fn each_category_holds_its_items() {
+        let recorded = [
+            (Some(Category::Currency), 38),
+            (Some(Category::Abyss), 25),
+            (Some(Category::AtzirisTemple), 19),
+            (Some(Category::Breach), 34),
+            (Some(Category::Conquerors), 22),
+            (Some(Category::Delirium), 30),
+            (Some(Category::Essences), 84),
+            (Some(Category::Expedition), 60),
+            (Some(Category::Fragments), 28),
+            (Some(Category::Idols), 36),
+            (Some(Category::LineageGems), 76),
+            (Some(Category::Ritual), 35),
+            (Some(Category::Runes), 213),
+            (Some(Category::SoulCores), 47),
+            (Some(Category::UncutGems), 42),
+            // The waystones.
+            (None, 16),
+        ];
+
+        let counted = recorded.map(|(category, _)| {
+            (
+                category,
+                all().filter(|item| item.category == category).count(),
+            )
+        });
+
+        assert_eq!(counted, recorded);
+        assert_eq!(
+            counted.iter().map(|(_, count)| count).sum::<usize>(),
+            all().count()
+        );
+    }
+
+    /// An id the trade site no longer has, or whose group is right by now, would stay in the list
+    /// unseen.
+    #[test]
+    fn each_item_the_game_puts_elsewhere_than_the_trade_site_is_in_the_index() {
+        let entries = INDEX
+            .lines()
+            .map(|line| serde_json::from_str::<Entry>(line).expect("a line of the index"));
+        let moved: Vec<Entry> = entries
+            .filter(|entry| category::moved(&entry.id).is_some())
+            .collect();
+
+        assert_eq!(moved.len(), 27);
+        for entry in moved {
+            let by_group = Category::of_group(entry.group, &entry.english);
+            assert_ne!(category::moved(&entry.id), by_group, "{}", entry.id);
+        }
+    }
+
+    #[test]
+    fn a_category_is_that_of_the_game_not_the_group_of_the_trade_site() {
+        for (id, category) in [
+            ("divine", Category::Currency),
+            // Of the group Ritual.
+            ("omen-of-whittling", Category::Ritual),
+            ("omen-of-light", Category::Abyss),
+            ("primate-idol", Category::Idols),
+            // Of the group Vaal.
+            ("soul-core-of-jiquani", Category::SoulCores),
+            ("architects-orb", Category::AtzirisTemple),
+            // Of the group Verisium.
+            ("runic-alloy", Category::Expedition),
+        ] {
+            assert_eq!(shown(id).expect("an item").category, Some(category), "{id}");
+        }
+    }
+
+    #[test]
+    fn an_item_gone_from_the_trade_site_is_known_as_such() {
+        let is_gone = |id| shown(id).expect("an item").is_gone;
+
+        assert_eq!(
+            [is_gone("diallas-desire"), is_gone("divine")],
+            [true, false]
+        );
     }
 
     #[test]

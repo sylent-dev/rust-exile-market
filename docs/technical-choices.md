@@ -260,6 +260,12 @@ What the code of step 26e keeps from it:
 
 **Reason.** Standard locations on each system. A crash while saving never leaves half a settings file. eframe brings the window back onto a connected screen when its screen is gone, which the application can't do itself: the screens are unknown before the window opens (decided on 2026-10-24).
 
+## Categories of the currencies
+
+**Choice.** The group of each item on the trade site (`assets/exchange/currencies.ndjson`), and 27 exceptions by hand (`src/exchange_currencies/category.rs`)
+
+**Reason.** The game shows its own categories, which no service gives in its answers: the groups of the trade site agree with them for 703 of 730 items, compared one by one on 2026-12-29 with [the page of poe2db](https://poe2db.tw/us/Currency_Exchange). To compare again when `tools/exchange-icons` brings new items: the test of the numbers of each category fails then.
+
 ## Item history (step 26d)
 
 **Choice.** A JSON file with a version (`files::write_versioned_json`), in the folder of the log rather than in the cache; a file of another version is dropped whole

@@ -5,7 +5,7 @@
 //! [`Translator`], the only place that knows the names of its arguments. A few messages
 //! without arguments are read by such a method too, which chooses them or puts them in a
 //! longer text (`ids.rs`). These methods are in one file per block of the interface:
-//! [`window`], [`item`], [`stats`], [`prices`] and [`offers`]; the times they write, in
+//! [`window`], [`item`], [`stats`], [`prices`], [`offers`] and [`market`]; the times they write, in
 //! [`durations`].
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
@@ -16,6 +16,7 @@ use crate::language::{Language, PerLanguage};
 mod durations;
 mod ids;
 mod item;
+mod market;
 mod offers;
 mod prices;
 mod stats;
