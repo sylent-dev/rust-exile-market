@@ -241,8 +241,9 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **The title of a category**: its name on one gray out of two, into which fades a band of the art of its mechanic, on the right ([Images](docs/images.md)).
 - **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked (owner, 2026-12-29).
 - **A category open** shows its currencies from the most exchanged, by the value exchanged in the last hour, without a sort menu. The rows keep their place when the prices refresh, until it is opened again, so that none moves under a click (owner, 2026-12-29).
-- **The search**, a flat band as wide as the window, looks in every category, and its results take the place of the list.
+- **The search**, "Search a currency or a category", a flat band as wide as the window, looks in every category, and its results take the place of the list.
   - **Their order**: the names that start with the text typed, then those with a word that does, then the others, each from the most exchanged. Two letters are enough for most of the 100 most exchanged currencies (measured on 2026-12-28); by the value exchanged alone, the Exalted Orb would always stay behind the Perfect Exalted Orb.
+  - **A category** (owner, 2026-12-29), found by the start of a word of its name, in either language: the rest of its currencies come after the names, under its own in weak text. No currency of Ritual, Abyss or Delirium has the name of its category in its own.
 - **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price, however large. A currency without a price reads "No price yet"; one with a single day of prices has no change.
 - **The orb of a price** is the one it reads best in: Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs. When two or more make one orb, the price is turned around: "4.2 = 1 ex". No currency is priced in itself: the Divine Orb is in Chaos Orbs, the Chaos Orb in Exalted Orbs, the Exalted Orb in Divine Orbs ("347 = 1 div").
 - **A currency unfolded** (owner, 2026-12-29):
@@ -278,7 +279,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 On Linux, on a single screen in windowed fullscreen, the game holds the pointer: the window over the game would get neither the hover nor the clicks. The game lets the pointer go once another window is the active one (owner, 2026-11-07).
 
 - **The window becomes the active window** of the desktop while the game holds the pointer, looked for when it opens and for 3 seconds after. The game stays above the taskbar.
-- **The keys then go to it**, not to the game, which its status bar says the whole time: "Keys go here · Esc or move away: back to the game" until the window is pinned, "Keys go here · Esc or click outside: back to the game" once it is, or with the setting off ([Closing by moving away](#closing-by-moving-away)).
+- **The keys then go to it**, not to the game, which its status bar says the whole time: "Keys go here · Esc: back to the game" from v0.7.0 (owner, 2026-12-29), the two longer lines of today being cut beside the name of a long league.
 - **Esc closes it**, and the game is the active window again. A first Esc leaves the field edited, or closes the tooltip of an offer.
 - **Every other key does nothing**, unless a field is edited: the keys of the game (Tab its map, Space its dodge, 1 to 5 its flasks and charms) neither move in the window, nor press its buttons, nor type. Alt+F4 does nothing either, and Ctrl+C copies nothing.
 - **Ctrl+D still copies**: the game is made the active window for the copy, then the window opens on the new item. On an empty cell, a window not pinned becomes the active one again about two seconds later.
@@ -322,16 +323,18 @@ The game must be in windowed fullscreen or in a window. In exclusive fullscreen,
 
 #### The market over the game
 
-Built in v0.7.0 ([roadmap](roadmap.md)): until then, nothing opens without an item. Settled by the owner on 2026-12-28, drawn in `docs/wireframes/market-overlay.excalidraw`.
+Built in v0.7.0 ([roadmap](roadmap.md)): until then, nothing opens without an item. Settled by the owner on 2026-12-28 and 2026-12-29; the approved [mock-up](docs/mockups/narrow-styles.html) is the reference of its look.
 
-- **Ctrl+D with no item under the cursor** opens the search and Popular of the [Market tab](#market), with the same rows and the same unfolded block, neither tabs nor categories, over the status bar. An item that comes later takes its place.
-- **Where**: beside the cursor, its top level with it, or higher when ten results wouldn't fit under it. This top is chosen once, so that the search never moves while the player types; a currency unfolded past the bottom scrolls.
+- **Ctrl+D with no item under the cursor** opens the search and the rows of Popular of the [Market tab](#market), with the same unfolded block, over the status bar: neither tabs nor categories, so that it hides little of the game; the search finds a category too. An item that comes later takes its place.
+- **Where**: on the right of the cursor, on its left near the edge of the game, its top level with it, or higher when ten results wouldn't fit under it. This place is chosen once, so that the search never moves while the player types; a currency unfolded past the bottom scrolls into view.
 - **The search has the keyboard from the opening**, without a click. Should Windows refuse it, a click in the search gives it.
 - **The first letter typed pins the window**, as a click in it does: the cursor may leave, and the veil shows. Before it, the window [closes by moving away](#closing-by-moving-away), so that a Ctrl+D missed in a fight soon gives the keys back.
 - **While text is typed**, the results take the place of Popular, ten in view, the others with the wheel. Without any: "No currency found for “anul”".
-- **Enter** unfolds the first result, lit like a hovered row; ↓ and ↑ light another one. The search keeps the keyboard, for another name.
+- **Enter** unfolds the row in gray, and folds it again: the first result, then the one ↓ and ↑ or the cursor go to. None is in gray at the opening. The search keeps the keyboard, for another name.
 - **Esc** closes the window at once, whatever is typed, and gives the keyboard back to the game.
-- **The status bar** says where the keys go with the two lines of a [single screen](#on-a-single-screen), and shows the ages of the sources once the game has the keyboard.
+- **The status bar** says where the keys go with the line of a [single screen](#on-a-single-screen), and shows the ages of the sources while the game has the keyboard.
+- **Without the prices of the league yet**, their download shows in place of the rows, or "Prices unavailable, retrying…".
+- **Its key** is that of the price check, or one of its own ([Hotkey](#hotkey)).
 
 ### Item block
 
@@ -772,6 +775,9 @@ In the tab General, on Linux and Windows, like the [hotkey](#price-check-hotkey)
   - **Opened from the keyboard**, the list starts on the chosen keys, the arrows go from row to row, Enter chooses, and the keyboard goes back to the button. Opened with the mouse, no row takes the keyboard.
   - **Keys written by hand** in the settings file show in the button, without a row checked.
   - **Shift** is written "Maj" in French, as on French keyboards.
+- **Market in the game**, on by default, from v0.7.0 (owner, 2026-12-29), under the price check: [the market over the game](#the-market-over-the-game). Off, it never opens.
+  - **Its key** is that of the price check, which it follows, the first of its list ("Same key"): the market opens when no item is under the cursor.
+  - **A key of its own**, among the others of the list, opens it wherever the cursor is; the key of the price check then opens nothing on an empty cell. Taken by another application, its line says it as that of the price check.
 - **Close when the cursor moves away**, on by default (owner, 2026-12-20): the window over the game closes by itself ([Closing by moving away](#closing-by-moving-away)); off, on a click outside it. The interface says the cursor, these documents and the code the pointer, which the system reads.
 
 #### Search

@@ -34,11 +34,6 @@ const mvSettings = fr => {
     <div class="field app-check-field">${cgRow(true, MV_NAME[lang], MV_HELP[lang])}</div>`);
 };
 
-// The line of the status bar on a single screen, where the keys go to the window: "move away" until the window is
-// pinned, then the line of today, "click outside" (10; 9 kept the line of today the whole time).
-const MV_LINE_MOVE = "Keys go here · Esc or move away: back to the game";
-const MV_LINE_MOVE_FR = "Les touches vont ici · Échap ou s'éloigner\u00a0: retour au jeu";
-
 const mvItems = panel => Object.entries(OV_ITEMS).filter(([, it]) => it.panel === panel).map(([key, it]) => {
   const [x0, y0] = OV[panel];
   return `<div class="ov-item is-${it.rarity}" data-mv-item="${key}" style="left:${x0 + it.at[0] * OV.cell}px; top:${y0 + it.at[1] * OV.cell}px; width:${it.size[0] * OV.cell}px; height:${it.size[1] * OV.cell}px">${it.label}</div>`;
@@ -62,7 +57,7 @@ const MV_RULE = ssCard("The rule, the setting on (its default), decided with the
   "<b>Pinned</b> by a click or a turn of the wheel in it (a filter, a search, a field, the stats shown): it stays. The veil, 20 % of black shown at once, covers the game; a click on it is taken whole, its press and its release, closes the window and the veil, and never reaches the game.",
   "<b>Ctrl+D while pinned</b> (6): the window and the veil close, then the item under the pointer is copied, one press as everywhere else; 5 (they close, a second Ctrl+D copies) if the probe of 20c5 shows that the game doesn't see the pointer again once the veil is gone.",
   "<b>Esc while pinned, on two screens</b> (8), where the game keeps the keyboard: it closes the window and the veil, taken from the game only while the window is pinned, as Ctrl+D is. On a single screen, Esc closes the window in each state, as today.",
-  `<b>The line of the status bar on a single screen</b> (10): « ${MV_LINE_MOVE} » until it is pinned, then « ${PG_B} » (« ${MV_LINE_MOVE_FR} », then « ${PG_B_FR} »).`,
+  `<b>The line of the status bar on a single screen</b> (10): « ${PG_B} » (« ${PG_B_FR} »), in each state since 2026-12-29 (owner, 26b3).`,
   "In each state, the game left closes it, and Ctrl+D on another item opens it there. A window that grows or shrinks under the pointer was clicked, so pinned: it never closes for it. The setting off: the closing of today, a click outside, which reaches the game.",
   "The radius, the funnel and the grace are starting values, to confirm in the game (20c4): the scene is at half scale, the hand travels half as far as in the game.",
   "Set aside: the names « Close the window over the game by moving away » (1) and « Window over the game like a tooltip » (3); Ctrl+D doing nothing while pinned (4); Esc left to the game (7); the line of today the whole time (9); the veil faded in (12), a window of its own drawn a few times; the veil at 50 %, the one of the probe.",
@@ -142,8 +137,7 @@ function mvDrawZones() {
 function mvWindowHtml() {
   const html = OV_ITEMS[mv.key].window(mv.unfolded);
   if (mv.screens !== "one") return html;
-  const note = mv.state !== "pinned" ? MV_LINE_MOVE : PG_B;
-  return html.replace(/<div class="foot a ov-foot"><span>[^<]*<\/span>/, `<div class="foot a ov-foot"><span class="kb-note">${note}</span>`);
+  return html.replace(/<div class="foot a ov-foot"><span>[^<]*<\/span>/, `<div class="foot a ov-foot"><span class="kb-note">${PG_B}</span>`);
 }
 // Draws the scene from the state: after each change, and after the sheet is drawn again (a tab of the header).
 function mvRedraw() {

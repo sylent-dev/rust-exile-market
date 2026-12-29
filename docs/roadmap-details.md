@@ -8,8 +8,6 @@ Owner, 2026-12-23; before the post on Reddit, the players waiting for it most by
 
 The prices of the currencies with no item to copy, as the economy pages of the price sites show them (none named in the interface). Ctrl+D in the game with no item under the pointer opens, near the pointer, a window over the game with a search bar and the most popular currencies, for the moments a price is needed with nothing to copy (the owner's: an expedition); and the main window gets two parts in tabs, the item and the market, the tabs in the main window alone, never over the game. Drawn before it is coded (owner, 2026-12-23): the structure, the wireframes, then the mock-up.
 
-The owner's choices of 2026-12-23, beside what `specs.md` holds: the hotkey of the price check, with a setting for the player who wants a key of its own for the market.
-
 The two tabs of the main window and the window over the game are settled (owner, 2026-12-28 and 2026-12-29): [Item History and Market](../specs.md#item-history-and-market), [The market over the game](../specs.md#the-market-over-the-game). Left for later:
 
 - **The art of twelve categories**, stand-ins today ([Images](images.md)): the owner takes captures in the game little by little, and nothing waits for them. A band is cut at 800 × 134 px.
@@ -23,9 +21,9 @@ The skill gems, which no currency list prices, are out of it ([backlog.md](../ba
 
 After 26b, under way in the [roadmap](../roadmap.md), three sub-steps and 25a2, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
 
-- **26c, the search of the currencies** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, in the order of `specs.md`, their category, the days with their dates and their quantities (`PriceLogs`). Nothing saved.
+- **26c, the search of the currencies** (model: Opus 5.6): the logic apart from the window: the currencies of the league found by their English or French name, whatever their accents and their case, in the order of `specs.md`, or by their category, the days with their dates and their quantities (`PriceLogs`). Nothing saved.
 - **26d, the tabs Item History and Market of the main window** (model: Opus 5.6), the history of 50 items kept from one launch to the next in a sub-step of its own ([Technical choices](technical-choices.md#item-history-step-26d)).
-- **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own.
+- **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own; the shorter line of the status bar, for an item on a single screen too.
 
 ## 25a, the market of the currencies
 

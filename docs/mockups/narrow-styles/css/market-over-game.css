@@ -15,12 +15,9 @@
 }
 @keyframes mo-caret { 50% { background-size: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .mk-over .mk-field input { animation: none !important; } }
-.mk-over .ov-foot, .mo-lines .ov-foot { gap: 10px; white-space: nowrap; }
-:is(.mk-over, .mo-lines) .ov-foot > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-:is(.mk-over, .mo-lines) .ov-league { flex: none; }
-.mo-lines { display: grid; gap: 12px; }
-.mo-lines small { display: block; margin-bottom: 4px; }
-.mo-lines .win { border-radius: 0; }
+.mk-over .ov-foot { gap: 10px; white-space: nowrap; }
+.mk-over .ov-foot > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mk-over .ov-league { flex: none; }
 /* The scene on a line of its own, then three windows by line. */
 .slot:has(> .mo-screen) { width: 1280px; }
 .row:has(> .slot > .mo-screen) { flex-wrap: wrap; width: 1340px; gap: 32px 40px; }

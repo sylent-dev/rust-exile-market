@@ -4,8 +4,8 @@
 // window, its keys and its scene. Real prices of 2026-12-28.
 const MO_LEAGUE = "Conquerors of Wraeclast";
 const MO_TEXT = {
-  en: { keys: "Keys go here · Esc: back to the game", ages: "poe2scout 12m ago · GGG trade 2m ago", quote: "Polishing the Divine Orbs…", failed: "Prices unavailable, retrying…" },
-  fr: { keys: "Les touches vont ici · Échap\u00a0: retour au jeu", ages: "poe2scout il y a 12m · échange GGG il y a 2m" },
+  en: { keys: PG_B, ages: "poe2scout 12m ago · GGG trade 2m ago", quote: "Polishing the Divine Orbs…", failed: "Prices unavailable, retrying…" },
+  fr: { keys: PG_B_FR, ages: "poe2scout il y a 12m · échange GGG il y a 2m" },
 };
 const MO_ROW = 32;
 const MO_VIEW = 10 * MO_ROW; // ten results, the others with the wheel
@@ -184,16 +184,8 @@ document.addEventListener("keydown", event => {
 window.addEventListener("load", () => document.fonts.ready.then(() => document.querySelectorAll("[data-mk-slot]").forEach(slot => MK_WINDOWS[slot.dataset.mkSlot].over && moAfter(slot))));
 new MutationObserver(() => { mo.state = "closed"; }).observe(document.getElementById("sheet"), { childList: true });
 
-// The line of the status bar, open: the name of the league leaves it 243 px (measured on 2026-12-29).
-const moLines = lines => `<div class="mo-lines">${lines.map(([title, line]) => `<div><small>${title}</small><div class="win">${moFoot(line, true)}</div></div>`).join("")}</div>`;
-
 SECTIONS.unshift(["The market over the game (26b3)", [
   ["Live · your screen, 2560 × 1440 at half scale", moScreen],
-  ["1 · The status bar with the lines of a single screen: the name of the league cuts them", moLines([
-    ["Opened", MV_LINE_MOVE], ["Pinned", PG_B], ["Ouverte", MV_LINE_MOVE_FR], ["Épinglée", PG_B_FR]])],
-  ["2 · One shorter line, opened or pinned (advised, drawn in every window here)", moLines([
-    ["Opened or pinned", MO_TEXT.en.keys], ["Ouverte ou épinglée", MO_TEXT.fr.keys]])],
-  ["Live · the keyboard refused by Windows: a click in the search gives it", mkSlot("overRefused")],
   ["Live · at the opening: ready to type, no click", mkSlot("over")],
   ["Live · “ex” typed: ten results in view, in gray the one Enter opens", mkSlot("overTyped")],
   ["Live · “cha”, then Enter: the first result unfolded", mkSlot("overOpened")],
@@ -201,6 +193,7 @@ SECTIONS.unshift(["The market over the game (26b3)", [
   ["Live · “ritual” typed: the one name that holds it, then the category Ritual", mkSlot("overCategory")],
   ["Live · “exp” typed: the names first, then the category Expedition", mkSlot("overBoth")],
   ["Live · nothing found", mkSlot("overNothing")],
+  ["Live · the keyboard refused by Windows: a click in the search gives it", mkSlot("overRefused")],
   ["The first prices of a league still downloading", mkSlot("overLoading")],
   ["The first prices couldn't be downloaded", mkSlot("overFailed")],
 ]]);
