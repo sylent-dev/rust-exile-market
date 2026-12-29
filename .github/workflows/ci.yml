@@ -51,6 +51,10 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - if: steps.changes.outputs.code == 'true'
         run: cargo test --locked --workspace --all-features
+      # The tests that ask a real X server (a key given back to the game at once), which
+      # `cargo test` leaves out, on the virtual X server of the image.
+      - if: steps.changes.outputs.code == 'true'
+        run: sh .github/scripts/x-server-tests.sh
       - if: steps.changes.outputs.code == 'true'
         run: sh .github/scripts/system-clipboard.sh
       - if: steps.changes.outputs.code == 'true'
