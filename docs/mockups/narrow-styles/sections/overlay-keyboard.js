@@ -11,6 +11,12 @@
 // C). The window of the Storm Bite of section Window over the game (14b1), its stats shown, the field of the
 // Physical DPS edited.
 
+// One line wherever the keys go to the window (owner, 26b3, 2026-12-29): a field edited, a single screen, the market. The
+// earlier ones, « Keys go to this window · Enter or Esc: back to the game » (291 px, 365 in French), « Esc or click outside »
+// (275) and « Esc or move away » (266), didn't fit beside « Conquerors of Wraeclast », which leaves 243 px.
+const KB_LINE = "Keys go here · Esc: back to the game";
+const KB_LINE_FR = "Les touches vont ici · Échap\u00a0: retour au jeu";
+
 // The window over the game with the field of the Physical DPS edited (a minimum typed, 250), its status bar
 // holding `foot` on the left when it is given.
 const kbWindow = ({ foot: note } = {}) => {
@@ -25,5 +31,5 @@ const kbWindow = ({ foot: note } = {}) => {
 
 SECTIONS.unshift(["Keyboard in the window over the game (14b2): B chosen, a line in the status bar", [
   ["No field edited: the game keeps the keyboard", `<div class="ov-real">${OV_ITEMS.bow.window(true)}</div>`],
-  ["Chosen · B, a field edited: the keys go to the window, the status bar says it", kbWindow({ foot: "Keys go to this window · Enter or Esc: back to the game" })],
+  ["Chosen · B, a field edited: the keys go to the window, the status bar says it", kbWindow({ foot: KB_LINE })],
 ]]);

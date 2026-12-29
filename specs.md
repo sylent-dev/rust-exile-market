@@ -221,7 +221,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **A price is never written twice**: an item open shows it in its block, no longer on its row.
 - **Every row is in the list**, scrolled with the wheel: the double chevron is kept for the offers, where it asks the trade site for more (owner, 2026-12-29).
 - **A price of low reliability**, on fewer than 10 units exchanged in the last hour, is in weak gray with its change; once unfolded, its volume is in the yellow of the warnings.
-- **The tooltip of a row** tells only what the row doesn't, after half a second (owner, 2026-12-29): why its price is gray, "Low reliability: 2 trades", unless it is open, and its whole name when the window cuts it.
+- **The tooltip of a row** tells only what the row doesn't, after half a second (owner, 2026-12-29): why its price is gray, "Low reliability: 3 exchanged in an hour", "none exchanged in an hour" without any, since poe2scout counts units and not trades, unless it is open, and its whole name when the window cuts it.
 
 #### Item History
 
@@ -230,6 +230,8 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
 - **A currency** unfolds as in the Market tab, with its price, its days and its volume at the time of the copy.
+  - **A stack** is worth the whole of it, in the orb it reads best in, and so is "Also worth"; under its name, "Stack of 7 · 5.24 ex each", the price of one, that of its bars and of its offers.
+  - **Without its effect** (owner, 2026-12-29): the game shows it on the item.
 - **Clear history** (owner, 2026-12-28) is in a band over the list, across from the number of items ("24 items"), always in view: red under the pointer, without a question nor a tooltip. The invitation of the first launch comes back, with a bubble: "24 items cleared.", **Undo**.
 - **Before the first item**, the tab shows the invitation of the [window layout](#window-layout).
 
@@ -241,15 +243,16 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **The title of a category**: its name on one gray out of two, into which fades a band of the art of its mechanic, on the right ([Images](docs/images.md)).
 - **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked (owner, 2026-12-29).
 - **A category open** shows its currencies from the most exchanged, by the value exchanged in the last hour, without a sort menu. The rows keep their place when the prices refresh, until it is opened again, so that none moves under a click (owner, 2026-12-29).
-- **The search**, a flat band as wide as the window, looks in every category, and its results take the place of the list.
+- **The search**, "Search a currency or a category", a flat band as wide as the window, looks in every category, and its results take the place of the list.
   - **Their order**: the names that start with the text typed, then those with a word that does, then the others, each from the most exchanged. Two letters are enough for most of the 100 most exchanged currencies (measured on 2026-12-28); by the value exchanged alone, the Exalted Orb would always stay behind the Perfect Exalted Orb.
+  - **A category** (owner, 2026-12-29), found by the start of a word of its name, in either language: the rest of its currencies come after the names, under its own in weak text. No currency of Ritual, Abyss or Delirium has the name of its category in its own.
 - **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price, however large. A currency without a price reads "No price yet"; one with a single day of prices has no change.
 - **The orb of a price** is the one it reads best in: Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs. When two or more make one orb, the price is turned around: "4.2 = 1 ex". No currency is priced in itself: the Divine Orb is in Chaos Orbs, the Chaos Orb in Exalted Orbs, the Exalted Orb in Divine Orbs ("347 = 1 div").
 - **A currency unfolded** (owner, 2026-12-29):
   - **on the left, a bar per day for 7 days**, the older the fainter, the last one, the price of the row, in the color of the change, gray for a price of low reliability. A price that moves by less than 10 % stays nearly flat, and a day without a price leaves its place empty.
   - **under the bars**, the price of the first day on the left, "Dec 22: 509 div", that of the bar under the pointer in its place, and the last date on the right. Dates, never "7 days ago" nor "now": the history keeps them for days.
-  - **on the right**, "Also worth", its price in the other orbs, and "Exchanged", the units exchanged in the last hour: "180/h", the same in every language.
-  - **at the bottom**, the search of the offers, as under an item, whose offers come there.
+  - **on the right**, "Also worth", its price in the other orbs, and "Exchanged", the units exchanged in the last hour, "180/h", the same in every language, or, in its place, on the day of the bar under the pointer, "4.4K": the days are downloaded with the prices, where the last 24 to 72 hours would take a request for each currency.
+  - **at the bottom**, the search of the offers, as under an item, whose offers come there, without **Check on trade** (owner, 2026-12-29): they give a look at the prices asked before going to Ange, whose currency exchange sells at once in the game, where the trade site takes many more steps.
 
 ### Window over the game
 
@@ -262,6 +265,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 - **When it can't open at the right place**, the item only shows in the main window, and an open window over the game closes rather than show it beside another item: the pointer or the window of the game can't be read, or the clipboard can't be prepared. When the clicks that close it can't be read, it no longer opens, written to the log.
 - **A Ctrl+C** only updates the main window, and closes the window over the game, which would show an item beside one it isn't (owner, 2026-11-01).
 - **What it shows**: the item, the price and the offers of the main window, with the same actions, at the width of the narrow layout, without the title bar: the league can't be changed there. Its status bar has the ages of the sources on the left, and on the right the league on the color of its mode, not clickable. The main window shows the same item and keeps its place, minimized or not.
+- **A currency**, from v0.7.0 (owner, 2026-12-29), shows there as in the [Item History](#item-history), the change of its price in place of the age of the copy, rather than the item and price blocks of today: its days and its volume are always in view, without a button, in a lower window. No search of the market in it, which would take the keys of the game at each currency copied.
 - **Where**: beside the panel of the game the item is in, which it never covers, left of the inventory for an item on the right half of the game, right of the stash otherwise. Its top is level with the pointer, the application not knowing where the item starts, and moves up as much as the window of the game needs.
 - **As high as its content**, which grows with the stats shown, up to the height of the game; past it, its content scrolls.
 
@@ -269,7 +273,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 
 - **The game keeps the focus and the keyboard**: a click in the window stays in it, and the keys go to the game, but while a min or max field is edited, or [on a single screen](#on-a-single-screen) on Linux.
 - **On Windows, a click in the window takes the focus** for a moment: the window gives it back to the game once the button is released. A click that opens a link (Check on trade) leaves it to the browser, one in a field keeps it. When Windows refuses to give it back, a click in the game does.
-- **A click in a min or max field** gives the keyboard to the window, so that the number typed doesn't reach the game (its flasks and charms). The status bar says it, in the color of the text, in place of the ages: "Keys go to this window · Enter or Esc: back to the game".
+- **A click in a min or max field** gives the keyboard to the window, so that the number typed doesn't reach the game (its flasks and charms). The status bar says it, in the color of the text, in place of the ages: "Keys go here · Esc: back to the game" from v0.7.0 (owner, 2026-12-29), the longer line of today being cut beside the name of a long league. Enter gives them back too.
 - **The game gets the keyboard back** as soon as no field is edited: Enter, Esc, a click elsewhere in the window, the window closed. The number typed is settled as when the player leaves the field. A keyboard that went to another window meanwhile (a click in the main window, Alt+Tab) stays there.
 - **Ctrl+D while a field is edited** gives the keyboard back to the game before the copy, and leaves the field. When Windows refuses, nothing is copied, so that the clipboard keeps what the player had in it.
 
@@ -278,7 +282,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 On Linux, on a single screen in windowed fullscreen, the game holds the pointer: the window over the game would get neither the hover nor the clicks. The game lets the pointer go once another window is the active one (owner, 2026-11-07).
 
 - **The window becomes the active window** of the desktop while the game holds the pointer, looked for when it opens and for 3 seconds after. The game stays above the taskbar.
-- **The keys then go to it**, not to the game, which its status bar says the whole time: "Keys go here · Esc or move away: back to the game" until the window is pinned, "Keys go here · Esc or click outside: back to the game" once it is, or with the setting off ([Closing by moving away](#closing-by-moving-away)).
+- **The keys then go to it**, not to the game, which its status bar says the whole time: "Keys go here · Esc: back to the game" from v0.7.0 (owner, 2026-12-29), the two longer lines of today being cut beside the name of a long league.
 - **Esc closes it**, and the game is the active window again. A first Esc leaves the field edited, or closes the tooltip of an offer.
 - **Every other key does nothing**, unless a field is edited: the keys of the game (Tab its map, Space its dodge, 1 to 5 its flasks and charms) neither move in the window, nor press its buttons, nor type. Alt+F4 does nothing either, and Ctrl+C copies nothing.
 - **Ctrl+D still copies**: the game is made the active window for the copy, then the window opens on the new item. On an empty cell, a window not pinned becomes the active one again about two seconds later.
@@ -322,16 +326,18 @@ The game must be in windowed fullscreen or in a window. In exclusive fullscreen,
 
 #### The market over the game
 
-Built in v0.7.0 ([roadmap](roadmap.md)): until then, nothing opens without an item. Settled by the owner on 2026-12-28, drawn in `docs/wireframes/market-overlay.excalidraw`.
+Built in v0.7.0 ([roadmap](roadmap.md)): until then, nothing opens without an item. Settled by the owner on 2026-12-28 and 2026-12-29; the approved [mock-up](docs/mockups/narrow-styles.html) is the reference of its look.
 
-- **Ctrl+D with no item under the cursor** opens the search and Popular of the [Market tab](#market), with the same rows and the same unfolded block, neither tabs nor categories, over the status bar. An item that comes later takes its place.
-- **Where**: beside the cursor, its top level with it, or higher when ten results wouldn't fit under it. This top is chosen once, so that the search never moves while the player types; a currency unfolded past the bottom scrolls.
+- **Ctrl+D with no item under the cursor** opens the search and the rows of Popular of the [Market tab](#market), with the same unfolded block, over the status bar: neither tabs nor categories, so that it hides little of the game; the search finds a category too. An item that comes later takes its place.
+- **Where**: on the right of the cursor, on its left near the edge of the game, its top level with it, or higher when ten results wouldn't fit under it. This place is chosen once, so that the search never moves while the player types; a currency unfolded past the bottom scrolls into view.
 - **The search has the keyboard from the opening**, without a click. Should Windows refuse it, a click in the search gives it.
 - **The first letter typed pins the window**, as a click in it does: the cursor may leave, and the veil shows. Before it, the window [closes by moving away](#closing-by-moving-away), so that a Ctrl+D missed in a fight soon gives the keys back.
 - **While text is typed**, the results take the place of Popular, ten in view, the others with the wheel. Without any: "No currency found for “anul”".
-- **Enter** unfolds the first result, lit like a hovered row; ↓ and ↑ light another one. The search keeps the keyboard, for another name.
+- **Enter** unfolds the row in gray, and folds it again: the first result, then the one ↓ and ↑ or the cursor go to. None is in gray at the opening. The search keeps the keyboard, for another name.
 - **Esc** closes the window at once, whatever is typed, and gives the keyboard back to the game.
-- **The status bar** says where the keys go with the two lines of a [single screen](#on-a-single-screen), and shows the ages of the sources once the game has the keyboard.
+- **The status bar** says where the keys go with the line of a [single screen](#on-a-single-screen), and shows the ages of the sources while the game has the keyboard.
+- **Without the prices of the league yet**, their download shows in place of the rows, or "Prices unavailable, retrying…".
+- **Its key** is that of the price check, or one of its own ([Hotkey](#hotkey)).
 
 ### Item block
 
@@ -439,6 +445,8 @@ An item copied from the in-game trade ([Item detection](#item-detection)) shows 
 ### Price block
 
 #### Fixed-name items (currency exchange and uniques)
+
+From v0.7.0, an item of the currency exchange leaves this block for that of the [Item History](#item-history).
 
 - **The price** in **Divine Orbs**, **Chaos Orbs** and **Exalted Orbs**, side by side, each with its orb icon, so that it is readable at any time of the league.
 - **An amount too small to matter**, under 0.1 Divine Orb or 0.1 Chaos Orb, isn't shown, and the currencies left move to the left: an item worth 1 Exalted Orb shows only "1" with its orb, in the first column. The Exalted Orbs are always shown. The unit price of a stack leaves these amounts out too.
@@ -772,6 +780,9 @@ In the tab General, on Linux and Windows, like the [hotkey](#price-check-hotkey)
   - **Opened from the keyboard**, the list starts on the chosen keys, the arrows go from row to row, Enter chooses, and the keyboard goes back to the button. Opened with the mouse, no row takes the keyboard.
   - **Keys written by hand** in the settings file show in the button, without a row checked.
   - **Shift** is written "Maj" in French, as on French keyboards.
+- **Market in the game**, on by default, from v0.7.0 (owner, 2026-12-29), under the price check: [the market over the game](#the-market-over-the-game). Off, it never opens.
+  - **Its key** is that of the price check, which it follows, the first of its list ("Same key"): the market opens when no item is under the cursor.
+  - **A key of its own**, among the others of the list, opens it wherever the cursor is; the key of the price check then opens nothing on an empty cell. Taken by another application, its line says it as that of the price check.
 - **Close when the cursor moves away**, on by default (owner, 2026-12-20): the window over the game closes by itself ([Closing by moving away](#closing-by-moving-away)); off, on a click outside it. The interface says the cursor, these documents and the code the pointer, which the system reads.
 
 #### Search

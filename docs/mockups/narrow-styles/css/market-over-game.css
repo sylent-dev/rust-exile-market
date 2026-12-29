@@ -1,0 +1,23 @@
+/* The market over the game (26b3): the search, the rows and the status bar, as high as its content; its rows are those of
+   the Market tab (css/market.css), its scene that of the closing by moving away (css/move-away.css). */
+.mk-over { border-radius: 0; box-shadow: 0 0 40px rgba(0, 0, 0, .7); }
+.mk-over > .mk-body { overflow-y: auto; overscroll-behavior: contain; background: var(--bg-b); }
+/* One gray row beside the one unfolded, that of Enter: a pointer that doesn't move lights nothing. */
+.mk-over .mk-row:hover:not(.is-lit, .is-open) { background: var(--bg-b); }
+.mk-over .mk-row.is-even:hover:not(.is-lit, .is-open) { background: var(--row-alt); }
+.mk-over .mk-row.is-lit { background: var(--control-line); }
+.mk-over .empty { padding: 26px 14px; }
+.mk-over .empty::before { display: none; }
+/* The search has the keyboard from the opening: its caret, drawn where the page didn't give the focus. */
+.mk-over:not(.is-refused) .mk-field > .ico { color: var(--text); }
+.mk-over:not(.is-refused) .mk-field input:not(:focus) {
+  background: linear-gradient(var(--text), var(--text)) var(--caret, 0) 50% / 1px 17px no-repeat; animation: mo-caret 1.1s steps(1) infinite;
+}
+@keyframes mo-caret { 50% { background-size: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .mk-over .mk-field input { animation: none !important; } }
+.mk-over .ov-foot { gap: 10px; white-space: nowrap; }
+.mk-over .ov-foot > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mk-over .ov-league { flex: none; }
+/* The scene on a line of its own, then three windows by line. */
+.slot:has(> .mo-screen) { width: 1280px; }
+.row:has(> .slot > .mo-screen) { flex-wrap: wrap; width: 1340px; gap: 32px 40px; }

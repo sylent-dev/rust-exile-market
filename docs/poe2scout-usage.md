@@ -20,3 +20,10 @@ Read in the source (`net/Poe2scout.Api`, `net/Poe2scout.CurrencyPriceLog.Worker`
 - **The last 24, 48 or 72 hours** take one request per currency looked at: `Items/{ItemId}/History?logCount=72` (a multiple of 4), an entry per hour with its price and its quantity, 6 KB. The `ItemId` is in the answers by category, not read today.
 - **For all the currencies at once**, `frequencyHours` of `Currencies/ByCategory` cuts the time in steps of 1 to 24 hours, but gives 7 or 8 of them, and never beside the days: 17 requests more at each refresh.
 - **The orb the players pay in**: `Leagues/{league}/SnapshotPairs` gives every pair exchanged in the last hour, one request, 284 KB compressed. The rule of the [Market tab](../specs.md#market) (Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs) agrees with the orb most paid in for 74 % of 611 currencies, the best thresholds found for 75 %: not worth that request at each refresh.
+
+## The offers of a unique
+
+Read in the source (`net/Poe2scout.UniquePriceLog.Worker`, commit `46261715`, 2026-12-29):
+
+- **The quantity of a unique counts the offers on sale**, never the sales: the total its search finds for instant buyout, uncorrupted but for the jewels, when poe2scout reads it. Its price is that of the cheapest.
+- **No source of the application gives the sales of a unique, nor of a rare**: they don't go through the currency exchange of the game, whose volumes poe2scout reads, and an offer gone from the trade site may have been sold, withdrawn or priced again. Watching the offers in the background is out of the guardrails of the [trade site](trade-site-usage.md).

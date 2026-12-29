@@ -1,0 +1,8 @@
+/* A copied currency (26b4): its title is that of the item history, over the block of the market, and opens nothing. */
+.mc-head { grid-template-columns: minmax(0, 1fr) auto 44px; cursor: default; }
+.mc-head.mk-item.is-open { position: static; }
+.mc-tips { display: grid; gap: 44px; }
+.mc-tip { position: relative; }
+.mc-tip .mk-row { pointer-events: none; }
+.mc-tip .app-tip { display: block; top: 36px; right: auto; left: 60px; }
+.row:has(> .slot > [data-mc-slot]) { flex-wrap: wrap; width: 1340px; gap: 32px 40px; }

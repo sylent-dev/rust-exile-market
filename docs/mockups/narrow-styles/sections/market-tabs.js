@@ -17,7 +17,7 @@ const MK_ITEMS = [
   mkRare("Dread Suit", "Expert Hexer's Robe", null, "9m", { it: { rarity: "rare", tags: ["ilvl 79"], props: [["Energy Shield", "312"]], req: "Requires Level 65 · 157 Int", statsLabel: "Stats (6)" } }),
   { rarity: "unique", name: "Headhunter", base: "Heavy Belt", worth: ["12.4", "div"], age: "14m", it: HH, stats: HH_STATS, price: HH_PRICE, offers: HH_OFFERS },
   mkRare("Rage Barb", "Gemini Bow", ["1.1", "div"], "21m", { it: BOW_RARE, stats: BOW_FILTERS, price: { ...MK_ESTIMATE, values: ["1.1", "22", "430"], note: "Median of the 5 cheapest similar offers, 0.9 to 1.2 div." }, offers: MK_SEARCHED }),
-  { rarity: "currency", name: "Greater Exalted Orb", base: "Stack of 7", age: "22m", currency: "Greater Exalted Orb" },
+  { rarity: "currency", name: "Greater Exalted Orb", size: 7, age: "22m", currency: "Greater Exalted Orb" },
   { rarity: "magic", name: "Glimmering Sapphire Ring of the Lynx", base: "Magic ring", worth: ["6", "ex"], age: "35m", it: MAGIC, price: { ...MK_ESTIMATE, values: ["0", "0.3", "6"], note: "Median of the 5 cheapest similar offers, 5 to 8 ex." }, offers: MK_SEARCHED },
   mkRare("Waystone (Tier 15)", "Rare waystone", null, "41m", { it: { rarity: "rare", tags: ["ilvl 80"], statsLabel: "Stats (5)" } }),
   mkRare("Storm Spiral", "Sapphire Ring", ["12", "ex"], "50m", { it: RING, stats: RING_FILTERS, price: { ...MK_ESTIMATE, values: ["0", "0.6", "12"], note: "Median of the 5 cheapest similar offers, 10 to 15 ex." }, offers: MK_SEARCHED }),
@@ -47,12 +47,13 @@ const mkItemBlock = (entry, stats) => {
 const mkCopied = entry => mkFind(entry.back ? `${entry.currency}@${entry.back}` : entry.currency);
 const mkItemRow = (entry, { index, even, open, lang }) => {
   const currency = entry.currency && mkCopied(entry);
-  const worth = currency ? mkPrice(currency.value, currency.orb, currency.turned)
+  const stack = entry.size && mkStack(currency, entry.size, lang);
+  const worth = stack ? mkPrice(stack.value, stack.orb) : currency ? mkPrice(currency.value, currency.orb, currency.turned)
     : !entry.worth ? `<span class="mk-price is-none">${MK_TEXT[lang].unsearched}</span>`
       : mkPrice(...entry.worth);
   // Open, an item has its price in its block, right under: never written twice. No chevron: the row ends with its age, and
   // the pointer over it tells that it opens (owner, 2026-12-28).
-  return `<div class="mk-item ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"${open ? "" : mkWhy(currency, lang)}><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${entry.base}</small></span>`
+  return `<div class="mk-item ${mkThin(currency)} ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-item="${index}"${open ? "" : mkWhy(currency, lang)}><span><b class="rarity-${entry.rarity}">${entry.name}</b><small>${stack ? stack.under : entry.base}</small></span>`
     + `${open && !currency ? "<span></span>" : worth}<span class="mk-age">${entry.age}</span></div>`;
 };
 // Clear history (owner, 2026-12-28): in a band over the list, always in view, where the market has its search; gray, red
@@ -66,12 +67,14 @@ const mkHistory = (state, lang) => MK_ITEMS.map((entry, index) => {
   // item moves none of them.
   const row = mkItemRow(entry, { index, open, lang, even: index % 2 === 0 });
   if (!open) return row;
-  const inside = entry.currency ? mkDetail(mkCopied(entry), { searched: state.searched, lang, still: state.still })
+  const copied = entry.currency && mkCopied(entry);
+  const inside = copied ? mkDetail(entry.size ? { ...copied, others: mkStack(copied, entry.size, lang).others } : copied, { searched: state.searched, lang, still: state.still })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
 }).join("");
 
 const mkWin = state => {
+  if (state.over) return moWin(state);
   const lang = state.lang || "en";
   const tabs = MK_TEXT[lang].tabs.map((name, index) => `<span class="${index === state.tab ? "on" : ""}" data-mk-tab="${index}">${name}</span>`).join("");
   const market = state.tab === 1;
@@ -108,6 +111,7 @@ const mkRedraw = slot => {
   sbPlaceMark(slot);
   // Opened further down: its line at the bottom of those over it.
   if (state.scrolled) slot.querySelector(".mk-body")?.scrollTo(0, state.scrolled);
+  if (state.over) moAfter(slot);
 };
 const mkRedrawAll = () => document.querySelectorAll("[data-mk-slot]").forEach(mkRedraw);
 // Only the list is drawn again, so that the search keeps its caret; `selector`, what was clicked, stays where it was
@@ -123,7 +127,8 @@ const mkRefresh = (slot, selector) => {
   mkRoom(body);
   body.scrollTop = scrolled;
   const after = at();
-  if (before !== undefined && after !== undefined) body.scrollTop += after - before;
+  if (state.over) moAfter(slot);
+  else if (before !== undefined && after !== undefined) body.scrollTop += after - before;
 };
 window.addEventListener("load", () => document.fonts.ready.then(() => document.querySelectorAll("[data-mk-slot]").forEach(sbPlaceMark)));
 
@@ -150,7 +155,7 @@ document.addEventListener("click", event => {
     state.stats = !state.stats;
     mkRefresh(slot);
   } else if (hit("clear")) {
-    Object.assign(state, { typed: "", row: null });
+    Object.assign(state, { typed: "", row: null, lit: null });
     mkRedraw(slot);
     slot.querySelector("[data-mk-input]").focus();
   } else if (hit("category")) {
@@ -177,14 +182,16 @@ const mkTipClose = () => {
 const mkTip = (row, x) => {
   const name = row.querySelector(".mk-name, b");
   const lines = [name.scrollWidth > name.clientWidth && name.textContent, row.dataset.mkWhy].filter(Boolean);
-  const win = row.closest(".mk-win");
+  const win = row.closest(".mk-win, .mk-over");
   if (!lines.length || !win) return;
   win.insertAdjacentHTML("beforeend", `<div class="app-tip mk-tip">${lines.map(line => `<span>${line}</span>`).join("")}</div>`);
   const tip = win.lastElementChild;
   const [frame, line, foot] = [win, row, win.querySelector(".mk-body")].map(node => node.getBoundingClientRect());
-  const under = line.bottom + 4;
-  tip.style.left = `${Math.max(8, Math.min(x - frame.left - 12, frame.width - tip.offsetWidth - 8))}px`;
-  tip.style.top = `${(under + tip.offsetHeight > foot.bottom ? line.top - tip.offsetHeight - 4 : under) - frame.top}px`;
+  // The scene of the window over the game is at half scale.
+  const scale = frame.width / win.offsetWidth;
+  const [top, bottom, end] = [line.top, line.bottom, foot.bottom].map(edge => (edge - frame.top) / scale);
+  tip.style.left = `${Math.max(8, Math.min((x - frame.left) / scale - 12, win.offsetWidth - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${bottom + 4 + tip.offsetHeight > end ? top - tip.offsetHeight - 4 : bottom + 4}px`;
 };
 let mkTipRow;
 document.addEventListener("pointermove", event => {
@@ -200,7 +207,7 @@ document.addEventListener("input", event => {
   const slot = event.target.closest("[data-mk-slot]");
   if (!slot || event.target.dataset.mkInput === undefined) return;
   const state = MK_WINDOWS[slot.dataset.mkSlot];
-  Object.assign(state, { typed: event.target.value, row: null, searched: false });
+  Object.assign(state, { typed: event.target.value, row: null, searched: false, lit: event.target.value.trim() ? 0 : null });
   slot.querySelector("[data-mk-clear]").hidden = !state.typed;
   mkRefresh(slot);
   slot.querySelector(".mk-body").scrollTop = 0;
