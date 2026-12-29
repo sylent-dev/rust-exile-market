@@ -40,7 +40,7 @@
 .mk-gap { height: 8px; }
 /* The ground on which its rows rise (js/market-opening.js). */
 .mk-fold { overflow: hidden; background: var(--bg-a); }
-.mk-tail { background: var(--bg-b); }
+.mk-fold > .mk-gap { background: var(--bg-b); }
 
 /* A currency: its icon, its name, its price, its change over 7 days. Open, it stays lit as under the pointer, as an
    item of the history: the title of what it unfolds, which its own background, one time out of two, didn't set apart. */
@@ -97,8 +97,6 @@
 .mk-worth .mk-price { font-size: 15.5px; line-height: 19px; }
 .mk-worth .mk-price img { width: 18px; height: 18px; }
 
-/* Ten more: the double chevron of the offers, in a list without band. */
-.mk-body .more.mk-more { margin: 0; height: 30px; }
 .mk-nothing { padding: 18px 14px; color: var(--weak); text-align: center; }
 
 /* An item of the history: its name in the color of its rarity over its base, then the columns of a currency. Open, it

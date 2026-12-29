@@ -48,7 +48,7 @@ const mkRow = (currency, { key, open, even, lang }) => {
   const sign = currency.change > 0 ? "+" : currency.change < 0 ? "−" : "";
   const price = currency.value === undefined ? `<span class="mk-price is-none">${t.none}</span>`
     : mkPrice(currency.value, currency.orb, currency.turned)
-      + `<span class="mk-change ${currency.change > 0 ? "is-up" : currency.change < 0 ? "is-down" : ""}">${sign}${Math.abs(currency.change)}%</span>`;
+      + `<span class="mk-change ${currency.change > 0 ? "is-up" : currency.change < 0 ? "is-down" : ""}">${currency.days?.length > 1 ? `${sign}${Math.abs(currency.change)}%` : ""}</span>`;
   return `<div class="mk-row ${even ? "is-even" : ""} ${open ? "is-open" : ""}" data-mk-row="${key}" title="${currency[lang]}">${icon}`
     + `<span class="mk-name">${currency[lang]}</span>${price}</div>`;
 };
@@ -103,7 +103,7 @@ document.addEventListener("pointerover", event => {
   document.querySelectorAll(".mk-graph").forEach(other => {
     const day = other === graph && event.target.closest("[data-mk-day]")?.dataset.mkDay;
     const currency = mkFind(other.dataset.mkOf);
-    other.querySelector("[data-mk-past]").textContent = mkDayPrice(currency, day && Number(day) < currency.days.length - 1 ? Number(day) : 0, other.dataset.mkLang);
+    if (currency.days.length > 1) other.querySelector("[data-mk-past]").textContent = mkDayPrice(currency, day && Number(day) < currency.days.length - 1 ? Number(day) : 0, other.dataset.mkLang);
   });
 });
 
@@ -115,7 +115,7 @@ const mkDetail = (currency, { searched, lang, still }) => {
     ? `<div><span class="label">${t.worth}</span><span class="mk-worth">${currency.others.map(([value, key]) => mkPrice(value, key)).join("")}</span></div>` : "";
   const known = currency.value === undefined ? "" : `<div class="mk-detail-body">
       <div class="mk-graph" data-mk-of="${currency.of}" data-mk-lang="${lang}">${mkBars(currency, still)}
-        <div class="mk-ends"><span data-mk-past>${mkDayPrice(currency, 0, lang)}</span><span>${mkDate(currency, currency.days.length - 1, lang)}</span></div></div>
+        <div class="mk-ends"><span data-mk-past>${currency.days.length > 1 ? mkDayPrice(currency, 0, lang) : ""}</span><span>${mkDate(currency, currency.days.length - 1, lang)}</span></div></div>
       <div class="mk-known">${others}<div><span class="label">${t.traded}</span><span class="mk-units">${t.hourly(currency.units)}</span></div></div>
     </div>`;
   const bottom = searched ? mkOffers(mkFind(currency.en), lang)
@@ -132,18 +132,15 @@ const mkResults = (typed, lang) => {
     .sort((a, b) => rank(mkPlain(a[lang])) - rank(mkPlain(b[lang])) || (b.worth || 0) - (a.worth || 0));
 };
 
-// The rows of a list, ten by ten; `list`, its name in the keys of its rows.
-const mkRows = (currencies, list, state, lang) => {
-  const shown = currencies.slice(0, state.shown || 10);
-  return shown.map((currency, index) => {
-    const key = `${list}/${currency.en}`;
-    const open = state.row === key;
-    // The backgrounds and what closes an open row are those of the item history.
-    const row = mkRow(currency, { key, open, even: index % 2 === 0, lang });
-    return open ? `<div class="mk-opened">${row}${mkDetail(currency, { searched: state.searched, lang, still: state.still })}<div class="mk-gap"></div></div>` : row;
-  }).join("");
-};
-const mkMore = (currencies, state) => currencies.length > (state.shown || 10) ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "";
+// The rows of a list, all of them: the double chevron is kept for the offers, where it asks the trade site for more (owner,
+// 2026-12-29). `list`, its name in the keys of its rows.
+const mkRows = (currencies, list, state, lang) => currencies.map((currency, index) => {
+  const key = `${list}/${currency.en}`;
+  const open = state.row === key;
+  // The backgrounds and what closes an open row are those of the item history.
+  const row = mkRow(currency, { key, open, even: index % 2 === 0, lang });
+  return open ? `<div class="mk-opened">${row}${mkDetail(currency, { searched: state.searched, lang, still: state.still })}<div class="mk-gap"></div></div>` : row;
+}).join("");
 
 // The title of a category: a band of the art of its mechanic comes out of the right side, its name on a plain ground (owner,
 // 2026-12-29, among twelve looks). The bands are cut out of official illustrations of the game, © Grinding Gear Games
@@ -156,14 +153,14 @@ const mkList = (state, lang) => {
   const t = MK_TEXT[lang];
   if (state.typed.trim()) {
     const found = mkResults(state.typed, lang);
-    return found.length ? mkRows(found, "results", state, lang) + mkMore(found, state) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
+    return found.length ? mkRows(found, "results", state, lang) : `<div class="mk-nothing">${t.nothing(state.typed.trim())}</div>`;
   }
   const popular = { name: "Popular", count: MK_POPULAR.length, rows: MK_POPULAR.map(mkFind) };
   return [popular, ...MK_CATEGORIES].map((category, index) => {
     const open = state.category === category.name;
     const label = category === popular ? t.popular : lang === "fr" ? MK_CATEGORIES_FR[category.name] : category.name;
     const head = mkHead(category, { open, even: index % 2 === 0, label });
-    const rows = open ? `${mkRows(category.rows, category.name, state, lang)}<div class="mk-tail">${mkMore(category.rows, state)}<div class="mk-gap"></div></div>` : "";
+    const rows = open ? `${mkRows(category.rows, category.name, state, lang)}<div class="mk-gap"></div>` : "";
     return `<div>${head}<div class="mk-fold">${rows}</div></div>`;
   }).join("") + `<div class="mk-room"></div>`;
 };

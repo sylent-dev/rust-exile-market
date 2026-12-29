@@ -5,7 +5,7 @@
 
 // The items copied, the last one first: an item with its blocks, or a currency of the market (`currency`). A line tells what
 // it was worth when it was copied, `back` days ago, a currency as a rare: the last known price is in the Market tab (owner,
-// 2026-12-29). The age is that of the copy. The application remembers 50 of them, ten shown at first, from one launch to
+// 2026-12-29). The age is that of the copy. The application remembers 50 of them, all in the list, from one launch to
 // the next (owner, 2026-12-28); 24 here. No sign "≈" before an estimate (owner): every price of a trade is one.
 const MK_ESTIMATE = { estimate: true, values: ["4.2", "86", "1.5K"], offers: "18 similar", note: "Median of the 5 cheapest similar offers, 3.8 to 4.5 div." };
 const MK_SEARCHED = { count: "10 of 18", age: "searched 2m ago", columns: ["Price", "Listed"], rows: ["3.8", "4", "4", "4.2", "4.5", "4.5", "5", "5", "5.5", "6"]
@@ -60,7 +60,7 @@ const mkItemRow = (entry, { index, even, open, lang }) => {
 // to undo it. Set aside: under the last row and in the settings, where the player would have to look for it; an icon or
 // a word at the end of the tabs, which reads as a tab or as clearing both; the status bar; a button to hold until it fills.
 const mkCleared = `<div class="app-notice mk-cleared"><span class="app-notice-text">${MK_ITEMS.length} items cleared.</span><span class="pill" data-mk-undo>Undo</span></div>`;
-const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((entry, index) => {
+const mkHistory = (state, lang) => MK_ITEMS.map((entry, index) => {
   const open = state.item === index;
   // The backgrounds always alternate (owner, 2026-12-28), from the first row, lighter than the band over it; opening an
   // item moves none of them.
@@ -69,7 +69,7 @@ const mkHistory = (state, lang) => MK_ITEMS.slice(0, state.shown || 10).map((ent
   const inside = entry.currency ? mkDetail(mkCopied(entry), { searched: state.searched, lang, still: state.still })
     : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
-}).join("") + ((state.shown || 10) < MK_ITEMS.length ? `<div class="more mk-more" data-mk-more>${ICON.downDouble(16)}</div>` : "");
+}).join("");
 
 const mkWin = state => {
   const lang = state.lang || "en";
@@ -136,11 +136,11 @@ document.addEventListener("click", event => {
   const tab = hit("tab");
   if (tab) {
     const { left, width } = slot.querySelector(".sb-mark").style;
-    Object.assign(state, { tab: Number(tab.dataset.mkTab), shown: 10 });
+    state.tab = Number(tab.dataset.mkTab);
     mkRedraw(slot);
     sbSlideMark(slot, { left, width });
   } else if (hit("clear-all") || hit("undo")) {
-    Object.assign(state, { cleared: Boolean(hit("clear-all")), shown: 10 });
+    state.cleared = Boolean(hit("clear-all"));
     mkRedraw(slot);
   } else if (hit("search")) {
     state.searched = true;
@@ -148,11 +148,8 @@ document.addEventListener("click", event => {
   } else if (hit("stats")) {
     state.stats = !state.stats;
     mkRefresh(slot);
-  } else if (hit("more")) {
-    state.shown = (state.shown || 10) + 10;
-    mkRefresh(slot);
   } else if (hit("clear")) {
-    Object.assign(state, { typed: "", row: null, shown: 10 });
+    Object.assign(state, { typed: "", row: null });
     mkRedraw(slot);
     slot.querySelector("[data-mk-input]").focus();
   } else if (hit("category")) {
@@ -172,7 +169,7 @@ document.addEventListener("input", event => {
   const slot = event.target.closest("[data-mk-slot]");
   if (!slot || event.target.dataset.mkInput === undefined) return;
   const state = MK_WINDOWS[slot.dataset.mkSlot];
-  Object.assign(state, { typed: event.target.value, row: null, shown: 10, searched: false });
+  Object.assign(state, { typed: event.target.value, row: null, searched: false });
   slot.querySelector("[data-mk-clear]").hidden = !state.typed;
   mkRefresh(slot);
   slot.querySelector(".mk-body").scrollTop = 0;
