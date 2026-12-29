@@ -24,8 +24,8 @@ One entry, 40 words at most: what a player or the code loses, the lead, what it 
 - **The window that grows under a still cursor still closes** (2026-12-20) when the offers arrive during the grace. Play the last place of the pointer again when the window changes size.
 - **The veil over the main window** on a single screen, or over any other window on Windows (2026-12-24, never tried): it may darken it and take its first click.
 - **A frozen interface keeps Esc and the hotkey** on Windows, and the veil on X11, until it is killed (2026-12-25). No safe way is known to release a key from another thread.
-- **A keyboard layout edited while a key is grabbed** keeps its old keycode taken until the application quits, on Linux: `global-hotkey` reads the keycode again at the release (read 2026-12-29, not tried). Lead: an upstream report, or our own grabs.
-- **The hotkey said listened to with nothing grabbed** on Linux, when `global-hotkey` couldn't reach the X server at its start: its thread ended, `register` answers `Ok` (read 2026-12-29, not tried). Lead: ask the X server after a grab.
+- **A keyboard layout changed while a key is grabbed** leaves its old keycode taken on Linux, its hotkey still firing, until the application quits (tried 2026-12-29). Waits for `global-hotkey` ([#246](https://github.com/tauri-apps/global-hotkey/issues/246)); else our own grabs.
+- **The hotkey said listened to with nothing grabbed** on Linux, when `global-hotkey` can't reach the X server at its start: its thread ends, `register` answers `Ok` (tried 2026-12-29). Waits for it ([#247](https://github.com/tauri-apps/global-hotkey/issues/247)); else ask the X server after a grab.
 - **The mouse hook of Windows, dropped without an error** when it answers too slowly (2026-11-29): the window no longer closes on a click. Time it, and write its log from another thread.
 - **The title of a frozen window may block its reader** on Windows (2026-11-19): the window over the game would stay open after Alt+Tab. A small probe settles it.
 - **Two quick presses search the older item** (2026-12-16), and the one wanted waits 10 seconds. The search should follow the check the overlay makes; about 15 lines.
@@ -104,7 +104,7 @@ Each one replaces a guess of the parser or of a test:
 - **A real refusal of the trade site** (2026-11-20): copy its headers from a log into the tests of the limits, written by hand today.
 - **A second screen of another scale on Windows** (2026-11-02): [its guide](docs/tests/windows/second-screen.md), then a fix if the window jumps.
 - **The category of the tower shields**, never sent to the trade site (2026-12-23): search one without its base.
-- **`global-hotkey` isn't told of the keys it leaves taken under X11** (2026-12-29): requests left unsent (a release, a refused grab), the keycode read again at a release. A report to prepare after v0.6.2, which the owner reads first.
+- **`global-hotkey` leaves a released or half-refused key taken under X11** (2026-12-29): its requests stay unsent. Its pull request [#197](https://github.com/tauri-apps/global-hotkey/pull/197) fixes both, tried and told there; once released, the double release of `system_hotkeys.rs` may go.
 - **Archives that prove their origin** (security, 2026-11-10): immutable releases, `attest-build-provenance`, and the owner's approval before the publication.
 - **The certificates of the system** rather than built-in ones (2026-11-10): with step 21.
 - **The three exceptions of `zbus` in `deny.toml`** (2026-12-29): crates merged into `zbus` 6, without a flaw, on Linux for the screen readers. Remove them once eframe brings `zbus` 6 ([AccessKit #881](https://github.com/AccessKit/accesskit/issues/881)).
