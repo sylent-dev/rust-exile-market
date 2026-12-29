@@ -31,8 +31,8 @@ tail -f ~/.local/state/exile-market/exile-market.log
 2. **La fenêtre principale** : clique dans la fenêtre principale d'Exile Market, puis fais **Ctrl+D**.
    ✅ Rien ne se passe ; le journal écrit une fois « The active window, of class exile-market, isn't the game », mais **aucune** ligne « Copy sent by the price-check hotkey … ».
 
-3. **Le client Steam** : fais Alt+Tab vers le client Steam, puis **Ctrl+D**.
-   ✅ Le journal écrit une fois la classe du client Steam (« … of class steam … isn't the game »), mais aucune ligne « Copy sent … ».
+3. **Une fenêtre X11 où Ctrl+D se voit** : dans Konsole, lance Kate sous X11 avec `QT_QPA_PLATFORM=xcb kate test.sh` (le nom en `.sh` pour que Ctrl+D y commente la ligne) et écris une ligne. Reviens au jeu, fais Alt+Tab vers cette fenêtre de Kate, puis **Ctrl+D** sur la ligne. Ferme ensuite Kate, sans enregistrer : le test suivant veut la sienne, sous Wayland.
+   ✅ Un `#` apparaît devant la ligne : la touche est rendue à la fenêtre, pas seulement ignorée. Le journal écrit une fois la classe de Kate (« The active window, of class …, isn't the game » : la fenêtre est donc bien sous X11), mais aucune ligne « Copy sent … ».
 
 4. **Une fenêtre Wayland** : ouvre **Kate** (une application KDE, donc Wayland), écris une ligne, enregistre le fichier sous `test.sh` (pour que Ctrl+D y commente la ligne), fais Alt+Tab du jeu vers Kate, puis **Ctrl+D** sur la ligne. Note aussi la valeur de **Configuration du système › Applications et fenêtres › Gestion des fenêtres › Prise en charge des applications X11 historiques** (le titre peut varier un peu).
    ✅ Kate fait son propre Ctrl+D (un `#` apparaît devant la ligne), et le journal n'écrit ni ligne « Copy sent … », ni classe pour Kate (une fenêtre Wayland n'en a pas sous X11).
@@ -58,7 +58,7 @@ tail -f ~/.local/state/exile-market/exile-market.log
 |---|---|---|
 | 1. Jeu lancé après l'application | | |
 | 2. La fenêtre principale | | |
-| 3. Le client Steam | | |
+| 3. Une fenêtre X11 où Ctrl+D se voit | | |
 | 4. Une fenêtre Wayland | | |
 | 5. Retour au jeu | | |
 | 6. Plusieurs Alt+Tab | | |
