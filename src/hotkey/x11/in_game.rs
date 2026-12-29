@@ -28,7 +28,8 @@ pub struct InGame {
     manager: Manager,
     grab: SharedGrab,
     /// [`grab::Grab::taken`], written under the lock of the grab and read by each frame without
-    /// it: the follow thread holds the lock while `global-hotkey` answers, up to 50 ms.
+    /// it: the follow thread holds the lock while `global-hotkey` answers, up to 50 ms an order,
+    /// two for a grab refused, which is released.
     taken: SharedTaken,
     /// Esc, taken from the game while the window over the game asks for it.
     escape: EscapeKey,
