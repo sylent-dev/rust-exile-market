@@ -157,7 +157,9 @@ pub struct ItemQuery {
 pub struct CurrencyQuery {
     /// Its name, in the language of the trade site searched.
     pub name: String,
-    /// The orb its offers are paid in, and their least price; any price without.
+    /// The orb its offers are paid in, and their least price, a finite number
+    /// ([`super::currency_offers::search`] leaves out one that isn't, which JSON would write
+    /// `null`); any price without.
     pub floor: Option<OffersFloor>,
 }
 

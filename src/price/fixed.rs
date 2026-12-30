@@ -44,8 +44,9 @@ pub enum NoFixedPrice {
     NamesUnknown,
 }
 
-/// The price of `item` among `prices`, none before they arrive; `names` find the items
-/// copied in French, and the uniques an unidentified item can be.
+/// The price of `item` among `prices`, none before they arrive; `names` give the id of an item of
+/// the currency exchange, and find the uniques copied in French and those an unidentified item
+/// can be.
 pub fn price_of<'a>(
     item: &Item,
     prices: Option<&'a PriceList>,
@@ -68,7 +69,8 @@ pub fn price_of<'a>(
             // before the names of the trade site are downloaded.
             let embedded = || Some(exchange_currencies::named(language, name)?.id.as_str());
             let currency = match (listed.or_else(embedded), language) {
-                // Never by its name first: the price database may have another one.
+                // Never by its name once its id is known: the price database may give that name
+                // to another item, or another name to this one.
                 (Some(id), _) => prices.currency(id),
                 // Added since the icons were taken: the price database has its English name.
                 (None, Language::English) => prices.currency_named(name),
@@ -248,6 +250,13 @@ mod tests {
         // Added since the icons were taken: the price database alone knows it.
         assert_eq!(found("New Orb", None), ok("new-orb"));
         assert_eq!(found("Newer Orb", None), Err(NoFixedPrice::NotPriced));
+
+        // Its name given to another item: no price rather than that one.
+        prices.currencies = vec![currency("Rune of Liberation", "another-rune", 5.0)];
+        assert_eq!(
+            found_in(&prices, &copied("Rune of Liberation"), None),
+            Err(NoFixedPrice::NotPriced)
+        );
     }
 
     #[test]
