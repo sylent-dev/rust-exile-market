@@ -64,7 +64,7 @@ struct Player {
 
 impl Player {
     fn copy(&mut self, item: &CopiedItem) -> Option<Vec<usize>> {
-        self.history.show(item, vec![1, 2])
+        self.history.show(item, vec![1, 2], SystemTime::now())
     }
 
     /// The item shown.

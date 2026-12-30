@@ -10,7 +10,7 @@ use crate::item_names::ItemNames;
 use crate::language::PerLanguage;
 use crate::league::{League, Leagues};
 use crate::logging;
-use crate::market::{Failure, MarketEvent, Source};
+use crate::market::{self, Failure, MarketEvent, Source};
 use crate::price::currency_snapshot::CurrencySnapshot;
 use crate::price::estimate::Worth;
 use crate::price::fixed::{self, FixedPrice, FoundUnique, NoFixedPrice};
@@ -322,6 +322,15 @@ impl Session {
     pub fn snapshot(&self, currency: &CurrencyPrice) -> Option<CurrencySnapshot> {
         let prices = self.league_prices()?;
         Some(CurrencySnapshot::of(currency, &prices.list))
+    }
+
+    /// Whether the prices of the league shown are those of an item copied at `copied_at`: complete,
+    /// and not already due for new ones at the copy ([`market::REFRESH`]).
+    #[must_use]
+    pub fn has_prices_of_a_copy(&self, copied_at: SystemTime) -> bool {
+        self.league_prices().is_some_and(|prices| {
+            prices.downloading.is_none() && prices.list.age(copied_at) <= market::REFRESH
+        })
     }
 
     /// What the currencies are worth with the prices of the league shown, once known.

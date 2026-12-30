@@ -11,9 +11,11 @@ use crate::item::Item;
 use crate::item_history::HistoryItem;
 use crate::league::League;
 use crate::offers_state::OffersState;
+use crate::price::Rates;
+use crate::price::currency_snapshot::CurrencySnapshot;
 use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
-use crate::price::fixed::{FixedPrice, FoundUnique, NoFixedPrice};
-use crate::price::{CurrencyPrice, Rates};
+use crate::price::fixed::{Candidate, FixedPrice, FoundUnique, NoFixedPrice};
+use crate::price::item_price::{ItemPrice, UniqueSnapshot};
 use crate::search_gate::SearchGate;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
@@ -21,8 +23,8 @@ use crate::trade::query::{SearchFilters, Sellers};
 use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
-    CurrencyBlock, ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock,
-    SearchHelp, ShownLeague, Stats,
+    BlockPrice, CurrencyBlock, ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock,
+    PriceBlock, SearchHelp, ShownLeague, Stats,
 };
 
 /// The filters of the search of the item of `trade`, the item `shown`: as the player set
@@ -39,7 +41,7 @@ pub(super) fn search_filters(
 }
 
 /// Whether the first search of the item shown by `session` is asked for
-/// ([`ShownPrice::asks_first_search`]), with its filters as they are in the item history
+/// ([`LivePrice::asks_first_search`]), with its filters as they are in the item history
 /// (`entry`), shaped by the `settings`: an item whose offers block shows no search yet and that
 /// its search would estimate. The price-check hotkey searches by itself there, and nowhere else.
 pub(super) fn shown_item_asks_first_search(
@@ -54,7 +56,20 @@ pub(super) fn shown_item_asks_first_search(
         return false;
     };
     let searched = search_filters(&session.trade(item), shown, &entry.filters, settings);
-    ShownPrice::of(session, item, &entry.offers).asks_first_search(searched.compares_stats())
+    LivePrice::of(session, item, &entry.offers).asks_first_search(searched.compares_stats())
+}
+
+/// What `item` is worth with what `session` knows now, or from its `offers`; none while neither
+/// gives a price, and for an unidentified unique, which several may be.
+pub(super) fn known_price(
+    session: &Session,
+    item: &Item,
+    offers: &OffersState,
+) -> Option<ItemPrice> {
+    match LivePrice::of(session, item, offers).to_show(session) {
+        PriceToShow::Priced(price) => Some(price),
+        PriceToShow::OneOf { .. } | PriceToShow::Missing { .. } => None,
+    }
 }
 
 /// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:
@@ -94,6 +109,8 @@ pub(super) struct ItemView<'a> {
     pub(super) session: &'a Session,
     pub(super) shown: &'a ShownItem,
     pub(super) item: &'a Item,
+    /// Its price at its copy, which its blocks show; none while it isn't known.
+    pub(super) kept_price: Option<ItemPrice>,
     pub(super) offers: &'a OffersState,
     pub(super) gate: &'a SearchGate,
     pub(super) filters: &'a mut Filters,
@@ -117,24 +134,25 @@ impl<'a> ItemView<'a> {
     /// Check on trade pill opens its link here.
     pub(super) fn show(mut self, ui: &mut Ui) -> (Option<ItemBlockAction>, Option<OffersAction>) {
         let trade = self.session.trade(self.item);
-        let price = ShownPrice::of(self.session, self.item, self.offers);
-        // Without a fixed price, the estimate tells the suspicious offers.
-        let reference = reference(&price.fixed, self.session.worth())
-            .or_else(|| Some(price.estimate.ok()?.reference(price.estimate_worth?)));
-        let (action, help, asks_first_search) = match Priced::of(&trade, &price.fixed) {
-            Priced::Currency {
-                id,
-                price: currency,
-            } => {
-                self.currency_block(id, currency).show(ui);
+        let live = LivePrice::of(self.session, self.item, self.offers);
+        // The offers are of now: compared with the price of now, whatever that of the copy.
+        // Without a fixed price, the estimate tells the suspicious ones.
+        let reference = reference(&live.fixed, self.session.worth())
+            .or_else(|| Some(live.estimate.ok()?.reference(live.estimate_worth?)));
+        let price = match self.kept_price.take() {
+            Some(price) => PriceToShow::Priced(price),
+            None => live.to_show(self.session),
+        };
+        let (action, help, asks_first_search) = match Priced::of(&trade, price) {
+            Priced::Currency { id, price } => {
+                self.currency_block(&id, price).show(ui);
                 // Its price never comes from its offers.
                 (None, SearchHelp::Nothing, false)
             }
-            Priced::Item(unique) => {
+            Priced::Item(price) => {
                 let (action, searched) = self.show_item_block(ui, &trade);
-                self.price_block(unique, price.estimate, searched.checks)
-                    .show(ui);
-                let asks_first_search = price.asks_first_search(searched.compares_stats);
+                self.price_block(price, searched.checks).show(ui);
+                let asks_first_search = live.asks_first_search(searched.compares_stats);
                 (action, searched.help, asks_first_search)
             }
         };
@@ -149,7 +167,7 @@ impl<'a> ItemView<'a> {
             gate: self.gate,
             help,
             reference,
-            estimate_worth: price.estimate_worth,
+            estimate_worth: live.estimate_worth,
             item: self.item,
             lines: self.shown.lines(),
             has_bug_report: self.has_bug_report,
@@ -195,18 +213,12 @@ impl<'a> ItemView<'a> {
         (action, block_search)
     }
 
-    /// The price block of an item that isn't a currency: the price of a `unique`, or the
-    /// `estimate` of another item, whose filters compare its stats or not (`checks`).
-    fn price_block(
-        &self,
-        unique: Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
-        estimate: Result<Estimate, NoEstimate>,
-        checks: StatChecks,
-    ) -> PriceBlock<'a> {
+    /// The price block of an item that isn't a currency, at `price`, whose filters compare its
+    /// stats or not (`checks`).
+    fn price_block(&self, price: BlockPrice<'a>, checks: StatChecks) -> PriceBlock<'a> {
         PriceBlock {
             item: self.item,
-            price: unique,
-            estimate,
+            price,
             checks,
             league: self.league(),
             i18n: self.i18n,
@@ -214,19 +226,15 @@ impl<'a> ItemView<'a> {
     }
 
     /// The block of the currency `id` of the exchange, with its `price` or why it has none.
-    fn currency_block(
-        &self,
-        id: &'a str,
-        price: Result<&CurrencyPrice, NoFixedPrice>,
-    ) -> CurrencyBlock<'a> {
-        let snapshot = |currency| {
-            let snapshot = self.session.snapshot(currency);
-            snapshot.ok_or(NoFixedPrice::PricesUnknown)
-        };
+    fn currency_block<'b>(
+        &'b self,
+        id: &'b str,
+        price: Result<Box<CurrencySnapshot>, NoFixedPrice>,
+    ) -> CurrencyBlock<'b> {
         CurrencyBlock {
             item: self.item,
             id,
-            price: price.and_then(snapshot),
+            price: price.map(|snapshot| *snapshot),
             league: self.league(),
             since_copy: self.since_copy,
             i18n: self.i18n,
@@ -252,41 +260,71 @@ struct BlockSearch {
     help: SearchHelp,
 }
 
-/// The fixed price of the item shown, by the block that shows it.
+/// The price of an item its blocks show, or why it has none.
+#[derive(Debug, PartialEq)]
+enum PriceToShow<'a> {
+    Priced(ItemPrice),
+    /// An unidentified unique: each of those it can be, with the rates of their prices.
+    OneOf {
+        candidates: Vec<Candidate<'a>>,
+        rates: Rates,
+    },
+    /// Neither a fixed price nor an estimate, for these reasons.
+    Missing {
+        no_price: NoFixedPrice,
+        no_estimate: NoEstimate,
+    },
+}
+
+/// The price of the item shown, by the block that shows it.
 #[derive(Debug, PartialEq)]
 enum Priced<'a> {
     /// An item of the currency exchange, by its id there, with its price or why it has none.
     Currency {
-        id: &'a str,
-        price: Result<&'a CurrencyPrice, NoFixedPrice>,
+        id: String,
+        price: Result<Box<CurrencySnapshot>, NoFixedPrice>,
     },
-    /// Another item: the price of a unique, or why it has none.
-    Item(Result<(FoundUnique<'a>, Rates), NoFixedPrice>),
+    /// Another item.
+    Item(BlockPrice<'a>),
 }
 
 impl<'a> Priced<'a> {
-    /// The `fixed` price of the item of `trade`. A lineage gem, which the trade site no longer
-    /// lists on its exchange, is told by its price alone.
-    fn of(trade: &ItemTrade<'a>, fixed: &Result<(FixedPrice<'a>, Rates), NoFixedPrice>) -> Self {
-        match fixed {
-            &Ok((FixedPrice::Currency(currency), _)) => Self::Currency {
-                id: &currency.exchange_id,
-                price: Ok(currency),
+    /// The `price` of the item of `trade`. A lineage gem, which the trade site no longer lists on
+    /// its exchange, is told by its price alone.
+    fn of(trade: &ItemTrade, price: PriceToShow<'a>) -> Self {
+        match price {
+            PriceToShow::Priced(ItemPrice::Currency { id, snapshot }) => Self::Currency {
+                id,
+                price: Ok(snapshot),
             },
-            Ok((FixedPrice::Unique(unique), rates)) => Self::Item(Ok((unique.clone(), *rates))),
-            &Err(no_price) => match trade.exchange_id() {
+            PriceToShow::Priced(ItemPrice::Unique(unique)) => {
+                Self::Item(BlockPrice::Unique(unique))
+            }
+            PriceToShow::Priced(ItemPrice::Estimated(estimate)) => {
+                Self::Item(BlockPrice::Estimated(estimate))
+            }
+            PriceToShow::OneOf { candidates, rates } => {
+                Self::Item(BlockPrice::Candidates { candidates, rates })
+            }
+            PriceToShow::Missing {
+                no_price,
+                no_estimate,
+            } => match trade.exchange_id() {
                 Some(id) => Self::Currency {
-                    id,
+                    id: id.to_owned(),
                     price: Err(no_price),
                 },
-                None => Self::Item(Err(no_price)),
+                None => Self::Item(BlockPrice::Missing {
+                    no_price,
+                    no_estimate,
+                }),
             },
         }
     }
 }
 
-/// The price of the item shown, as its block shows it: fixed, or else estimated from its offers.
-struct ShownPrice<'a> {
+/// The price of an item with what is known now: fixed, or else estimated from its offers.
+struct LivePrice<'a> {
     item: &'a Item,
     /// Its fixed price with the rates of its prices, or why it has none.
     fixed: Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
@@ -298,19 +336,46 @@ struct ShownPrice<'a> {
     shows_no_search: bool,
 }
 
-impl<'a> ShownPrice<'a> {
-    /// The price of `item`, the item shown, with the prices of the league of `session` and its
-    /// `offers`.
+impl<'a> LivePrice<'a> {
+    /// The price of `item` with the prices of the league of `session` and its `offers`.
     fn of(session: &'a Session, item: &'a Item, offers: &OffersState) -> Self {
         let fixed = session.fixed_price(item);
         let estimate_worth = estimate_worth(offers, item, &fixed, session.worth());
-        let estimate = shown_estimate(offers, item, estimate_worth);
+        let estimate = offers_estimate(offers, item, estimate_worth);
         Self {
             item,
             fixed,
             estimate_worth,
             estimate,
             shows_no_search: shows_no_search(offers),
+        }
+    }
+
+    /// What the blocks show of it when none is kept, `session` giving the days of a currency.
+    fn to_show(&self, session: &Session) -> PriceToShow<'a> {
+        let missing = |no_price, no_estimate| PriceToShow::Missing {
+            no_price,
+            no_estimate,
+        };
+        match &self.fixed {
+            Ok((FixedPrice::Currency(currency), _)) => match session.snapshot(currency) {
+                Some(snapshot) => PriceToShow::Priced(ItemPrice::Currency {
+                    id: currency.exchange_id.clone(),
+                    snapshot: Box::new(snapshot),
+                }),
+                None => missing(NoFixedPrice::PricesUnknown, NoEstimate::NotSearched),
+            },
+            Ok((FixedPrice::Unique(FoundUnique::Known(unique)), rates)) => {
+                PriceToShow::Priced(ItemPrice::Unique(UniqueSnapshot::of(unique, *rates)))
+            }
+            Ok((FixedPrice::Unique(FoundUnique::OneOf(candidates)), rates)) => PriceToShow::OneOf {
+                candidates: candidates.clone(),
+                rates: *rates,
+            },
+            &Err(no_price) => match self.estimate {
+                Ok(estimate) => PriceToShow::Priced(ItemPrice::Estimated(estimate)),
+                Err(no_estimate) => missing(no_price, no_estimate),
+            },
         }
     }
 
@@ -361,9 +426,9 @@ fn reference<'a>(
     })
 }
 
-/// The `worth` of the currencies with the prices of the league, when `item`, the item shown, is
-/// priced by its `offers`: when the search they answer estimates it
-/// ([`estimate::is_estimated_by_search`]); none otherwise.
+/// The `worth` of the currencies with the prices of the league, when `item` is priced by its
+/// `offers`: when the search they answer estimates it ([`estimate::is_estimated_by_search`]);
+/// none otherwise.
 fn estimate_worth<'a>(
     offers: &OffersState,
     item: &Item,
@@ -379,10 +444,10 @@ fn estimate_worth<'a>(
     worth
 }
 
-/// The estimated price of `item`, the item shown, from the first page of the `offers` of its
-/// search, with the `estimate_worth` of the currencies when it is priced by its offers; or why
-/// it has none, a search under way first, whatever it will find.
-fn shown_estimate(
+/// The estimated price of `item` from the first page of the `offers` of its search, with the
+/// `estimate_worth` of the currencies when it is priced by its offers; or why it has none, a
+/// search under way first, whatever it will find.
+fn offers_estimate(
     offers: &OffersState,
     item: &Item,
     estimate_worth: Option<Worth>,

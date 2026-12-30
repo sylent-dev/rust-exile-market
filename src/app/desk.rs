@@ -6,16 +6,15 @@ use std::time::{Instant, SystemTime};
 
 use egui::Ui;
 
-use super::item_view::{ItemView, search_filters, shown_item_asks_first_search};
+use super::item_view::{ItemView, known_price, search_filters, shown_item_asks_first_search};
 use crate::clipboard::ClipboardEvent;
 use crate::filters::Window;
 use crate::i18n::Translator;
 use crate::item::CopiedItem;
-use crate::item_history::{HistoryItem, ItemHistory};
+use crate::item_history::{CopyPrice, HistoryItem, ItemHistory};
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::market::MarketEvent;
-use crate::offers_state::OffersState;
 use crate::search_gate::{SearchGate, is_long_wait};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::{FilterSettings, Settings};
@@ -119,7 +118,7 @@ impl Desk {
             ClipboardEvent::Copied { hotkey, .. } => hotkey.is_some(),
             ClipboardEvent::Unreadable | ClipboardEvent::Readable => false,
         };
-        self.take_in(event, now);
+        self.take_in(event, now, SystemTime::now());
         // The copy of the hotkey proves it exists and was on at its press: only its setting is
         // left to read.
         if !by_hotkey || !settings.hotkey().searches {
@@ -141,25 +140,27 @@ impl Desk {
         order
     }
 
-    /// Takes in an event of the clipboard watching, received at `now`. The item shown, copied
-    /// again, keeps its filters and offers; another item copied leaves them to the items
-    /// remembered, and shows its own.
-    fn take_in(&mut self, event: ClipboardEvent, now: Instant) {
+    /// Takes in an event of the clipboard watching, received at `now`, or at `clock` as the item
+    /// history keeps it. The item shown, copied again, keeps its filters and offers; another item
+    /// copied leaves them to the items remembered, and shows its own. Either is priced again.
+    fn take_in(&mut self, event: ClipboardEvent, now: Instant, clock: SystemTime) {
         let mut back = None;
         if let ClipboardEvent::Copied { item, hotkey } = &event {
             self.copied_at = now;
             // The clipboard watching alone tells the copy of the hotkey.
-            if copied_again(*hotkey, self.copied(), item) {
-                // Its filters and offers stay.
-                return;
-            }
-            self.scroll_to_top = true;
+            let stays = copied_again(*hotkey, self.copied(), item);
             let shape = self
                 .session
                 .item()
                 .map(ShownItem::shape)
                 .unwrap_or_default();
-            back = self.history.show(item, shape);
+            back = self.history.show(item, shape, clock);
+            if stays {
+                // Its filters and offers stay.
+                self.price_items();
+                return;
+            }
+            self.scroll_to_top = true;
         }
         self.session.apply(event);
         // Read again with the names of the trade site arrived since it was left, its lines may
@@ -167,6 +168,27 @@ impl Desk {
         let shown = self.session.item().map(ShownItem::shape);
         if lines_moved(back.as_deref(), shown.as_deref()) {
             self.forget_stats();
+        }
+        self.price_items();
+    }
+
+    /// Prices every item whose price at its copy isn't settled, with what is known now: after each
+    /// event that may give one, a copy, the prices, the names or the answer of a search.
+    fn price_items(&mut self) {
+        for entry in self.history.items_mut() {
+            if !entry.awaits_its_price() {
+                continue;
+            }
+            let known = |item| known_price(&self.session, item, &entry.offers);
+            let Some(price) = entry.item().and_then(known) else {
+                continue;
+            };
+            let is_of_the_copy = self.session.has_prices_of_a_copy(entry.copied_at());
+            entry.set_price(if is_of_the_copy {
+                CopyPrice::Kept(price)
+            } else {
+                CopyPrice::Provisional(price)
+            });
         }
     }
 
@@ -184,8 +206,8 @@ impl Desk {
         std::mem::take(&mut self.scroll_to_top)
     }
 
-    /// Takes in an event of the price database; the league shown, when it is another one, its
-    /// offers forgotten.
+    /// Takes in an event of the price database, which may price the items; the league shown, when
+    /// it is another one.
     pub(super) fn apply_market(
         &mut self,
         event: MarketEvent,
@@ -193,23 +215,25 @@ impl Desk {
     ) -> Option<LeagueChange> {
         let change = self.session.apply_market(event, closed);
         if let Some(LeagueChange::Shown(_)) = change {
-            self.forget_offers();
+            self.history.change_league();
         }
+        self.price_items();
         change
     }
 
-    /// Takes in the names of the items given by the trade site: the item shown, read again,
-    /// forgets the filters of its lines when they moved.
+    /// Takes in the names of the items given by the trade site, which may price the items: the item
+    /// shown, read again, forgets the filters of its lines when they moved.
     pub(super) fn apply_item_names(&mut self, names: ItemNames) {
         if self.session.apply_item_names(names) {
             self.forget_stats();
         }
+        self.price_items();
     }
 
-    /// Shows `league`, chosen by the player, its offers forgotten when it is another one.
+    /// Shows `league`, chosen by the player ([`ItemHistory::change_league`]).
     pub(super) fn choose_league(&mut self, league: League) {
         if self.session.league() != Some(&league) {
-            self.forget_offers();
+            self.history.change_league();
         }
         self.session.choose_league(league);
     }
@@ -219,13 +243,6 @@ impl Desk {
         self.session.close_new_league()
     }
 
-    /// Forgets the offers of every item: they were searched in the previous league.
-    fn forget_offers(&mut self) {
-        for offers in self.history.offers_mut() {
-            *offers = OffersState::Idle;
-        }
-    }
-
     /// Takes in what the thread of the searches tells, at `clock`: the waits the last launch
     /// kept, then the answer of each order, for the item that asked, shown or left since.
     pub(super) fn apply_search_event(&mut self, event: SearchEvent, clock: SystemTime) {
@@ -233,6 +250,7 @@ impl Desk {
             SearchEvent::Started(waits) => self.gate.apply_waits_at_launch(waits),
             SearchEvent::Answered(answer) => {
                 self.gate.apply(answer, clock, self.history.offers_mut());
+                self.price_items();
             }
         }
     }
@@ -278,7 +296,9 @@ impl Desk {
     /// allowed.
     fn search(&mut self, search: Search, now: Instant) -> Option<Order> {
         let shown = self.history.shown_mut()?;
-        self.gate.search(&mut shown.offers, search, now)
+        let order = self.gate.search(&mut shown.offers, search, now)?;
+        shown.forget_estimate();
+        Some(order)
     }
 
     /// Asks the next offers of the item shown, on a click; the order to send, when it is allowed.
@@ -319,6 +339,7 @@ impl Desk {
             session: &self.session,
             shown,
             item,
+            kept_price: entry.price().cloned(),
             offers: &entry.offers,
             gate: &self.gate,
             filters: &mut entry.filters,

@@ -13,6 +13,7 @@ pub mod estimate;
 pub mod fixed;
 mod history;
 pub mod in_orbs;
+pub mod item_price;
 pub mod offers_floor;
 
 use std::time::{Duration, SystemTime};
@@ -187,17 +188,16 @@ pub struct UniquePrice {
 /// an honest offer under a quarter of it would read as bait.
 pub const MIN_OFFERS: u32 = 5;
 
+/// A price on `offers` stands on fewer than [`MIN_OFFERS`]: uncertain, and told so to the player.
+fn is_thinly_offered(offers: u32) -> bool {
+    offers < MIN_OFFERS
+}
+
 impl UniquePrice {
     /// Its price in Exalted Orbs, when it stands on [`MIN_OFFERS`] at least.
     #[must_use]
     pub fn trusted_exalted(&self) -> Option<f64> {
-        (self.price.quantity >= MIN_OFFERS).then_some(self.price.exalted)
-    }
-
-    /// Its price stands on fewer than [`MIN_OFFERS`]: uncertain, and told so to the player.
-    #[must_use]
-    pub fn is_thin(&self) -> bool {
-        self.trusted_exalted().is_none()
+        (!is_thinly_offered(self.price.quantity)).then_some(self.price.exalted)
     }
 }
 

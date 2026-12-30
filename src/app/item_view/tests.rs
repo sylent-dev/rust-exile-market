@@ -4,6 +4,7 @@ use super::*;
 use crate::clipboard::ClipboardEvent;
 use crate::item::CopiedItem;
 use crate::offers_state::fixtures::SearchedItem;
+use crate::price::fixtures::price_list;
 use crate::settings::PseudoTotals;
 use crate::trade::search::Search;
 
@@ -250,7 +251,7 @@ fn estimate_of(
     fixed_price: &Result<(FixedPrice, Rates), NoFixedPrice>,
     worth: Option<Worth>,
 ) -> Option<Estimate> {
-    shown_estimate(
+    offers_estimate(
         offers,
         item,
         estimate_worth(offers, item, fixed_price, worth),
@@ -519,9 +520,9 @@ fn asks_first_search<'a>(
     compares_stats: bool,
 ) -> bool {
     let estimate_worth = estimate_worth(offers, item, &fixed, Some(WORTH));
-    let price = ShownPrice {
+    let price = LivePrice {
         item,
-        estimate: shown_estimate(offers, item, estimate_worth),
+        estimate: offers_estimate(offers, item, estimate_worth),
         fixed,
         estimate_worth,
         shows_no_search: shows_no_search(offers),
@@ -610,7 +611,7 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
     let rare = Err(NoFixedPrice::NotFixedName);
     let mut item = SearchedItem::default();
     let no_estimate = |offers: &OffersState, worth| {
-        shown_estimate(
+        offers_estimate(
             offers,
             &amulet,
             estimate_worth(offers, &amulet, &rare, worth),
@@ -659,31 +660,42 @@ fn an_item_of_the_currency_exchange_has_the_block_of_a_currency_priced_or_not() 
     let gem = parse("Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve");
     let unique = parse("Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring");
     let rune = charging_rune(40);
-    let priced = Ok((FixedPrice::Currency(&rune), RATES));
-    let missing = NoFixedPrice::NotPriced;
+    let prices = price_list(&[("lesser-charging-rune", 40.0)]);
+    let snapshot = Box::new(CurrencySnapshot::of(&rune, &prices));
+    let missing = || PriceToShow::Missing {
+        no_price: NoFixedPrice::NotPriced,
+        no_estimate: NoEstimate::NotSearched,
+    };
 
     for item in [&orb, &gem] {
+        let known = PriceToShow::Priced(ItemPrice::Currency {
+            id: "lesser-charging-rune".to_owned(),
+            snapshot: snapshot.clone(),
+        });
         assert_eq!(
-            Priced::of(&session.trade(item), &priced),
+            Priced::of(&session.trade(item), known),
             Priced::Currency {
-                id: "lesser-charging-rune",
-                price: Ok(&rune),
+                id: "lesser-charging-rune".to_owned(),
+                price: Ok(snapshot.clone()),
             },
             "{}",
             item.base_type()
         );
     }
     assert_eq!(
-        Priced::of(&session.trade(&orb), &Err(missing)),
+        Priced::of(&session.trade(&orb), missing()),
         Priced::Currency {
-            id: "vaal",
-            price: Err(missing),
+            id: "vaal".to_owned(),
+            price: Err(NoFixedPrice::NotPriced),
         }
     );
     for item in [&gem, &unique] {
         assert_eq!(
-            Priced::of(&session.trade(item), &Err(missing)),
-            Priced::Item(Err(missing)),
+            Priced::of(&session.trade(item), missing()),
+            Priced::Item(BlockPrice::Missing {
+                no_price: NoFixedPrice::NotPriced,
+                no_estimate: NoEstimate::NotSearched,
+            }),
             "{}",
             item.base_type()
         );

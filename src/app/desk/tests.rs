@@ -3,12 +3,18 @@ use std::time::Duration;
 use super::fixtures::{league, prices_of};
 use super::*;
 use crate::filters::{Filter, FilterKey, Filters, StatKey};
+use crate::game_data::UniqueModifiers;
 use crate::item::Item;
+use crate::item_names::fixtures::item_names;
 use crate::language::Language;
 use crate::league::League;
 use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::{answer, currency_search, refusal_kept_until};
+use crate::price::fixtures::price_list;
+use crate::price::item_price::ItemPrice;
+use crate::price::{PriceList, UniquePrice};
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
+use crate::trade::offers::fixtures::item_offer;
 use crate::trade::query::{Query, Sellers};
 use crate::trade::search::{Failure, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
 
@@ -42,7 +48,7 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
     let now = Instant::now();
     let clock = SystemTime::UNIX_EPOCH + Duration::from_secs(600);
     let mut desk = Desk::new(None);
-    desk.take_in(copied(&rare_ring("Woe Loop")), now);
+    desk.take_in(copied(&rare_ring("Woe Loop")), now, SystemTime::now());
     let mut searched = |seconds, at| {
         let _ = desk.search(currency_search(), now);
         let outcome = Outcome::Found {
@@ -118,17 +124,17 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
         };
         let mut desk = Desk::new(Some(League::new("Standard")));
 
-        desk.take_in(copied(&first), Instant::now());
+        desk.take_in(copied(&first), Instant::now(), SystemTime::now());
         assert!(
             desk.session
                 .item()
                 .is_some_and(|shown| shown.parsed().is_ok())
         );
         filters(&mut desk).set(life, filter(true, "25"));
-        desk.take_in(copied(&second), Instant::now());
+        desk.take_in(copied(&second), Instant::now(), SystemTime::now());
         let on_second = filters(&mut desk).get(life, by_default);
         let _ = desk.take_scroll_to_top();
-        desk.take_in(copied(&first), Instant::now());
+        desk.take_in(copied(&first), Instant::now(), SystemTime::now());
 
         assert_eq!(on_second, by_default(), "{hotkey:?}");
         assert_eq!(
@@ -152,7 +158,7 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
         line: 0,
     });
     let mut desk = Desk::new(Some(League::new("Standard")));
-    desk.take_in(copied(&ring), Instant::now());
+    desk.take_in(copied(&ring), Instant::now(), SystemTime::now());
     filters(&mut desk).set(life, filter(true, "25"));
     let _ = desk.take_scroll_to_top();
 
@@ -163,6 +169,7 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
             hotkey: Some(again),
         },
         again,
+        SystemTime::now(),
     );
 
     assert_eq!(
@@ -767,7 +774,7 @@ fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
         let mut desk = Desk::new(Some(league()));
         let text = CopiedItem::from_text(text).expect("an item");
         let item = Item::parse(&text).expect("read");
-        desk.take_in(copied(&text), now);
+        desk.take_in(copied(&text), now, SystemTime::now());
         let mut prices = prices_of(&item, 40);
         prices.uniques.clear();
         match exchange_id {
@@ -865,5 +872,324 @@ fn the_offers_of_an_item_with_a_filter_name_it() {
             ],
             "{item}"
         );
+    }
+}
+
+/// Ten minutes: prices of that age are those of a copy.
+const TEN_MINUTES: Duration = Duration::from_mins(10);
+/// Two hours: the price database gave others since.
+const TWO_HOURS: Duration = Duration::from_hours(2);
+
+/// A Vaal Orb.
+fn vaal_orb() -> CopiedItem {
+    CopiedItem::from_text("Item Class: Stackable Currency\nRarity: Currency\nVaal Orb")
+        .expect("an item")
+}
+
+/// The unique Andvarius.
+fn andvarius() -> CopiedItem {
+    CopiedItem::from_text("Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring")
+        .expect("an item")
+}
+
+/// The prices of `league` given at `updated`, where a Vaal Orb and an Andvarius are worth
+/// `exalted`, and a Divine Orb 400 ex.
+fn market_of(league: &League, exalted: f64, updated: SystemTime) -> PriceList {
+    let mut prices = price_list(&[("vaal", exalted), ("divine", 400.0)]);
+    prices.league = league.clone();
+    prices.updated = updated;
+    prices.uniques.push(UniquePrice {
+        name: "Andvarius".to_owned(),
+        base_type: "Gold Ring".to_owned(),
+        price: prices.currencies[0].price.clone(),
+        modifiers: UniqueModifiers::default(),
+    });
+    prices
+}
+
+/// What a price says in Exalted Orbs: of one unit of a currency.
+fn exalted(price: &ItemPrice) -> f64 {
+    match price {
+        ItemPrice::Currency { snapshot, .. } => {
+            let rates = snapshot.rates();
+            snapshot.orbs() * rates.exalted_per(snapshot.orb())
+        }
+        ItemPrice::Unique(unique) => unique.exalted,
+        ItemPrice::Estimated(estimate) => estimate.exalted,
+    }
+}
+
+impl Player {
+    /// The price database gives the prices where a Vaal Orb is worth `exalted`, `age` old at
+    /// `clock`.
+    fn prices(&mut self, exalted: f64, clock: SystemTime, age: Duration) {
+        let prices = market_of(&league(), exalted, clock - age);
+        let _ = self.desk.apply_market(MarketEvent::Prices(prices), &[]);
+    }
+
+    /// Copies `item` with Ctrl+C at `clock`.
+    fn copies(&mut self, item: &CopiedItem, clock: SystemTime) {
+        self.desk.take_in(copied(item), Instant::now(), clock);
+    }
+
+    /// The price kept with each item, in Exalted Orbs, the last one copied first.
+    fn kept_prices(&mut self) -> Vec<Option<f64>> {
+        let items = self.desk.history.items_mut();
+        items.map(|item| item.price().map(exalted)).collect()
+    }
+}
+
+/// The prices known are those of the copy, to the hour: the next ones change nothing.
+#[test]
+fn an_item_keeps_the_price_of_its_copy_until_it_is_copied_again() {
+    let clock = SystemTime::now();
+    for item in [vaal_orb(), andvarius()] {
+        let mut player = Player::new();
+        player.prices(10.0, clock, TEN_MINUTES);
+        player.copies(&item, clock);
+        player.prices(12.0, clock + TWO_HOURS, TEN_MINUTES);
+        assert_eq!(player.kept_prices(), [Some(10.0)]);
+
+        // Left for another item, then copied again: the latest known price.
+        player.copies(&rare_ring("Woe Loop"), clock + TWO_HOURS);
+        assert_eq!(player.kept_prices(), [None, Some(10.0)]);
+        player.copies(&item, clock + TWO_HOURS);
+        assert_eq!(player.kept_prices(), [Some(12.0), None]);
+    }
+}
+
+#[test]
+fn the_item_shown_copied_again_by_the_hotkey_or_ctrl_c_takes_the_latest_price() {
+    let clock = SystemTime::now();
+    let later = clock + TWO_HOURS;
+    for hotkey in [None, Some(Instant::now())] {
+        let mut player = Player::new();
+        player.prices(10.0, clock, TEN_MINUTES);
+        player.copies(&vaal_orb(), clock);
+        player.prices(12.0, later, TEN_MINUTES);
+
+        let again = ClipboardEvent::Copied {
+            item: vaal_orb(),
+            hotkey,
+        };
+        player.desk.take_in(again, Instant::now(), later);
+
+        assert_eq!(player.kept_prices(), [Some(12.0)], "{hotkey:?}");
+        let shown = player.desk.history.shown().expect("an item copied");
+        assert_eq!(shown.copied_at(), later, "{hotkey:?}");
+    }
+}
+
+/// The item shown and one left before the prices came.
+#[test]
+fn an_item_copied_before_the_prices_takes_the_first_ones_known_after_it() {
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.copies(&vaal_orb(), clock);
+    player.copies(&andvarius(), clock);
+    assert_eq!(player.kept_prices(), [None, None]);
+
+    player.prices(10.0, clock + TEN_MINUTES, Duration::ZERO);
+    assert_eq!(player.kept_prices(), [Some(10.0), Some(10.0)]);
+    player.prices(12.0, clock + TWO_HOURS, Duration::ZERO);
+    assert_eq!(player.kept_prices(), [Some(10.0), Some(10.0)]);
+}
+
+/// At a launch, the cache gives the prices of the day before, then the price database those of
+/// now. Offline, the price of the cache stays.
+#[test]
+fn a_price_already_an_hour_old_at_the_copy_gives_way_to_the_next_one() {
+    let clock = SystemTime::now();
+    let next_price = |age| {
+        let mut player = Player::new();
+        player.prices(10.0, clock, age);
+        player.copies(&vaal_orb(), clock);
+        assert_eq!(player.kept_prices(), [Some(10.0)], "shown meanwhile");
+        player.copies(&rare_ring("Woe Loop"), clock);
+
+        player.prices(12.0, clock + TEN_MINUTES, Duration::ZERO);
+        player.prices(14.0, clock + TWO_HOURS, Duration::ZERO);
+        player.kept_prices()
+    };
+
+    let hour = Duration::from_hours(1);
+    assert_eq!(next_price(hour), [None, Some(10.0)]);
+    assert_eq!(
+        next_price(hour + Duration::from_secs(1)),
+        [None, Some(12.0)]
+    );
+}
+
+#[test]
+fn a_price_read_during_the_download_gives_way_to_the_complete_ones() {
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.copies(&vaal_orb(), clock);
+    let partial = |exalted| MarketEvent::PartialPrices {
+        prices: market_of(&league(), exalted, clock),
+        progress: 0.5,
+    };
+
+    let _ = player.desk.apply_market(partial(10.0), &[]);
+    assert_eq!(player.kept_prices(), [Some(10.0)]);
+    let _ = player.desk.apply_market(partial(11.0), &[]);
+    player.prices(12.0, clock, Duration::ZERO);
+    player.prices(14.0, clock, Duration::ZERO);
+
+    assert_eq!(player.kept_prices(), [Some(12.0)]);
+}
+
+#[test]
+fn a_price_known_stays_when_the_next_prices_no_longer_have_the_item() {
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.prices(10.0, clock, TWO_HOURS);
+    player.copies(&vaal_orb(), clock);
+
+    let mut prices = market_of(&league(), 12.0, clock);
+    prices.currencies.retain(|currency| currency.name != "vaal");
+    let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+
+    assert_eq!(player.kept_prices(), [Some(10.0)]);
+}
+
+/// The item shown is priced again; the others keep the price of their copy, that of an hour ago
+/// too, and one never priced takes the first one known.
+#[test]
+fn another_league_prices_the_item_shown_again_alone() {
+    let clock = SystemTime::now();
+    let hardcore = League::new("Hardcore");
+    let mut player = Player::new();
+    player.copies(&rare_ring("Woe Loop"), clock);
+    player.prices(10.0, clock, TWO_HOURS);
+    player.copies(&andvarius(), clock);
+    player.copies(&vaal_orb(), clock);
+
+    player.desk.choose_league(hardcore.clone());
+    assert_eq!(player.kept_prices(), [None, Some(10.0), None]);
+    let prices = market_of(&hardcore, 50.0, clock);
+    let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+
+    assert_eq!(player.kept_prices(), [Some(50.0), Some(10.0), None]);
+}
+
+/// An answer of offers at `amounts` Divine Orbs.
+fn found_at(amounts: &[f64]) -> Outcome {
+    Outcome::Found {
+        offers: amounts
+            .iter()
+            .map(|&amount| item_offer(amount, "divine"))
+            .collect(),
+        total: 18,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    }
+}
+
+#[test]
+fn an_estimate_is_kept_until_its_item_is_searched_again() {
+    let now = Instant::now();
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.prices(10.0, clock, TEN_MINUTES);
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
+    assert_eq!(player.kept_prices(), [None]);
+    player.site_answers(found_at(&[2.0]), now);
+    assert_eq!(player.kept_prices(), [Some(800.0)]);
+
+    // Divine Orbs worth 500 ex an hour later: the estimate stays that of its search.
+    let mut prices = market_of(&league(), 10.0, clock + TWO_HOURS);
+    prices.rates.divine = 500.0;
+    let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+    assert_eq!(player.kept_prices(), [Some(800.0)]);
+
+    assert!(player.click(now).is_some());
+    assert_eq!(player.kept_prices(), [None], "its search under way");
+    player.site_answers(found_at(&[3.0]), now);
+    assert_eq!(player.kept_prices(), [Some(1500.0)]);
+}
+
+#[test]
+fn the_search_of_the_offers_of_a_unique_leaves_its_price() {
+    let now = Instant::now();
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.prices(10.0, clock, TEN_MINUTES);
+    player.copies(&andvarius(), clock);
+    player.prices(12.0, clock + TWO_HOURS, TEN_MINUTES);
+
+    assert!(player.click(now).is_some());
+    player.site_answers(found_at(&[3.0]), now);
+
+    assert_eq!(player.kept_prices(), [Some(10.0)]);
+}
+
+#[test]
+fn an_answer_prices_the_item_left_that_asked_for_it_and_outlives_its_offers() {
+    let now = Instant::now();
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.prices(10.0, clock, TEN_MINUTES);
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
+    player.copies(&rare_ring("Doom Band"), clock);
+
+    player.site_answers(found_at(&[2.0]), now);
+    assert_eq!(player.kept_prices(), [None, Some(800.0)]);
+
+    player.desk.choose_league(League::new("Hardcore"));
+    assert_eq!(player.kept_prices(), [None, Some(800.0)]);
+}
+
+/// The names of the trade site find the price of a French unique.
+#[test]
+fn an_item_left_before_the_names_of_the_trade_site_is_priced_when_they_come() {
+    let clock = SystemTime::now();
+    let crossbow = include_str!("../../item/test-items/fr-unique-crossbow.txt");
+    let mut player = Player::new();
+    let mut prices = market_of(&league(), 10.0, clock);
+    "Mist Whisper".clone_into(&mut prices.uniques[0].name);
+    let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+    player.copies(&CopiedItem::from_text(crossbow).expect("an item"), clock);
+    player.copies(&vaal_orb(), clock);
+    assert_eq!(player.kept_prices(), [Some(10.0), None]);
+
+    player.desk.apply_item_names(item_names());
+
+    assert_eq!(player.kept_prices(), [Some(10.0), Some(10.0)]);
+}
+
+/// Two uniques have its base: neither price is its own.
+#[test]
+fn an_unidentified_unique_keeps_no_price_and_lists_the_latest_ones() {
+    let clock = SystemTime::now();
+    let emerald = "Item Class: Jewels\nRarity: Unique\nEmerald\n--------\nUnidentified";
+    let mut player = Player::new();
+    player.desk.apply_item_names(item_names());
+    player.copies(&CopiedItem::from_text(emerald).expect("an item"), clock);
+
+    for exalted in [10.0, 17.0] {
+        let mut prices = market_of(&league(), exalted, clock);
+        "Grand Spectrum".clone_into(&mut prices.uniques[0].name);
+        let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+
+        assert_eq!(player.kept_prices(), [None]);
+        let texts = drawn_texts(&mut player.desk);
+        assert!(texts.contains(&exalted.to_string()), "{texts:?}");
+    }
+}
+
+/// The block of the main window writes the price of the copy, not that of the last prices.
+#[test]
+fn the_block_of_an_item_shows_the_price_of_its_copy() {
+    let clock = SystemTime::now();
+    for item in [vaal_orb(), andvarius()] {
+        let mut player = Player::new();
+        player.prices(10.0, clock, TEN_MINUTES);
+        player.copies(&item, clock);
+        player.prices(17.0, clock + TWO_HOURS, TEN_MINUTES);
+
+        let texts = drawn_texts(&mut player.desk);
+
+        assert!(texts.iter().any(|text| text == "10"), "{texts:?}");
+        assert!(!texts.iter().any(|text| text == "17"), "{texts:?}");
     }
 }

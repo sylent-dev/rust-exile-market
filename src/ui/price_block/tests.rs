@@ -1,7 +1,5 @@
 use super::*;
-use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
-use crate::price::Price;
 use crate::price::estimate;
 use std::time::Duration;
 
@@ -20,14 +18,21 @@ const STANDARD: ShownLeague = ShownLeague {
 };
 const DOWNLOADING: PricesState = PricesState::Downloading { progress: 0.5 };
 
+/// The price of an item never searched, without a fixed price for the reason `no_price`.
+fn missing(no_price: NoFixedPrice) -> BlockPrice<'static> {
+    BlockPrice::Missing {
+        no_price,
+        no_estimate: NoEstimate::NotSearched,
+    }
+}
+
 fn notice<'a>(
-    price: &'a Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
+    price: &'a BlockPrice<'a>,
     prices: PricesState,
     league: Option<&'a str>,
 ) -> PriceView<'a> {
     view(
         price,
-        None,
         ShownLeague {
             name: league,
             prices,
@@ -37,9 +42,12 @@ fn notice<'a>(
 
 #[test]
 fn an_item_without_fixed_name_is_to_estimate_before_its_search() {
-    let price = Err(NoFixedPrice::NotFixedName);
+    let price = missing(NoFixedPrice::NotFixedName);
 
-    assert_eq!(view(&price, None, STANDARD), PriceView::ToEstimate);
+    assert_eq!(
+        view(&price, STANDARD),
+        PriceView::ToEstimate(NoEstimate::NotSearched)
+    );
 }
 
 #[test]
@@ -117,7 +125,7 @@ fn before_a_search_the_line_asks_for_one_exactly_where_it_would_estimate_the_ite
     use StatChecks::{Checked, NoneToCheck, Unchecked};
 
     // The first search started by the hotkey reads the rule of the estimate
-    // (`ShownPrice::asks_first_search`): the line under the dashes never asks for a search that
+    // (`LivePrice::asks_first_search`): the line under the dashes never asks for a search that
     // wouldn't estimate the item, and the hotkey never searches where the line asks for a stat.
     for text in [
         include_str!("../../item/test-items/en-plain-rare-ring.txt"),
@@ -166,7 +174,7 @@ fn once_its_offers_are_searched_a_rare_item_has_an_estimated_price() {
     let estimate = estimate(1680.0, 5, (1500.0, 2250.0));
 
     assert_eq!(
-        view(&Err(NoFixedPrice::NotFixedName), Some(estimate), STANDARD),
+        view(&BlockPrice::Estimated(estimate), STANDARD),
         PriceView::Estimated(estimate)
     );
 }
@@ -204,12 +212,12 @@ fn an_estimate_from_too_few_offers_has_a_low_reliability() {
 
     assert_eq!(low(estimated(4)), Some(LowReliability::SimilarOffers(4)));
     assert_eq!(low(estimated(5)), None);
-    assert_eq!(low(PriceView::ToEstimate), None);
+    assert_eq!(low(PriceView::ToEstimate(NoEstimate::NotSearched)), None);
 }
 
 #[test]
 fn an_item_missing_from_the_complete_prices_has_no_price_found() {
-    let price = Err(NoFixedPrice::NotPriced);
+    let price = missing(NoFixedPrice::NotPriced);
 
     assert_eq!(
         notice(&price, KNOWN, Some("Standard")),
@@ -232,7 +240,7 @@ fn an_item_missing_from_the_complete_prices_has_no_price_found() {
 
 #[test]
 fn before_the_prices_the_block_says_they_are_coming() {
-    let price = Err(NoFixedPrice::PricesUnknown);
+    let price = missing(NoFixedPrice::PricesUnknown);
 
     assert_eq!(
         notice(&price, DOWNLOADING, None),
@@ -243,7 +251,11 @@ fn before_the_prices_the_block_says_they_are_coming() {
         PriceView::Notice(Notice::PricesUnavailable(Failure::Unreachable))
     );
     assert_eq!(
-        notice(&Err(NoFixedPrice::NamesUnknown), KNOWN, Some("Standard")),
+        notice(
+            &missing(NoFixedPrice::NamesUnknown),
+            KNOWN,
+            Some("Standard")
+        ),
         PriceView::Notice(Notice::FrenchNamesDownloading)
     );
 }
@@ -286,24 +298,18 @@ fn a_row_of_a_list_is_in_divine_orbs_from_one_divine_orb() {
 
 #[test]
 fn the_price_of_a_unique_on_too_few_offers_has_a_low_reliability() {
-    let price = |quantity| Price {
-        exalted: 120.0,
-        quantity,
-        history: None,
-    };
-    let unique = |quantity| UniquePrice {
-        name: "Headhunter".to_owned(),
-        base_type: "Heavy Belt".to_owned(),
-        price: price(quantity),
-        modifiers: UniqueModifiers::default(),
-    };
-    let low = |unique: &UniquePrice| {
-        let price = Ok((FoundUnique::Known(unique), RATES));
-        low_reliability(&view(&price, None, STANDARD))
+    let low = |offers| {
+        let price = BlockPrice::Unique(UniqueSnapshot {
+            exalted: 120.0,
+            offers,
+            trend: None,
+            rates: RATES,
+        });
+        low_reliability(&view(&price, STANDARD))
     };
 
-    assert_eq!(low(&unique(4)), Some(LowReliability::Offers(4)));
-    assert_eq!(low(&unique(5)), None);
+    assert_eq!(low(4), Some(LowReliability::Offers(4)));
+    assert_eq!(low(5), None);
 }
 
 #[test]

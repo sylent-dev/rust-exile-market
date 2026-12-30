@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-Tu avais trouvé le souci au test libre de 14b2 : Ctrl+D sur A, un min tapé, Ctrl+D sur B, puis de nouveau sur A, et A revenait avec ses filtres remis à zéro. Maintenant, les 10 derniers objets copiés gardent leurs filtres et leurs dernières offres. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
+Tu avais trouvé le souci au test libre de 14b2 : Ctrl+D sur A, un min tapé, Ctrl+D sur B, puis de nouveau sur A, et A revenait avec ses filtres remis à zéro. Maintenant, les 50 derniers objets copiés gardent leurs filtres et leurs dernières offres. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
 
 ## Avant
 

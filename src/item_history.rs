@@ -1,20 +1,40 @@
-//! The last items copied, remembered with the filters the player set and their last offers, so
-//! that an item copied again comes back as the player left it. They are kept while the
-//! application runs, not from one launch to the next.
+//! The last items copied, remembered with the price of their copy, the filters the player set and
+//! their last offers, so that an item copied again comes back as the player left it. They are kept
+//! while the application runs, not from one launch to the next.
 
 use std::collections::VecDeque;
+use std::time::SystemTime;
 
 use crate::filters::{Filters, Window};
-use crate::item::CopiedItem;
+use crate::item::{CopiedItem, Item, ParseError};
 use crate::offers_state::OffersState;
+use crate::price::item_price::ItemPrice;
 
 /// The items remembered, the item shown among them: one item more makes the oldest one forgotten.
 pub const REMEMBERED: usize = 50;
+
+/// What an item was worth at its copy.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum CopyPrice {
+    /// Not known yet: the first price known will be the one.
+    #[default]
+    Unknown,
+    /// Read from prices still downloading, or already due for new ones at the copy (the first
+    /// ones of a launch, or offline): the next ones give the price.
+    Provisional(ItemPrice),
+    /// Kept until the item is copied again, or searched again for an estimate.
+    Kept(ItemPrice),
+}
 
 /// An item copied, known by its exact copied text, as the player left it.
 #[derive(Debug)]
 pub struct HistoryItem {
     copied: CopiedItem,
+    /// The item read from its copy, which its price is found by.
+    item: Result<Item, ParseError>,
+    /// When it was copied last.
+    copied_at: SystemTime,
+    price: CopyPrice,
     /// The filters of its search as the player set them.
     pub filters: Filters,
     /// Its last offers, which an answer awaited when it was left still comes to.
@@ -26,10 +46,13 @@ pub struct HistoryItem {
 }
 
 impl HistoryItem {
-    /// The item `copied` for the first time: its filters by default, no offers.
-    fn new(copied: CopiedItem) -> Self {
+    /// The item `copied` for the first time, at `now`: its filters by default, no offers.
+    fn new(copied: CopiedItem, now: SystemTime) -> Self {
         Self {
+            item: Item::parse(&copied),
             copied,
+            copied_at: now,
+            price: CopyPrice::default(),
             filters: Filters::default(),
             offers: OffersState::default(),
             shape: Vec::new(),
@@ -40,6 +63,63 @@ impl HistoryItem {
     #[must_use]
     pub fn copied(&self) -> &CopiedItem {
         &self.copied
+    }
+
+    /// The item read from its copy; none for one that can't be read.
+    #[must_use]
+    pub fn item(&self) -> Option<&Item> {
+        self.item.as_ref().ok()
+    }
+
+    /// When it was copied last.
+    #[must_use]
+    pub fn copied_at(&self) -> SystemTime {
+        self.copied_at
+    }
+
+    /// Its price at its copy; none while it isn't known.
+    #[must_use]
+    pub fn price(&self) -> Option<&ItemPrice> {
+        match &self.price {
+            CopyPrice::Unknown => None,
+            CopyPrice::Provisional(price) | CopyPrice::Kept(price) => Some(price),
+        }
+    }
+
+    /// Its price isn't settled: the prices that come may give it.
+    #[must_use]
+    pub fn awaits_its_price(&self) -> bool {
+        match self.price {
+            CopyPrice::Unknown | CopyPrice::Provisional(_) => true,
+            CopyPrice::Kept(_) => false,
+        }
+    }
+
+    /// Its price at its copy is `price`.
+    pub fn set_price(&mut self, price: CopyPrice) {
+        self.price = price;
+    }
+
+    /// Forgets its estimate, which its search under way will give again; the price of a unique or
+    /// of a currency doesn't come from its offers.
+    pub fn forget_estimate(&mut self) {
+        if let Some(ItemPrice::Estimated(_)) = self.price() {
+            self.price = CopyPrice::Unknown;
+        }
+    }
+
+    /// The item is copied again, at `now`: its price is read again.
+    fn copy_again(&mut self, now: SystemTime) {
+        self.copied_at = now;
+        self.price = CopyPrice::Unknown;
+    }
+
+    /// Its price, if any, is settled: the prices that come are those of another league.
+    fn keep_price(&mut self) {
+        self.price = match std::mem::take(&mut self.price) {
+            CopyPrice::Unknown => CopyPrice::Unknown,
+            CopyPrice::Provisional(price) | CopyPrice::Kept(price) => CopyPrice::Kept(price),
+        };
     }
 
     /// The item is left for another one, its modifiers of `shape`.
@@ -74,16 +154,22 @@ impl ItemHistory {
         self.items.front_mut()
     }
 
-    /// Shows `item`, copied, at the first place, as the player left it when it is remembered: the
-    /// item shown, whose modifiers have `shape`, is left as it is. The item shown copied again
-    /// stays.
+    /// Shows `item`, copied at `now`, at the first place, as the player left it when it is
+    /// remembered, but for its price, read again: the item shown, whose modifiers have `shape`, is
+    /// left as it is. The item shown copied again stays.
     ///
     /// Returns the shape of the modifiers of `item` when it was left, when it comes back: read
     /// again with another shape, the filters of its lines no longer fall on the same lines.
     /// `None` for an item not remembered, and for the item shown copied again.
-    pub fn show(&mut self, item: &CopiedItem, shape: Vec<usize>) -> Option<Vec<usize>> {
+    pub fn show(
+        &mut self,
+        item: &CopiedItem,
+        shape: Vec<usize>,
+        now: SystemTime,
+    ) -> Option<Vec<usize>> {
         if let Some(shown) = self.items.front_mut() {
             if shown.copied == *item {
+                shown.copy_again(now);
                 return None;
             }
             shown.leave(shape);
@@ -91,13 +177,32 @@ impl ItemHistory {
         let place = self.items.iter().position(|left| left.copied == *item);
         if let Some(mut back) = place.and_then(|place| self.items.remove(place)) {
             back.come_back();
+            back.copy_again(now);
             let shape = std::mem::take(&mut back.shape);
             self.items.push_front(back);
             return Some(shape);
         }
-        self.items.push_front(HistoryItem::new(item.clone()));
+        self.items.push_front(HistoryItem::new(item.clone(), now));
         self.items.truncate(REMEMBERED);
         None
+    }
+
+    /// Another league is shown: the offers of every item, searched in the previous one, are
+    /// forgotten; the item shown is priced again, and the others keep the price of their copy.
+    pub fn change_league(&mut self) {
+        for (place, item) in self.items.iter_mut().enumerate() {
+            item.offers = OffersState::Idle;
+            if place == 0 {
+                item.price = CopyPrice::Unknown;
+            } else {
+                item.keep_price();
+            }
+        }
+    }
+
+    /// Every item, the last one copied first.
+    pub fn items_mut(&mut self) -> impl Iterator<Item = &mut HistoryItem> {
+        self.items.iter_mut()
     }
 
     /// The offers of every item, one of which at most awaits an answer.

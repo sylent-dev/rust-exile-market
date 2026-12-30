@@ -26,16 +26,19 @@ const HEIGHT: f32 = 2400.0;
 /// Between two places of the pointer going down the window: less than a row of offers.
 const POINTER_STEP: f32 = 18.0;
 
+/// Copies the item `text` with Ctrl+C on `desk`.
+fn copy(desk: &mut Desk, text: &str) {
+    let copied = ClipboardEvent::Copied {
+        item: CopiedItem::from_text(text).expect("an item"),
+        hotkey: None,
+    };
+    desk.take_in(copied, Instant::now(), SystemTime::now());
+}
+
 /// A desk showing the copied item `text`.
 fn desk_showing(text: &str) -> Desk {
     let mut desk = Desk::new(Some(league()));
-    desk.take_in(
-        ClipboardEvent::Copied {
-            item: CopiedItem::from_text(text).expect("an item"),
-            hotkey: None,
-        },
-        Instant::now(),
-    );
+    copy(&mut desk, text);
     desk
 }
 
@@ -373,6 +376,8 @@ fn draw_every_test_item(interface: Language) {
         for quantity in [1, 5000] {
             let prices = prices_of(scene.item(), quantity);
             let _ = scene.desk.apply_market(MarketEvent::Prices(prices), &[]);
+            // Copied again: it keeps the price of its copy.
+            copy(&mut scene.desk, text);
             scene.draw_each_way(&ctx, &mut drawn);
         }
         if let Some(kind) = scene.search_kind() {
