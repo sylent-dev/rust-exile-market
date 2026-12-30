@@ -1,6 +1,6 @@
 //! The bug report (`specs.md`, Bug report): what the application knows (the version, the system,
 //! the languages, the league and the settings, and the limits of the trade site that couldn't be
-//! read, if any), the item shown and the last lines of the log of this session or of the previous
+//! read, if any), the item and the last lines of the log of this session or of the previous
 //! one, seen by the player in a preview, then opened in the issue form of the repository through
 //! its address. Nothing is sent from the application: the player signs in to GitHub and sends it.
 //!
@@ -214,13 +214,13 @@ impl Report {
         &self.summary
     }
 
-    /// The item the window shows, if any.
+    /// The item the player most likely reports, if any was copied.
     #[must_use]
     pub fn item(&self) -> Option<&ReportedItem> {
         self.item.as_ref()
     }
 
-    /// Whether the player joins the item shown to the report: its checkbox.
+    /// Whether the player joins the item to the report: its checkbox.
     #[must_use]
     pub fn joins_item(&self) -> bool {
         self.item.as_ref().is_some_and(|item| item.is_joined)
@@ -251,7 +251,7 @@ impl Report {
         self.session
     }
 
-    /// Joins the item shown to the report, or leaves it out; the lines of the log that fit
+    /// Joins the item to the report, or leaves it out; the lines of the log that fit
     /// change with it.
     pub fn join_item(&mut self, join: bool) {
         if let Some(item) = &mut self.item {

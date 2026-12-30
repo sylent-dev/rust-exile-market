@@ -108,10 +108,10 @@ const rpPreview = ({ first = false, previous = false, panic = false, item = "Hea
   const box = `<span class="check ${itemOn ? "on" : ""}">${itemOn ? ICON.check(11) : ""}</span>`;
   const what = unreadable
     ? tx("Join the item that couldn't be read", "Joindre l'objet qui n'a pas pu être lu")
-    : `<span>${tx("Join the item shown:", "Joindre l'objet affiché\u00a0:")}</span><b>${item}</b>`;
+    : `<span>${tx("Join the item:", "Joindre l'objet\u00a0:")}</span><b>${item}</b>`;
   // The name cut with "…" when it doesn't fit, the whole sentence in the tooltip (the owner's choice on 2026-11-04, with
   // the colon in place of a comma).
-  const whole = unreadable ? "" : ` title="${tx("Join the item shown:", "Joindre l'objet affiché\u00a0:")} ${item}"`;
+  const whole = unreadable ? "" : ` title="${tx("Join the item:", "Joindre l'objet\u00a0:")} ${item}"`;
   const itemRow = item || unreadable ? `<div class="app-report-item"><div class="toggle">${box}<span class="app-report-item-text"${whole}>${what}</span></div></div>` : "";
   const log = previous && panic ? RP_PANIC_LOG : RP_LOG;
   const copy = copyFailed && copyFailed.pill

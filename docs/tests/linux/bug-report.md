@@ -52,7 +52,7 @@ tail -f ~/.local/state/exile-market/exile-market.log
    ✅ Le bug ferme l'aperçu ; Échap aussi ; l'engrenage ouvre les réglages à sa place (l'engrenage allumé, le bug éteint), et le bug depuis les réglages rouvre l'aperçu.
 
 9. **Depuis un objet** : lance le jeu, copie un objet unique (Ctrl+D ou Ctrl+C), puis clique sur le bug dans la fenêtre principale.
-   ✅ La case « Joindre l'objet affiché : **son nom** » est cochée, le nom en gras après les deux-points ; le résumé dit aussi « Items: … » (la langue du jeu).
+   ✅ La case « Joindre l'objet : **son nom** » est cochée, le nom en gras après les deux-points ; le résumé dit aussi « Items: … » (la langue du jeu).
 
    Puis ferme l'aperçu, copie un objet **magique** au nom long (un flacon avec ses deux affixes), et rouvre l'aperçu.
    ✅ Si le nom ne tient pas, il est coupé par « … », jamais le début de la phrase ; au survol, une infobulle montre la phrase entière.

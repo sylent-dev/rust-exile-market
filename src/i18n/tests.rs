@@ -490,10 +490,7 @@ fn a_sentence_is_cut_around_its_argument() {
         cut("Downloading the prices of ", "")
     );
     assert_eq!(english.requirements_line(), cut("Requires ", ""));
-    assert_eq!(
-        english.bug_report_join_item(),
-        cut("Join the item shown: ", "")
-    );
+    assert_eq!(english.bug_report_join_item(), cut("Join the item: ", ""));
 }
 
 #[test]

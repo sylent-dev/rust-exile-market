@@ -36,7 +36,7 @@ Pour le testeur Windows. Un bug à gauche de l'engrenage ouvre l'aperçu du rapp
    ✅ La pastille devient « ✓ Copied » (la coche avant le mot, en gris), à droite de « Open on GitHub ». Le texte collé est tout le journal de la session choisie, écrit comme dans la boîte, de sa première ligne (`… INFO Log file: ~\…`) à sa dernière ; la fenêtre ne réagit pas à ce texte. L'autre journal choisi, la pastille redevient « Copy the log », et « ✓ Copied » revient avec le journal copié ; rouvert, l'aperçu montre « Copy the log ».
 
 8. **Depuis un objet** : lance Path of Exile 2 en plein écran fenêtré, copie un objet unique (Ctrl+D ou Ctrl+C), puis clique sur le bug dans la fenêtre principale.
-   ✅ La case « Join the item shown: **son nom** » est cochée ; le résumé dit aussi « Items: … ».
+   ✅ La case « Join the item: **son nom** » est cochée ; le résumé dit aussi « Items: … ».
 
 9. **Ouvrir sur GitHub** : clique sur **Open on GitHub**. Puis choisis l'autre journal et rouvre sur GitHub.
    ✅ Le navigateur ouvre le formulaire « Bug report » du dépôt, sans erreur ; « Version and settings » contient le résumé, « Item » le texte de l'objet, « Log » les mêmes lignes que la boîte de l'aperçu ; l'aperçu reste ouvert ; le log dit « Bug report opened on GitHub: N characters, the item joined, the log of this session », avec N au plus 6000. La seconde fois, « Log » a les lignes de l'autre session seulement.
