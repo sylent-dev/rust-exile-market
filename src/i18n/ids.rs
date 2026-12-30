@@ -133,6 +133,8 @@ messages! {
     TagFractured => "tag-fractured",
     TagMirrored => "tag-mirrored",
     TagUnidentified => "tag-unidentified",
+    TabItemHistory => "tab-item-history",
+    TabMarket => "tab-market",
     HistoryClear => "history-clear",
     HistoryUndo => "history-undo",
     RowNotSearched => "row-not-searched",

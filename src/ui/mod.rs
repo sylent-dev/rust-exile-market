@@ -21,10 +21,7 @@ mod item_stats;
 mod keys;
 mod league_list;
 mod list_row;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "drawn by the tab Market, in the next commit")
-)]
+mod main_tabs;
 mod market_row;
 mod number_field;
 mod offer_tooltip;
@@ -55,6 +52,8 @@ pub use item_block::{ItemBlock, ItemBlockAction};
 pub use item_stats::{LineFacts, Stats};
 pub use league_list::{LeagueList, LeagueListAction};
 pub use list_row::RowState;
+pub use main_tabs::{MainTab, MainTabs};
+pub use market_row::{HEIGHT as MARKET_ROW_HEIGHT, MarketRow};
 pub use offers_block::{OffersAction, OffersBlock, SearchHelp};
 pub use price_block::{BlockPrice, PriceBlock, ShownLeague};
 pub use resize_edges::ResizeEdges;
@@ -72,6 +71,12 @@ pub const HISTORY_GAP: f32 = 8.0;
 /// the row after it, whose ground may be that of the offers above.
 pub fn fill_gap(ui: &egui::Ui, rect: egui::Rect) {
     ui.painter().rect_filled(rect, 0.0, theme::color::BAND_A);
+}
+
+/// The next `height` points of a list, across its width.
+pub fn allocate_row(ui: &mut egui::Ui, height: f32) -> egui::Rect {
+    let size = egui::vec2(ui.available_width(), height);
+    ui.allocate_exact_size(size, egui::Sense::hover()).0
 }
 
 /// Where the name of an item shown is written, with its base or its category.

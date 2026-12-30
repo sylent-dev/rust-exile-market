@@ -32,15 +32,16 @@ use crate::trade::Refusal;
 use crate::trade::names_watch::ItemNamesWatch;
 use crate::trade::search::OfferSearch;
 use crate::ui::{
-    self, BugReportAction, BugReportPanel, EmptyState, PriceDownload, ResizeEdges, SettingsAction,
-    SettingsPanel, SettingsTab, StatusBar, TitleBar, TitleBarAction, TradeStatus, WarningBand,
+    self, BugReportAction, BugReportPanel, EmptyState, MainTab, MainTabs, PriceDownload,
+    ResizeEdges, SettingsAction, SettingsPanel, SettingsTab, StatusBar, TitleBar, TitleBarAction,
+    TradeStatus, WarningBand,
 };
 use crate::update::{Release, UpdateCheck};
 
 /// What the window shows under the title bar.
 #[derive(Debug)]
 enum View {
-    /// The copied item, or the empty state before the first one.
+    /// The tabs of the item history and of the market.
     Item,
     Settings,
     /// The preview of the bug report, built when it opens.
@@ -56,11 +57,14 @@ impl View {
         };
     }
 
-    /// Takes in `event`: a copied item closes the settings and the bug report, so that the
-    /// player sees it.
-    fn take_in(&mut self, event: &ClipboardEvent) {
+    /// Takes in `event`: a copied item closes the settings and the bug report, and brings its tab
+    /// back in place of `tab`, so that the player sees it.
+    fn take_in(&mut self, event: &ClipboardEvent, tab: &mut MainTab) {
         match event {
-            ClipboardEvent::Copied { .. } => *self = Self::Item,
+            ClipboardEvent::Copied { .. } => {
+                *self = Self::Item;
+                *tab = MainTab::ItemHistory;
+            }
             ClipboardEvent::Unreadable | ClipboardEvent::Readable => {}
         }
     }
@@ -75,6 +79,8 @@ pub struct ExileMarketApp {
     settings: Settings,
     settings_file: SettingsFile,
     view: View,
+    /// The tab of the main window, kept while the settings or the bug report are open.
+    main_tab: MainTab,
     /// The tab of the settings, kept while they are closed until the next launch.
     settings_tab: SettingsTab,
     /// The list open over the view, if any.
@@ -137,6 +143,7 @@ impl ExileMarketApp {
             settings,
             settings_file,
             view: View::Item,
+            main_tab: MainTab::default(),
             settings_tab: SettingsTab::default(),
             lists: OpenLists::default(),
             clipboard,
@@ -343,14 +350,21 @@ impl ExileMarketApp {
         action
     }
 
-    /// Draws the view of the main window, `main` around it: the item, the settings or the bug
+    /// Draws the view of the main window, `main` around it: the tab shown, the settings or the bug
     /// report.
     fn show_view(&mut self, ui: &mut Ui, main: Surroundings) {
         match &self.view {
             View::Item => {
-                let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
-                let drawn = page.show(ui, &mut self.desk, main);
-                self.act_on_request(drawn.request);
+                let tabs = MainTabs {
+                    shown: self.main_tab,
+                    i18n: &self.i18n,
+                };
+                self.main_tab = tabs.show(ui).unwrap_or(self.main_tab);
+                // Each tab keeps its own scroll.
+                let request = ui
+                    .push_id(self.main_tab, |ui| self.show_main_tab(ui, main))
+                    .inner;
+                self.act_on_request(request);
             }
             View::Settings => {
                 let action = SettingsPanel::new(&self.settings, &self.i18n, self.hotkey.state())
@@ -369,6 +383,20 @@ impl ExileMarketApp {
                 if let Some(action) = BugReportPanel::new(report, &self.i18n).show(ui) {
                     self.act_on_bug_report(ui.ctx(), action);
                 }
+            }
+        }
+    }
+
+    /// Draws the content of the tab shown; what it asks of the application.
+    fn show_main_tab(&mut self, ui: &mut Ui, main: Surroundings) -> Option<DeskRequest> {
+        match self.main_tab {
+            MainTab::ItemHistory => {
+                let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
+                page.show(ui, &mut self.desk, main).request
+            }
+            MainTab::Market => {
+                self.desk.show_market(ui, &self.i18n);
+                None
             }
         }
     }
@@ -395,7 +423,7 @@ impl ExileMarketApp {
             self.overlay_window
                 .copied(*hotkey, self.settings.overlay_closing());
         }
-        self.view.take_in(&event);
+        self.view.take_in(&event, &mut self.main_tab);
         let order = self.desk.apply_clipboard_event(event, now, &self.settings);
         self.act_on_request(order.map(DeskRequest::Search));
     }

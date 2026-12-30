@@ -15,7 +15,7 @@ use egui::{
 
 use self::pill_label::LaidLabel;
 pub use self::pill_label::PillLabel;
-pub use self::tabs::tabs;
+pub use self::tabs::{HEIGHT as TABS_HEIGHT, tabs};
 use super::icons;
 use super::images;
 use super::relief::{self, Pressed};

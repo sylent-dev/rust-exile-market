@@ -24,6 +24,7 @@ use crate::trade::search::{Order, Search, SearchEvent};
 use crate::ui::{self, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem};
 
 mod history_list;
+mod market_tab;
 
 /// What a window draws the item it shows with: read once a frame, for both windows and the status
 /// bar, though the desk could tell some of it.

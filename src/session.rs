@@ -302,6 +302,13 @@ impl Session {
         Some(CurrencySnapshot::of(currency, &prices.list))
     }
 
+    /// The price of the currency `exchange_id` now, in the league shown; none before its prices, nor
+    /// when nobody exchanged it lately.
+    #[must_use]
+    pub fn currency_snapshot(&self, exchange_id: &str) -> Option<CurrencySnapshot> {
+        self.snapshot(self.league_prices()?.list.currency(exchange_id)?)
+    }
+
     /// Whether the prices of the league shown are those of an item copied at `copied_at`: complete,
     /// and not already due for new ones at the copy ([`market::REFRESH`]).
     #[must_use]

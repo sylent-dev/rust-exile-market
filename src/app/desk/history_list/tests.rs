@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use egui::accesskit::Role;
+use egui::vec2;
 
 use super::*;
 use crate::app::desk::fixtures::{

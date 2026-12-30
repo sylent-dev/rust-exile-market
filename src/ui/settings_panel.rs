@@ -106,14 +106,6 @@ impl SettingsTab {
     /// The tabs, in their order.
     const ALL: [Self; 2] = [Self::General, Self::Search];
 
-    /// Its place in [`Self::ALL`], from 0.
-    fn index(self) -> usize {
-        Self::ALL
-            .iter()
-            .position(|&tab| tab == self)
-            .expect("every tab is in `ALL`")
-    }
-
     /// The name of the tab.
     fn name(self) -> Message {
         match self {
@@ -234,14 +226,9 @@ impl<'a> SettingsPanel<'a> {
 
     /// The tabs, by name; the one clicked, if another one.
     fn tabs(&self, ui: &mut Ui) -> Option<SettingsTab> {
-        let names = SettingsTab::ALL.map(|tab| self.i18n.text(tab.name()));
-        widgets::tabs(
-            ui,
-            ui.make_persistent_id("settings-tabs"),
-            &names.each_ref().map(String::as_str),
-            self.tab.index(),
-        )
-        .map(|index| SettingsTab::ALL[index])
+        let tabs = SettingsTab::ALL.map(|tab| (tab, self.i18n.text(tab.name())));
+        let id = ui.make_persistent_id("settings-tabs");
+        widgets::tabs(ui, id, &tabs, self.tab)
     }
 
     /// The settings of the tab shown, over the disclaimer; what the player did, if anything.

@@ -26,28 +26,32 @@ fn the_gear_opens_the_settings_in_place_of_any_view_then_closes_them() {
 }
 
 #[test]
-fn a_copied_item_closes_the_settings_and_the_bug_report() {
+fn a_copied_item_closes_the_settings_and_the_bug_report_and_brings_its_tab_back() {
     for mut view in [View::Item, View::Settings, bug_report()] {
-        view.take_in(&copied());
+        let mut tab = MainTab::Market;
+        view.take_in(&copied(), &mut tab);
         assert!(matches!(view, View::Item), "{view:?}");
+        assert_eq!(tab, MainTab::ItemHistory);
     }
 }
 
 #[test]
-fn the_state_of_the_clipboard_keeps_the_view() {
+fn the_state_of_the_clipboard_keeps_the_view_and_the_tab() {
+    let mut tab = MainTab::Market;
     for event in [ClipboardEvent::Unreadable, ClipboardEvent::Readable] {
         let mut item = View::Item;
-        item.take_in(&event);
+        item.take_in(&event, &mut tab);
         assert!(matches!(item, View::Item), "{item:?}");
 
         let mut settings = View::Settings;
-        settings.take_in(&event);
+        settings.take_in(&event, &mut tab);
         assert!(matches!(settings, View::Settings), "{settings:?}");
 
         let mut report = bug_report();
-        report.take_in(&event);
+        report.take_in(&event, &mut tab);
         assert!(matches!(report, View::BugReport(_)), "{report:?}");
     }
+    assert_eq!(tab, MainTab::Market);
 }
 
 #[test]

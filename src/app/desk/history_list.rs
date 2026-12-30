@@ -4,7 +4,7 @@
 
 use std::time::{Instant, SystemTime};
 
-use egui::{Context, Memory, Rect, Sense, Ui, Vec2, pos2, vec2};
+use egui::{Context, Memory, Rect, Ui, Vec2, pos2};
 
 use super::{Desk, DeskRequest, DrawnItem, Surroundings};
 use crate::app::item_view::history_row;
@@ -69,7 +69,7 @@ impl Desk {
         let mut request = None;
         let mut clicked = None;
         for place in 0..self.history.len() {
-            let mut row = allocate(ui, HISTORY_ROW_HEIGHT);
+            let mut row = ui::allocate_row(ui, HISTORY_ROW_HEIGHT);
             let mut state = RowState::Folded {
                 is_even: place % 2 == 0,
             };
@@ -85,7 +85,7 @@ impl Desk {
                         self.blocks(ui, i18n, around)
                     })
                     .inner;
-                let gap = allocate(ui, HISTORY_GAP);
+                let gap = ui::allocate_row(ui, HISTORY_GAP);
                 ui::fill_gap(ui, gap);
                 row = kept_in_view(row, view.top(), gap.bottom());
             }
@@ -130,12 +130,6 @@ impl Desk {
 fn top_of(place: usize) -> f32 {
     let place = u8::try_from(place).expect("one of the items remembered, or their number");
     f32::from(place) * HISTORY_ROW_HEIGHT
-}
-
-/// The next `height` points of the list, across its width.
-fn allocate(ui: &mut Ui, height: f32) -> Rect {
-    let size = vec2(ui.available_width(), height);
-    ui.allocate_exact_size(size, Sense::hover()).0
 }
 
 /// Where the open `row` is drawn: at its place, or at the `top` of the list while its blocks scroll

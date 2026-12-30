@@ -17,7 +17,7 @@ new-league-switch = Switch
 # that opens the page of the release.
 update-available = { $app } { $version } is available.
 update-download = Download
-# Tooltip of the emblem, which goes back to the item.
+# Tooltip of the emblem, which goes back to the tabs.
 home-tooltip = Home
 settings-tooltip = Settings
 # Tooltip of the bug, left of the gear, which opens the bug report.
@@ -468,6 +468,12 @@ prices-downloading = The prices of { $league } are downloading…
 prices-downloading-no-league = Downloading the prices…
 french-names-downloading = The French item names are downloading…
 no-price-found = No price found for this item in { $league }.
+
+## Tabs of the main window
+
+# The last items copied, then the prices of the currencies.
+tab-item-history = Item History
+tab-market = Market
 
 ## Item history
 

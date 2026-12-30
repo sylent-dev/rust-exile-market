@@ -17,7 +17,7 @@ new-league-switch = Y aller
 # puis une pastille qui ouvre la page de la version.
 update-available = { $app } { $version } disponible.
 update-download = Télécharger
-# Infobulle de l'emblème, qui ramène à l'objet.
+# Infobulle de l'emblème, qui ramène aux onglets.
 home-tooltip = Accueil
 settings-tooltip = Réglages
 # Infobulle du bug, à gauche de l'engrenage, qui ouvre le rapport de bug.
@@ -481,6 +481,12 @@ prices-downloading = Les prix de { $league } sont en cours de téléchargement�
 prices-downloading-no-league = Téléchargement des prix…
 french-names-downloading = Les noms français des objets sont en cours de téléchargement…
 no-price-found = Aucun prix trouvé pour cet objet dans { $league }.
+
+## Onglets de la fenêtre principale
+
+# Les derniers objets copiés, puis les prix des monnaies.
+tab-item-history = Historique
+tab-market = Marché
 
 ## Historique des objets
 
