@@ -29,6 +29,13 @@ fn site_answers(desk: &mut Desk, outcome: Outcome) {
     desk.apply_search_event(answered, SystemTime::now());
 }
 
+/// The trade site answers `outcome`, and lets the next search leave in ten seconds.
+fn site_answers_and_waits(desk: &mut Desk, outcome: Outcome) {
+    let next_search = Instant::now() + Duration::from_secs(10);
+    let answered = SearchEvent::Answered(answer(outcome, next_search));
+    desk.apply_search_event(answered, SystemTime::now());
+}
+
 /// Offers of a currency, more of them left to fetch.
 fn offers_found() -> Outcome {
     Outcome::Found {
@@ -182,6 +189,26 @@ fn the_row_clicked_over_long_offers_stays_under_the_pointer_at_the_end_of_the_li
     // A place past the end of the list would hold for one frame.
     for _ in 0..2 {
         assert_close(tab.place(desk, over), clicked);
+    }
+}
+
+/// The message of a failure goes with its currency folded, never the wait of the trade site.
+#[test]
+fn a_wait_of_the_trade_site_holds_whatever_is_folded_or_unfolded() {
+    for outcome in [found_at(&[2.0]), Outcome::Failed(Failure::Refused)] {
+        let mut player = player();
+        let desk = &mut player.desk;
+        let mut tab = Tab::new(900.0);
+        let _ = tab.click(desk, "Divine Orb");
+        assert!(tab.search_offers(desk).is_some());
+        site_answers_and_waits(desk, outcome);
+
+        assert_eq!(tab.search_offers(desk), None);
+        let _ = tab.click(desk, "Divine Orb");
+        let _ = tab.click(desk, "Divine Orb");
+        assert_eq!(tab.search_offers(desk), None, "unfolded again");
+        let _ = tab.click(desk, "Chaos Orb");
+        assert_eq!(tab.search_offers(desk), None, "another currency");
     }
 }
 

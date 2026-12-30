@@ -81,6 +81,11 @@ mod tests {
     }
 
     #[test]
+    fn the_item_history_is_the_one_shown_at_the_launch() {
+        assert_eq!(MainTab::default(), MainTab::ItemHistory);
+    }
+
+    #[test]
     fn a_click_on_the_other_tab_shows_it() {
         use MainTab::{ItemHistory, Market};
 
