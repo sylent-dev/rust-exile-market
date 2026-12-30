@@ -1,11 +1,15 @@
 use std::time::Duration;
 
+use egui::accesskit::Role;
+use egui::vec2;
+
 use super::fixtures::{
-    Player, andvarius, copied, drawn_texts, found_at, league, market_of, no_offers, prices_of,
-    rare_ring, vaal_orb,
+    DrawnWindow, Player, andvarius, copied, drawn_texts, found_at, league, market_of, no_offers,
+    prices_of, rare_ring, vaal_orb,
 };
 use super::*;
 use crate::filters::{Filter, FilterKey, Filters, StatKey};
+use crate::i18n::Message;
 use crate::item::Item;
 use crate::item_names::fixtures::item_names;
 use crate::language::Language;
@@ -1157,5 +1161,33 @@ fn the_block_of_an_item_shows_the_price_of_its_copy() {
 
         assert!(texts.iter().any(|text| text == "10"), "{texts:?}");
         assert!(!texts.iter().any(|text| text == "17"), "{texts:?}");
+    }
+}
+
+/// The blocks of an item touch each other: nothing of the window shows over the offers, whose search
+/// block fills the height of their band.
+#[test]
+fn the_search_block_reaches_the_block_over_the_offers() {
+    let label = Translator::new(Language::English).text(Message::OffersSearchTooltip);
+    for item in [vaal_orb(), andvarius(), rare_ring("Doom Band")] {
+        for window in [Window::Main, Window::OverTheGame] {
+            let mut player = Player::new();
+            player.prices(4.0, SystemTime::now(), Duration::ZERO);
+            player.copies(&item, SystemTime::now());
+            let mut drawn = DrawnWindow::new(window, vec2(420.0, 900.0));
+            let buttons = drawn.controls(&mut player.desk, Role::Button);
+            let search = buttons.iter().find(|(other, _)| *other == label);
+            let (_, search) = search.unwrap_or_else(|| panic!("{label} in {buttons:?}"));
+            let bands = drawn.bands(&mut player.desk);
+            // The last one, over the ground of the page.
+            let offers = bands
+                .iter()
+                .rposition(|band| band.contains(search.center()))
+                .expect("the band of the offers");
+            let (price, offers) = (bands[offers - 1], bands[offers]);
+
+            assert_eq!(offers.top(), price.bottom(), "{item:?}, {window:?}");
+            assert_eq!(search.y_range(), offers.y_range(), "{item:?}, {window:?}");
+        }
     }
 }

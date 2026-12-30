@@ -57,7 +57,7 @@ impl Desk {
         i18n: &Translator,
         around: Surroundings,
     ) -> Option<DeskRequest> {
-        let spacing = std::mem::replace(&mut ui.spacing_mut().item_spacing, Vec2::ZERO);
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
         let content_top = ui.cursor().top();
         if self.history.unreadable().is_some() {
             UnreadableItem::new(i18n).show_over_list(ui);
@@ -77,7 +77,6 @@ impl Desk {
                 state = RowState::Open;
                 request = ui
                     .scope(|ui| {
-                        ui.spacing_mut().item_spacing = spacing;
                         // What goes under the title held at the top leaves it the pointer.
                         let mut under_title = ui.clip_rect();
                         under_title.min.y += HISTORY_ROW_HEIGHT;

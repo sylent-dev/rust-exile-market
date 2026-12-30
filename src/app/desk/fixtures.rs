@@ -15,7 +15,7 @@ use crate::price::fixtures::{history, price_list};
 use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
 use crate::trade::offers::fixtures::item_offer;
 use crate::trade::search::{Outcome, Rest, WaitsAtLaunch};
-use crate::ui::fixtures::{click_frames, drawn_text_shapes, run_frame};
+use crate::ui::fixtures::{click_frames, drawn_bands, drawn_text_shapes, run_frame};
 
 /// The league the desks of the tests show.
 pub(super) fn league() -> League {
@@ -266,6 +266,11 @@ impl DrawnWindow {
             .into_iter()
             .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
             .collect()
+    }
+
+    /// The bands the blocks of the items are drawn on, from top to bottom.
+    pub(super) fn bands(&mut self, desk: &mut Desk) -> Vec<Rect> {
+        drawn_bands(&self.run(desk, Vec::new()).shapes, self.size.x)
     }
 
     /// The frame after `events`.

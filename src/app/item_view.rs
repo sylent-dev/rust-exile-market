@@ -3,7 +3,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use egui::{OpenUrl, Ui};
+use egui::{OpenUrl, Ui, Vec2};
 
 use crate::filters::{Filter, FilterKey, Filters};
 use crate::i18n::Translator;
@@ -182,9 +182,10 @@ pub(super) struct ItemView<'a> {
 }
 
 impl<'a> ItemView<'a> {
-    /// Draws the blocks; what the player did in the item block and in the offers block. The
-    /// Check on trade pill opens its link here.
+    /// Draws the blocks, which touch each other; what the player did in the item block and in the
+    /// offers block. The Check on trade pill opens its link here.
     pub(super) fn show(mut self, ui: &mut Ui) -> (Option<ItemBlockAction>, Option<OffersAction>) {
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
         let item = self.read.item();
         let trade = self.session.trade(item);
         let live = LivePrice::of(self.session, item, self.offers);
