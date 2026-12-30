@@ -320,6 +320,12 @@ pub fn text_row(ui: &mut Ui, galley: Arc<Galley>, inset: f32, tint: Color32) {
         .galley(pos2(rect.left() + inset, rect.top()), galley, tint);
 }
 
+/// Paints `galley` at the left of `line`, in the middle of its height, in `tint`.
+pub fn paint_in_line(ui: &Ui, galley: Arc<Galley>, line: Rect, tint: Color32) {
+    let top = line.center().y - galley.size().y / 2.0;
+    ui.painter().galley(pos2(line.left(), top), galley, tint);
+}
+
 /// A line of text with extra space between its letters, for the small uppercase labels.
 #[must_use]
 pub fn spaced_line(

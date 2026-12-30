@@ -250,6 +250,12 @@ impl Estimate {
         })
     }
 
+    /// It stands on too few offers, the suspicious ones left out, to be sure of it.
+    #[must_use]
+    pub fn is_thin(&self) -> bool {
+        self.counted < MOST_COUNTED
+    }
+
     /// What tells the suspicious ones among its offers, with the `worth` of the currencies.
     #[must_use]
     pub fn reference(self, worth: Worth) -> Reference {

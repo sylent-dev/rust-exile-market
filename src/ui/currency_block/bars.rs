@@ -1,6 +1,6 @@
 //! The bars of the days of a currency: one per day for 7 days, the older the fainter, the last
 //! one, the price of the title, in the color of its change. They rise one after the other when the
-//! currency is copied.
+//! currency shows.
 
 use std::time::Duration;
 
@@ -41,11 +41,11 @@ fn heights(prices: [Option<f64>; DAYS as usize]) -> [Option<f32>; DAYS as usize]
     })
 }
 
-/// How much of its height the bar in the column `column` has `since_copy`: each one starts a
+/// How much of its height the bar in the column `column` has `since_shown`: each one starts a
 /// little after the one before it, fast, then slows down.
-fn risen(column: u8, since_copy: Duration) -> f32 {
+fn risen(column: u8, since_shown: Duration) -> f32 {
     let start = f32::from(column) * motion::BAR_STEP;
-    let through = ((since_copy.as_secs_f32() - start) / motion::BAR).clamp(0.0, 1.0);
+    let through = ((since_shown.as_secs_f32() - start) / motion::BAR).clamp(0.0, 1.0);
     1.0 - (1.0 - through).powi(3)
 }
 
@@ -54,8 +54,8 @@ pub(super) struct Bars<'a> {
     pub(super) snapshot: &'a CurrencySnapshot,
     /// The color of the last one.
     pub(super) today_tint: Color32,
-    /// How long ago the currency was copied.
-    pub(super) since_copy: Duration,
+    /// How long ago the currency showed.
+    pub(super) since_shown: Duration,
 }
 
 /// A bar.
@@ -96,7 +96,7 @@ impl Bars<'_> {
             let left = around.left() + f32::from(column) * width;
             let room = Rect::from_min_size(pos2(left, graph.top()), vec2(width, HEIGHT))
                 .shrink2(vec2(GAP / 2.0, 0.0));
-            let height = height * risen(column, self.since_copy);
+            let height = height * risen(column, self.since_shown);
             let mut drawn = room;
             drawn.min.y = room.bottom() - height;
             ui.painter().rect_filled(drawn, 0.0, bar.tint);
@@ -105,7 +105,7 @@ impl Bars<'_> {
                 hovered = bar.day;
             }
         }
-        if risen(DAYS - 1, self.since_copy) < 1.0 {
+        if risen(DAYS - 1, self.since_shown) < 1.0 {
             ui.ctx().request_repaint();
         }
         hovered

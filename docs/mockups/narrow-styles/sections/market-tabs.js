@@ -32,7 +32,7 @@ const MK_ITEMS = [
 ];
 
 // The item as the window shows it today, without its name and its base, which its row holds: "Check on trade" goes
-// beside "Show 6 stats".
+// beside "Show 6 stats". `entry.buttons`, those of the filters (22ae): before it, or under it when the row has no room (26d4).
 const mkItemBlock = (entry, stats) => {
   const page = document.createElement("template");
   page.innerHTML = item({ ...entry.it, name: "", stats: entry.stats }, stats && Boolean(entry.stats));
@@ -41,6 +41,10 @@ const mkItemBlock = (entry, stats) => {
   const row = page.content.querySelector(".stats-toggle");
   row.querySelector(".pill").dataset.mkStats = "";
   row.append(trade);
+  if (stats && entry.buttons) {
+    const buttons = `<div class="mk-buttons">${entry.buttons.map(label => `<span class="pill">${label}</span>`).join("")}</div>`;
+    entry.areButtonsUnder ? row.insertAdjacentHTML("afterend", buttons) : trade.insertAdjacentHTML("beforebegin", buttons);
+  }
   return page.innerHTML;
 };
 // The currency of a line, as it was at the copy.

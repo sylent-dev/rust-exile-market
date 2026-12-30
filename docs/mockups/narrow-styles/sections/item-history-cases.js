@@ -50,10 +50,22 @@ const hcRows = lang => {
       it: { rarity: "unique", tags: ["ilvl 71"], req: "Requires Level 52", statsLabel: "Stats (6)" }, price: { lines: ["No price found for this item in Conquerors of Wraeclast."] } },
     { rarity: "currency", name: "Sanguar Resin", base: fr ? "Expédition" : "Expedition", age: "15m", ...hcWhy("none", lang),
       it: { rarity: "currency", tags: ["Stack 3/10"], statsLabel: "Stats (1)" }, price: { lines: ["No price found for this item in Conquerors of Wraeclast."] } },
+    // Its level, which its block loses with its title.
+    { rarity: "gem", name: fr ? "Mur de flammes" : "Flame Wall", base: fr ? "Gemmes de compétence · Niveau 19" : "Skill Gems · Level 19", age: "16m", it: { rarity: "gem", tags: ["Q 20%"], req: "Requires Level 78 · 171 Int", statsLabel: "Stats (6)" } },
     mkRare(fr ? "Pierre de téléportation (palier 15)" : "Waystone (Tier 15)", fr ? "Pierres de téléportation" : "Waystones", null, "18m", { it: { rarity: "rare", tags: ["ilvl 80"], statsLabel: "Stats (5)" } }),
     ...fr ? [mkRare("Storm Spiral", "Anneau de saphir", ["12", "ex"], "50m"), mkRare("Grim Whorl", "Anneau prismatique", ["38", "ex"], "1j")]
       .map(entry => ({ ...entry, it: { ...plain, tags: ["ilvl 77"] } })) : MK_ITEMS.slice(8),
   ];
+};
+
+// The stats unfolded (26d4b): Reset and Uncheck all come before Check on trade; where the four pills are wider than the window, as
+// in French, they take the row under it, both together, so that a click on a filter, which shows Reset, never moves the stats. The
+// number of active filters is written only where it has room, as today.
+const hcFilters = lang => {
+  const [first, ...others] = MK_ITEMS;
+  const french = mkRare("Hymne du crâne", "Focus sacré", null, "<1m", { it: { ...FOCUS_KURGAL_FR, statsLabel: "Statistiques (6)", tags: ["niv. 79"], filters: "6 filtres", tradeLabel: "Voir sur l'échange" }, stats: kurgalFrAfter,
+    buttons: ["Rétablir", "Tout décocher"], areButtonsUnder: true });
+  return lang === "fr" ? [french, ...hcRows(lang)] : [{ ...first, age: "<1m", it: { ...first.it, filters: "" }, buttons: ["Reset", "Uncheck all"] }, ...others];
 };
 
 // An item copied and searched yesterday, the application launched again since.
@@ -68,12 +80,16 @@ Object.assign(MK_WINDOWS, {
   hcRows: { ...MK_START, tab: 0, item: null, items: hcRows },
   hcOpen: { ...MK_START, tab: 0, items: hcRows },
   hcFrench: { ...MK_START, tab: 0, item: null, lang: "fr", items: lang => [hcUnread(lang), ...hcRows(lang)] },
+  hcFilters: { ...MK_START, tab: 0, stats: true, items: hcFilters },
+  hcFiltersFrench: { ...MK_START, tab: 0, stats: true, lang: "fr", items: hcFilters },
   hcLow: { ...MK_START, tab: 0, item: null, low: true, items: hcRows },
 });
 SECTIONS.splice(1, 0, ["The special rows of Item History (26d4)", [
+  ["Live · to look at · the stats unfolded: the buttons of the filters before Check on trade", mkSlot("hcFilters")],
+  ["Live · to look at · the same in French, without room for the four: under it", mkSlot("hcFiltersFrench")],
   ["Live · an item that can't be read, just copied", mkSlot("hcUnread")],
   ["Live · searched yesterday, the application launched again", mkSlot("hcYesterday")],
-  ["Live · the rows: unidentified items, then items without a price", mkSlot("hcRows")],
+  ["Live · the rows: unidentified items, then items without a price; to look at, the level of a skill gem", mkSlot("hcRows")],
   ["Live · an unidentified unique open, as its blocks show it today", mkSlot("hcOpen")],
   ["Live · en français", mkSlot("hcFrench")],
   ["Live · the lowest and narrowest window (360 × 420)", mkSlot("hcLow")],

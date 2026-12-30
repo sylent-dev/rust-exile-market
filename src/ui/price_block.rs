@@ -101,7 +101,8 @@ fn low_reliability(view: &PriceView) -> Option<LowReliability> {
         PriceView::Unique(unique) => unique
             .is_thin()
             .then_some(LowReliability::Offers(unique.offers)),
-        PriceView::Estimated(estimate) => (estimate.counted < MOST_COUNTED)
+        PriceView::Estimated(estimate) => estimate
+            .is_thin()
             .then_some(LowReliability::SimilarOffers(estimate.counted)),
         PriceView::ToEstimate(_) | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
     }
@@ -521,7 +522,7 @@ fn price_part(row: Rect, width: f32) -> Rect {
 }
 
 /// The price of a row of a list, in one currency ([`list_currency`]).
-fn list_price(exalted: f64, rates: Rates) -> (String, Orb) {
+pub(super) fn list_price(exalted: f64, rates: Rates) -> (String, Orb) {
     let currency = list_currency(exalted, rates);
     (in_currency(exalted, currency, rates).0, currency)
 }

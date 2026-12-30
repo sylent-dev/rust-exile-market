@@ -120,7 +120,7 @@ impl CopiedBow {
             item: &self.item,
             lines: &self.lines,
             has_bug_report,
-            first_search_asked_since_copy: None,
+            first_search_asked_since_shown: None,
             hotkey_searches: false,
             i18n: &self.i18n,
         }

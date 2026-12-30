@@ -1,10 +1,13 @@
 //! The orbs the prices are written in: their icons, and the tooltip that names them and tells
 //! what one is worth.
 
-use egui::{Image, ImageSource, Response, RichText, Vec2};
+use std::sync::Arc;
+
+use egui::{Color32, Galley, Image, ImageSource, Rect, Response, RichText, Ui, Vec2, pos2};
 
 use super::images;
 use super::theme::color;
+use super::widgets;
 use crate::exchange_currencies;
 use crate::format;
 use crate::i18n::Translator;
@@ -19,6 +22,34 @@ pub fn orb(currency: Orb, size: f32) -> Image<'static> {
         Orb::Exalted => images::exalted_orb(),
     };
     Image::new(source).fit_to_exact_size(Vec2::splat(size))
+}
+
+/// The space between an amount and its orb.
+const AMOUNT_GAP: f32 = 5.0;
+
+/// An amount with its orb, laid out.
+pub struct AmountOfOrbs {
+    pub amount: Arc<Galley>,
+    pub tint: Color32,
+    pub orb: Orb,
+    pub orb_size: f32,
+}
+
+impl AmountOfOrbs {
+    /// The room it takes, across.
+    pub fn width(&self) -> f32 {
+        self.amount.size().x + AMOUNT_GAP + self.orb_size
+    }
+
+    /// Paints the amount at the left of `line`, its orb at the right, in the middle of its height.
+    pub fn paint(self, ui: &Ui, line: Rect) {
+        let icon = Rect::from_center_size(
+            pos2(line.right() - self.orb_size / 2.0, line.center().y),
+            Vec2::splat(self.orb_size),
+        );
+        orb(self.orb, self.orb_size).paint_at(ui, icon);
+        widgets::paint_in_line(ui, self.amount, line, self.tint);
+    }
 }
 
 /// Under the pointer over an orb or its amount, the name of the orb in the language of the

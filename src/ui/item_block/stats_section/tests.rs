@@ -850,3 +850,93 @@ fn each_filter_is_one_stop_of_the_keyboard_its_checkbox() {
         ]
     );
 }
+
+/// Where the pills of the item copied as `text` are drawn under its row of the item history, `width`
+/// across, its stats unfolded or not: each with its label.
+fn pills_under_its_row(
+    text: &str,
+    language: Language,
+    (width, stats_open): (f32, bool),
+) -> Vec<(String, egui::Rect)> {
+    let mut block = UnfoldedBlock::new(text, language, width);
+    uncheck_one_stat(&mut block);
+    let i18n = Translator::new(language);
+    let labels = [
+        Message::HideStats,
+        Message::ResetFilters,
+        Message::UncheckAll,
+        Message::CheckOnTrade,
+    ]
+    .map(|message| i18n.text(message));
+    let ctx = block.ctx.clone();
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            vec2(width, 2000.0),
+        )),
+        ..Default::default()
+    };
+    let output = block.with_stats(|stats, filters| {
+        crate::ui::fixtures::run_frame(&ctx, input, |ui| {
+            ItemBlock::new(stats, filters, &i18n)
+                .tradable(true)
+                .stats_open(stats_open)
+                .title_place(TitlePlace::Row)
+                .show(ui);
+        })
+    });
+    let texts = drawn_text_shapes(&output.shapes);
+    assert!(
+        !texts
+            .iter()
+            .any(|shape| shape.galley.text() == block.item.title()),
+        "its row writes its name"
+    );
+    texts
+        .into_iter()
+        .filter(|shape| labels.iter().any(|label| label == shape.galley.text()))
+        .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
+        .collect()
+}
+
+#[test]
+fn check_on_trade_ends_the_row_of_the_stats_under_the_row_of_the_item() {
+    let edge = |width: f32| width - size::BAND_PADDING - PILL_SIDE;
+    let labels = |pills: &[(String, egui::Rect)]| -> Vec<String> {
+        pills.iter().map(|(label, _)| label.clone()).collect()
+    };
+    let french_focus = include_str!("../../../item/test-items/fr-rare-focus-kurgal.txt");
+
+    // Folded: at the right edge.
+    let folded = pills_under_its_row(BREACH_RING, Language::English, (420.0, false));
+    assert_eq!(labels(&folded), ["Check on trade"]);
+    assert!((folded[0].1.right() - edge(420.0)).abs() < 1.5);
+
+    // Unfolded: the buttons of the filters before it on the same row.
+    let wide = pills_under_its_row(BREACH_RING, Language::English, (420.0, true));
+    assert_eq!(
+        labels(&wide),
+        ["Hide stats", "Reset", "Uncheck all", "Check on trade"]
+    );
+    for pair in wide.windows(2) {
+        assert!((pair[0].1.center().y - pair[1].1.center().y).abs() < 1.5);
+        assert!(pair[0].1.right() + 2.0 * PILL_SIDE < pair[1].1.left());
+    }
+    assert!((wide[3].1.right() - edge(420.0)).abs() < 1.5);
+
+    // No room for the four: these buttons on a row of their own, at the right edge too.
+    for (text, language, width) in [
+        (BREACH_RING, Language::English, 360.0),
+        (french_focus, Language::French, 420.0),
+    ] {
+        let narrow = pills_under_its_row(text, language, (width, true));
+        let [stats, trade, reset, uncheck] = &narrow[..] else {
+            panic!("four pills in {narrow:?}");
+        };
+        assert!((stats.1.center().y - trade.1.center().y).abs() < 1.5);
+        assert!(reset.1.top() > trade.1.bottom() && uncheck.1.top() > trade.1.bottom());
+        for pill in [trade, uncheck] {
+            assert!((pill.1.right() - edge(width)).abs() < 1.5, "{narrow:?}");
+        }
+    }
+}

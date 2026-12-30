@@ -1,6 +1,6 @@
 //! The identifiers of the messages of `locales/`: the messages without arguments, the variants
 //! of [`Message`], and those read by a method of [`Translator`](super::Translator), which have
-//! arguments, but for [`AGE_NOW`], [`ALREADY_OPEN_WHERE`], [`OFFERS_REPORT`],
+//! arguments, but for [`AGE_NOW`], [`SHORT_AGE_NOW`], [`ALREADY_OPEN_WHERE`], [`OFFERS_REPORT`],
 //! [`OFFERS_REPORT_START`] and [`DOWNLOAD_QUOTES`].
 
 /// Declares [`Message`], its list for the tests and the identifier of each message in the
@@ -133,6 +133,10 @@ messages! {
     TagFractured => "tag-fractured",
     TagMirrored => "tag-mirrored",
     TagUnidentified => "tag-unidentified",
+    RowNotSearched => "row-not-searched",
+    RowSearching => "row-searching",
+    RowNoEstimate => "row-no-estimate",
+    RowNoPriceYet => "row-no-price-yet",
     /// The tooltip of a state tag, gray or lit.
     StateCorruptedOrNot => "state-corrupted-or-not",
     StateCorruptedOnly => "state-corrupted-only",
@@ -335,6 +339,12 @@ pub(super) const AGE_NOW: &str = "age-now";
 pub(super) const AGE_MINUTES: &str = "age-minutes";
 pub(super) const AGE_HOURS: &str = "age-hours";
 pub(super) const AGE_DAYS: &str = "age-days";
+pub(super) const SHORT_AGE_NOW: &str = "short-age-now";
+pub(super) const SHORT_AGE_MINUTES: &str = "short-age-minutes";
+pub(super) const SHORT_AGE_HOURS: &str = "short-age-hours";
+pub(super) const SHORT_AGE_DAYS: &str = "short-age-days";
+pub(super) const HISTORY_COUNT: &str = "history-count";
+pub(super) const POSSIBLE_COUNT: &str = "possible-count";
 pub(super) const WAIT_SECONDS: &str = "wait-seconds";
 pub(super) const WAIT_MINUTES: &str = "wait-minutes";
 pub(super) const DOWNLOAD_TITLE: &str = "download-title";

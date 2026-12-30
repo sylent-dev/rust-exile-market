@@ -93,6 +93,11 @@ age-now = à l'instant
 age-minutes = il y a { $minutes }m
 age-hours = il y a { $hours }h
 age-days = il y a { $days }j
+# La même chose dans la colonne étroite de l'historique des objets.
+short-age-now = <1m
+short-age-minutes = { $minutes }m
+short-age-hours = { $hours }h
+short-age-days = { $days }j
 
 ## Attentes, arrondies vers le haut
 
@@ -470,6 +475,23 @@ prices-downloading = Les prix de { $league } sont en cours de téléchargement�
 prices-downloading-no-league = Téléchargement des prix…
 french-names-downloading = Les noms français des objets sont en cours de téléchargement…
 no-price-found = Aucun prix trouvé pour cet objet dans { $league }.
+
+## Historique des objets
+
+# Au-dessus de la liste des derniers objets copiés.
+history-count = { $count ->
+    [one] { $count } objet
+   *[other] { $count } objets
+}
+# Sur la ligne d'un objet, à la place de son prix, en le moins de mots possible. Un unique non identifié, par le nombre
+# d'uniques qu'il peut être :
+possible-count = { $count } possibles
+# Un objet au prix tiré de ses offres : pas encore cherché, sa recherche en cours, puis cherché sans offre à compter.
+row-not-searched = Pas cherché
+row-searching = Recherche…
+row-no-estimate = Pas d'estimation
+# Un unique ou une monnaie dont le prix n'est pas connu.
+row-no-price-yet = Pas encore de prix
 
 ## Bloc offres
 

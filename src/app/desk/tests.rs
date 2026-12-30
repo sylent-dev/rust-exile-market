@@ -1,22 +1,21 @@
 use std::time::Duration;
 
-use super::fixtures::{league, prices_of};
+use super::fixtures::{
+    Player, andvarius, copied, drawn_texts, found_at, league, market_of, no_offers, prices_of,
+    rare_ring, vaal_orb,
+};
 use super::*;
 use crate::filters::{Filter, FilterKey, Filters, StatKey};
-use crate::game_data::UniqueModifiers;
 use crate::item::Item;
 use crate::item_names::fixtures::item_names;
 use crate::language::Language;
 use crate::league::League;
 use crate::offers_state::OffersState;
-use crate::offers_state::fixtures::{answer, currency_search, refusal_kept_until};
-use crate::price::fixtures::price_list;
+use crate::offers_state::fixtures::{answer, currency_search};
 use crate::price::item_price::ItemPrice;
-use crate::price::{PriceList, UniquePrice};
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
-use crate::trade::offers::fixtures::item_offer;
 use crate::trade::query::{Query, Sellers};
-use crate::trade::search::{Failure, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
+use crate::trade::search::{Failure, Outcome, Rest, WaitCause};
 
 #[test]
 fn copied_again_holds_only_for_the_item_shown_copied_by_the_hotkey() {
@@ -64,23 +63,6 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
         TradeStatus::Waiting(Duration::from_secs(240))
     );
     assert_eq!(Desk::new(None).trade_status(now, clock), TradeStatus::Idle);
-}
-
-/// A rare ring named `name`, with one modifier.
-fn rare_ring(name: &str) -> CopiedItem {
-    CopiedItem::from_text(&format!(
-        "Item Class: Rings\nRarity: Rare\n{name}\nRuby Ring\n--------\nItem Level: 80\n\
-         --------\n+30 to maximum Life"
-    ))
-    .expect("an item")
-}
-
-/// `item` copied with Ctrl+C.
-fn copied(item: &CopiedItem) -> ClipboardEvent {
-    ClipboardEvent::Copied {
-        item: item.clone(),
-        hotkey: None,
-    }
 }
 
 /// The filters of the item `desk` shows.
@@ -152,7 +134,7 @@ fn an_item_that_cant_be_read_has_its_message_and_starts_no_search() {
     assert!(player.desk.shown_item().is_none());
     assert!(player.clicked_search().is_none());
     assert_eq!(
-        drawn_texts(&mut player.desk),
+        drawn_texts(&mut player.desk, Window::OverTheGame),
         [
             "This item couldn't be read.",
             "Copy it again, or copy another item."
@@ -164,7 +146,7 @@ fn an_item_that_cant_be_read_has_its_message_and_starts_no_search() {
     assert!(!player.desk.take_scroll_to_top());
 
     let _ = player.ctrl_c(&rare_ring("Doom Band"), now);
-    let texts = drawn_texts(&mut player.desk);
+    let texts = drawn_texts(&mut player.desk, Window::OverTheGame);
     assert!(texts.contains(&"Doom Band".to_owned()), "{texts:?}");
 }
 
@@ -196,92 +178,6 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
     );
     assert!(!desk.take_scroll_to_top(), "it stays where the player is");
     assert_eq!(desk.copied_at, again, "the search block beats again");
-}
-
-/// A player of Standard: the desk their copies and their clicks reach, with their `settings`.
-struct Player {
-    desk: Desk,
-    settings: Settings,
-}
-
-impl Player {
-    fn new() -> Self {
-        Self {
-            desk: Desk::new(Some(league())),
-            settings: Settings::default(),
-        }
-    }
-
-    /// The order sent by itself when the hotkey copies `item` at `at`.
-    fn press(&mut self, item: &CopiedItem, at: Instant) -> Option<Order> {
-        let copied = ClipboardEvent::Copied {
-            item: item.clone(),
-            hotkey: Some(at),
-        };
-        self.desk.apply_clipboard_event(copied, at, &self.settings)
-    }
-
-    /// The order sent by itself when `item` is copied with Ctrl+C at `at`.
-    fn ctrl_c(&mut self, item: &CopiedItem, at: Instant) -> Option<Order> {
-        self.desk
-            .apply_clipboard_event(copied(item), at, &self.settings)
-    }
-
-    /// The search a click on the search block of the item shown would send.
-    fn clicked_search(&self) -> Option<Search> {
-        self.desk
-            .shown_search(self.settings.filter_settings(), self.settings.sellers())
-    }
-
-    /// The order sent when the search block of the item shown is clicked at `at`.
-    fn click(&mut self, at: Instant) -> Option<Order> {
-        let search = self.clicked_search()?;
-        self.desk.search(search, at)
-    }
-
-    /// The trade site answers the order awaited with `outcome`, the next search allowed at
-    /// `next`.
-    fn site_answers(&mut self, outcome: Outcome, next: Instant) {
-        let answered = SearchEvent::Answered(answer(outcome, next));
-        self.desk.apply_search_event(answered, SystemTime::now());
-    }
-
-    /// The thread of the searches starts, and tells that the limits kept from the last
-    /// launch hold every search back until `until`.
-    fn launched_during_limit(until: Instant) -> Self {
-        Self::launched_with(WaitsAtLaunch {
-            next_search: until,
-            refusal_wait_runs: false,
-        })
-    }
-
-    /// The thread of the searches starts, and tells that the wait of a refusal kept from the
-    /// last launch runs until `until`.
-    fn launched_during_refusal(until: Instant) -> Self {
-        Self::launched_with(refusal_kept_until(until))
-    }
-
-    /// The thread of the searches starts, and tells `waits`.
-    fn launched_with(waits: WaitsAtLaunch) -> Self {
-        let mut player = Self::new();
-        player
-            .desk
-            .apply_search_event(SearchEvent::Started(waits), SystemTime::now());
-        player
-    }
-
-    fn offers(&self) -> &OffersState {
-        &self.desk.history.shown().expect("an item copied").offers
-    }
-}
-
-/// The answer to a search of items that found nothing.
-fn no_offers() -> Outcome {
-    Outcome::Found {
-        offers: Vec::new(),
-        total: 0,
-        rest: Rest::new(Language::English, "Q1", &[]),
-    }
 }
 
 #[test]
@@ -745,35 +641,6 @@ fn a_change_of_league_forgets_the_offers_of_every_item_but_not_their_filters() {
     );
 }
 
-/// The texts the main window draws for the item of `desk`.
-fn drawn_texts(desk: &mut Desk) -> Vec<String> {
-    let ctx = egui::Context::default();
-    crate::ui::install(&ctx);
-    let i18n = Translator::new(Language::English);
-    let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(420.0, 900.0),
-        )),
-        ..Default::default()
-    };
-    let around = Surroundings {
-        prices: PricesState::Known {
-            age: Duration::from_mins(10),
-            failure: None,
-        },
-        to_top: false,
-        window: Window::Main,
-        filter_settings: FilterSettings::default(),
-        sellers: Sellers::default(),
-        hotkey_searches: false,
-    };
-    let output = crate::ui::fixtures::run_frame(&ctx, input, |ui| {
-        let _ = desk.show_item(ui, &i18n, around);
-    });
-    crate::ui::fixtures::drawn_texts(&output.shapes)
-}
-
 /// What the window says of the offers of the item `text` after a search without account, refused,
 /// then without any offer. It is priced as the currency `exchange_id`, or has no price.
 fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
@@ -812,7 +679,7 @@ fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
         assert!(order.is_some(), "the search is allowed");
         let answered = SearchEvent::Answered(answer(outcome, now));
         desk.apply_search_event(answered, SystemTime::now());
-        let texts = drawn_texts(&mut desk);
+        let texts = drawn_texts(&mut desk, Window::OverTheGame);
         assert_eq!(
             texts.iter().any(|text| text == "Check on trade"),
             exchange_id.is_none(),
@@ -898,33 +765,6 @@ const TEN_MINUTES: Duration = Duration::from_mins(10);
 /// Two hours: the price database gave others since.
 const TWO_HOURS: Duration = Duration::from_hours(2);
 
-/// A Vaal Orb.
-fn vaal_orb() -> CopiedItem {
-    CopiedItem::from_text("Item Class: Stackable Currency\nRarity: Currency\nVaal Orb")
-        .expect("an item")
-}
-
-/// The unique Andvarius.
-fn andvarius() -> CopiedItem {
-    CopiedItem::from_text("Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring")
-        .expect("an item")
-}
-
-/// The prices of `league` given at `updated`, where a Vaal Orb and an Andvarius are worth
-/// `exalted`, and a Divine Orb 400 ex.
-fn market_of(league: &League, exalted: f64, updated: SystemTime) -> PriceList {
-    let mut prices = price_list(&[("vaal", exalted), ("divine", 400.0)]);
-    prices.league = league.clone();
-    prices.updated = updated;
-    prices.uniques.push(UniquePrice {
-        name: "Andvarius".to_owned(),
-        base_type: "Gold Ring".to_owned(),
-        price: prices.currencies[0].price.clone(),
-        modifiers: UniqueModifiers::default(),
-    });
-    prices
-}
-
 /// What a price says in Exalted Orbs: of one unit of a currency.
 fn exalted(price: &ItemPrice) -> f64 {
     match price {
@@ -938,18 +778,6 @@ fn exalted(price: &ItemPrice) -> f64 {
 }
 
 impl Player {
-    /// The price database gives the prices where a Vaal Orb is worth `exalted`, `age` old at
-    /// `clock`.
-    fn prices(&mut self, exalted: f64, clock: SystemTime, age: Duration) {
-        let prices = market_of(&league(), exalted, clock - age);
-        let _ = self.desk.apply_market(MarketEvent::Prices(prices), &[]);
-    }
-
-    /// Copies `item` with Ctrl+C at `clock`.
-    fn copies(&mut self, item: &CopiedItem, clock: SystemTime) {
-        self.desk.take_in(copied(item), Instant::now(), clock);
-    }
-
     /// The price kept with each item, in Exalted Orbs, the last one copied first.
     fn kept_prices(&mut self) -> Vec<Option<f64>> {
         let items = self.desk.history.items_mut();
@@ -1089,18 +917,6 @@ fn another_league_prices_the_item_shown_again_alone() {
     let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
 
     assert_eq!(player.kept_prices(), [Some(50.0), Some(10.0), None]);
-}
-
-/// An answer of offers at `amounts` Divine Orbs.
-fn found_at(amounts: &[f64]) -> Outcome {
-    Outcome::Found {
-        offers: amounts
-            .iter()
-            .map(|&amount| item_offer(amount, "divine"))
-            .collect(),
-        total: 18,
-        rest: Rest::new(Language::English, "Q1", &[]),
-    }
 }
 
 #[test]
@@ -1300,7 +1116,7 @@ fn an_unidentified_unique_keeps_no_price_and_lists_the_latest_ones() {
         let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
 
         assert_eq!(player.kept_prices(), [None]);
-        let texts = drawn_texts(&mut player.desk);
+        let texts = drawn_texts(&mut player.desk, Window::Main);
         assert!(texts.contains(&exalted.to_string()), "{texts:?}");
     }
 }
@@ -1315,7 +1131,7 @@ fn the_block_of_an_item_shows_the_price_of_its_copy() {
         player.copies(&item, clock);
         player.prices(17.0, clock + TWO_HOURS, TEN_MINUTES);
 
-        let texts = drawn_texts(&mut player.desk);
+        let texts = drawn_texts(&mut player.desk, Window::Main);
 
         assert!(texts.iter().any(|text| text == "10"), "{texts:?}");
         assert!(!texts.iter().any(|text| text == "17"), "{texts:?}");

@@ -1,12 +1,20 @@
-//! What the tests of the desk share: the league they show, and prices for an item.
+//! What the tests of the desk share: the league they show, prices, a few items, a player who copies
+//! and searches them, and what a window draws.
 
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
+use egui::{Rect, vec2};
+
+use super::*;
 use crate::game_data::UniqueModifiers;
-use crate::item::Item;
-use crate::league::League;
-use crate::price::fixtures::history;
+use crate::language::Language;
+use crate::offers_state::OffersState;
+use crate::offers_state::fixtures::{answer, refusal_kept_until};
+use crate::price::fixtures::{history, price_list};
 use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
+use crate::trade::offers::fixtures::item_offer;
+use crate::trade::search::{Outcome, Rest, WaitsAtLaunch};
+use crate::ui::fixtures::{drawn_text_shapes, run_frame};
 
 /// The league the desks of the tests show.
 pub(super) fn league() -> League {
@@ -39,5 +47,202 @@ pub(super) fn prices_of(item: &Item, quantity: u32) -> PriceList {
             exchange_id: "divine".to_owned(),
             price,
         }],
+    }
+}
+
+/// A rare ring named `name`, with one modifier.
+pub(super) fn rare_ring(name: &str) -> CopiedItem {
+    CopiedItem::from_text(&format!(
+        "Item Class: Rings\nRarity: Rare\n{name}\nRuby Ring\n--------\nItem Level: 80\n\
+         --------\n+30 to maximum Life"
+    ))
+    .expect("an item")
+}
+
+/// `item` copied with Ctrl+C.
+pub(super) fn copied(item: &CopiedItem) -> ClipboardEvent {
+    ClipboardEvent::Copied {
+        item: item.clone(),
+        hotkey: None,
+    }
+}
+
+/// A player of Standard: the desk their copies and their clicks reach, with their `settings`.
+pub(super) struct Player {
+    pub(super) desk: Desk,
+    pub(super) settings: Settings,
+}
+
+impl Player {
+    pub(super) fn new() -> Self {
+        Self {
+            desk: Desk::new(Some(league())),
+            settings: Settings::default(),
+        }
+    }
+
+    /// The order sent by itself when the hotkey copies `item` at `at`.
+    pub(super) fn press(&mut self, item: &CopiedItem, at: Instant) -> Option<Order> {
+        let copied = ClipboardEvent::Copied {
+            item: item.clone(),
+            hotkey: Some(at),
+        };
+        self.desk.apply_clipboard_event(copied, at, &self.settings)
+    }
+
+    /// The order sent by itself when `item` is copied with Ctrl+C at `at`.
+    pub(super) fn ctrl_c(&mut self, item: &CopiedItem, at: Instant) -> Option<Order> {
+        self.desk
+            .apply_clipboard_event(copied(item), at, &self.settings)
+    }
+
+    /// The search a click on the search block of the item shown would send.
+    pub(super) fn clicked_search(&self) -> Option<Search> {
+        self.desk
+            .shown_search(self.settings.filter_settings(), self.settings.sellers())
+    }
+
+    /// The order sent when the search block of the item shown is clicked at `at`.
+    pub(super) fn click(&mut self, at: Instant) -> Option<Order> {
+        let search = self.clicked_search()?;
+        self.desk.search(search, at)
+    }
+
+    /// The trade site answers the order awaited with `outcome`, the next search allowed at
+    /// `next`.
+    pub(super) fn site_answers(&mut self, outcome: Outcome, next: Instant) {
+        let answered = SearchEvent::Answered(answer(outcome, next));
+        self.desk.apply_search_event(answered, SystemTime::now());
+    }
+
+    /// The thread of the searches starts, and tells that the limits kept from the last
+    /// launch hold every search back until `until`.
+    pub(super) fn launched_during_limit(until: Instant) -> Self {
+        Self::launched_with(WaitsAtLaunch {
+            next_search: until,
+            refusal_wait_runs: false,
+        })
+    }
+
+    /// The thread of the searches starts, and tells that the wait of a refusal kept from the
+    /// last launch runs until `until`.
+    pub(super) fn launched_during_refusal(until: Instant) -> Self {
+        Self::launched_with(refusal_kept_until(until))
+    }
+
+    /// The thread of the searches starts, and tells `waits`.
+    pub(super) fn launched_with(waits: WaitsAtLaunch) -> Self {
+        let mut player = Self::new();
+        player
+            .desk
+            .apply_search_event(SearchEvent::Started(waits), SystemTime::now());
+        player
+    }
+
+    pub(super) fn offers(&self) -> &OffersState {
+        &self.desk.history.shown().expect("an item copied").offers
+    }
+
+    /// The price database gives the prices where a Vaal Orb is worth `exalted`, `age` old at
+    /// `clock`.
+    pub(super) fn prices(&mut self, exalted: f64, clock: SystemTime, age: Duration) {
+        let prices = market_of(&league(), exalted, clock - age);
+        let _ = self.desk.apply_market(MarketEvent::Prices(prices), &[]);
+    }
+
+    /// Copies `item` with Ctrl+C at `clock`.
+    pub(super) fn copies(&mut self, item: &CopiedItem, clock: SystemTime) {
+        self.desk.take_in(copied(item), Instant::now(), clock);
+    }
+}
+
+/// The answer to a search of items that found nothing.
+pub(super) fn no_offers() -> Outcome {
+    Outcome::Found {
+        offers: Vec::new(),
+        total: 0,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    }
+}
+
+/// A Vaal Orb.
+pub(super) fn vaal_orb() -> CopiedItem {
+    CopiedItem::from_text("Item Class: Stackable Currency\nRarity: Currency\nVaal Orb")
+        .expect("an item")
+}
+
+/// The unique Andvarius.
+pub(super) fn andvarius() -> CopiedItem {
+    CopiedItem::from_text("Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring")
+        .expect("an item")
+}
+
+/// The prices of `league` given at `updated`, where a Vaal Orb and an Andvarius are worth
+/// `exalted`, and a Divine Orb 400 ex.
+pub(super) fn market_of(league: &League, exalted: f64, updated: SystemTime) -> PriceList {
+    let mut prices = price_list(&[("vaal", exalted), ("divine", 400.0)]);
+    prices.league = league.clone();
+    prices.updated = updated;
+    prices.uniques.push(UniquePrice {
+        name: "Andvarius".to_owned(),
+        base_type: "Gold Ring".to_owned(),
+        price: prices.currencies[0].price.clone(),
+        modifiers: UniqueModifiers::default(),
+    });
+    prices
+}
+
+/// An answer of offers at `amounts` Divine Orbs.
+pub(super) fn found_at(amounts: &[f64]) -> Outcome {
+    Outcome::Found {
+        offers: amounts
+            .iter()
+            .map(|&amount| item_offer(amount, "divine"))
+            .collect(),
+        total: 18,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    }
+}
+
+/// The texts `window` draws for `desk`, 900 points high, from top to bottom.
+pub(super) fn drawn_texts(desk: &mut Desk, window: Window) -> Vec<String> {
+    let mut texts: Vec<(f32, String)> = drawn_in_place(desk, window)
+        .into_iter()
+        .map(|(text, room)| (room.center().y, text))
+        .collect();
+    texts.sort_by(|(one, _), (other, _)| one.total_cmp(other));
+    texts.into_iter().map(|(_, text)| text).collect()
+}
+
+/// The texts `window` draws for `desk`, each with the room it takes, in the order they are drawn.
+pub(super) fn drawn_in_place(desk: &mut Desk, window: Window) -> Vec<(String, Rect)> {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let i18n = Translator::new(Language::English);
+    let input = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(420.0, 900.0))),
+        ..Default::default()
+    };
+    let output = run_frame(&ctx, input, |ui| {
+        let _ = desk.show(ui, &i18n, around(window));
+    });
+    drawn_text_shapes(&output.shapes)
+        .into_iter()
+        .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
+        .collect()
+}
+
+/// What `window` draws the items with, the prices known.
+pub(super) fn around(window: Window) -> Surroundings {
+    Surroundings {
+        prices: PricesState::Known {
+            age: Duration::from_mins(10),
+            failure: None,
+        },
+        to_top: false,
+        window,
+        filter_settings: FilterSettings::default(),
+        sellers: Sellers::default(),
+        hotkey_searches: false,
     }
 }

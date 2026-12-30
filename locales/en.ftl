@@ -93,6 +93,11 @@ age-now = just now
 age-minutes = { $minutes }m ago
 age-hours = { $hours }h ago
 age-days = { $days }d ago
+# The same in the narrow column of the item history.
+short-age-now = <1m
+short-age-minutes = { $minutes }m
+short-age-hours = { $hours }h
+short-age-days = { $days }d
 
 ## Waits, rounded up
 
@@ -458,6 +463,22 @@ prices-downloading = The prices of { $league } are downloading…
 prices-downloading-no-league = Downloading the prices…
 french-names-downloading = The French item names are downloading…
 no-price-found = No price found for this item in { $league }.
+
+## Item history
+
+# Over the list of the last items copied.
+history-count = { $count ->
+    [one] { $count } item
+   *[other] { $count } items
+}
+# On the row of an item, in place of its price, in the fewest words. An unidentified unique, by how many uniques it can be:
+possible-count = { $count } possible
+# An item priced by its offers: not searched yet, its search under way, then searched without an offer to count.
+row-not-searched = Not searched
+row-searching = Searching…
+row-no-estimate = No estimate
+# A unique or a currency whose price isn't known.
+row-no-price-yet = No price yet
 
 ## Offers block
 

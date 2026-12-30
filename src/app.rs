@@ -556,11 +556,10 @@ impl<'a> ItemPage<'a> {
         }
     }
 
-    /// Draws the item shown on `desk`, or the empty state before the first one: the height of
-    /// its blocks, which sizes the window over the game, and what the item asks of the
-    /// application.
+    /// Draws what the window shows of the items of `desk`, or the empty state before the first one:
+    /// its height, which sizes the window over the game, and what the item asks of the application.
     fn show(self, ui: &mut Ui, desk: &mut Desk, around: Surroundings) -> DrawnItem {
-        if let Some(drawn) = desk.show_item(ui, self.i18n, around) {
+        if let Some(drawn) = desk.show(ui, self.i18n, around) {
             return drawn;
         }
         let empty = EmptyState::new(self.i18n, self.hotkey.state(), self.hotkey.shortcut());

@@ -310,19 +310,19 @@ pub mod text {
         fonts::numbers(19.0)
     }
 
-    /// The name of a currency, in its title.
+    /// The name of an item, in a title on two lines (`title_row`).
     #[must_use]
     pub fn row_name() -> FontId {
         fonts::text(13.5, Weight::ExtraBold)
     }
 
-    /// The price of a currency, in its title.
+    /// The price of an item, in its title.
     #[must_use]
     pub fn row_price() -> FontId {
         fonts::numbers(13.5)
     }
 
-    /// The change of a price, and the line under the name, in the title of a currency.
+    /// The line under the name, and what ends the row, in the title of an item.
     #[must_use]
     pub fn row_detail() -> FontId {
         fonts::text(12.0, Weight::Regular)

@@ -14,6 +14,7 @@ use crate::item::Catalyst;
 use crate::language::{Language, PerLanguage};
 
 mod durations;
+mod history;
 mod ids;
 mod item;
 mod market;

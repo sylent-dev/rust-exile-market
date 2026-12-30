@@ -11,6 +11,8 @@ mod empty_state;
 pub mod fixtures;
 mod fonts;
 mod game_colors;
+mod history_band;
+mod history_row;
 mod hotkey_list;
 mod icons;
 mod images;
@@ -30,6 +32,7 @@ mod settings_panel;
 mod status_bar;
 mod theme;
 mod title_bar;
+mod title_row;
 mod unreadable_item;
 mod warning_band;
 mod widgets;
@@ -40,6 +43,8 @@ pub use bubble::{Bubble, BubbleAction};
 pub use bug_report_panel::{BugReportAction, BugReportPanel};
 pub use currency_block::CurrencyBlock;
 pub use empty_state::{EmptyState, PriceDownload};
+pub use history_band::HistoryBand;
+pub use history_row::{HistoryRow, RowPrice, RowState};
 pub use item_block::{ItemBlock, ItemBlockAction};
 pub use item_stats::{LineFacts, Stats};
 pub use league_list::{LeagueList, LeagueListAction};
@@ -51,6 +56,25 @@ pub use status_bar::{KeyboardOwner, StatusBar, TradeStatus};
 pub use title_bar::{TitleBar, TitleBarAction};
 pub use unreadable_item::UnreadableItem;
 pub use warning_band::WarningBand;
+
+/// The height of a row of the item history, and the space that closes the blocks of the item open.
+pub const HISTORY_ROW_HEIGHT: f32 = title_row::HEIGHT;
+pub const HISTORY_GAP: f32 = 8.0;
+
+/// Fills `rect`, the space that closes the blocks of the item open ([`HISTORY_GAP`]): darker than
+/// the row after it, whose ground may be that of the offers above.
+pub fn fill_gap(ui: &egui::Ui, rect: egui::Rect) {
+    ui.painter().rect_filled(rect, 0.0, theme::color::BAND_A);
+}
+
+/// Where the name of an item shown is written, with its base or its category.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TitlePlace {
+    /// In its own block: the item is alone in the window.
+    Block,
+    /// On the row its blocks unfold under.
+    Row,
+}
 
 /// The height of the status bar, under the content of the window over the game.
 pub const STATUS_BAR_HEIGHT: f32 = theme::size::STATUS_BAR_HEIGHT;

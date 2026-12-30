@@ -272,6 +272,18 @@ impl ItemHistory {
         }
     }
 
+    /// How many items it holds.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    /// The item at `place`, the last one copied at the first one, 0.
+    #[must_use]
+    pub fn item_at(&self, place: usize) -> Option<&HistoryItem> {
+        self.items.get(place)
+    }
+
     /// Every item, the last one copied first.
     pub fn items_mut(&mut self) -> impl Iterator<Item = &mut HistoryItem> {
         self.items.iter_mut()

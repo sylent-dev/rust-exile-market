@@ -52,43 +52,42 @@ fn block<'a>(
             name: Some("Standard"),
             prices: PricesState::Unavailable(Failure::Unreachable),
         },
-        since_copy: Duration::from_secs(5),
+        since_shown: Duration::from_secs(5),
+        title_place: TitlePlace::Block,
         i18n,
     }
 }
 
-/// What the block of `item`, the currency `id` worth `exalted`, decides: the line under its name,
-/// its title and what is beside its bars, with the day `hovered` days after the oldest.
-fn written(
-    (item, id): (&Item, &str),
-    exalted: f64,
-    hovered: Option<usize>,
-) -> (String, Title, Side) {
+/// What the block of `item`, the currency `id` worth `exalted`, decides: its title
+/// and what is beside its bars, with the day `hovered` days after the oldest.
+fn written((item, id): (&Item, &str), exalted: f64, hovered: Option<usize>) -> (TitleRow, Side) {
     let i18n = Translator::new(Language::English);
     let snapshot = snapshot(&prices(id, exalted));
     let day = hovered.and_then(|place| snapshot.past_days()[place]);
-    let block = block(item, id, Ok(snapshot.clone()), &i18n);
-    let priced = Priced {
-        snapshot: &snapshot,
-        stack: block.stack(),
-        i18n: &i18n,
-    };
-    (
-        block.detail(Some(&priced)),
-        Title::of(&priced),
-        Side::of(&priced, day),
-    )
+    let priced = Priced::of(item, &snapshot, &i18n);
+    let title = block(item, id, Ok(snapshot.clone()), &i18n).title(Some(&priced));
+    (title, Side::of(&priced, day))
+}
+
+/// A price on enough units: `amount` of `orb`, or so many units for one when it is
+/// `turned_around`.
+fn price(amount: &str, turned_around: bool, orb: Orb) -> TitleWorth {
+    TitleWorth::Price(TitlePrice {
+        amount: amount.to_owned(),
+        is_turned_around: turned_around,
+        orb,
+        is_thin: false,
+    })
 }
 
 #[test]
 fn one_unit_shows_its_category_and_its_price_in_the_orb_it_reads_best_in() {
     let item = copied("Greater Exalted Orb", 1);
-    let (detail, title, side) = written((&item, "greater-exalted-orb"), 5.0, None);
+    let (title, side) = written((&item, "greater-exalted-orb"), 5.0, None);
 
-    assert_eq!(detail, "Currency");
-    assert_eq!((title.amount.as_str(), title.orb), ("5", Orb::Exalted));
-    assert!(!title.is_turned_around);
-    assert_eq!(title.change.map(format::change).as_deref(), Some("−33%"));
+    assert_eq!(title.detail, "Currency");
+    assert_eq!(title.worth, price("5", false, Orb::Exalted));
+    assert_eq!(title.end.text, "−33%");
     assert_eq!(
         side.also_worth,
         [
@@ -101,13 +100,13 @@ fn one_unit_shows_its_category_and_its_price_in_the_orb_it_reads_best_in() {
 #[test]
 fn a_stack_is_worth_the_whole_of_it_with_the_price_of_one_under_its_name() {
     let item = copied("Greater Exalted Orb", 7);
-    let (detail, title, side) = written((&item, "greater-exalted-orb"), 5.0, None);
+    let (title, side) = written((&item, "greater-exalted-orb"), 5.0, None);
 
-    assert_eq!(detail, "Stack of 7 · 5 ex each");
+    assert_eq!(title.detail, "Stack of 7 · 5 ex each");
     // 35 Exalted Orbs.
-    assert_eq!((title.amount.as_str(), title.orb), ("1.75", Orb::Chaos));
+    assert_eq!(title.worth, price("1.75", false, Orb::Chaos));
     // The change of one, as its bars, in Exalted Orbs.
-    assert_eq!(title.change.map(format::change).as_deref(), Some("−33%"));
+    assert_eq!(title.end.text, "−33%");
     assert_eq!(
         side.also_worth,
         [
@@ -120,30 +119,30 @@ fn a_stack_is_worth_the_whole_of_it_with_the_price_of_one_under_its_name() {
 #[test]
 fn a_price_is_turned_around_for_one_unit_but_not_for_a_stack() {
     let one = copied("Orb of Transmutation", 1);
-    let (_, title, _) = written((&one, "transmute"), 0.25, None);
-    assert_eq!((title.amount.as_str(), title.orb), ("4", Orb::Exalted));
-    assert!(title.is_turned_around);
+    let (title, _) = written((&one, "transmute"), 0.25, None);
+    assert_eq!(title.worth, price("4", true, Orb::Exalted));
 
     let stack = copied("Orb of Transmutation", 12);
-    let (detail, title, _) = written((&stack, "transmute"), 0.25, None);
-    assert_eq!(detail, "Stack of 12 · 4 = 1 ex");
-    assert_eq!((title.amount.as_str(), title.orb), ("3", Orb::Exalted));
-    assert!(!title.is_turned_around);
+    let (title, _) = written((&stack, "transmute"), 0.25, None);
+    assert_eq!(title.detail, "Stack of 12 · 4 = 1 ex");
+    assert_eq!(title.worth, price("3", false, Orb::Exalted));
 }
 
 #[test]
 fn a_currency_the_application_doesnt_know_shows_its_class() {
     let i18n = Translator::new(Language::French);
     let item = copied("New Orb", 1);
-    let detail = |id| block(&item, id, Err(NoFixedPrice::NotPriced), &i18n).detail(None);
+    let detail = |id| super::detail(&item, Some(id), None, &i18n);
 
     assert_eq!(detail("new-orb"), "Stackable Currency");
     // In the language of the interface.
     assert_eq!(detail("greater-exalted-orb"), "Monnaie");
     // The size of a stack without a price, alone.
     let stack = copied("New Orb", 12);
-    let stack = block(&stack, "new-orb", Err(NoFixedPrice::NotPriced), &i18n);
-    assert_eq!(stack.detail(None), "Pile de 12");
+    assert_eq!(
+        super::detail(&stack, Some("new-orb"), None, &i18n),
+        "Pile de 12"
+    );
 }
 
 #[test]
@@ -153,13 +152,10 @@ fn a_price_on_too_few_units_is_gray_and_its_units_are_yellow() {
         let mut market = prices("greater-exalted-orb", 5.0);
         market.currencies[0].price.quantity = quantity;
         let snapshot = snapshot(&market);
-        let priced = Priced {
-            snapshot: &snapshot,
-            stack: None,
-            i18n: &i18n,
-        };
+        let item = copied("Greater Exalted Orb", 1);
+        let priced = Priced::of(&item, &snapshot, &i18n);
         let side = Side::of(&priced, hovered);
-        (Title::of(&priced).is_thin, side.units, side.units_tint)
+        (priced.title_price().is_thin, side.units, side.units_tint)
     };
     let past_day = |units| PastDay {
         day: crate::dates::Day::parse("2026-12-22").expect("a day"),

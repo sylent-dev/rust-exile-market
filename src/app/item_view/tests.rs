@@ -1,11 +1,16 @@
 use std::time::{Instant, SystemTime};
 
 use super::*;
+use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
-use crate::offers_state::fixtures::SearchedItem;
+use crate::item_history::ItemHistory;
+use crate::item_names::fixtures::item_names;
+use crate::market::MarketEvent;
+use crate::offers_state::fixtures::{self, SearchedItem, found, item_search};
+use crate::price::UniquePrice;
 use crate::price::fixtures::price_list;
 use crate::settings::PseudoTotals;
-use crate::trade::search::Search;
+use crate::trade::search::{Failure, Outcome, Search};
 
 /// A rare ring with three pseudo totals.
 fn breach_ring() -> CopiedItem {
@@ -689,4 +694,95 @@ fn an_item_of_the_currency_exchange_has_the_block_of_a_currency_priced_or_not() 
             item.base_type()
         );
     }
+}
+
+/// Why the row of the item copied as `text` has no price, with the prices of `session` and its
+/// `offers`.
+fn reason<'a>(session: &Session, text: &str, offers: OffersState) -> RowPrice<'a> {
+    let mut history = ItemHistory::default();
+    let copied = CopiedItem::from_text(text).expect("an item");
+    let read = history.show(&copied, SystemTime::now(), session);
+    assert_eq!(read, Ok(()));
+    let entry = history.shown_mut().expect("read");
+    entry.offers = offers;
+    match row_price(session, entry) {
+        RowPrice::Known(price) => panic!("priced {price:?}"),
+        RowPrice::OneOf(count) => RowPrice::OneOf(count),
+        RowPrice::NotSearched => RowPrice::NotSearched,
+        RowPrice::Searching => RowPrice::Searching,
+        RowPrice::NoEstimate => RowPrice::NoEstimate,
+        RowPrice::NoPriceYet => RowPrice::NoPriceYet,
+    }
+}
+
+#[test]
+fn an_item_priced_by_its_offers_says_where_its_search_stands() {
+    let ring = "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\nItem Level: 80";
+    let session = Session::new(Some(League::new("Standard")));
+    let now = Instant::now();
+    let searched = |outcome: Option<Outcome>| {
+        let mut item = SearchedItem::default();
+        let _ = item.search(item_search(), now);
+        if let Some(outcome) = outcome {
+            item.apply(fixtures::answer(outcome, now), SystemTime::now());
+        }
+        item.offers
+    };
+
+    for (offers, expected) in [
+        (OffersState::Idle, RowPrice::NotSearched),
+        (searched(None), RowPrice::Searching),
+        (searched(Some(found(&[], false))), RowPrice::NoEstimate),
+        // It gave no answer: the item is still to search.
+        (
+            searched(Some(Outcome::Failed(Failure::Unreachable))),
+            RowPrice::NotSearched,
+        ),
+    ] {
+        assert_eq!(reason(&session, ring, offers), expected);
+    }
+    // Nothing can be searched before the league is known.
+    let no_league = Session::new(None);
+    assert_eq!(
+        reason(&no_league, ring, OffersState::Idle),
+        RowPrice::NoPriceYet
+    );
+}
+
+#[test]
+fn an_item_priced_by_its_name_has_no_price_yet_whatever_its_offers() {
+    let session = Session::new(Some(League::new("Standard")));
+    for text in [
+        "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring",
+        "Item Class: Stackable Currency\nRarity: Currency\nVaal Orb",
+    ] {
+        assert_eq!(
+            reason(&session, text, OffersState::Idle),
+            RowPrice::NoPriceYet
+        );
+    }
+}
+
+#[test]
+fn an_unidentified_unique_counts_those_it_can_be() {
+    let league = League::new("Standard");
+    let mut session = Session::new(Some(league.clone()));
+    let mut prices = price_list(&[("divine", 400.0)]);
+    prices.league = league;
+    for name in ["Grand Spectrum", "Prism Guardian"] {
+        prices.uniques.push(UniquePrice {
+            name: name.to_owned(),
+            base_type: "Emerald".to_owned(),
+            price: prices.currencies[0].price.clone(),
+            modifiers: UniqueModifiers::default(),
+        });
+    }
+    let _ = session.apply_market(MarketEvent::Prices(prices), &[]);
+    session.apply_item_names(item_names());
+    let jewel = "Item Class: Jewels\nRarity: Unique\nEmerald\n--------\nUnidentified";
+
+    assert_eq!(
+        reason(&session, jewel, OffersState::Idle),
+        RowPrice::OneOf(2)
+    );
 }

@@ -21,7 +21,9 @@ use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 use crate::trade::search::{Order, Search, SearchEvent};
-use crate::ui::{self, ItemBlockAction, OffersAction, TradeStatus, UnreadableItem};
+use crate::ui::{self, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem};
+
+mod history_list;
 
 /// What a window draws the item shown with: read once a frame, for both windows and the status
 /// bar, though the desk could tell some of it.
@@ -49,10 +51,10 @@ pub(super) enum DeskRequest {
     BugReport,
 }
 
-/// The item shown, drawn.
+/// The item shown, or the list of the item history, drawn.
 #[derive(Debug, PartialEq)]
 pub(super) struct DrawnItem {
-    /// The height of its blocks, which sizes the window over the game, in points.
+    /// The height of what was drawn, which sizes the window over the game, in points.
     pub(super) height: f32,
     pub(super) request: Option<DeskRequest>,
 }
@@ -319,14 +321,18 @@ impl Desk {
         }
     }
 
-    /// Draws the blocks of the item shown, in `around`, and takes in what the player did in
-    /// them; none before the first item copied, the window then drawing its empty state.
-    pub(super) fn show_item(
+    /// Draws in `around` what the window shows of the items copied: the list of the item history in
+    /// the main window, the last item alone over the game. None before the first item copied, the
+    /// window then drawing its empty state.
+    pub(super) fn show(
         &mut self,
         ui: &mut Ui,
         i18n: &Translator,
         around: Surroundings,
     ) -> Option<DrawnItem> {
+        if around.window == Window::Main && self.history.len() > 0 {
+            return Some(self.show_history(ui, i18n, around));
+        }
         if self.history.unreadable().is_some() {
             UnreadableItem::new(i18n).show(ui);
             return Some(DrawnItem {
@@ -334,6 +340,19 @@ impl Desk {
                 request: None,
             });
         }
+        self.history.shown()?;
+        let (request, height) = ui::content(ui, around.to_top, |ui| self.blocks(ui, i18n, around));
+        Some(DrawnItem { height, request })
+    }
+
+    /// Draws the blocks of the item shown, in `around`, and takes in what the player did in them;
+    /// what they ask of the application.
+    fn blocks(
+        &mut self,
+        ui: &mut Ui,
+        i18n: &Translator,
+        around: Surroundings,
+    ) -> Option<DeskRequest> {
         let ItemParts {
             read,
             price,
@@ -353,24 +372,26 @@ impl Desk {
             hotkey_searches: around.hotkey_searches,
             prices: around.prices,
             has_bug_report: around.window == Window::Main,
-            since_copy: self.copied_at.elapsed(),
+            since_shown: self.copied_at.elapsed(),
+            title_place: match around.window {
+                Window::Main => TitlePlace::Row,
+                Window::OverTheGame => TitlePlace::Block,
+            },
             i18n,
         };
-        let ((action, offers_action), height) = ui::content(ui, around.to_top, |ui| view.show(ui));
+        let (action, offers_action) = view.show(ui);
         if action == Some(ItemBlockAction::ToggleStats) {
             self.stats_open = !self.stats_open;
         }
-        let request = match offers_action {
+        match offers_action? {
             // Built at the click, with the filters as the player just left them.
-            Some(OffersAction::Search) => self
+            OffersAction::Search => self
                 .shown_search(around.filter_settings, around.sellers)
                 .and_then(|search| self.search(search, Instant::now()))
                 .map(DeskRequest::Search),
-            Some(OffersAction::More) => self.more().map(DeskRequest::Search),
-            Some(OffersAction::ReportBug) => Some(DeskRequest::BugReport),
-            None => None,
-        };
-        Some(DrawnItem { height, request })
+            OffersAction::More => self.more().map(DeskRequest::Search),
+            OffersAction::ReportBug => Some(DeskRequest::BugReport),
+        }
     }
 }
 

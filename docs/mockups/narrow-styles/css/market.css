@@ -129,6 +129,11 @@
 .mk-opened .facts { margin-top: 0; }
 .mk-opened .stats-toggle { margin-top: 12px; }
 .mk-opened .stats-toggle .trade { margin: 0 0 0 auto; }
+/* The buttons of the filters, 6 px from Check on trade, or on a row of their own under it. */
+.mk-buttons { display: flex; justify-content: flex-end; gap: 6px; font-size: 12px; }
+.stats-toggle > .mk-buttons { margin-left: auto; }
+.stats-toggle > .mk-buttons + .trade { margin-left: -4px !important; }
+.stats-toggle + .mk-buttons { margin-top: 6px; }
 
 /* The band over the history, of the shade of the status bar: how many items, and Clear history, red under the pointer (the red of the Corrupted tag);
    the bubble that undoes it, over the status bar. */

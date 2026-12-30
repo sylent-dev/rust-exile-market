@@ -101,9 +101,9 @@ pub struct OffersBlock<'a> {
     /// The window has the bug report, which the hint of a failed search opens: the main
     /// window only.
     pub has_bug_report: bool,
-    /// How long ago the item was copied, when its first search is asked for (its search would
+    /// How long ago the item showed, when its first search is asked for (its search would
     /// estimate it, and its offers block shows no search of it): the search block beats for it.
-    pub first_search_asked_since_copy: Option<Duration>,
+    pub first_search_asked_since_shown: Option<Duration>,
     /// The price-check hotkey starts by itself the first search of the items it copies: the
     /// line before a search says when it leaves the searches to a click instead.
     pub hotkey_searches: bool,

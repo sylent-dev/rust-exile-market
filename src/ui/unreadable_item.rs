@@ -25,29 +25,43 @@ impl<'a> UnreadableItem<'a> {
     /// Draws the message and its hint in place of the content of the window.
     pub fn show(self, ui: &mut Ui) {
         CentralPanel::no_frame()
-            .frame(
-                Frame::NONE
-                    .fill(color::BAND_B)
-                    .inner_margin(vec2(size::BAND_PADDING, PADDING_Y)),
-            )
-            .show(ui, |ui| {
-                ui.add(
-                    Label::new(
-                        RichText::new(self.i18n.text(Message::ItemUnreadable))
-                            .font(text::message())
-                            .color(color::TEXT),
-                    )
-                    .wrap(),
-                );
-                ui.add_space(HINT_GAP);
-                ui.add(
-                    Label::new(
-                        RichText::new(self.i18n.text(Message::ItemUnreadableHint))
-                            .font(text::body())
-                            .color(color::WEAK),
-                    )
-                    .wrap(),
-                );
-            });
+            .frame(frame())
+            .show(ui, |ui| self.messages(ui));
     }
+
+    /// Draws the message and its hint over the list of the items copied before it.
+    pub fn show_over_list(self, ui: &mut Ui) {
+        frame().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            self.messages(ui);
+        });
+    }
+
+    /// Writes the message, then its hint.
+    fn messages(&self, ui: &mut Ui) {
+        ui.add(
+            Label::new(
+                RichText::new(self.i18n.text(Message::ItemUnreadable))
+                    .font(text::message())
+                    .color(color::TEXT),
+            )
+            .wrap(),
+        );
+        ui.add_space(HINT_GAP);
+        ui.add(
+            Label::new(
+                RichText::new(self.i18n.text(Message::ItemUnreadableHint))
+                    .font(text::body())
+                    .color(color::WEAK),
+            )
+            .wrap(),
+        );
+    }
+}
+
+/// The band of the messages.
+fn frame() -> Frame {
+    Frame::NONE
+        .fill(color::BAND_B)
+        .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
 }

@@ -17,6 +17,20 @@ fn an_age_is_rounded_down_to_its_largest_unit() {
 }
 
 #[test]
+fn an_age_is_a_number_and_its_unit_in_the_column_of_a_list() {
+    let english = Translator::new(Language::English);
+    let age = |seconds| english.short_age(Duration::from_secs(seconds));
+
+    assert_eq!(age(59), "<1m");
+    assert_eq!(age(12 * 60 + 59), "12m");
+    assert_eq!(age(3 * 3600 + 59 * 60), "3h");
+    assert_eq!(age(2 * 86_400 + 3600), "2d");
+    let french = Translator::new(Language::French);
+    assert_eq!(french.short_age(Duration::from_secs(59)), "<1m");
+    assert_eq!(french.short_age(Duration::from_hours(48)), "2j");
+}
+
+#[test]
 fn the_countdown_tells_the_number_of_the_sentence_over_its_unit() {
     let english = Translator::new(Language::English);
     let countdown = |millis| english.countdown(Duration::from_millis(millis));

@@ -1,7 +1,7 @@
 //! The blocks of the item shown, one under the other, and what they are drawn from: the
 //! filters of its search, its estimated price and the reference of its suspicious offers.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use egui::{OpenUrl, Ui};
 
@@ -23,8 +23,8 @@ use crate::trade::query::{SearchFilters, Sellers};
 use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
-    BlockPrice, CurrencyBlock, ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock,
-    PriceBlock, SearchHelp, ShownLeague, Stats,
+    BlockPrice, CurrencyBlock, HistoryRow, ItemBlock, ItemBlockAction, LineFacts, OffersAction,
+    OffersBlock, PriceBlock, RowPrice, SearchHelp, ShownLeague, Stats, TitlePlace,
 };
 
 /// The filters of the search of the item of `trade`, as `read`: as the player set
@@ -65,6 +65,62 @@ pub(super) fn known_price(
     match LivePrice::of(session, item, offers).to_show(session) {
         PriceToShow::Priced(price) => Some(price),
         PriceToShow::OneOf { .. } | PriceToShow::Missing { .. } => None,
+    }
+}
+
+/// The row of the item `entry` in the item history, at `now`, with what `session` knows.
+pub(super) fn history_row<'a>(
+    session: &'a Session,
+    entry: &'a HistoryItem,
+    now: SystemTime,
+    i18n: &'a Translator,
+) -> HistoryRow<'a> {
+    let item = entry.item();
+    let exchange_id = match entry.price() {
+        // A lineage gem, which the trade site no longer lists on its exchange, is told by its price
+        // alone.
+        Some(ItemPrice::Currency { id, .. }) => Some(id.as_str()),
+        Some(ItemPrice::Unique(_) | ItemPrice::Estimated(_)) | None => {
+            session.trade(item).exchange_id()
+        }
+    };
+    HistoryRow {
+        item,
+        exchange_id,
+        price: row_price(session, entry),
+        age: now.duration_since(entry.copied_at()).unwrap_or_default(),
+        i18n,
+    }
+}
+
+/// The price of the item `entry` on its row, or why it has none: an item its offers would price,
+/// when the trade site can search it, by where its search stands, whatever its filters.
+fn row_price<'a>(session: &Session, entry: &'a HistoryItem) -> RowPrice<'a> {
+    if let Some(price) = entry.price() {
+        return RowPrice::Known(price);
+    }
+    let item = entry.item();
+    let no_price = match session.fixed_price(item) {
+        Ok((FixedPrice::Unique(FoundUnique::OneOf(candidates)), _)) => {
+            return RowPrice::OneOf(candidates.len());
+        }
+        // Not kept yet: the next event of the prices keeps it.
+        Ok((FixedPrice::Unique(FoundUnique::Known(_)) | FixedPrice::Currency(_), _)) => {
+            return RowPrice::NoPriceYet;
+        }
+        Err(no_price) => no_price,
+    };
+    let may_be_estimated = estimate::is_estimated_by_search(item, no_price, true);
+    if !may_be_estimated || session.trade(item).search_kind().is_none() {
+        return RowPrice::NoPriceYet;
+    }
+    match entry.offers {
+        OffersState::Searching(_) => RowPrice::Searching,
+        OffersState::Found(_) => RowPrice::NoEstimate,
+        OffersState::Idle
+        | OffersState::Failed(_)
+        | OffersState::Limited(_)
+        | OffersState::Forgotten(_) => RowPrice::NotSearched,
     }
 }
 
@@ -115,8 +171,9 @@ pub(super) struct ItemView<'a> {
     /// The window has the bug report, which the hint of a failed search opens: the main
     /// window only.
     pub(super) has_bug_report: bool,
-    /// How long ago the item was copied.
-    pub(super) since_copy: Duration,
+    /// How long ago the item showed in the window.
+    pub(super) since_shown: Duration,
+    pub(super) title_place: TitlePlace,
     pub(super) i18n: &'a Translator,
 }
 
@@ -163,7 +220,7 @@ impl<'a> ItemView<'a> {
             item,
             lines: self.read.lines(),
             has_bug_report: self.has_bug_report,
-            first_search_asked_since_copy: asks_first_search.then_some(self.since_copy),
+            first_search_asked_since_shown: asks_first_search.then_some(self.since_shown),
             hotkey_searches: self.hotkey_searches,
             i18n: self.i18n,
         }
@@ -183,6 +240,7 @@ impl<'a> ItemView<'a> {
             // The pill shows only when its link can be opened: the league and the search known.
             .tradable(trade.is_tradable())
             .stats_open(self.stats_open)
+            .title_place(self.title_place)
             .show(ui);
         // With the filters as the player just left them.
         let line_stats = self.read.line_stats();
@@ -228,7 +286,8 @@ impl<'a> ItemView<'a> {
             id,
             price: price.map(|snapshot| *snapshot),
             league: self.league(),
-            since_copy: self.since_copy,
+            since_shown: self.since_shown,
+            title_place: self.title_place,
             i18n: self.i18n,
         }
     }

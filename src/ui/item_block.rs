@@ -3,6 +3,9 @@
 //! values of its base, the skills it grants, its requirements, its tags), and the pill of its
 //! stats, with the pills that uncheck every stat or bring every filter back to its start. A
 //! click on a state tag (Corrupted, Fractured…) lights it: the offers of that state only.
+//!
+//! Under its row of the item history, which writes its name and its base, the block starts with its
+//! facts, and the Check on trade pill ends the row of the pill of the stats.
 
 use std::borrow::Cow;
 
@@ -15,7 +18,7 @@ use super::game_colors;
 use super::item_stats::Stats;
 use super::requirements;
 use super::theme::{color, size, text};
-use super::widgets;
+use super::{TitlePlace, widgets};
 use crate::filters::Filters;
 use crate::format;
 use crate::i18n::{Message, Translator};
@@ -33,6 +36,8 @@ const PADDING_Y: f32 = 12.0;
 const NAME_GAP: f32 = 12.0;
 /// The space between the name and the base type.
 const BASE_GAP: f32 = 2.0;
+/// The space above the block under its row, closer to it.
+const ROW_PADDING_TOP: f32 = 10.0;
 /// The space above the facts: the block reads in two groups, what the item is, then its
 /// facts.
 const FACTS_GAP: f32 = 12.0;
@@ -70,6 +75,7 @@ pub struct ItemBlock<'a> {
     tradable: bool,
     /// The stats are unfolded.
     stats_open: bool,
+    title_place: TitlePlace,
     /// The filters of the search, as the player set them.
     filters: &'a mut Filters,
 }
@@ -84,6 +90,7 @@ impl<'a> ItemBlock<'a> {
             i18n,
             tradable: false,
             stats_open: false,
+            title_place: TitlePlace::Block,
             filters,
         }
     }
@@ -92,6 +99,14 @@ impl<'a> ItemBlock<'a> {
     #[must_use]
     pub fn stats_open(mut self, open: bool) -> Self {
         self.stats_open = open;
+        self
+    }
+
+    /// Writes the name and the base of the item at `title_place`: in the block, unless it is told
+    /// otherwise.
+    #[must_use]
+    pub fn title_place(mut self, title_place: TitlePlace) -> Self {
+        self.title_place = title_place;
         self
     }
 
@@ -110,21 +125,46 @@ impl<'a> ItemBlock<'a> {
     /// Draws the block at the top of `ui`, on its band B, its whole width; what the player
     /// did in it.
     pub fn show(mut self, ui: &mut Ui) -> Option<ItemBlockAction> {
+        if self.is_empty() {
+            return None;
+        }
         Frame::NONE
-            .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
+            .inner_margin(vec2(size::BAND_PADDING, 0.0))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
-                let trade_action = self.name_row(ui);
-                ui.add_space(BASE_GAP);
-                ui.add(Label::new(self.base_and_class()).wrap());
+                let trade_action = match self.title_place {
+                    TitlePlace::Block => {
+                        ui.add_space(PADDING_Y);
+                        let action = self.name_row(ui);
+                        ui.add_space(BASE_GAP);
+                        ui.add(Label::new(self.base_and_class()).wrap());
+                        action
+                    }
+                    TitlePlace::Row => {
+                        ui.add_space(ROW_PADDING_TOP);
+                        None
+                    }
+                };
                 if let Some(state) = self.facts(ui) {
                     self.filters.toggle_state(state);
                 }
                 let stats_action = self.stats_section(ui);
+                ui.add_space(PADDING_Y);
                 trade_action.or(stats_action)
             })
             .inner
+    }
+
+    /// Nothing to draw: under the row that writes its name, an item without a fact, a filter nor a
+    /// search.
+    fn is_empty(&self) -> bool {
+        match self.title_place {
+            TitlePlace::Block => false,
+            TitlePlace::Row => {
+                self.fact_list().is_empty() && self.stats.is_empty() && !self.tradable
+            }
+        }
     }
 
     /// The name, wrapped beside the Check on trade pill at the top right.
@@ -221,7 +261,10 @@ impl<'a> ItemBlock<'a> {
         let mut previous = None;
         for fact in self.fact_list() {
             ui.add_space(match (&previous, &fact) {
-                (None, _) => FACTS_GAP,
+                (None, _) => match self.title_place {
+                    TitlePlace::Block => FACTS_GAP,
+                    TitlePlace::Row => 0.0,
+                },
                 (Some(Fact::BaseValues(_)), Fact::Requirements(_)) => VALUES_REQUIREMENTS_GAP,
                 _ => FACT_GAP,
             });

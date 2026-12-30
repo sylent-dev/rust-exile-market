@@ -2,8 +2,32 @@
 
 use std::time::Duration;
 
-use super::ids::{AGE_DAYS, AGE_HOURS, AGE_MINUTES, AGE_NOW, WAIT_MINUTES, WAIT_SECONDS};
+use super::ids::{
+    AGE_DAYS, AGE_HOURS, AGE_MINUTES, AGE_NOW, SHORT_AGE_DAYS, SHORT_AGE_HOURS, SHORT_AGE_MINUTES,
+    SHORT_AGE_NOW, WAIT_MINUTES, WAIT_SECONDS,
+};
 use super::{Message, Translator};
+
+/// An age in its largest unit, rounded down.
+enum Age {
+    /// Less than a minute.
+    Now,
+    Minutes(u64),
+    Hours(u64),
+    Days(u64),
+}
+
+impl Age {
+    fn of(age: Duration) -> Self {
+        let minutes = age.as_secs() / 60;
+        match minutes {
+            0 => Self::Now,
+            1..60 => Self::Minutes(minutes),
+            60..1440 => Self::Hours(minutes / 60),
+            _ => Self::Days(minutes / 1440),
+        }
+    }
+}
 
 /// A wait in the unit that tells it, rounded up so that it never ends too soon: seconds under
 /// a minute, minutes from it.
@@ -27,14 +51,23 @@ impl Translator {
     /// How long ago something happened, rounded down: `12m ago`, `3h ago`, `2d ago`.
     #[must_use]
     pub fn age(&self, age: Duration) -> String {
-        let minutes = age.as_secs() / 60;
-        let (id, name, count) = match minutes {
-            0 => return self.format(AGE_NOW, None),
-            1..60 => (AGE_MINUTES, "minutes", minutes),
-            60..1440 => (AGE_HOURS, "hours", minutes / 60),
-            _ => (AGE_DAYS, "days", minutes / 1440),
-        };
-        self.format_with(id, name, count)
+        match Age::of(age) {
+            Age::Now => self.format(AGE_NOW, None),
+            Age::Minutes(minutes) => self.format_with(AGE_MINUTES, "minutes", minutes),
+            Age::Hours(hours) => self.format_with(AGE_HOURS, "hours", hours),
+            Age::Days(days) => self.format_with(AGE_DAYS, "days", days),
+        }
+    }
+
+    /// The same ([`Self::age`]) in the narrow column of a list: `<1m`, `12m`, `3h`, `2d`.
+    #[must_use]
+    pub fn short_age(&self, age: Duration) -> String {
+        match Age::of(age) {
+            Age::Now => self.format(SHORT_AGE_NOW, None),
+            Age::Minutes(minutes) => self.format_with(SHORT_AGE_MINUTES, "minutes", minutes),
+            Age::Hours(hours) => self.format_with(SHORT_AGE_HOURS, "hours", hours),
+            Age::Days(days) => self.format_with(SHORT_AGE_DAYS, "days", days),
+        }
     }
 
     /// A wait in a sentence: `8s` under a minute, `4m` from it.
