@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use super::ids::*;
 use super::*;
+use crate::dates::Day;
 use crate::filters::Property;
 use crate::item::{Affix, Defence, QualityKind, WaystoneProperty};
 use crate::price::Direction;
@@ -116,7 +117,9 @@ fn the_code_and_every_file_have_the_same_messages() {
             PSEUDO_UNREVEALED_MODIFIERS,
             OFFERS,
             STACK_OF,
-            UNIT_PRICE,
+            PRICE_EACH,
+            DATE,
+            PRICE_ON_DATE,
             ORB_RATE_IN_EXALTED,
             ORB_RATE_FOR_DIVINE,
             GOLD_FEE,
@@ -149,7 +152,6 @@ fn the_code_and_every_file_have_the_same_messages() {
             OFFERS_UNREADABLE_HINT,
             OFFERS_REPORT,
             OFFERS_REPORT_START,
-            LOW_RELIABILITY_TRADES,
         ])
         .chain(SYSTEM_DIALOG_IDS)
         .chain(DOWNLOAD_QUOTES)
@@ -394,7 +396,6 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         for count in [1, 4, 23] {
             let written = count.to_string();
             assert_holds(&translator.low_reliability_offers(count), &[&written]);
-            assert_holds(&translator.low_reliability_trades(count), &[&written]);
         }
         for count in [1, 3, 5, 18] {
             assert_holds(&translator.similar(count), &[&count.to_string()]);
@@ -408,7 +409,14 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         }
         assert_holds(&translator.estimate_median_cheapest(5, None, None), &["5"]);
         assert_holds(&translator.stack_of(7), &["7"]);
-        assert_holds(&translator.unit_price("prices"), &["prices"]);
+        assert_holds(&translator.price_each("price"), &["price"]);
+        for month in 0..12 {
+            // A day of each month of 2026.
+            let day = Day::parse("2026-01-15").expect("a day").after(month * 30);
+            let written = translator.price_on_date(day, "price");
+            let (_, date) = day.month_and_date();
+            assert_holds(&written, &[&date.to_string(), "price"]);
+        }
         for amount in ["1", "712", "4.1K"] {
             assert_holds(&translator.orb_rate_in_exalted(amount), &[amount]);
             assert_holds(&translator.orb_rate_for_divine(amount), &[amount]);

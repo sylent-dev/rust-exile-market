@@ -114,7 +114,7 @@ impl Row {
 pub(super) enum NotCounted {
     /// The kind of the quality of a catalyst of the offer, when it isn't the kind searched.
     OtherQuality(Catalyst),
-    /// Its currency has no price, or one on too few trades.
+    /// Its currency has no price, or one on too few units exchanged.
     UnpricedCurrency,
 }
 

@@ -1,8 +1,8 @@
 use super::*;
 use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
+use crate::price::Price;
 use crate::price::estimate::{self, Reference, Worth};
-use crate::price::{CurrencyPrice, UniquePrice};
 use std::time::Duration;
 
 const RATES: Rates = Rates {
@@ -25,7 +25,7 @@ const STANDARD: ShownLeague = ShownLeague {
 const DOWNLOADING: PricesState = PricesState::Downloading { progress: 0.5 };
 
 fn notice<'a>(
-    price: &'a Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
+    price: &'a Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
     prices: PricesState,
     league: Option<&'a str>,
 ) -> PriceView<'a> {
@@ -285,34 +285,17 @@ fn the_threshold_reads_the_amount_as_written() {
 }
 
 #[test]
-fn the_unit_price_leaves_out_the_small_amounts() {
-    assert_eq!(unit_amounts(20.0, RATES), "0.27 c · 20 ex");
-    assert_eq!(unit_amounts(187.5, RATES), "0.25 div · 2.5 c · 188 ex");
-}
-
-#[test]
 fn a_row_of_a_list_is_in_divine_orbs_from_one_divine_orb() {
     assert_eq!(list_price(3000.0, RATES), ("4".to_owned(), Orb::Divine));
     assert_eq!(list_price(640.0, RATES), ("640".to_owned(), Orb::Exalted));
 }
 
 #[test]
-fn a_change_is_rounded_to_a_whole_percent() {
-    assert_eq!(rounded_percent(0.044), 4);
-    assert_eq!(rounded_percent(0.106), 11);
-}
-
-#[test]
-fn a_fixed_price_on_too_little_has_a_low_reliability_and_says_on_what() {
+fn the_price_of_a_unique_on_too_few_offers_has_a_low_reliability() {
     let price = |quantity| Price {
         exalted: 120.0,
         quantity,
         history: None,
-    };
-    let currency = |quantity| CurrencyPrice {
-        name: "Lesser Charging Rune".to_owned(),
-        exchange_id: "lesser-charging-rune".to_owned(),
-        price: price(quantity),
     };
     let unique = |quantity| UniquePrice {
         name: "Headhunter".to_owned(),
@@ -320,65 +303,13 @@ fn a_fixed_price_on_too_little_has_a_low_reliability_and_says_on_what() {
         price: price(quantity),
         modifiers: UniqueModifiers::default(),
     };
-    let low = |fixed: FixedPrice| low_reliability(&view(&Ok((fixed, RATES)), None, STANDARD));
-
-    assert_eq!(
-        low(FixedPrice::Currency(&currency(9))),
-        Some(LowReliability::Trades(9))
-    );
-    assert_eq!(low(FixedPrice::Currency(&currency(10))), None);
-    assert_eq!(
-        low(FixedPrice::Unique(&unique(4))),
-        Some(LowReliability::Offers(4))
-    );
-    assert_eq!(low(FixedPrice::Unique(&unique(5))), None);
-}
-
-#[test]
-fn the_tooltip_of_an_orb_names_it_in_the_language_of_the_interface() {
-    assert_eq!(orb_name(Orb::Divine, Language::English), "Divine Orb");
-    assert_eq!(orb_name(Orb::Chaos, Language::French), "Orbe du chaos");
-    assert_eq!(orb_name(Orb::Exalted, Language::French), "Orbe exalté");
-}
-
-#[test]
-fn the_tooltip_of_an_orb_writes_what_one_is_worth_in_the_others() {
-    let rates = Rates {
-        chaos: 70.4,
-        divine: 712.4,
-    };
-    let english = Translator::new(Language::English);
-    let rate = |currency| orb_rate(currency, rates, &english);
-
-    assert_eq!(
-        [rate(Orb::Divine), rate(Orb::Chaos), rate(Orb::Exalted)],
-        [
-            "1 = 712 Exalted Orbs",
-            "1 = 70 Exalted Orbs",
-            "712 = 1 Divine Orb"
-        ]
-    );
-    let french = Translator::new(Language::French);
-    assert_eq!(orb_rate(Orb::Exalted, rates, &french), "712 = 1 Orbe divin");
-}
-
-#[test]
-fn the_plural_of_a_rate_follows_the_amount_written() {
-    let chaos = |chaos: f64, language| {
-        let rates = Rates {
-            chaos,
-            divine: 712.0,
-        };
-        orb_rate(Orb::Chaos, rates, &Translator::new(language))
+    let low = |unique: &UniquePrice| {
+        let price = Ok((FoundUnique::Known(unique), RATES));
+        low_reliability(&view(&price, None, STANDARD))
     };
 
-    assert_eq!(chaos(1.0, Language::English), "1 = 1 Exalted Orb");
-    // 0.996 is written 1, in the singular.
-    assert_eq!(chaos(0.996, Language::English), "1 = 1 Exalted Orb");
-    assert_eq!(chaos(1.5, Language::English), "1 = 1.5 Exalted Orbs");
-    // French puts a number under 2 in the singular; 1.996 is written 2, in the plural.
-    assert_eq!(chaos(1.5, Language::French), "1 = 1.5 Orbe exalté");
-    assert_eq!(chaos(1.996, Language::French), "1 = 2 Orbes exaltés");
+    assert_eq!(low(&unique(4)), Some(LowReliability::Offers(4)));
+    assert_eq!(low(&unique(5)), None);
 }
 
 #[test]
@@ -388,22 +319,5 @@ fn the_price_of_a_possible_unique_takes_the_right_of_its_row_its_whole_height() 
     assert_eq!(
         price_part(row, 60.0),
         Rect::from_min_max(pos2(340.0, 20.0), pos2(400.0, 46.0))
-    );
-}
-
-#[test]
-fn a_rate_is_written_whole_never_cut_short_with_k() {
-    let rates = Rates {
-        chaos: 70.0,
-        divine: 1049.4,
-    };
-    let english = Translator::new(Language::English);
-
-    assert_eq!(
-        [
-            orb_rate(Orb::Divine, rates, &english),
-            orb_rate(Orb::Exalted, rates, &english)
-        ],
-        ["1 = 1049 Exalted Orbs", "1049 = 1 Divine Orb"]
     );
 }

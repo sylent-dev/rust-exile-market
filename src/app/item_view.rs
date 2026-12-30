@@ -10,9 +10,9 @@ use crate::i18n::Translator;
 use crate::item::Item;
 use crate::league::League;
 use crate::offers_state::OffersState;
-use crate::price::Rates;
 use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
-use crate::price::fixed::{FixedPrice, NoFixedPrice};
+use crate::price::fixed::{FixedPrice, FoundUnique, NoFixedPrice};
+use crate::price::{CurrencyPrice, Rates};
 use crate::recent_items::ShownSearch;
 use crate::search_gate::SearchGate;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
@@ -21,8 +21,8 @@ use crate::trade::query::{SearchFilters, SearchKind, Sellers};
 use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
-    ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock, ShownLeague,
-    Stats,
+    CurrencyBlock, ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock,
+    ShownLeague, Stats,
 };
 
 /// The filters of the search of the item of `trade`, the item `shown`: as the player set
@@ -88,8 +88,8 @@ fn every_filter(
     (all, search)
 }
 
-/// The blocks of the item shown, one under the other: the item with its filters, its price,
-/// and its offers when it can be searched (`kind`).
+/// The blocks of the item shown, one under the other: the item with its filters and its price, or
+/// the block of a currency, then its offers when it can be searched (`kind`).
 pub(super) struct ItemView<'a> {
     pub(super) session: &'a Session,
     pub(super) shown: &'a ShownItem,
@@ -113,86 +113,170 @@ pub(super) struct ItemView<'a> {
     pub(super) i18n: &'a Translator,
 }
 
-impl ItemView<'_> {
+impl<'a> ItemView<'a> {
     /// Draws the blocks; what the player did in the item block and in the offers block. The
     /// Check on trade pill opens its link here.
-    pub(super) fn show(self, ui: &mut Ui) -> (Option<ItemBlockAction>, Option<OffersAction>) {
-        let Self {
-            session,
-            shown,
-            item,
-            offers,
-            gate,
-            filters,
-            stats_open,
-            filter_settings,
-            sellers,
-            hotkey_searches,
-            prices,
-            kind,
-            has_bug_report,
-            since_copy,
-            i18n,
-        } = self;
-        let trade = session.trade(item);
-        let price = ShownPrice::of(session, item, offers);
+    pub(super) fn show(mut self, ui: &mut Ui) -> (Option<ItemBlockAction>, Option<OffersAction>) {
+        let trade = self.session.trade(self.item);
+        let price = ShownPrice::of(self.session, self.item, self.offers);
         // Without a fixed price, the estimate tells the suspicious offers.
-        let reference = reference(&price.fixed, session.worth())
+        let reference = reference(&price.fixed, self.session.worth())
             .or(price.estimate.ok().map(|estimate| estimate.reference));
-        let stats = shown_stats(&trade, shown, filter_settings);
-        let action = ItemBlock::new(&stats, filters, i18n)
+        let (action, asks_first_search) = match Priced::of(&trade, &price.fixed) {
+            Priced::Currency {
+                id,
+                price: currency,
+            } => {
+                self.currency_block(id, currency).show(ui);
+                // Its price never comes from its offers.
+                (None, false)
+            }
+            Priced::Item(unique) => {
+                let (action, searched) = self.show_item_block(ui, &trade);
+                self.price_block(unique, price.estimate, searched.checks)
+                    .show(ui);
+                (action, price.asks_first_search(searched.compares_stats))
+            }
+        };
+        let Some(kind) = self.kind else {
+            if trade.must_identify() {
+                OffersBlock::identify(ui, self.i18n);
+            }
+            return (action, None);
+        };
+        let offers_action = OffersBlock {
+            offers: self.offers,
+            gate: self.gate,
+            kind,
+            reference,
+            estimate_worth: price.estimate_worth,
+            item: self.item,
+            lines: self.shown.lines(),
+            has_bug_report: self.has_bug_report,
+            first_search_asked_since_copy: asks_first_search.then_some(self.since_copy),
+            hotkey_searches: self.hotkey_searches,
+            i18n: self.i18n,
+        }
+        .show(ui);
+        (action, offers_action)
+    }
+
+    /// Draws the block of an item that isn't a currency; what the player did in it, and what the
+    /// filters, as they were just left, search.
+    fn show_item_block(
+        &mut self,
+        ui: &mut Ui,
+        trade: &ItemTrade<'a>,
+    ) -> (Option<ItemBlockAction>, SearchedStats) {
+        let stats = shown_stats(trade, self.shown, self.filter_settings);
+        let action = ItemBlock::new(&stats, self.filters, self.i18n)
             // The pill shows only when its link can be opened: the league and the search known.
             .tradable(trade.is_tradable())
-            .stats_open(stats_open)
+            .stats_open(self.stats_open)
             .show(ui);
         // With the filters as the player just left them.
-        let (all, searched) = every_filter(&stats, shown.line_stats(), filters);
-        let checks = StatChecks::of(&searched, shown.line_stats(), &all);
-        let asks_first_search = price.asks_first_search(searched.compares_stats());
+        let line_stats = self.shown.line_stats();
+        let (all, searched) = every_filter(&stats, line_stats, self.filters);
+        let searched_stats = SearchedStats {
+            checks: StatChecks::of(&searched, line_stats, &all),
+            compares_stats: searched.compares_stats(),
+        };
         if action == Some(ItemBlockAction::CheckOnTrade)
-            && let Some(url) = trade.url(searched, sellers)
+            && let Some(url) = trade.url(searched, self.sellers)
         {
             ui.ctx().open_url(OpenUrl::new_tab(url));
         }
+        (action, searched_stats)
+    }
+
+    /// The price block of an item that isn't a currency: the price of a `unique`, or the
+    /// `estimate` of another item, whose filters compare its stats or not (`checks`).
+    fn price_block(
+        &self,
+        unique: Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
+        estimate: Result<Estimate<'a>, NoEstimate>,
+        checks: StatChecks,
+    ) -> PriceBlock<'a> {
         PriceBlock {
-            item,
-            price: price.fixed,
-            estimate: price.estimate,
+            item: self.item,
+            price: unique,
+            estimate,
             checks,
-            league: ShownLeague {
-                name: session.league().map(League::name),
-                prices,
-            },
-            i18n,
+            league: self.league(),
+            i18n: self.i18n,
         }
-        .show(ui);
-        let offers_action = if let Some(kind) = kind {
-            OffersBlock {
-                offers,
-                gate,
-                kind,
-                reference,
-                estimate_worth: price.estimate_worth,
-                item,
-                lines: shown.lines(),
-                has_bug_report,
-                first_search_asked_since_copy: asks_first_search.then_some(since_copy),
-                hotkey_searches,
-                i18n,
-            }
-            .show(ui)
-        } else {
-            if trade.must_identify() {
-                OffersBlock::identify(ui, i18n);
-            }
-            None
+    }
+
+    /// The block of the currency `id` of the exchange, with its `price` or why it has none.
+    fn currency_block(
+        &self,
+        id: &'a str,
+        price: Result<&CurrencyPrice, NoFixedPrice>,
+    ) -> CurrencyBlock<'a> {
+        let snapshot = |currency| {
+            let snapshot = self.session.snapshot(currency);
+            snapshot.ok_or(NoFixedPrice::PricesUnknown)
         };
-        (action, offers_action)
+        CurrencyBlock {
+            item: self.item,
+            id,
+            price: price.and_then(snapshot),
+            league: self.league(),
+            since_copy: self.since_copy,
+            i18n: self.i18n,
+        }
+    }
+
+    /// The league shown, with the state of its prices.
+    fn league(&self) -> ShownLeague<'a> {
+        ShownLeague {
+            name: self.session.league().map(League::name),
+            prices: self.prices,
+        }
     }
 }
 
-/// The price of the item shown, as its price block shows it: fixed, or else estimated from its
-/// offers.
+/// What the filters of an item search of its stats.
+struct SearchedStats {
+    checks: StatChecks,
+    /// The search compares some of its stats.
+    compares_stats: bool,
+}
+
+/// The fixed price of the item shown, by the block that shows it.
+#[derive(Debug, PartialEq)]
+enum Priced<'a> {
+    /// An item of the currency exchange, by its id there, with its price or why it has none.
+    Currency {
+        id: &'a str,
+        price: Result<&'a CurrencyPrice, NoFixedPrice>,
+    },
+    /// Another item: the price of a unique, or why it has none.
+    Item(Result<(FoundUnique<'a>, Rates), NoFixedPrice>),
+}
+
+impl<'a> Priced<'a> {
+    /// The `fixed` price of the item of `trade`. A lineage gem, which the trade site no longer
+    /// lists on its exchange, is told by its price alone.
+    fn of(trade: &ItemTrade<'a>, fixed: &Result<(FixedPrice<'a>, Rates), NoFixedPrice>) -> Self {
+        match fixed {
+            &Ok((FixedPrice::Currency(currency), _)) => Self::Currency {
+                id: &currency.exchange_id,
+                price: Ok(currency),
+            },
+            Ok((FixedPrice::Unique(unique), rates)) => Self::Item(Ok((unique.clone(), *rates))),
+            &Err(no_price) => match trade.exchange_id() {
+                Some(id) => Self::Currency {
+                    id,
+                    price: Err(no_price),
+                },
+                None => Self::Item(Err(no_price)),
+            },
+        }
+    }
+}
+
+/// The price of the item shown, as its block shows it: fixed, or else estimated from its offers.
 struct ShownPrice<'a> {
     item: &'a Item,
     /// Its fixed price with the rates of its prices, or why it has none.
@@ -250,8 +334,8 @@ fn shows_no_search(offers: &OffersState) -> bool {
 
 /// The price of one item that tells a suspicious offer: the price of a fixed-name item, with
 /// the `worth` of the currencies of its prices; none for a price of low reliability, a unique
-/// on too few offers or an item of the currency exchange on too few trades, which would tell
-/// honest offers. Both come from the prices of the league shown: the rates beside the fixed
+/// on too few offers or an item of the currency exchange on too few units exchanged, which would
+/// tell honest offers. Both come from the prices of the league shown: the rates beside the fixed
 /// price are those of `worth`, which also prices the other currencies.
 fn reference<'a>(
     fixed_price: &Result<(FixedPrice, Rates), NoFixedPrice>,
@@ -259,8 +343,8 @@ fn reference<'a>(
 ) -> Option<Reference<'a>> {
     let exalted = match fixed_price {
         Ok((FixedPrice::Currency(currency), _)) => currency.trusted_exalted()?,
-        Ok((FixedPrice::Unique(unique), _)) => unique.trusted_exalted()?,
-        Ok((FixedPrice::Uniques(_), _)) | Err(_) => return None,
+        Ok((FixedPrice::Unique(FoundUnique::Known(unique)), _)) => unique.trusted_exalted()?,
+        Ok((FixedPrice::Unique(FoundUnique::OneOf(_)), _)) | Err(_) => return None,
     };
     Some(Reference {
         exalted,

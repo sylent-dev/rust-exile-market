@@ -295,9 +295,9 @@ fn the_chaos_and_divine_orbs_are_worth_their_rates() {
 fn a_price_on_too_few_trades_isnt_counted() {
     // A Lesser Charging Rune at 40,156 ex on one trade, as poe2scout priced it.
     let mut rune = priced("lesser-charging-rune", 40_156.0);
-    rune.price.quantity = price::MIN_TRADES - 1;
+    rune.price.quantity = price::MIN_HOURLY_UNITS - 1;
     let mut mirror = priced("mirror", 70_000.0);
-    mirror.price.quantity = price::MIN_TRADES;
+    mirror.price.quantity = price::MIN_HOURLY_UNITS;
     let currencies = [rune, mirror];
     let worth = Worth {
         rates: RATES,

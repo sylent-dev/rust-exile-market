@@ -11,9 +11,10 @@ use crate::language::PerLanguage;
 use crate::league::{League, Leagues};
 use crate::logging;
 use crate::market::{Failure, MarketEvent, Source};
+use crate::price::currency_snapshot::CurrencySnapshot;
 use crate::price::estimate::Worth;
-use crate::price::fixed::{self, FixedPrice, NoFixedPrice};
-use crate::price::{PriceList, Rates};
+use crate::price::fixed::{self, FixedPrice, FoundUnique, NoFixedPrice};
+use crate::price::{CurrencyPrice, PriceList, Rates};
 
 mod item_trade;
 mod line_notes;
@@ -281,14 +282,14 @@ impl Session {
                     currency.price.exalted
                 );
             }
-            Ok(FixedPrice::Unique(unique)) => {
+            Ok(FixedPrice::Unique(FoundUnique::Known(unique))) => {
                 log::info!(
                     "Price of {}: {:.2} ex",
                     logging::plain(&unique.name),
                     unique.price.exalted
                 );
             }
-            Ok(FixedPrice::Uniques(candidates)) => {
+            Ok(FixedPrice::Unique(FoundUnique::OneOf(candidates))) => {
                 let with_price = candidates.iter().filter(|unique| unique.price.is_some());
                 log::info!(
                     "An unidentified unique, one of {} uniques ({} priced)",
@@ -313,6 +314,14 @@ impl Session {
         // A price comes from the prices, which have their rates.
         let rates = prices.ok_or(NoFixedPrice::PricesUnknown)?.rates;
         Ok((price, rates))
+    }
+
+    /// The price of `currency`, an item of the currency exchange, with what its block tells of the
+    /// prices of the league shown, those it comes from.
+    #[must_use]
+    pub fn snapshot(&self, currency: &CurrencyPrice) -> Option<CurrencySnapshot> {
+        let prices = self.league_prices()?;
+        Some(CurrencySnapshot::of(currency, &prices.list))
     }
 
     /// What the currencies are worth with the prices of the league shown, once known.

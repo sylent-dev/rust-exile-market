@@ -375,7 +375,7 @@ fn draw_every_test_item(interface: Language) {
         // Without the prices of the league, nor a search.
         scene.draw_each_way(&ctx, &mut drawn);
         scene.draw_under_the_pointer(&ctx, &mut drawn);
-        // With prices, on few trades then on many.
+        // With prices, on one offer or unit exchanged, then on many.
         for quantity in [1, 5000] {
             let prices = prices_of(scene.item(), quantity);
             let _ = scene.desk.apply_market(MarketEvent::Prices(prices), &[]);

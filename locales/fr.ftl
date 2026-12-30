@@ -390,10 +390,7 @@ offers = { $count ->
     [one] { $count } offre
    *[other] { $count } offres
 }
-stack-of = Pile de { $size }
-# Sous le prix d'une pile : « Prix unitaire : 0.25 div · 2.49 c · 182 ex ».
-unit-price = Prix unitaire : { $prices }
-# L'infobulle d'une orbe du bloc prix, sous son nom : ce que vaut un Orbe divin ou un Orbe du chaos en Orbes
+# L'infobulle d'une orbe d'un prix, sous son nom : ce que vaut un Orbe divin ou un Orbe du chaos en Orbes
 # exaltés, d'après les taux de la base de prix ($amount ; $count, le même nombre, pour le pluriel).
 orb-rate-in-exalted = 1 = { $amount } { $count ->
     [one] Orbe exalté
@@ -410,12 +407,6 @@ low-reliability-offers = { $count ->
     [0] Fiabilité faible : aucune offre récente
     [one] Fiabilité faible : { $count } offre
    *[other] Fiabilité faible : { $count } offres
-}
-# Sous le titre du prix d'un objet du marché des changes fondé sur moins de 10 échanges.
-low-reliability-trades = { $count ->
-    [0] Fiabilité faible : aucun échange récent
-    [one] Fiabilité faible : { $count } échange
-   *[other] Fiabilité faible : { $count } échanges
 }
 # À droite du titre d'un prix estimé : les offres similaires trouvées.
 similar = { $count ->
@@ -573,6 +564,36 @@ copy-whisper = Copier le whisper
 whisper-copied = Copié
 # Le système a refusé le texte : un clic sur la pastille réessaie.
 whisper-copy-failed = Non copié, réessayer
+
+## Bloc d'une monnaie
+
+# Sous le nom d'une pile, puis le prix d'une unité : « Pile de 7 · 5.24 ex l'unité ».
+stack-of = Pile de { $size }
+price-each = { $price } l'unité
+# Au-dessus de son prix dans les autres orbes.
+also-worth = Vaut aussi
+# Au-dessus des unités échangées en une heure, ou le jour sous le pointeur.
+units-exchanged = Échangés
+# Un jour sous les barres, « 22 déc. » ; $month de 1 à 12.
+date = { $day ->
+    [1] 1er
+   *[other] { $day }
+} { $month ->
+    [1] janv.
+    [2] févr.
+    [3] mars
+    [4] avr.
+    [5] mai
+    [6] juin
+    [7] juil.
+    [8] août
+    [9] sept.
+    [10] oct.
+    [11] nov.
+   *[12] déc.
+}
+# Son prix : « 22 déc. : 509 div ».
+price-on-date = { $date } : { $price }
 
 ## Marché
 # Les catégories de la bourse aux monnaies du jeu.

@@ -5,11 +5,10 @@ use fluent_bundle::{FluentArgs, FluentValue};
 
 use super::ids::{
     DOWNLOAD_QUOTE_COUNT, DOWNLOAD_QUOTES, DOWNLOAD_TITLE, ESTIMATE_NOTE, ESTIMATE_NOTE_RANGE,
-    EstimateNote, LOW_RELIABILITY_OFFERS, LOW_RELIABILITY_SIMILAR, LOW_RELIABILITY_TRADES, MEDIAN,
-    MEDIAN_CHEAPEST, NO_PRICE_FOUND, OFFERS, ORB_RATE_FOR_DIVINE, ORB_RATE_IN_EXALTED,
-    PRICES_DOWNLOADING, PRICES_UNREACHABLE, PRICES_UNREADABLE, QUALITY_OF_KIND, SIMILAR, STACK_OF,
-    STATUS_PRICES, STATUS_PRICES_OFFLINE, STATUS_PRICES_UNREADABLE, TREND_FALL, TREND_RISE,
-    TREND_STABLE, UNIT_PRICE,
+    EstimateNote, LOW_RELIABILITY_OFFERS, LOW_RELIABILITY_SIMILAR, MEDIAN, MEDIAN_CHEAPEST,
+    NO_PRICE_FOUND, OFFERS, ORB_RATE_FOR_DIVINE, ORB_RATE_IN_EXALTED, PRICES_DOWNLOADING,
+    PRICES_UNREACHABLE, PRICES_UNREADABLE, QUALITY_OF_KIND, SIMILAR, STATUS_PRICES,
+    STATUS_PRICES_OFFLINE, STATUS_PRICES_UNREADABLE, TREND_FALL, TREND_RISE, TREND_STABLE,
 };
 use super::{CutSentence, Message, Translator, catalyst_id};
 use crate::item::Catalyst;
@@ -97,19 +96,6 @@ impl Translator {
         self.format_with(OFFERS, "count", count)
     }
 
-    /// The size of a copied stack, on the right of the price title: "Stack of 7".
-    #[must_use]
-    pub fn stack_of(&self, size: u32) -> String {
-        self.format_with(STACK_OF, "size", size)
-    }
-
-    /// The unit price of a stack, from its amounts in the three currencies joined by the
-    /// caller.
-    #[must_use]
-    pub fn unit_price(&self, prices: &str) -> String {
-        self.format_with(UNIT_PRICE, "prices", prices)
-    }
-
     /// What one Divine or Chaos Orb is worth in Exalted Orbs, under its name in its tooltip:
     /// "1 = 712 Exalted Orbs"; `amount` as the price block writes it, its plural chosen by the
     /// number written.
@@ -146,13 +132,6 @@ impl Translator {
     #[must_use]
     pub fn low_reliability_offers(&self, count: u32) -> String {
         self.format_with(LOW_RELIABILITY_OFFERS, "count", count)
-    }
-
-    /// The line of low reliability of an item of the currency exchange priced on few trades,
-    /// `count` of them.
-    #[must_use]
-    pub fn low_reliability_trades(&self, count: u32) -> String {
-        self.format_with(LOW_RELIABILITY_TRADES, "count", count)
     }
 
     /// The similar offers found, on the right of the title of an estimated price: "18 similar".

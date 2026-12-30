@@ -163,7 +163,7 @@ fn divines(amounts: &[f64]) -> Vec<crate::trade::offers::ItemOffer> {
         .collect()
 }
 
-/// A Lesser Charging Rune at 40,156 ex on `quantity` trades.
+/// A Lesser Charging Rune at 40,156 ex on `quantity` units exchanged in the hour.
 fn charging_rune(quantity: u32) -> crate::price::CurrencyPrice {
     crate::price::CurrencyPrice {
         name: "Lesser Charging Rune".to_owned(),
@@ -357,7 +357,7 @@ fn the_price_of_a_unique_tells_its_suspicious_offers_in_every_priced_currency() 
         rates: RATES,
         currencies: &currencies,
     };
-    let fixed = Ok((FixedPrice::Unique(&unique), RATES));
+    let fixed = Ok((FixedPrice::Unique(FoundUnique::Known(&unique)), RATES));
 
     let unique_reference = reference(&fixed, Some(worth)).unwrap();
 
@@ -373,19 +373,19 @@ fn the_price_of_a_unique_tells_its_suspicious_offers_in_every_priced_currency() 
 }
 
 #[test]
-fn a_price_of_the_currency_exchange_on_few_trades_tells_no_suspicious_offer() {
-    use crate::price::MIN_TRADES;
+fn a_price_of_the_currency_exchange_on_few_units_tells_no_suspicious_offer() {
+    use crate::price::MIN_HOURLY_UNITS;
 
-    // On too few trades, its honest offers aren't bait.
-    let thin = charging_rune(MIN_TRADES - 1);
-    let traded = charging_rune(MIN_TRADES);
+    // On too few units exchanged, its honest offers aren't bait.
+    let thin = charging_rune(MIN_HOURLY_UNITS - 1);
+    let exchanged = charging_rune(MIN_HOURLY_UNITS);
 
     assert_eq!(
         reference(&Ok((FixedPrice::Currency(&thin), RATES)), Some(WORTH)),
         None
     );
-    let traded = reference(&Ok((FixedPrice::Currency(&traded), RATES)), Some(WORTH)).unwrap();
-    assert!((traded.exalted - 40_156.0).abs() < 1e-9);
+    let exchanged = reference(&Ok((FixedPrice::Currency(&exchanged), RATES)), Some(WORTH)).unwrap();
+    assert!((exchanged.exalted - 40_156.0).abs() < 1e-9);
 }
 
 #[test]
@@ -409,10 +409,17 @@ fn a_price_of_a_unique_on_few_offers_tells_no_suspicious_offer() {
     let offered = coil(MIN_OFFERS);
 
     assert_eq!(
-        reference(&Ok((FixedPrice::Unique(&thin), RATES)), Some(WORTH)),
+        reference(
+            &Ok((FixedPrice::Unique(FoundUnique::Known(&thin)), RATES)),
+            Some(WORTH)
+        ),
         None
     );
-    let offered = reference(&Ok((FixedPrice::Unique(&offered), RATES)), Some(WORTH)).unwrap();
+    let offered = reference(
+        &Ok((FixedPrice::Unique(FoundUnique::Known(&offered)), RATES)),
+        Some(WORTH),
+    )
+    .unwrap();
     assert!(offered.suspicious(30.0, "exalted"));
 }
 
@@ -639,4 +646,46 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
         Some(NoEstimate::NotSearched),
         "the prices of the league not known yet"
     );
+}
+
+#[test]
+fn an_item_of_the_currency_exchange_has_the_block_of_a_currency_priced_or_not() {
+    let parse = |text: &str| {
+        Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("a readable item")
+    };
+    let session = Session::new(None);
+    let orb = parse("Item Class: Stackable Currency\nRarity: Currency\nVaal Orb");
+    // Gone from the exchange of the trade site, but still on that of the game.
+    let gem = parse("Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve");
+    let unique = parse("Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring");
+    let rune = charging_rune(40);
+    let priced = Ok((FixedPrice::Currency(&rune), RATES));
+    let missing = NoFixedPrice::NotPriced;
+
+    for item in [&orb, &gem] {
+        assert_eq!(
+            Priced::of(&session.trade(item), &priced),
+            Priced::Currency {
+                id: "lesser-charging-rune",
+                price: Ok(&rune),
+            },
+            "{}",
+            item.base_type()
+        );
+    }
+    assert_eq!(
+        Priced::of(&session.trade(&orb), &Err(missing)),
+        Priced::Currency {
+            id: "vaal",
+            price: Err(missing),
+        }
+    );
+    for item in [&gem, &unique] {
+        assert_eq!(
+            Priced::of(&session.trade(item), &Err(missing)),
+            Priced::Item(Err(missing)),
+            "{}",
+            item.base_type()
+        );
+    }
 }

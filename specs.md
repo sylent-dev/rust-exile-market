@@ -220,7 +220,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **The same columns**: the name, the price, then a weak detail (the age of the copy, the change of the price). The backgrounds alternate from the first row.
 - **A price is never written twice**: an item open shows it in its block, no longer on its row.
 - **Every row is in the list**, scrolled with the wheel: the double chevron is kept for the offers, where it asks the trade site for more (owner, 2026-12-29).
-- **A price of low reliability**, on fewer than 10 units exchanged in the last hour, is in weak gray with its change; once unfolded, its volume is in the yellow of the warnings.
+- **A price of low reliability**, on fewer than 10 units exchanged in the last hour, is in weak gray with its change; once unfolded, its volume is in the yellow of the warnings. More than half of the currencies stand on so few (355 of 638 on 2026-11-09).
 - **The tooltip of a row** tells only what the row doesn't, after half a second (owner, 2026-12-29): why its price is gray, "Low reliability: 3 exchanged in an hour", "none exchanged in an hour" without any, since poe2scout counts units and not trades, unless it is open, and its whole name when the window cuts it.
 
 #### Item History
@@ -231,8 +231,10 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
-- **A currency** unfolds as in the Market tab, with its price, its days and its volume at the time of the copy.
-  - **A stack** is worth the whole of it, in the orb it reads best in, and so is "Also worth"; under its name, "Stack of 7 · 5.24 ex each", the price of one, that of its bars and of its offers.
+- **A currency** unfolds as in the Market tab, with its price, its days and its volume at the time of the copy; under its name, its category in the language of the interface, or its class when the application doesn't know it yet.
+  - **A stack** is worth the whole of it, in the orb it reads best in, and so is "Also worth"; under its name, "Stack of 7 · 5.24 ex each", the price of one, that of its bars, of its change and of its offers; "Stack of 7 · 347 = 1 div" when that price is turned around.
+  - **Without a price**, its name, then why ([Special cases](#special-cases)).
+  - **An orb under the pointer**, or its amount, has the tooltip of the [price block](#price-block).
   - **Without its effect** (owner, 2026-12-29): the game shows it on the item.
 - **Clear history** (owner, 2026-12-28) is in a band over the list, across from the number of items ("24 items"), always in view: red under the pointer, without a question nor a tooltip. The invitation of the first launch comes back, with a bubble: "24 items cleared.", **Undo**.
 - **Before the first item**, the tab shows the invitation of the [window layout](#window-layout).
@@ -251,7 +253,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **A row**: the icon of the currency, its name, its price, its change over the last 7 days in the orb of that price, however large. A currency without a price reads "No price yet", and isn't listed when the trade site no longer lists it either, but for the lineage gems, none of which it lists; one whose only day of prices is today has no change.
 - **The orb of a price** is the one it reads best in: Divine Orbs from 2, else Chaos Orbs from 1, else Exalted Orbs. When two or more make one orb, the price is turned around: "4.2 = 1 ex". No currency is priced in itself: the Divine Orb is in Chaos Orbs, the Chaos Orb in Exalted Orbs, the Exalted Orb in Divine Orbs ("347 = 1 div"), a stack of them in Chaos Orbs until it makes 2 Divine Orbs.
 - **A currency unfolded** (owner, 2026-12-29):
-  - **on the left, a bar per day for 7 days**, the older the fainter, the last one, the price of the row, in the color of the change, gray for a price of low reliability. A price that moves by less than 10 % stays nearly flat, and a day without a price leaves its place empty.
+  - **on the left, a bar per day for 7 days**, the older the fainter, the last one, the price of the row, in the color of the change, gray for a price stable, of low reliability or without a day before. A price that moves by less than 10 % stays nearly flat, and a day without a price leaves its place empty.
   - **under the bars**, the price of the first day on the left, "Dec 22: 509 div", that of the bar under the pointer in its place, and the last date on the right. Dates, never "7 days ago" nor "now": the history keeps them for days.
   - **on the right**, "Also worth", its price in the other orbs, from a hundredth of one, and "Exchanged", the units exchanged in the last hour, "180/h", the same in every language, or, in its place, on the day of the bar under the pointer, "4.4K": the days are downloaded with the prices, where the last 24 to 72 hours would take a request for each currency.
   - **at the bottom**, the search of the offers, as under an item, whose offers come there, without **Check on trade** (owner, 2026-12-29): they give a look at the prices asked before going to Ange, whose currency exchange sells at once in the game, where the trade site takes many more steps.
@@ -267,7 +269,7 @@ On Linux and Windows, the [hotkey](#price-check-hotkey) shows the price in the g
 - **When it can't open at the right place**, the item only shows in the main window, and an open window over the game closes rather than show it beside another item: the pointer or the window of the game can't be read, or the clipboard can't be prepared. When the clicks that close it can't be read, it no longer opens, written to the log.
 - **A Ctrl+C** only updates the main window, and closes the window over the game, which would show an item beside one it isn't (owner, 2026-11-01).
 - **What it shows**: the item, the price and the offers of the main window, with the same actions, at the width of the narrow layout, without the title bar: the league can't be changed there. Its status bar has the ages of the sources on the left, and on the right the league on the color of its mode, not clickable. The main window shows the same item and keeps its place, minimized or not.
-- **A currency**, from v0.7.0 (owner, 2026-12-29), shows there as in the [Item History](#item-history), the change of its price in place of the age of the copy, rather than the item and price blocks of today: its days and its volume are always in view, without a button, in a lower window. No search of the market in it, which would take the keys of the game at each currency copied.
+- **A currency** (owner, 2026-12-29) shows there as in the [Item History](#item-history), the change of its price in place of the age of the copy, rather than the item and price blocks: its days and its volume are always in view, without a button, in a lower window. No search of the market in it, which would take the keys of the game at each currency copied.
 - **Where**: beside the panel of the game the item is in, which it never covers, left of the inventory for an item on the right half of the game, right of the stash otherwise. Its top is level with the pointer, the application not knowing where the item starts, and moves up as much as the window of the game needs.
 - **As high as its content**, which grows with the stats shown, up to the height of the game; past it, its content scrolls.
 
@@ -446,23 +448,22 @@ An item copied from the in-game trade ([Item detection](#item-detection)) shows 
 
 ### Price block
 
-#### Fixed-name items (currency exchange and uniques)
+#### Uniques
 
-From v0.7.0, an item of the currency exchange leaves this block for that of the [Item History](#item-history).
+An item of the currency exchange has a block of its own, in place of this one and of the item block ([Item History](#item-history)).
 
 - **The price** in **Divine Orbs**, **Chaos Orbs** and **Exalted Orbs**, side by side, each with its orb icon, so that it is readable at any time of the league.
-- **An amount too small to matter**, under 0.1 Divine Orb or 0.1 Chaos Orb, isn't shown, and the currencies left move to the left: an item worth 1 Exalted Orb shows only "1" with its orb, in the first column. The Exalted Orbs are always shown. The unit price of a stack leaves these amounts out too.
-- **A stack**: the large price is always the value of what was copied, the whole stack, with "Stack of 7" on the right of the title and the unit price on a small line: "Unit price: 0.25 div · 2.49 c · 182 ex".
-- **On the right of the title**, the number of offers behind the price of a unique ("23 offers"). An item of the currency exchange always has plenty: the size of its stack instead, nothing for a single item.
+- **An amount too small to matter**, under 0.1 Divine Orb or 0.1 Chaos Orb, isn't shown, and the currencies left move to the left: an item worth 1 Exalted Orb shows only "1" with its orb, in the first column. The Exalted Orbs are always shown.
+- **On the right of the title**, the number of offers behind the price ("23 offers").
 - **The trend**, the change first, in green when the price rises and in red when it falls, without icon: "+4% over the last 3 days", "−11% over the last 7 days" (a real minus sign). It compares the price with the oldest known one of the last 7 days: fewer days for an item listed lately. Under 1 % of change, "Stable over the last 7 days" in gray; no trend without a past price.
-- **The name of an orb under the pointer** (owner, 2026-11-06 and 2026-11-18): over the icon of an orb or its amount, in every price of the block but the unit price, a tooltip writes its name, then in gray what one orb is worth in the others: "Divine Orb" / "1 = 712 Exalted Orbs", "Chaos Orb" / "1 = 70 Exalted Orbs", "Exalted Orb" / "712 = 1 Divine Orb". A new player knows which orb they see, the Greater and Perfect Orbs sharing the icon of their orb, and every player reads the rate of the day.
+- **The name of an orb under the pointer** (owner, 2026-11-06 and 2026-11-18): over the icon of an orb or its amount, in every price of the block, a tooltip writes its name, then in gray what one orb is worth in the others: "Divine Orb" / "1 = 712 Exalted Orbs", "Chaos Orb" / "1 = 70 Exalted Orbs", "Exalted Orb" / "712 = 1 Divine Orb". A new player knows which orb they see, the Greater and Perfect Orbs sharing the icon of their orb, and every player reads the rate of the day.
   - The rate is the one the prices of the block are converted with, from the price database ([Data sources](#data-sources)): over the last hour, not that of the instant at the exchange of the game.
   - It is written whole from 10, never cut short with "K" as the prices are, since a rate is read for its precision ("1 = 1049 Exalted Orbs"), and with two decimals at most under 10.
   - The tooltip is in the language of the interface, the name as the trade site writes it, while the currencies of the offers are named in the language of the item.
   - In the window over the game, it opens without taking the focus of the game.
-- **A price that stands on too little** says it on a small line under the title, in the yellow of the warnings, with its reason: "Low reliability: 4 offers" for a unique on fewer than 5 offers, "Low reliability: 3 trades" for an item of the currency exchange on fewer than 10 trades, "no offer lately" or "no trade lately" without any.
+- **A price that stands on too little** says it on a small line under the title, in the yellow of the warnings, with its reason: "Low reliability: 4 offers" on fewer than 5 offers, "no offer lately" without any.
   - A reliable price says nothing: a mark would promise what a price of the trade site can't (owner, 2026-11-17 and 2026-11-18).
-  - The amounts stay as they are: more than half of the items of the exchange stand on so few trades (355 of 638 on 2026-11-09), and fainter amounts would cast doubt on them all (owner, 2026-11-10).
+  - The amounts stay as they are (owner, 2026-11-10).
 
 #### Estimated price (rare, magic and normal items, jewels, skill gems)
 
@@ -471,7 +472,7 @@ From v0.7.0, an item of the currency exchange leaves this block for that of the 
   - **How it is made**, on a line under it, with the range of the offers counted, from the cheapest to the dearest, which tells at a glance how far apart they are: "Median of the 5 cheapest similar offers, 2 to 3 div." The range is in Divine Orbs when the median reaches one, in Exalted Orbs under it; there is none when both ends are written the same, nor for one offer.
   - **With fewer than 5 offers counted**, the median of all of them: "Median of the 3 similar offers, 40 to 300 ex.", or "Price of the only similar offer.", and "Low reliability: 3 similar offers" under the title, as for a fixed price. Both count the offers of the median, the right of the title those found: "6 similar", then "Low reliability: 4 similar offers" when two are suspicious.
 - **The offers are compared in Exalted Orbs**, with the rates of the price database, the trade site sorting them with its own: the Chaos and Divine Orbs at the rates the block shows, another item of the currency exchange at its price there, a Vaal Orb or a Mirror (owner, 2026-11-01).
-- **An offer that isn't counted**, nor ever suspicious: without a price; in a currency the price database doesn't price (a Wombgift), or prices on fewer than 10 trades, some of these prices being absurd (a Lesser Charging Rune at 40,156 ex), even that of a Mirror in a thin league (owner, 2026-11-01); or of another kind of quality than the one searched ([List of offers](#list-of-offers)).
+- **An offer that isn't counted**, nor ever suspicious: without a price; in a currency the price database doesn't price (a Wombgift), or prices on fewer than 10 units exchanged in the last hour, some of these prices being absurd (a Lesser Charging Rune at 40,156 ex), even that of a Mirror in a thin league (owner, 2026-11-01); or of another kind of quality than the one searched ([List of offers](#list-of-offers)).
 - **A suspicious offer** is under a quarter of the reference price, whatever currency it is in. That reference is the median of the first 10 offers, the answer to the search, those that aren't counted left out: it holds as long as fewer than half of them are bait, and doesn't move when the next 10 load.
 - **Without an estimate**, the title and the dashes stay, and the line under them follows the search:
   - none while searching, since it would ask for a search already under way (owner, 2026-12-16);
@@ -707,7 +708,7 @@ The price-check hotkey starts the first search of the item it copies, so that th
   - **Neither a search nor a block of offers**, **Check on trade** alone (owner, 2026-12-30): before its price is downloaded, the cheapest offers being bait; for the Exalted Orb, which none offers near its price, a small part of a Divine Orb; for the items the trade site doesn't list among its own, whose search it would refuse ([Trade site usage](docs/trade-site-usage.md)).
 - **A suspicious offer**, usually bait or a mistake, has its amount struck through, its price and the name of its currency faint, and "?" after that name. It is under a quarter of the reference price, that of the price database for a unique or a lineage gem, and isn't counted in an estimate ([Estimated price](#estimated-price-rare-magic-and-normal-items-jewels-skill-gems)). A price of low reliability judges no offer: it would tell honest ones (owner, 2026-11-18).
 - **An offer the estimate doesn't count** has its price, its icon and the name of its currency faint, and the reason after that name, after a faint dot. It is never suspicious.
-  - **For its currency**, without price or priced on fewer than 10 trades: "Lesser Charging Rune · not counted" (owner, 2026-11-18). Not for a unique, which has no estimate, nor before the prices of the league are known.
+  - **For its currency**, without price or priced on fewer than 10 units exchanged: "Lesser Charging Rune · not counted" (owner, 2026-11-18). Not for a unique, which has no estimate, nor before the prices of the league are known.
   - **For its kind of quality**, when the copied item has the quality of a catalyst and was searched with it, a minimum or a maximum in its field: the trade site then finds the offers of any kind, and those of another one have another market. The kind is written as its filter, so that it isn't read as the name of a buyer: "Divine Orb · Attack quality" (owner, 2026-11-01). The note of the estimate says it too: "Median of the 5 cheapest similar offers of mana quality." A kind the application doesn't know, on the item or on the offer, can't be told apart: the offer counts.
   - The offers shown are those of the last search: a filter changed since changes nothing until the next one.
 - **The next offers**: a double chevron under the list, the whole width clickable, loads 10 more. A spinner takes its place while they come. When they can't, the reason shows in weak text above the chevron, which asks them again: "The trade site can't be reached.", "The answer of the trade site can't be read.", "The trade site refused this search." or "The trade site asks for an account."; nothing for a limit, which the waiting block tells.

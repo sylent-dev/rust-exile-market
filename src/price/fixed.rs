@@ -13,10 +13,16 @@ use crate::price::{CurrencyPrice, PriceList, UniquePrice};
 #[derive(Debug, Clone, PartialEq)]
 pub enum FixedPrice<'a> {
     Currency(&'a CurrencyPrice),
-    Unique(&'a UniquePrice),
+    Unique(FoundUnique<'a>),
+}
+
+/// The price of a unique, identified or not.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FoundUnique<'a> {
+    Known(&'a UniquePrice),
     /// An unidentified unique whose base type has several uniques: each of them, priced or
     /// not.
-    Uniques(Vec<Candidate<'a>>),
+    OneOf(Vec<Candidate<'a>>),
 }
 
 /// A unique an unidentified item can be: its names in both languages, and its price when
@@ -90,10 +96,11 @@ pub fn price_of<'a>(
             };
             english
                 .and_then(|english| prices.unique(english))
+                .map(FoundUnique::Known)
                 .map(FixedPrice::Unique)
                 .ok_or(NoFixedPrice::NotPriced)
         }
-        (_, None) => unidentified(name, language, prices, known_names()?),
+        (_, None) => unidentified(name, language, prices, known_names()?).map(FixedPrice::Unique),
     }
 }
 
@@ -106,7 +113,7 @@ fn unidentified<'a>(
     language: Language,
     prices: &'a PriceList,
     names: &'a ItemNames,
-) -> Result<FixedPrice<'a>, NoFixedPrice> {
+) -> Result<FoundUnique<'a>, NoFixedPrice> {
     let candidates: Vec<Candidate<'a>> = names
         .uniques_of_base(language, base_type)
         .into_iter()
@@ -119,9 +126,9 @@ fn unidentified<'a>(
         [] => Err(NoFixedPrice::NotPriced),
         [only] => only
             .price
-            .map(FixedPrice::Unique)
+            .map(FoundUnique::Known)
             .ok_or(NoFixedPrice::NotPriced),
-        [_, _, ..] => Ok(FixedPrice::Uniques(candidates)),
+        [_, _, ..] => Ok(FoundUnique::OneOf(candidates)),
     }
 }
 
@@ -193,8 +200,8 @@ mod tests {
         let item = Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read");
         price_of(&item, Some(prices), names).map(|price| match price {
             FixedPrice::Currency(currency) => currency.exchange_id.clone(),
-            FixedPrice::Unique(unique) => unique.name.clone(),
-            FixedPrice::Uniques(candidates) => candidates
+            FixedPrice::Unique(FoundUnique::Known(unique)) => unique.name.clone(),
+            FixedPrice::Unique(FoundUnique::OneOf(candidates)) => candidates
                 .iter()
                 .map(|candidate| {
                     let name = &candidate.names.of(item.language()).name;

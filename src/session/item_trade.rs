@@ -95,6 +95,15 @@ impl<'a> ItemTrade<'a> {
         currency_offers::search(league, id, list)
     }
 
+    /// The id of the item on the currency exchange; none for another item.
+    #[must_use]
+    pub fn exchange_id(&self) -> Option<&'a str> {
+        match self.target.as_ref()? {
+            TradeTarget::Exchange { id } => Some(id),
+            TradeTarget::Items(_) => None,
+        }
+    }
+
     /// The link of the search for the item can be opened: the league and its target known.
     #[must_use]
     pub fn is_tradable(&self) -> bool {

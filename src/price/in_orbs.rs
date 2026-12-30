@@ -1,5 +1,5 @@
 //! The orb the price of a currency reads best in, and what it is worth in each orb, as a row of
-//! the Market tab and what it unfolds write it.
+//! the Market tab and the block of a currency write it.
 
 use super::{Orb, Rates};
 
@@ -33,6 +33,16 @@ impl UnitPrice {
             Self::UnitsForOne(units)
         } else {
             Self::Orbs(orbs)
+        }
+    }
+
+    /// The price of a unit worth `orbs` of the same orb on another day, the same way round as this
+    /// one, so that the two compare.
+    #[must_use]
+    pub fn on_a_day_at(self, orbs: f64) -> Self {
+        match self {
+            Self::Orbs(_) => Self::Orbs(orbs),
+            Self::UnitsForOne(_) => Self::UnitsForOne(1.0 / orbs),
         }
     }
 }
@@ -179,6 +189,9 @@ mod tests {
         assert_eq!(price(0.5), UnitPrice::UnitsForOne(2.0));
         assert_eq!(price(0.51), UnitPrice::Orbs(0.51));
         assert_eq!(price(3.0), UnitPrice::Orbs(3.0));
+        // Another day, the same way round whatever its price.
+        assert_eq!(price(0.25).on_a_day_at(0.8), UnitPrice::UnitsForOne(1.25));
+        assert_eq!(price(3.0).on_a_day_at(0.25), UnitPrice::Orbs(0.25));
     }
 
     #[test]

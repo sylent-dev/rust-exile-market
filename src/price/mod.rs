@@ -8,10 +8,10 @@
 pub mod currency_list;
 #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 pub mod currency_search;
+pub mod currency_snapshot;
 pub mod estimate;
 pub mod fixed;
 mod history;
-#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 pub mod in_orbs;
 pub mod offers_floor;
 
@@ -203,23 +203,23 @@ pub struct CurrencyPrice {
     pub price: Price,
 }
 
-/// The trades behind the price of an item of the currency exchange, under which its price
+/// The units exchanged in the last hour under which the price of an item of the currency exchange
 /// is too thin to compare an offer with: 118 of the 638 items priced by poe2scout stand on one
-/// trade (league Forbidden Rites, 2026-11-01), some of them absurd (a Transmutation Shard at
+/// (league Forbidden Rites, 2026-11-01), some of them at an absurd price (a Transmutation Shard at
 /// 11 ex, a Lesser Charging Rune at 40,156 ex).
-pub const MIN_TRADES: u32 = 10;
+pub const MIN_HOURLY_UNITS: u32 = 10;
+
+/// A price on `hourly_units` exchanged in the last hour stands on fewer than
+/// [`MIN_HOURLY_UNITS`]: uncertain, and told so to the player.
+fn is_thinly_exchanged(hourly_units: u32) -> bool {
+    hourly_units < MIN_HOURLY_UNITS
+}
 
 impl CurrencyPrice {
-    /// Its price in Exalted Orbs, when it stands on [`MIN_TRADES`] at least.
+    /// Its price in Exalted Orbs, when it stands on [`MIN_HOURLY_UNITS`] at least.
     #[must_use]
     pub fn trusted_exalted(&self) -> Option<f64> {
-        (self.price.quantity >= MIN_TRADES).then_some(self.price.exalted)
-    }
-
-    /// Its price stands on fewer than [`MIN_TRADES`]: uncertain, and told so to the player.
-    #[must_use]
-    pub fn is_thin(&self) -> bool {
-        self.trusted_exalted().is_none()
+        (!is_thinly_exchanged(self.price.quantity)).then_some(self.price.exalted)
     }
 }
 
@@ -255,7 +255,6 @@ impl PriceList {
     /// The change of `price` in `orb` over the last 7 days ([`Trend::since_the_oldest`]): a Chaos
     /// Orb went from 12 to 28 Exalted Orbs in a week (2026-12-29), so that a price that kept its
     /// Chaos Orbs doubled in Exalted Orbs.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
     #[must_use]
     pub fn trend_in(&self, price: &Price, orb: Orb) -> Option<Trend> {
         let now = self.rates.amount_in(orb, price.exalted);
@@ -500,7 +499,7 @@ mod tests {
     }
 
     #[test]
-    fn a_price_on_fewer_than_ten_trades_is_thin() {
+    fn a_price_on_fewer_than_ten_units_in_the_hour_isnt_trusted() {
         let currency = |quantity| CurrencyPrice {
             name: "Lesser Charging Rune".to_owned(),
             exchange_id: "lesser-charging-rune".to_owned(),
@@ -510,9 +509,9 @@ mod tests {
             },
         };
 
-        assert!(currency(0).is_thin());
-        assert!(currency(1).is_thin());
-        assert!(currency(MIN_TRADES - 1).is_thin());
-        assert!(!currency(MIN_TRADES).is_thin());
+        for quantity in [0, 1, 9] {
+            assert_eq!(currency(quantity).trusted_exalted(), None, "{quantity}");
+        }
+        assert_eq!(currency(10).trusted_exalted(), Some(40_156.0));
     }
 }

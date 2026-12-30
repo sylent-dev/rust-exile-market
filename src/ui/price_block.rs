@@ -1,28 +1,26 @@
-//! The price block, on band A under the item block: the price of a fixed-name item in the
-//! three currencies, with its stack, its offers and its trend; the estimated price of the
-//! other items, once their similar offers are searched, or else what to do to get one; the
-//! possible uniques of an unidentified item; or, without a price, why.
+//! The price block, on band A under the item block: the price of a unique in the three
+//! currencies, with its offers and its trend; the estimated price of the other items, once their
+//! similar offers are searched, or else what to do to get one; the possible uniques of an
+//! unidentified item; or, without a price, why. A currency has a block of its own
+//! ([`CurrencyBlock`](super::CurrencyBlock)).
 //!
 //! What the block shows is decided apart from the drawing ([`view`]), and tested.
 
 use egui::{
-    Align, Color32, Frame, Image, ImageSource, Label, Layout, Rect, Response, RichText, Sense, Ui,
-    Vec2, pos2, vec2,
+    Align, Color32, Frame, Image, Label, Layout, Rect, Response, RichText, Sense, Ui, Vec2, pos2,
+    vec2,
 };
 
-use super::images;
+use super::orbs::{orb, orb_tooltip};
 use super::theme::{color, size, text};
 use super::widgets;
-use crate::exchange_currencies;
 use crate::format;
 use crate::i18n::{Message, Translator, WrittenRange};
 use crate::item::Item;
-use crate::language::Language;
 use crate::market::Failure;
-use crate::price::Orb;
 use crate::price::estimate::{Estimate, MOST_COUNTED, NoEstimate};
-use crate::price::fixed::{Candidate, FixedPrice, NoFixedPrice};
-use crate::price::{Direction, Price, Rates};
+use crate::price::fixed::{Candidate, FoundUnique, NoFixedPrice};
+use crate::price::{Direction, Orb, Rates, UniquePrice};
 use crate::session::PricesState;
 use crate::trade::stat_checks::StatChecks;
 
@@ -53,8 +51,11 @@ const SMALL_AMOUNT: f64 = 0.1;
 /// What the price block shows.
 #[derive(Debug, Clone, PartialEq)]
 enum PriceView<'a> {
-    /// The price of a fixed-name item; of a unique, with its offers.
-    Priced(MarketPrice<'a>),
+    /// The price of a unique, with the rates of the prices it is read in.
+    Unique {
+        unique: &'a UniquePrice,
+        rates: Rates,
+    },
     /// The price of a rare, magic or normal item, from its similar offers.
     Estimated(Estimate<'a>),
     /// A rare, magic or normal item, or a skill gem, priced from similar offers, before an
@@ -69,32 +70,12 @@ enum PriceView<'a> {
     Notice(Notice<'a>),
 }
 
-/// The price of a fixed-name item, with the rates of the prices it is read in.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct MarketPrice<'a> {
-    price: &'a Price,
-    rates: Rates,
-    of: Fixed,
-}
-
-/// What a fixed price is the price of, and whether it stands on too little to be sure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Fixed {
-    /// A unique, on fewer than [`crate::price::MIN_OFFERS`] offers when `is_thin`.
-    Unique { is_thin: bool },
-    /// An item of the currency exchange, on fewer than [`crate::price::MIN_TRADES`] trades
-    /// when `is_thin`.
-    Exchange { is_thin: bool },
-}
-
 /// Why a price stands on too little to be sure of it, with the count it stands on; nothing is
 /// said of a reliable price, which a price of the trade site can't promise.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum LowReliability {
     /// A unique on fewer than [`crate::price::MIN_OFFERS`] offers.
     Offers(u32),
-    /// An item of the currency exchange on fewer than [`crate::price::MIN_TRADES`] trades.
-    Trades(u32),
     /// An estimate from fewer than [`MOST_COUNTED`] offers, the suspicious ones left out.
     SimilarOffers(usize),
 }
@@ -102,11 +83,9 @@ enum LowReliability {
 /// Why the price of `view` has a low reliability, if it has.
 fn low_reliability(view: &PriceView) -> Option<LowReliability> {
     match *view {
-        PriceView::Priced(MarketPrice { price, of, .. }) => match of {
-            Fixed::Unique { is_thin: true } => Some(LowReliability::Offers(price.quantity)),
-            Fixed::Exchange { is_thin: true } => Some(LowReliability::Trades(price.quantity)),
-            Fixed::Unique { is_thin: false } | Fixed::Exchange { is_thin: false } => None,
-        },
+        PriceView::Unique { unique, .. } => unique
+            .is_thin()
+            .then_some(LowReliability::Offers(unique.price.quantity)),
         PriceView::Estimated(estimate) => (estimate.counted < MOST_COUNTED)
             .then_some(LowReliability::SimilarOffers(estimate.counted)),
         PriceView::ToEstimate | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
@@ -135,7 +114,7 @@ enum EstimateHint {
     Search,
     /// Check a stat that sets the item apart first.
     CheckStat,
-    /// No offer found is paid in a currency with a price on enough trades.
+    /// No offer found is paid in a currency with a price on enough units exchanged.
     UnpricedCurrencies,
 }
 
@@ -189,6 +168,19 @@ enum Notice<'a> {
     NoPriceFound(&'a str),
 }
 
+impl Notice<'_> {
+    /// The line it writes.
+    fn text(self, i18n: &Translator) -> String {
+        match self {
+            Self::PricesDownloading(Some(league)) => i18n.prices_downloading(league),
+            Self::PricesDownloading(None) => i18n.text(Message::PricesDownloadingNoLeague),
+            Self::PricesUnavailable(failure) => i18n.prices_unavailable(failure),
+            Self::FrenchNamesDownloading => i18n.text(Message::FrenchNamesDownloading),
+            Self::NoPriceFound(league) => i18n.no_price_found(league),
+        }
+    }
+}
+
 /// The league shown: its name, once it is known, and where its prices stand.
 #[derive(Debug, Clone, Copy)]
 pub struct ShownLeague<'a> {
@@ -196,13 +188,9 @@ pub struct ShownLeague<'a> {
     pub prices: PricesState,
 }
 
-/// What the block shows for the fixed `price` of an item, or else its `estimate`, given the
-/// prices of the `league` shown.
-fn view<'a>(
-    price: &'a Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
-    estimate: Option<Estimate<'a>>,
-    league: ShownLeague<'a>,
-) -> PriceView<'a> {
+/// Why a fixed-name item without a price, for the reason `no_price`, shows none in the `league`
+/// shown; `None` for an item that has no fixed price.
+fn notice(no_price: NoFixedPrice, league: ShownLeague<'_>) -> Option<Notice<'_>> {
     let ShownLeague { name, prices } = league;
     let downloading = match prices {
         PricesState::Unavailable(failure) => Notice::PricesUnavailable(failure),
@@ -210,32 +198,11 @@ fn view<'a>(
             Notice::PricesDownloading(name)
         }
     };
-    match price {
-        Ok((FixedPrice::Currency(currency), rates)) => PriceView::Priced(MarketPrice {
-            price: &currency.price,
-            rates: *rates,
-            of: Fixed::Exchange {
-                is_thin: currency.is_thin(),
-            },
-        }),
-        Ok((FixedPrice::Unique(unique), rates)) => PriceView::Priced(MarketPrice {
-            price: &unique.price,
-            rates: *rates,
-            of: Fixed::Unique {
-                is_thin: unique.is_thin(),
-            },
-        }),
-        Ok((FixedPrice::Uniques(candidates), rates)) => PriceView::Candidates {
-            candidates,
-            rates: *rates,
-        },
-        Err(NoFixedPrice::NotFixedName) => match estimate {
-            Some(estimate) => PriceView::Estimated(estimate),
-            None => PriceView::ToEstimate,
-        },
-        Err(NoFixedPrice::NamesUnknown) => PriceView::Notice(Notice::FrenchNamesDownloading),
-        Err(NoFixedPrice::PricesUnknown) => PriceView::Notice(downloading),
-        Err(NoFixedPrice::NotPriced) => PriceView::Notice(match (prices, name) {
+    match no_price {
+        NoFixedPrice::NotFixedName => None,
+        NoFixedPrice::NamesUnknown => Some(Notice::FrenchNamesDownloading),
+        NoFixedPrice::PricesUnknown => Some(downloading),
+        NoFixedPrice::NotPriced => Some(match (prices, name) {
             // Complete prices: the item isn't in them.
             (PricesState::Known { .. }, Some(league)) => Notice::NoPriceFound(league),
             // Its category may still come.
@@ -244,12 +211,43 @@ fn view<'a>(
     }
 }
 
-/// The block of an item: its fixed price, or why it has none; for an item without a fixed
-/// price, its estimate from its similar offers, or else what to do to get one.
+/// The line that says why a fixed-name item has no price in the `league` shown, for the reason
+/// `no_price`; `None` for an item that has no fixed price.
+pub(super) fn no_price_line(
+    i18n: &Translator,
+    no_price: NoFixedPrice,
+    league: ShownLeague<'_>,
+) -> Option<String> {
+    notice(no_price, league).map(|notice| notice.text(i18n))
+}
+
+/// What the block shows for the `price` of a unique, or else the `estimate` of the item, given
+/// the prices of the `league` shown.
+fn view<'a>(
+    price: &'a Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
+    estimate: Option<Estimate<'a>>,
+    league: ShownLeague<'a>,
+) -> PriceView<'a> {
+    match price {
+        &Ok((FoundUnique::Known(unique), rates)) => PriceView::Unique { unique, rates },
+        Ok((FoundUnique::OneOf(candidates), rates)) => PriceView::Candidates {
+            candidates,
+            rates: *rates,
+        },
+        Err(no_price) => match (notice(*no_price, league), estimate) {
+            (Some(notice), _) => PriceView::Notice(notice),
+            (None, Some(estimate)) => PriceView::Estimated(estimate),
+            (None, None) => PriceView::ToEstimate,
+        },
+    }
+}
+
+/// The block of an item that isn't a currency: the price of a unique, or why it has none; for
+/// another item, its estimate from its similar offers, or else what to do to get one.
 pub struct PriceBlock<'a> {
     pub item: &'a Item,
-    /// The fixed price of the item with the rates of its prices, or why it has none.
-    pub price: Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
+    /// The price of a unique with the rates of its prices, or why the item has none.
+    pub price: Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
     /// The estimated price of an item without a fixed price, from its similar offers, or why
     /// it has none.
     pub estimate: Result<Estimate<'a>, NoEstimate>,
@@ -280,36 +278,28 @@ impl PriceBlock<'_> {
                 self.title_row(ui, &view);
                 ui.add_space(TITLE_GAP);
                 match view {
-                    PriceView::Priced(market_price) => self.priced(ui, market_price),
+                    PriceView::Unique { unique, rates } => self.unique(ui, unique, rates),
                     PriceView::Estimated(estimate) => self.estimated(ui, estimate),
                     PriceView::ToEstimate => self.to_estimate(ui),
                     PriceView::Candidates { candidates, rates } => {
                         self.candidates(ui, candidates, rates);
                     }
-                    PriceView::Notice(notice) => self.notice(ui, notice),
+                    PriceView::Notice(notice) => message(ui, &notice.text(self.i18n), color::TEXT),
                 }
             });
     }
 
-    /// The title, and on its right the offers of a unique or of an estimate, or the size of
-    /// a stack; under it, why the price has a low reliability.
+    /// The title, and on its right the offers of a unique or of an estimate; under it, why the
+    /// price has a low reliability.
     fn title_row(&self, ui: &mut Ui, view: &PriceView) {
         let title = match view {
             PriceView::Estimated(_) | PriceView::ToEstimate => Message::EstimatedPriceLabel,
-            PriceView::Priced(_) | PriceView::Candidates { .. } | PriceView::Notice(_) => {
+            PriceView::Unique { .. } | PriceView::Candidates { .. } | PriceView::Notice(_) => {
                 Message::PriceLabel
             }
         };
         let caption = match *view {
-            PriceView::Priced(MarketPrice {
-                price,
-                of: Fixed::Unique { .. },
-                ..
-            }) => Some(self.i18n.offers(price.quantity)),
-            PriceView::Priced(MarketPrice {
-                of: Fixed::Exchange { .. },
-                ..
-            }) => self.stack_size().map(|size| self.i18n.stack_of(size)),
+            PriceView::Unique { unique, .. } => Some(self.i18n.offers(unique.price.quantity)),
             PriceView::Estimated(estimate) => Some(self.i18n.similar(estimate.total)),
             PriceView::ToEstimate | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
         };
@@ -325,7 +315,6 @@ impl PriceBlock<'_> {
             let i18n = self.i18n;
             let reason = match reliability {
                 LowReliability::Offers(count) => i18n.low_reliability_offers(count),
-                LowReliability::Trades(count) => i18n.low_reliability_trades(count),
                 LowReliability::SimilarOffers(counted) => i18n.low_reliability_similar(counted),
             };
             ui.add_space(size::TITLE_LINE_GAP);
@@ -340,34 +329,10 @@ impl PriceBlock<'_> {
         }
     }
 
-    /// The size of a copied stack of more than one item.
-    fn stack_size(&self) -> Option<u32> {
-        self.item
-            .stack()
-            .map(|stack| stack.size)
-            .filter(|&size| size > 1)
-    }
-
-    /// The price in the three currencies, the value of the whole stack when there is one,
-    /// then the unit price and the trend.
-    fn priced(&self, ui: &mut Ui, market_price: MarketPrice) {
-        let MarketPrice { price, rates, .. } = market_price;
-        let stack = self.stack_size();
-        amounts(
-            ui,
-            price.exalted * f64::from(stack.unwrap_or(1)),
-            rates,
-            self.i18n,
-        );
-        if stack.is_some() {
-            ui.add_space(LINE_GAP);
-            line(
-                ui,
-                &self.i18n.unit_price(&unit_amounts(price.exalted, rates)),
-                color::WEAK,
-            );
-        }
-        if let Some(trend) = price.trend() {
+    /// The price of `unique` in the three currencies, then its trend.
+    fn unique(&self, ui: &mut Ui, unique: &UniquePrice, rates: Rates) {
+        amounts(ui, unique.price.exalted, rates, self.i18n);
+        if let Some(trend) = unique.price.trend() {
             let direction = trend.direction();
             let tint = match direction {
                 Direction::Rise => color::RISE,
@@ -376,7 +341,7 @@ impl PriceBlock<'_> {
             };
             let text = self
                 .i18n
-                .trend(direction, rounded_percent(trend.change.abs()), trend.days);
+                .trend(direction, format::percent(trend.change), trend.days);
             ui.add_space(LINE_GAP);
             line(ui, &text, tint);
         }
@@ -490,19 +455,6 @@ impl PriceBlock<'_> {
         );
         price_part(row, row.right() - left)
     }
-
-    /// Why the item has no price.
-    fn notice(&self, ui: &mut Ui, notice: Notice) {
-        let i18n = self.i18n;
-        let text = match notice {
-            Notice::PricesDownloading(Some(league)) => i18n.prices_downloading(league),
-            Notice::PricesDownloading(None) => i18n.text(Message::PricesDownloadingNoLeague),
-            Notice::PricesUnavailable(failure) => i18n.prices_unavailable(failure),
-            Notice::FrenchNamesDownloading => i18n.text(Message::FrenchNamesDownloading),
-            Notice::NoPriceFound(league) => i18n.no_price_found(league),
-        };
-        message(ui, &text, color::TEXT);
-    }
 }
 
 /// The amounts in the three currencies, side by side, each with its orb, a third of the width
@@ -551,53 +503,6 @@ fn amount_cell(ui: &mut Ui, width: f32, orb: Image, amount: RichText) -> Respons
     .inner
 }
 
-/// Under the pointer over an orb or its amount, the name of the orb in the language of the
-/// interface, then in gray what one is worth in the others ([`orb_rate`]).
-fn orb_tooltip(response: Response, currency: Orb, rates: Rates, i18n: &Translator) -> Response {
-    response.on_hover_ui(|ui| {
-        ui.label(RichText::new(orb_name(currency, i18n.language())).color(color::TEXT));
-        ui.label(RichText::new(orb_rate(currency, rates, i18n)).color(color::WEAK));
-    })
-}
-
-/// The name of `currency` in `language`, as the trade site writes it: "Divine Orb", "Orbe
-/// divin".
-fn orb_name(currency: Orb, language: Language) -> &'static str {
-    exchange_currencies::currency(currency.id())
-        .expect("the three orbs are among the currencies of the exchange")
-        .name(language)
-}
-
-/// What one orb of `currency` is worth in the others, by the `rates` every price of the block
-/// is converted with: a Divine or a Chaos Orb in Exalted Orbs, an Exalted Orb by how many make
-/// a Divine Orb; each amount as [`written_rate`] writes it.
-fn orb_rate(currency: Orb, rates: Rates, i18n: &Translator) -> String {
-    match currency {
-        Orb::Divine | Orb::Chaos => {
-            i18n.orb_rate_in_exalted(&written_rate(rates.exalted_per(currency)))
-        }
-        Orb::Exalted => i18n.orb_rate_for_divine(&written_rate(rates.divine)),
-    }
-}
-
-/// A rate in Exalted Orbs, whole from 10 and with two decimals at most under it, never cut
-/// short with `K` as the prices are: a rate is read for its precision ("1049", not "1K").
-fn written_rate(exalted: f64) -> String {
-    let decimals = if exalted >= 10.0 { 0 } else { 2 };
-    format::number(format::rounded(exalted, decimals))
-}
-
-/// The unit price of a stack on one line, e.g. `0.27 c · 20 ex`, without the amounts too
-/// small to matter.
-fn unit_amounts(exalted: f64, rates: Rates) -> String {
-    Orb::ALL
-        .into_iter()
-        .filter_map(|currency| shown_amount(exalted, currency, rates))
-        .map(|(amount, abbreviation)| format!("{amount} {abbreviation}"))
-        .collect::<Vec<_>>()
-        .join(text::SEPARATOR)
-}
-
 /// `exalted` Exalted Orbs in `currency`, written as [`in_currency`] does, when worth showing:
 /// always in Exalted Orbs, the smallest currency; in Divine or Chaos Orbs, when the amount as
 /// written, rounded to two decimals, reaches [`SMALL_AMOUNT`].
@@ -610,14 +515,9 @@ fn shown_amount(exalted: f64, currency: Orb, rates: Rates) -> Option<(String, &'
 /// `exalted` Exalted Orbs in `currency`, written, with the abbreviation of the currency, the
 /// same in every language.
 fn in_currency(exalted: f64, currency: Orb, rates: Rates) -> (String, &'static str) {
-    let abbreviation = match currency {
-        Orb::Divine => "div",
-        Orb::Chaos => "c",
-        Orb::Exalted => "ex",
-    };
     (
         format::amount(rates.amount_in(currency, exalted), currency),
-        abbreviation,
+        format::orb(currency),
     )
 }
 
@@ -640,27 +540,6 @@ fn list_currency(exalted: f64, rates: Rates) -> Orb {
     } else {
         Orb::Exalted
     }
-}
-
-/// The orb of `currency`, `size` across.
-pub(super) fn orb(currency: Orb, size: f32) -> Image<'static> {
-    let source: ImageSource<'static> = match currency {
-        Orb::Divine => images::divine_orb(),
-        Orb::Chaos => images::chaos_orb(),
-        Orb::Exalted => images::exalted_orb(),
-    };
-    Image::new(source).fit_to_exact_size(Vec2::splat(size))
-}
-
-/// A change in percent, rounded, e.g. 4 for `0.04`.
-fn rounded_percent(change: f64) -> u32 {
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "a positive change, capped"
-    )]
-    let percent = (change * 100.0).round().clamp(0.0, 1e6) as u32;
-    percent
 }
 
 /// A line under the amounts, in `tint`.

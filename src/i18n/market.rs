@@ -1,11 +1,45 @@
-//! The texts of the Market tab.
+//! The texts of a currency: its block, and its category.
 
+use fluent_bundle::FluentArgs;
+
+use super::ids::{DATE, PRICE_EACH, PRICE_ON_DATE, STACK_OF};
 use super::{Message, Translator};
+use crate::dates::Day;
 use crate::exchange_currencies::Category;
 
 impl Translator {
+    /// The size of a copied stack, under its name: "Stack of 7".
+    #[must_use]
+    pub fn stack_of(&self, size: u32) -> String {
+        self.format_with(STACK_OF, "size", size)
+    }
+
+    /// The `price` of one unit of a stack: "5.24 ex each".
+    #[must_use]
+    pub fn price_each(&self, price: &str) -> String {
+        self.format_with(PRICE_EACH, "price", price)
+    }
+
+    /// A day, without its year: "Dec 22".
+    #[must_use]
+    pub fn date(&self, day: Day) -> String {
+        let (month, date) = day.month_and_date();
+        let mut args = FluentArgs::new();
+        args.set("month", month);
+        args.set("day", date);
+        self.format(DATE, Some(&args))
+    }
+
+    /// The `price` of a currency on a `day`: "Dec 22: 7.91 ex".
+    #[must_use]
+    pub fn price_on_date(&self, day: Day, price: &str) -> String {
+        let mut args = FluentArgs::new();
+        args.set("date", self.date(day));
+        args.set("price", price);
+        self.format(PRICE_ON_DATE, Some(&args))
+    }
+
     /// The name of `category`, e.g. "Soul Cores".
-    #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
     #[must_use]
     pub fn category(&self, category: Category) -> String {
         self.text(match category {
@@ -32,6 +66,29 @@ impl Translator {
 mod tests {
     use super::*;
     use crate::language::Language;
+
+    #[test]
+    fn a_date_is_written_as_each_language_does() {
+        let dates = |language| {
+            let translator = Translator::new(language);
+            ["2026-01-01", "2026-05-02", "2026-12-22"]
+                .map(|day| translator.date(Day::parse(day).expect("a day")))
+        };
+
+        assert_eq!(dates(Language::English), ["Jan 1", "May 2", "Dec 22"]);
+        assert_eq!(dates(Language::French), ["1er janv.", "2 mai", "22 déc."]);
+    }
+
+    #[test]
+    fn the_price_of_a_day_follows_its_date() {
+        let day = Day::parse("2026-12-22").expect("a day");
+        let texts = Language::ALL.map(|language| {
+            let translator = Translator::new(language);
+            translator.price_on_date(day, "7.91 ex")
+        });
+
+        assert_eq!(texts, ["Dec 22: 7.91 ex", "22 déc.\u{a0}: 7.91 ex"]);
+    }
 
     #[test]
     fn each_category_has_its_name_in_the_language_of_the_player() {

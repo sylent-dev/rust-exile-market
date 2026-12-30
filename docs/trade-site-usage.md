@@ -22,7 +22,7 @@ The same currencies are found among the items (`/api/trade2/search`, their name 
 - **The Exalted Orb** has no offer from half to twice its price in Divine Orbs (one search more, the same day).
 - **The English names are the ones to search**: the list of the items (`/api/trade2/data/items`, read once in each language the same day) holds those of the 633 currencies priced by poe2scout, and lacks the French names of 14 of them, most for a space at the end of the name in the list. It lacks 18 of the 805 items of the exchange embedded, none priced: their search would be refused. Twelve left the exchange too; the application doesn't search the six others (Mark of Silas, Bloodstone of Sevira, Starlit Ore and the three Zarokh's Reliquary Keys; `src/trade/currency_offers.rs`).
 - **A seller offline** has `account.online` at `false`, where the other answers have `null`: one offer of the 40 fetched, without `whisper` nor `fee`.
-- Not measured: a currency under one Exalted Orb, 26 of the 633, none of the 100 most exchanged; a currency on few trades; the status `online`.
+- Not measured: a currency under one Exalted Orb, 26 of the 633, none of the 100 most exchanged; a currency exchanged by few units; the status `online`.
 
 The data endpoints (`/api/trade2/data/*`, the item names and the stat templates) announce no limit: one `GET /api/trade2/data/static` on 2026-11-20 answered without `X-Rate-Limit-*` nor `Retry-After`, from the cache of Cloudflare (`cf-cache-status: HIT`, `cache-control: public, max-age=14400`). The application still spaces them a second apart (`PACE` in `src/trade/site.rs`) and reads the `Retry-After` of a refusal of theirs.
 

@@ -7,7 +7,7 @@ use crate::item::{CopiedItem, Item, ItemState, Modifier, ParseError, RollsSource
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::price::PriceList;
-use crate::price::fixed::{self, FixedPrice, NoFixedPrice};
+use crate::price::fixed::{self, FixedPrice, FoundUnique, NoFixedPrice};
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
 use crate::trade::link;
@@ -211,13 +211,13 @@ fn value_tiers(
 fn unique_rolls(item: &Item, copied: &[Modifier], service_data: ServiceData) -> Vec<Modifier> {
     let price = fixed::price_of(item, service_data.prices, service_data.names);
     match price {
-        Ok(FixedPrice::Unique(unique)) => game_data::with_unique_rolls(
+        Ok(FixedPrice::Unique(FoundUnique::Known(unique))) => game_data::with_unique_rolls(
             item.language(),
             copied,
             &unique.modifiers,
             service_data.trade_stats,
         ),
-        Ok(FixedPrice::Currency(_) | FixedPrice::Uniques(_))
+        Ok(FixedPrice::Currency(_) | FixedPrice::Unique(FoundUnique::OneOf(_)))
         | Err(
             NoFixedPrice::NotFixedName
             | NoFixedPrice::PricesUnknown

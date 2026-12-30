@@ -61,14 +61,6 @@ fn a_low_reliability_says_what_the_price_stands_on_and_no_offer_has_its_own_word
         ]
     );
     assert_eq!(
-        [0, 1, 3].map(|count| french.low_reliability_trades(count)),
-        [
-            "Fiabilité faible\u{a0}: aucun échange récent",
-            "Fiabilité faible\u{a0}: 1 échange",
-            "Fiabilité faible\u{a0}: 3 échanges",
-        ]
-    );
-    assert_eq!(
         [1, 3].map(|counted| french.low_reliability_similar(counted)),
         [
             "Fiabilité faible\u{a0}: 1 offre similaire",
@@ -81,14 +73,6 @@ fn a_low_reliability_says_what_the_price_stands_on_and_no_offer_has_its_own_word
             "Low reliability: no offer lately",
             "Low reliability: 1 offer",
             "Low reliability: 4 offers",
-        ]
-    );
-    assert_eq!(
-        [0, 1, 3].map(|count| english.low_reliability_trades(count)),
-        [
-            "Low reliability: no trade lately",
-            "Low reliability: 1 trade",
-            "Low reliability: 3 trades",
         ]
     );
     assert_eq!(
