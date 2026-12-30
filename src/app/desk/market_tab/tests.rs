@@ -242,6 +242,33 @@ fn one_of_the_last_categories_opened_goes_up_to_the_top_of_a_low_window() {
     }
 }
 
+/// The categories go from A to Z in the language of the player: each has another place.
+#[test]
+fn the_list_comes_back_on_its_open_category_in_another_language() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(300.0);
+    let _ = tab.click(desk, "Popular");
+    tab.scroll(desk, 5000.0);
+    let _ = tab.click(desk, "Uncut Gems");
+    let gems = desk
+        .market_tab
+        .currencies(MarketSection::Of(Category::UncutGems));
+    let under_the_title = CATEGORY_TITLE_HEIGHT + MARKET_ROW_HEIGHT / 2.0;
+    let first = gems[0].name(Language::English);
+    assert_close(tab.place(desk, first), under_the_title);
+
+    tab.i18n = Translator::new(Language::French);
+
+    let first = gems[0].name(Language::French);
+    for _ in 0..2 {
+        assert_close(tab.place(desk, first), under_the_title);
+    }
+    // Once: the player scrolls it again.
+    tab.scroll(desk, 64.0);
+    assert!(!tab.texts(desk).contains(&first.to_owned()));
+}
+
 #[test]
 fn opening_a_category_folds_the_one_that_was_open() {
     let mut player = player();

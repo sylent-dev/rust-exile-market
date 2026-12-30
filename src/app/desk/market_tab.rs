@@ -45,6 +45,8 @@ pub(super) struct MarketTab {
     offers: MarketOffers,
     /// None while the player alone scrolls the list.
     scroll: Option<Scroll>,
+    /// The language the list is in the order of; none before it is first drawn.
+    language: Option<Language>,
 }
 
 /// What scrolls the list.
@@ -66,6 +68,7 @@ impl Default for MarketTab {
             open_currency: None,
             offers: MarketOffers::default(),
             scroll: None,
+            language: None,
         }
     }
 }
@@ -100,6 +103,12 @@ impl MarketTab {
         }
         self.rows.renew();
         self.open_currency = None;
+        self.come_back(language);
+    }
+
+    /// Scrolls the list back to its open title, in its place for a player who reads `language`, or
+    /// the results of the search to the first one.
+    fn come_back(&mut self, language: Language) {
         let open = self.open_section.filter(|_| !self.search.is_on());
         let place = open.and_then(|open| sections(language).position(|section| section == open));
         self.scroll = Some(Scroll::To(titles_height(place.unwrap_or(0))));
@@ -130,10 +139,13 @@ impl MarketTab {
     }
 
     /// Follows the `prices` of the league: the rows and what the search finds keep their place while
-    /// they refresh, for a player who reads `language`.
+    /// they refresh, for a player who reads `language`; another one gives them another order.
     fn follow(&mut self, prices: &PriceList, language: Language) {
         if self.rows.follow(prices) {
             self.search.renew();
+        }
+        if self.language.replace(language) != Some(language) {
+            self.come_back(language);
         }
         self.search.find(self.rows.all(), language);
     }
