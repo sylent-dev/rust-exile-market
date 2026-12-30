@@ -39,13 +39,22 @@ impl PriceCache {
         }
     }
 
-    /// The prices of `league` downloaded last, if the cache has them.
+    /// The prices of `league` downloaded last, if the cache has them. Those of a file changed by
+    /// hand or damaged are left: the prices are divided by one another.
     #[must_use]
     pub fn load(&self, league: &League) -> Option<PriceList> {
         let path = self.directory.as_ref()?.join(file_name(league));
         match files::read_versioned_json::<PriceList>(&path, VERSION, MAX_BYTES) {
-            Ok(Some(prices)) if prices.league == *league => Some(prices),
-            Ok(_) => None,
+            Ok(Some(prices)) if prices.league != *league => None,
+            Ok(Some(prices)) if prices.is_sound() => Some(prices),
+            Ok(Some(_)) => {
+                log::info!(
+                    "{} has a price that isn't one, the prices will be downloaded again",
+                    logging::without_home(&path).display()
+                );
+                None
+            }
+            Ok(None) => None,
             Err(error) => {
                 log::info!(
                     "{} can't be read, the prices will be downloaded again: {error}",
@@ -160,6 +169,29 @@ mod tests {
 
         fs::write(directory.0.join(file_name(&league)), "{").unwrap();
         assert_eq!(cache.load(&league), None);
+    }
+
+    /// A file changed by hand or damaged.
+    #[test]
+    fn a_file_with_a_price_that_isnt_one_is_downloaded_again() {
+        let directory = TestDirectory::new("price-cache-zero");
+        let cache = PriceCache::in_directory(directory.0.clone());
+        let league = League::new("Standard");
+        let loads = |change: fn(&mut PriceList)| {
+            let mut prices = prices("Standard");
+            change(&mut prices);
+            cache.save(&prices);
+            cache.load(&league).is_some()
+        };
+
+        assert!(loads(|_| ()));
+        assert!(!loads(|prices| prices.rates.chaos = 0.0));
+        assert!(!loads(|prices| prices.rates.divine = -1.0));
+        assert!(!loads(|prices| prices.uniques[0].price.exalted = 0.0));
+        assert!(!loads(|prices| prices.currencies[0].price.exalted = 0.0));
+        assert!(!loads(|prices| {
+            prices.currencies[0].price.history = history(&[Some(750.0), Some(0.0)]);
+        }));
     }
 
     #[test]

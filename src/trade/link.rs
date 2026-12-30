@@ -4,12 +4,9 @@
 //! sellers of the setting Sellers. The browser makes the search of a link: the links are
 //! outside those limits.
 
-use serde_json::{Value, json};
-
 use super::host;
 use super::query::{
-    CURRENCY_SELLERS, ItemQuery, Query, RarityFilter, SearchFilters, SearchedBase, Sellers,
-    StateFilters,
+    ItemQuery, Query, RarityFilter, SearchFilters, SearchedBase, Sellers, StateFilters,
 };
 use super::search::Search;
 use crate::exchange_currencies;
@@ -21,10 +18,10 @@ use crate::language::Language;
 use crate::league::League;
 use crate::price::PriceList;
 
-/// What a link opens.
+/// What a search looks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TradeTarget<'a> {
-    /// An item of the currency exchange, by its id there, on its exchange page.
+    /// An item of the currency exchange, by its id there.
     Exchange { id: &'a str },
     /// Another item, searched among the items.
     Items(ItemTarget<'a>),
@@ -41,7 +38,7 @@ pub enum ItemTarget<'a> {
     Base { base_type: &'a str },
 }
 
-/// What the link of `item` opens; `names` and `prices` give the id of an item of the
+/// What the search of `item` looks for; `names` and `prices` give the id of an item of the
 /// currency exchange ([`exchange_id`]), and `names` the base type of a magic item. `None` for a
 /// magic item whose base type isn't known.
 #[must_use]
@@ -228,31 +225,11 @@ pub fn searched_tier(item: &Item, base_type: &str) -> Option<u32> {
 /// The link of the search `query` in `league`, on the trade site of `language`.
 #[must_use]
 pub fn url(language: Language, league: &League, query: &Query) -> String {
-    page_url(language, "search", league, &query.to_json())
-}
-
-/// The link of the page of the currency exchange of its item `id` in `league`, on the trade
-/// site of `language`: its offers paid in Exalted Orbs, or in Divine Orbs for the Exalted Orb
-/// itself.
-#[must_use]
-pub fn exchange_url(language: Language, league: &League, id: &str) -> String {
-    let have = if id == "exalted" { "divine" } else { "exalted" };
-    let exchange = json!({ "status": CURRENCY_SELLERS.status(), "have": [have], "want": [id] });
-    page_url(
-        language,
-        "exchange",
-        league,
-        &json!({ "exchange": exchange }),
-    )
-}
-
-/// The link of `page` of the trade site of `language` in `league`, which opens on `query`.
-fn page_url(language: Language, page: &str, league: &League, query: &Value) -> String {
     format!(
-        "{}/trade2/{page}/poe2/{}?q={}",
+        "{}/trade2/search/poe2/{}?q={}",
         host(language),
         http::encode(league.id()),
-        http::encode(&query.to_string())
+        http::encode(&query.to_json().to_string())
     )
 }
 

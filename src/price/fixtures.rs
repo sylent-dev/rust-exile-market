@@ -35,6 +35,20 @@ pub fn price_list(currencies: &[(&str, f64)]) -> PriceList {
     }
 }
 
+/// The prices of `currencies`, each by its id with its price in Exalted Orbs and those of its days
+/// ([`history`]).
+pub fn price_list_with_days(currencies: &[(&str, f64, &[Option<f64>])]) -> PriceList {
+    let ids: Vec<(&str, f64)> = currencies
+        .iter()
+        .map(|&(id, exalted, _)| (id, exalted))
+        .collect();
+    let mut prices = price_list(&ids);
+    for (currency, (_, _, days)) in prices.currencies.iter_mut().zip(currencies) {
+        currency.price.history = history(days);
+    }
+    prices
+}
+
 /// The categories in the order of a player who reads `language`.
 pub fn translated_categories(language: Language) -> Vec<NamedCategory> {
     let english = Translator::new(Language::English);
@@ -45,7 +59,8 @@ pub fn translated_categories(language: Language) -> Vec<NamedCategory> {
     })
 }
 
-/// The history of `prices` in Exalted Orbs, that of 2026-12-28 first, on 10 units a day.
+/// The history of `prices` in Exalted Orbs, that of 2026-12-28 first, on 10 units; 11 the day
+/// before, 12 the one before it, and so on, so that no day passes for another.
 pub fn history(prices: &[Option<f64>]) -> Option<History> {
     let days = prices
         .iter()
@@ -55,7 +70,7 @@ pub fn history(prices: &[Option<f64>]) -> Option<History> {
             price.map(|exalted| {
                 let price = DayPrice {
                     exalted,
-                    quantity: 10,
+                    quantity: 10 + u64::from(days_ago),
                 };
                 (Day::parse(&date).expect("a day"), price)
             })

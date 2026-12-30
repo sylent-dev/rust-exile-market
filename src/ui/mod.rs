@@ -5,6 +5,7 @@
 
 mod bubble;
 mod bug_report_panel;
+mod currency_block;
 mod empty_state;
 #[cfg(test)]
 pub mod fixtures;
@@ -20,6 +21,7 @@ mod league_list;
 mod number_field;
 mod offer_tooltip;
 mod offers_block;
+mod orbs;
 mod price_block;
 mod relief;
 mod requirements;
@@ -36,11 +38,12 @@ use std::time::Duration;
 
 pub use bubble::{Bubble, BubbleAction};
 pub use bug_report_panel::{BugReportAction, BugReportPanel};
+pub use currency_block::CurrencyBlock;
 pub use empty_state::{EmptyState, PriceDownload};
 pub use item_block::{ItemBlock, ItemBlockAction};
 pub use item_stats::{LineFacts, Stats};
 pub use league_list::{LeagueList, LeagueListAction};
-pub use offers_block::{OffersAction, OffersBlock};
+pub use offers_block::{OffersAction, OffersBlock, SearchHelp};
 pub use price_block::{PriceBlock, ShownLeague};
 pub use resize_edges::ResizeEdges;
 pub use settings_panel::{SettingsAction, SettingsPanel, SettingsTab};

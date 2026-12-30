@@ -9,7 +9,7 @@ use crate::item_names::fixtures::item_names;
 use crate::offers_state::fixtures::currency_search;
 use crate::price::{CurrencyPrice, Price, Rates};
 use crate::trade::query::{PropertyFilter, RulesOut, SearchedBase, Sellers, StatFilter};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 fn parse(text: &str) -> Item {
     Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read")
@@ -77,24 +77,12 @@ fn a_unique_is_searched_by_its_name_and_base_type_on_the_site_of_its_language() 
 }
 
 #[test]
-fn an_item_of_the_currency_exchange_opens_its_exchange_page() {
+fn an_item_of_the_currency_exchange_is_found_by_its_id_there() {
     let names = item_names();
     let stack = parse(include_str!("../../item/test-items/fr-currency-stack.txt"));
     let target = target(&stack, Some(&names), None).expect("a target");
 
     assert_eq!(target, TradeTarget::Exchange { id: "transmute" });
-    let url = exchange_url(Language::French, &League::new("Standard"), "transmute");
-    assert!(url.starts_with("https://fr.pathofexile.com/trade2/exchange/poe2/Standard?q="));
-    assert_eq!(
-        query(&url),
-        json!({
-            "exchange": {
-                "status": { "option": "online" },
-                "have": ["exalted"],
-                "want": ["transmute"]
-            }
-        })
-    );
 }
 
 #[test]
@@ -215,12 +203,6 @@ fn a_new_english_item_of_the_exchange_is_found_in_the_prices_without_the_names()
             base_type: "New Orb"
         }))
     );
-}
-
-#[test]
-fn the_exalted_orb_is_paid_in_divine_orbs_on_its_exchange_page() {
-    let url = exchange_url(Language::English, &League::new("Standard"), "exalted");
-    assert_eq!(query(&url)["exchange"]["have"], json!(["divine"]));
 }
 
 /// At the first launch, before the names of the trade site are downloaded: those embedded with

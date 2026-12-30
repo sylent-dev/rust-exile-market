@@ -444,7 +444,7 @@ impl App for ExileMarketApp {
             .search
             .receive(|event| self.desk.apply_search_event(event, SystemTime::now()))
         {
-            self.desk.search_thread_lost();
+            self.desk.search_thread_lost(SystemTime::now());
         }
         let mut shown = None;
         self.market.receive(|event| {
@@ -488,7 +488,6 @@ impl App for ExileMarketApp {
             random_quote,
         );
         WarningBand::new(self.warnings(prices)).show(ui);
-        let search_kind = self.desk.search_kind();
         let trade = self.desk.trade_status(Instant::now(), SystemTime::now());
         request_repaints(&ctx, prices, trade);
         match self.view {
@@ -499,7 +498,6 @@ impl App for ExileMarketApp {
         }
         let main = Surroundings {
             prices,
-            kind: search_kind,
             // Taken once for both windows.
             to_top: self.desk.take_scroll_to_top(),
             window: Window::Main,

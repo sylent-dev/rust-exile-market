@@ -8,7 +8,7 @@
 //! An offer is compared in Exalted Orbs: the Chaos and Divine Orbs at the rates of the price
 //! database, another item of the currency exchange at its price there (a Vaal Orb, a
 //! Mirror); an offer in a currency without price (a Wombgift), or whose price stands on too
-//! few trades ([`price::MIN_TRADES`]), is left out.
+//! few units exchanged ([`price::MIN_HOURLY_UNITS`]), is left out.
 //!
 //! The estimate is itself the reference of its offers: the median of the first page of
 //! offers, the answer to the search, tells the suspicious ones, which it leaves out. That
@@ -46,14 +46,14 @@ impl<'a> Worth<'a> {
     }
 
     /// `amount` of the currency `id` of the trade site, in Exalted Orbs; `None` for a
-    /// currency without price, or whose price stands on too few trades, and for an amount
+    /// currency without price, or whose price stands on too few units exchanged, and for an amount
     /// that is no price.
     fn in_exalted(self, amount: f64, id: &str) -> Option<f64> {
         amount_worth(amount, self.unit_worth(id)?)
     }
 
     /// One of the currency `id` of the trade site, in Exalted Orbs; `None` for a currency
-    /// without price, or whose price stands on too few trades: a price of nothing would count
+    /// without price, or whose price stands on too few units exchanged: a price of nothing would count
     /// an offer as free.
     fn unit_worth(self, id: &str) -> Option<f64> {
         let worth = match Orb::of(id) {
@@ -79,7 +79,7 @@ pub enum OfferWorth {
     Exalted(f64),
     /// Of this other kind of quality than the one searched: its market isn't the item's.
     OtherQuality(Catalyst),
-    /// Paid in a currency without price, or whose price stands on too few trades.
+    /// Paid in a currency without price, or whose price stands on too few units exchanged.
     UnpricedCurrency,
     /// Listed without a price, or for an amount that is no price (nothing, or beyond every
     /// price).
@@ -140,7 +140,7 @@ pub enum NoEstimate {
     /// all of another kind of quality, or without a price.
     NothingCounted,
     /// Searched, some of its offers paid in a currency without price, or whose price stands on
-    /// too few trades ([`OfferWorth::UnpricedCurrency`]).
+    /// too few units exchanged ([`OfferWorth::UnpricedCurrency`]).
     UnpricedCurrencies,
 }
 
@@ -210,8 +210,8 @@ impl<'a> Estimate<'a> {
     /// The estimate from the `first_page` of offers of a search of items, the cheapest first, of
     /// the `total` found, with the `worth` of the currencies; the offers with the quality of a
     /// catalyst of another kind than `searched_catalyst`, when it was searched, are left out. `None`
-    /// without an offer priced in a currency with a price on enough trades
-    /// ([`price::MIN_TRADES`]).
+    /// without an offer priced in a currency with a price on enough units
+    /// exchanged ([`price::MIN_HOURLY_UNITS`]).
     #[must_use]
     pub fn of(
         first_page: &[ItemOffer],

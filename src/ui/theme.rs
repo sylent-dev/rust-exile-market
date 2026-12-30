@@ -113,6 +113,18 @@ pub mod color {
     pub const INSTANT_BUYOUT: Color32 = Color32::from_rgb(0x5c, 0xc8, 0xe8);
     /// An uncertain price.
     pub const WARNING: Color32 = Color32::from_rgb(0xf0, 0xb8, 0x5a);
+    /// The bars of the past days of a currency, the oldest first, the fainter the older (the mock-up,
+    /// section "A currency unfolded (26b2)").
+    pub const PAST_BARS: [Color32; 6] = [
+        Color32::from_rgb(0x20, 0x2a, 0x35),
+        Color32::from_rgb(0x25, 0x2e, 0x3a),
+        Color32::from_rgb(0x29, 0x33, 0x3f),
+        Color32::from_rgb(0x32, 0x3d, 0x4c),
+        Color32::from_rgb(0x3a, 0x48, 0x5a),
+        Color32::from_rgb(0x43, 0x52, 0x68),
+    ];
+    /// The day of a bar under the pointer: 9 % of the accent over its column.
+    pub const BAR_LIT: Color32 = Color32::from_rgba_premultiplied(22, 22, 22, 23);
     /// Every other row of the offers, on band B.
     pub const ROW_ALT: Color32 = Color32::from_rgb(0x1a, 0x20, 0x28);
     /// Every other row of a list on band A: a light veil.
@@ -298,6 +310,40 @@ pub mod text {
         fonts::numbers(19.0)
     }
 
+    /// The name of a currency, in its title.
+    #[must_use]
+    pub fn row_name() -> FontId {
+        fonts::text(13.5, Weight::ExtraBold)
+    }
+
+    /// The price of a currency, in its title.
+    #[must_use]
+    pub fn row_price() -> FontId {
+        fonts::numbers(13.5)
+    }
+
+    /// The change of a price, and the line under the name, in the title of a currency.
+    #[must_use]
+    pub fn row_detail() -> FontId {
+        fonts::text(12.0, Weight::Regular)
+    }
+
+    /// The uppercase label over a value at the right of the bars of a currency, fainter than its
+    /// value, which stands out.
+    #[must_use]
+    pub fn side_label() -> FontId {
+        fonts::text(10.0, Weight::Regular)
+    }
+
+    /// The extra space between the letters of a label at the right of the bars.
+    pub const SIDE_LABEL_LETTER_SPACING: f32 = 1.0;
+
+    /// A value at the right of the bars of a currency.
+    #[must_use]
+    pub fn side_value() -> FontId {
+        fonts::numbers(15.5)
+    }
+
     /// An amount of a list, e.g. the price of a possible unique.
     #[must_use]
     pub fn list_amount() -> FontId {
@@ -415,6 +461,11 @@ pub mod motion {
     /// the tab shown: slower and calmer than a list (the owner's choice on 2026-11-04, in step
     /// 16b2), with [`slowing`].
     pub const SLIDE: f32 = 0.22;
+
+    /// The rise of a bar of the days of a currency, and how long after the one before it each one
+    /// starts (the mock-up, section "A currency unfolded (26b2)").
+    pub const BAR: f32 = 0.32;
+    pub const BAR_STEP: f32 = 0.035;
 
     /// A motion that starts fast and slows down at its end, without overshooting: the
     /// `cubic-bezier(.22, 1, .36, 1)` of the mock-up, close to a quintic ease-out.

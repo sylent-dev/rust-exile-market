@@ -14,7 +14,7 @@ pub(super) fn league() -> League {
 }
 
 /// Prices of the league in which `item` has a fixed price whatever it is: as a unique, and as
-/// an item of the currency exchange, traded `quantity` times.
+/// an item of the currency exchange, `quantity` units of it exchanged in the hour.
 pub(super) fn prices_of(item: &Item, quantity: u32) -> PriceList {
     let price = Price {
         exalted: 1234.5,

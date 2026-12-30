@@ -9,7 +9,7 @@ use crate::league::League;
 use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::{answer, currency_search, refusal_kept_until};
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
-use crate::trade::query::Sellers;
+use crate::trade::query::{Query, Sellers};
 use crate::trade::search::{Failure, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
 
 #[test]
@@ -43,7 +43,9 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
     let clock = SystemTime::UNIX_EPOCH + Duration::from_secs(600);
     let mut desk = Desk::new(None);
     let mut searched = |seconds, at| {
-        let _ = desk.search.offers.search(currency_search(), now);
+        let _ = desk
+            .gate
+            .search(&mut desk.search.offers, currency_search(), now);
         let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 0,
@@ -206,7 +208,12 @@ impl Player {
     /// The order sent when the search block of the item shown is clicked at `at`.
     fn click(&mut self, at: Instant) -> Option<Order> {
         let search = self.clicked_search()?;
-        self.desk.search.offers.search(search, at)
+        let Desk {
+            gate,
+            search: shown,
+            ..
+        } = &mut self.desk;
+        gate.search(&mut shown.offers, search, at)
     }
 
     /// The trade site answers the order awaited with `outcome`, the next search allowed at
@@ -241,7 +248,7 @@ impl Player {
     }
 
     fn offers(&self) -> &OffersState {
-        self.desk.search.offers.state()
+        &self.desk.search.offers
     }
 }
 
@@ -265,7 +272,7 @@ fn the_hotkey_starts_the_first_search_of_an_item_to_estimate() {
     let clicked = player.clicked_search().expect("an item to search");
     assert!(clicked.query.compares_stats(), "not its base alone");
     assert_eq!(order, Some(Order::Search(clicked)));
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
 }
 
 #[test]
@@ -322,7 +329,7 @@ fn a_wait_holds_the_search_of_the_hotkey_back_until_the_next_press() {
     // Its block white again, the item copied again is searched.
     let order = player.press(&second, after(10));
     assert_eq!(order, player.clicked_search().map(Order::Search));
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
 }
 
 /// The mock-up section "The wait at the launch (22ag)": a limit of the trade site, 4m left.
@@ -377,9 +384,11 @@ fn an_answer_awaited_holds_the_search_of_the_hotkey_back() {
     assert_eq!(player.press(&rare_ring("Doom Band"), now), None);
 
     assert_eq!(player.offers(), &OffersState::Idle);
-    // The answer of the item left starts nothing for the item shown.
+    // The answer goes to the item left, and starts nothing for the item shown.
     player.site_answers(no_offers(), now);
     assert_eq!(player.offers(), &OffersState::Idle);
+    assert_eq!(player.press(&rare_ring("Woe Loop"), now), None);
+    assert!(matches!(player.offers(), OffersState::Found(_)));
 }
 
 #[test]
@@ -459,7 +468,7 @@ fn the_hotkey_searches_a_rare_that_only_a_line_of_a_tier_checked_compares() {
     let clicked = player.clicked_search().expect("an item to search");
     assert!(clicked.query.compares_stats(), "not its base alone");
     assert_eq!(order, Some(Order::Search(clicked)));
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
 }
 
 #[test]
@@ -557,7 +566,7 @@ fn the_item_shown_copied_again_while_its_search_runs_isnt_searched_twice() {
 
     assert_eq!(player.press(&ring, now), None);
 
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
     // Nor once its offers came.
     player.site_answers(no_offers(), now);
     assert_eq!(player.press(&ring, now), None);
@@ -684,4 +693,187 @@ fn a_change_of_league_after_a_failure_still_leaves_the_searches_to_a_click() {
     assert!(player.click(now).is_some());
     player.site_answers(no_offers(), now);
     assert!(player.press(&rare_ring("Grim Coil"), now).is_some());
+}
+
+#[test]
+fn a_change_of_league_forgets_the_offers_of_every_item_but_not_their_filters() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    let life = FilterKey::Stat(StatKey {
+        modifier: 0,
+        line: 0,
+    });
+    for name in ["Woe Loop", "Doom Band"] {
+        let _ = player.ctrl_c(&rare_ring(name), now);
+        player.desk.search.filters.set(life, filter(true, "25"));
+        assert!(player.click(now).is_some());
+        player.site_answers(no_offers(), now);
+    }
+    // The answer of a search of the league left belongs to no item any more.
+    let _ = player.ctrl_c(&rare_ring("Grim Coil"), now);
+    assert!(player.click(now).is_some());
+
+    player.desk.choose_league(League::new("Hardcore"));
+    player.site_answers(no_offers(), now);
+
+    for name in ["Grim Coil", "Woe Loop", "Doom Band"] {
+        let _ = player.ctrl_c(&rare_ring(name), now);
+        assert_eq!(player.offers(), &OffersState::Idle, "{name}");
+    }
+    assert_eq!(
+        player.desk.search.filters.get(life, || filter(false, "")),
+        filter(true, "25")
+    );
+}
+
+/// The texts the main window draws for the item of `desk`.
+fn drawn_texts(desk: &mut Desk) -> Vec<String> {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let i18n = Translator::new(Language::English);
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(420.0, 900.0),
+        )),
+        ..Default::default()
+    };
+    let around = Surroundings {
+        prices: PricesState::Known {
+            age: Duration::from_mins(10),
+            failure: None,
+        },
+        to_top: false,
+        window: Window::Main,
+        filter_settings: FilterSettings::default(),
+        sellers: Sellers::default(),
+        hotkey_searches: false,
+    };
+    let output = crate::ui::fixtures::run_frame(&ctx, input, |ui| {
+        let _ = desk.show_item(ui, &i18n, around);
+    });
+    crate::ui::fixtures::drawn_texts(&output.shapes)
+}
+
+/// What the window says of the offers of the item `text` after a search without account, refused,
+/// then without any offer. It is priced as the currency `exchange_id`, or has no price.
+fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
+    let none = Outcome::Found {
+        offers: Vec::new(),
+        total: 0,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    };
+    [
+        Outcome::Failed(Failure::AccountNeeded),
+        Outcome::Failed(Failure::Refused),
+        none,
+    ]
+    .map(|outcome| {
+        let now = Instant::now();
+        let mut desk = Desk::new(Some(league()));
+        let copied = CopiedItem::from_text(text).expect("an item");
+        let item = Item::parse(&copied).expect("read");
+        let copied = ClipboardEvent::Copied {
+            item: copied,
+            hotkey: None,
+        };
+        desk.take_in(copied, now);
+        let mut prices = prices_of(&item, 40);
+        prices.uniques.clear();
+        match exchange_id {
+            Some(id) => id.clone_into(&mut prices.currencies[0].exchange_id),
+            None => prices.currencies.clear(),
+        }
+        let _ = desk.apply_market(MarketEvent::Prices(prices), &[]);
+        assert_eq!(
+            desk.session.fixed_price(&item).is_ok(),
+            exchange_id.is_some()
+        );
+        let search = desk
+            .shown_search(FilterSettings::default(), Sellers::default())
+            .expect("a search");
+        assert!(matches!(search.query, Query::Items(_)));
+        let order = desk.gate.search(&mut desk.search.offers, search, now);
+        assert!(order.is_some(), "the search is allowed");
+        let answered = SearchEvent::Answered(answer(outcome, now));
+        desk.apply_search_event(answered, SystemTime::now());
+        let texts = drawn_texts(&mut desk);
+        assert_eq!(
+            texts.iter().any(|text| text == "Check on trade"),
+            exchange_id.is_none(),
+            "the pill"
+        );
+        let title = texts.iter().position(|text| text == "OFFERS");
+        texts[title.expect("the offers") + 1..].to_vec()
+    })
+}
+
+const ACCOUNT: &str = "The trade site asks for an account.";
+const SEARCHED: &str = "searched just now";
+const REFUSED: &str = "The trade site refused this search.";
+const LINK_HINT: &str =
+    "Exile Market searches without one. See the offers in your browser, with Check on trade.";
+
+/// The trade site lists a lineage gem among its items, not on its exchange: its offers are searched
+/// as those of an item, under the block of a currency, which has neither filter nor link.
+#[test]
+fn the_offers_of_a_lineage_gem_name_nothing_its_block_lacks() {
+    let gem = "Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve";
+
+    let [account, refused, none] = hints_of(gem, Some("garukhans-resolve"));
+
+    assert_eq!(account, [ACCOUNT, "Exile Market searches without one."]);
+    assert_eq!(refused, [REFUSED, "If it happens again, report it."]);
+    assert_eq!(none, [SEARCHED, "No offer for this item."]);
+}
+
+/// Without a price, a lineage gem has the block of an item, as another support gem and a currency
+/// missing from the exchange: a link, and no filter.
+#[test]
+fn the_offers_of_an_item_without_filter_name_its_link_alone() {
+    for item in [
+        "Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve",
+        "Item Class: Support Gems\nRarity: Gem\nScattershot",
+        "Item Class: Stackable Currency\nRarity: Currency\nUnknown Orb of Nothing",
+    ] {
+        let [account, refused, none] = hints_of(item, None);
+
+        assert_eq!(account, [ACCOUNT, LINK_HINT], "{item}");
+        assert_eq!(
+            refused,
+            [REFUSED, "If it happens again, report it."],
+            "{item}"
+        );
+        assert_eq!(none, [SEARCHED, "No offer for this item."], "{item}");
+    }
+}
+
+/// A stat, or the tag of a state alone.
+#[test]
+fn the_offers_of_an_item_with_a_filter_name_it() {
+    for item in [
+        rare_ring("Woe Loop").text(),
+        "Item Class: Support Gems\nRarity: Gem\nScattershot\n--------\nCorrupted",
+    ] {
+        let [account, refused, none] = hints_of(item, None);
+
+        assert_eq!(account, [ACCOUNT, LINK_HINT], "{item}");
+        assert_eq!(
+            refused,
+            [
+                REFUSED,
+                "Uncheck a filter and search again. If it happens again, report it."
+            ],
+            "{item}"
+        );
+        assert_eq!(
+            none,
+            [
+                SEARCHED,
+                "No offer with these filters.",
+                "Uncheck a stat or lower a minimum, then search again."
+            ],
+            "{item}"
+        );
+    }
 }

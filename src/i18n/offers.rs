@@ -24,6 +24,14 @@ pub struct Linked {
     pub link: Range<usize>,
 }
 
+impl Linked {
+    /// The sentence `text`, without a link.
+    #[must_use]
+    pub fn without_link(text: String) -> Self {
+        Self { text, link: 0..0 }
+    }
+}
+
 impl Translator {
     /// The state of the trade site in the status bar: the age of its last search.
     #[must_use]
@@ -59,14 +67,24 @@ impl Translator {
         self.format(id, Some(&args))
     }
 
-    /// That a search among `sellers` found no offer: "online" when the sellers are all
-    /// online.
+    /// That a search among `sellers` with filters found no offer: "online" when the sellers are
+    /// all online.
     #[must_use]
     pub fn offers_none(&self, sellers: Sellers) -> String {
         self.text(if sellers.are_online() {
             Message::OffersNoneOnline
         } else {
             Message::OffersNone
+        })
+    }
+
+    /// The same for an item without filters.
+    #[must_use]
+    pub fn offers_none_of_item(&self, sellers: Sellers) -> String {
+        self.text(if sellers.are_online() {
+            Message::OffersNoneOfItemOnline
+        } else {
+            Message::OffersNoneOfItem
         })
     }
 
@@ -94,15 +112,6 @@ impl Translator {
     #[must_use]
     pub fn offers_report_hint(&self) -> Linked {
         self.linked(OFFERS_REPORT_HINT, OFFERS_REPORT)
-    }
-
-    /// Where to see the offers the trade site gives to an account only: nothing to report.
-    #[must_use]
-    pub fn offers_account_hint(&self) -> Linked {
-        Linked {
-            text: self.text(Message::OffersAccountHint),
-            link: 0..0,
-        }
     }
 
     /// What to do after a search with filters the trade site turned down, its words that open the bug

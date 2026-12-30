@@ -1,8 +1,9 @@
 //! The amounts of currency, the numbers and the tiers as the window writes them, the same in
 //! every language: a point before the decimals, no thousands separator, `K` and `M` for the
-//! large amounts, `T` before a tier.
+//! large amounts, `T` before a tier, a real minus sign.
 
-use crate::price::Orb;
+use crate::price::in_orbs::UnitPrice;
+use crate::price::{Direction, Orb, Trend};
 
 /// `value` of `currency`, e.g. `12.4`, `182`, `1.3K`, `125K`, `1.2M`. At most three
 /// significant digits and two decimals, without trailing zeros; the Exalted Orbs, worth
@@ -24,6 +25,63 @@ pub fn amount(value: f64, currency: Orb) -> String {
 #[must_use]
 pub fn gold(value: f64) -> String {
     written(value, FromTen::Whole)
+}
+
+/// The abbreviation of `orb`, after an amount of it: `div`, `c`, `ex`.
+#[must_use]
+pub fn orb(orb: Orb) -> &'static str {
+    match orb {
+        Orb::Divine => "div",
+        Orb::Chaos => "c",
+        Orb::Exalted => "ex",
+    }
+}
+
+/// After the units that make one orb: `347 = 1`.
+pub const TURNED_AROUND: &str = " = 1";
+
+/// `price`, in `currency`, without the orb: `5.24`, and `347 = 1` when it is turned around.
+#[must_use]
+pub fn unit_price(price: UnitPrice, currency: Orb) -> String {
+    match price {
+        UnitPrice::Orbs(orbs) => amount(orbs, currency),
+        UnitPrice::UnitsForOne(units) => format!("{}{TURNED_AROUND}", amount(units, currency)),
+    }
+}
+
+/// Units of a currency exchanged, written as an amount without decimals from 10: `125K`, `3`.
+#[must_use]
+pub fn units(count: u64) -> String {
+    #[expect(clippy::cast_precision_loss, reason = "three digits of it are written")]
+    written(count as f64, FromTen::Whole)
+}
+
+/// `count` units exchanged in an hour: `125K/h`.
+#[must_use]
+pub fn hourly_units(count: u32) -> String {
+    format!("{}/h", units(count.into()))
+}
+
+/// The change of `trend` in percent, with its sign: `+4%`, `−34%`, `0%` for a stable price.
+#[must_use]
+pub fn change(trend: Trend) -> String {
+    match trend.direction() {
+        Direction::Rise => format!("+{}%", percent(trend.change)),
+        Direction::Fall => format!("−{}%", percent(trend.change)),
+        Direction::Stable => "0%".to_owned(),
+    }
+}
+
+/// The size of `change` in percent, rounded, without its sign: 4 for `0.044`.
+#[must_use]
+pub fn percent(change: f64) -> u32 {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a positive change, capped"
+    )]
+    let percent = (change.abs() * 100.0).round().clamp(0.0, 1e6) as u32;
+    percent
 }
 
 /// How an amount from 10 to 100 is written.
@@ -137,6 +195,41 @@ mod tests {
         assert_eq!(gold(19_593.0), "19.6K");
         assert_eq!(gold(950.4), "950");
         assert_eq!(gold(12.5), "13");
+    }
+
+    #[test]
+    fn a_unit_price_turned_around_says_how_many_make_one_orb() {
+        assert_eq!(unit_price(UnitPrice::Orbs(5.243), Orb::Exalted), "5.24");
+        let turned = |units, orb| unit_price(UnitPrice::UnitsForOne(units), orb);
+        assert_eq!(turned(4.2, Orb::Exalted), "4.2 = 1");
+        assert_eq!(turned(346.6, Orb::Divine), "347 = 1");
+    }
+
+    #[test]
+    fn the_units_exchanged_are_whole_from_ten() {
+        assert_eq!(hourly_units(0), "0/h");
+        assert_eq!(hourly_units(3), "3/h");
+        assert_eq!(hourly_units(180), "180/h");
+        assert_eq!(hourly_units(125_400), "125K/h");
+        // The Chaos Orbs exchanged on 2026-12-27.
+        assert_eq!(units(423_000_000), "423M");
+    }
+
+    #[test]
+    fn a_change_is_rounded_to_a_whole_percent_with_its_sign() {
+        let written = |of| {
+            change(Trend {
+                change: of,
+                days: 7,
+            })
+        };
+
+        assert_eq!(written(0.044), "+4%");
+        assert_eq!(written(-0.106), "−11%");
+        assert_eq!(written(12.3), "+1230%");
+        // Under 1 %, a stable price, though it rounds to 1.
+        assert_eq!(written(0.006), "0%");
+        assert_eq!(written(-0.006), "0%");
     }
 
     #[test]

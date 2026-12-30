@@ -46,6 +46,20 @@ impl History {
         Some(Self { today, days })
     }
 
+    /// The day under way when the prices were read.
+    #[must_use]
+    pub fn today(&self) -> Day {
+        self.today
+    }
+
+    /// The units exchanged on the day `days_ago`; 0 when the price database doesn't give it.
+    #[must_use]
+    pub fn units(&self, days_ago: u32) -> u64 {
+        self.prices()
+            .find(|(other, _)| *other == days_ago)
+            .map_or(0, |(_, day)| day.quantity)
+    }
+
     /// The prices known, the most recent first, each with how many days ago it was.
     pub fn prices(&self) -> impl Iterator<Item = (u32, DayPrice)> {
         self.days

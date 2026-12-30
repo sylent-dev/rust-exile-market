@@ -1,41 +1,24 @@
-//! The offers of the trade site for the item shown: the searches the player asks, by a click
-//! or by the price-check hotkey, their answers, and the waiting time before the next search,
-//! which applies to every item and to both ways of asking. The offers of an item left are
-//! given to be remembered with it, and shown again when it comes back.
-//!
-//! One order at a time: no order is sent while the answer of the previous one hasn't come,
-//! so that each answer is known to answer the last order, and to belong to the item shown or
-//! to an item copied before it.
+//! The offers of the trade site for one item: its search, asked by a click or by the price-check
+//! hotkey, and what its answer gave. They are remembered with their item, whose answer comes to
+//! it even once the player went to another one; the orders and the waiting time before the next
+//! search, which apply to every item, are in [`crate::search_gate`].
 
-use std::time::{Duration, Instant, SystemTime};
+use std::time::SystemTime;
 
 use crate::filters::Property;
 use crate::item::{Catalyst, Item};
-use crate::trade::UnreadLimits;
 use crate::trade::offers::ItemOffer;
-use crate::trade::search::{
-    Answer, Failure, Order, Outcome, Rest, Search, WaitCause, WaitsAtLaunch,
-};
+use crate::trade::search::{Failure, Outcome, Rest, Search, WaitCause};
 
-/// A wait before the next search longer than this is told, whatever asks it: the limits of
-/// the trade site or one of its refusals, beyond the usual interval between two searches.
-const LONG_WAIT: Duration = Duration::from_mins(1);
-
-/// Whether `wait`, before the next search, is long enough to be told: more than a minute.
-#[must_use]
-pub fn is_long_wait(wait: Duration) -> bool {
-    wait > LONG_WAIT
-}
-
-/// What the offers block shows for the item shown.
+/// What the offers block shows for an item.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum OffersState {
-    /// No search shown for this item: none asked; or the item was left while its search ran,
-    /// had failed or was held back by a wait, and came back ([`Offers::swap`]); or the league
-    /// changed since ([`Offers::clear`]).
+    /// No search shown for this item: none asked; or the item came back after a search that
+    /// failed or was held back by a wait ([`OffersState::back`]); or the league changed since.
     #[default]
     Idle,
-    Searching,
+    /// Its search is asked, and its answer awaited.
+    Searching(Box<Search>),
     /// The search was answered with its offers, maybe none.
     Found(ItemOffers),
     /// The search failed, for this reason.
@@ -45,10 +28,10 @@ pub enum OffersState {
 }
 
 impl OffersState {
-    /// What the block shows after `outcome`, the answer at `now` to `search`; nothing new for
-    /// next offers, which don't answer a search.
-    fn after_search(search: Search, outcome: Outcome, now: SystemTime) -> Option<Self> {
-        Some(match outcome {
+    /// What the block shows after `outcome`, the answer at `now` to `search`; as before any search
+    /// for next offers, which don't answer one.
+    fn after_search(search: Box<Search>, outcome: Outcome, now: SystemTime) -> Self {
+        match outcome {
             Outcome::Found {
                 offers,
                 total,
@@ -59,16 +42,108 @@ impl OffersState {
                 total,
                 rest,
                 next: NextOffers::NotAwaited,
-                search: Box::new(search),
+                search,
                 searched: now,
             }),
             Outcome::Failed(failure) => Self::Failed(failure),
             Outcome::Limited { cause, .. } => Self::Limited(cause),
             Outcome::More { .. } => {
                 log::warn!("Trade site: next offers answered a search");
-                return None;
+                Self::Idle
             }
-        })
+        }
+    }
+
+    /// An order of this item waits for its answer: its search, or its next offers.
+    #[must_use]
+    pub fn awaits_an_answer(&self) -> bool {
+        match self {
+            Self::Searching(_) => true,
+            Self::Found(items) => items.next == NextOffers::Loading,
+            Self::Idle | Self::Failed(_) | Self::Limited(_) => false,
+        }
+    }
+
+    /// The offers left of the search, to ask the next ones, which are awaited from then on; none
+    /// without any left. For the [gate](crate::search_gate) alone, which lets one order be awaited
+    /// at a time.
+    pub fn ask_next(&mut self) -> Option<Rest> {
+        match self {
+            Self::Found(items) if !items.rest.is_empty() => {
+                items.next = NextOffers::Loading;
+                Some(items.rest.clone())
+            }
+            Self::Found(_)
+            | Self::Idle
+            | Self::Searching(_)
+            | Self::Failed(_)
+            | Self::Limited(_) => None,
+        }
+    }
+
+    /// Takes in `outcome`, the answer received at `now` to the order these offers await. For the
+    /// [gate](crate::search_gate) alone, which gives it to the offers that asked: those of an item
+    /// it isn't given would await it for good.
+    pub fn take_in(&mut self, outcome: Outcome, now: SystemTime) {
+        *self = match std::mem::take(self) {
+            Self::Searching(search) => Self::after_search(search, outcome, now),
+            Self::Found(mut items) => {
+                items.take_next(outcome);
+                Self::Found(items)
+            }
+            unasked @ (Self::Idle | Self::Failed(_) | Self::Limited(_)) => {
+                log::warn!("Trade site: an answer to an item that asked nothing");
+                unasked
+            }
+        };
+    }
+
+    /// These offers as their item shows them when it comes back: a failure or a wait belongs to
+    /// the moment it was told, but the offers found stay, and an answer still awaited too.
+    #[must_use]
+    pub fn back(self) -> Self {
+        match self {
+            Self::Found(mut items) => {
+                if items.next.failure().is_some() {
+                    items.next = NextOffers::NotAwaited;
+                }
+                Self::Found(items)
+            }
+            Self::Failed(_) | Self::Limited(_) => Self::Idle,
+            Self::Idle | Self::Searching(_) => self,
+        }
+    }
+
+    /// The search that found the offers shown, which Check on trade of the tooltip of
+    /// an offer opens narrowed to its seller.
+    #[must_use]
+    pub fn found_by(&self) -> Option<&Search> {
+        match self {
+            Self::Found(items) => Some(&items.search),
+            Self::Idle | Self::Searching(_) | Self::Failed(_) | Self::Limited(_) => None,
+        }
+    }
+
+    /// The kind of the quality of a catalyst of `item`, the item shown, when its offers shown
+    /// were searched with its quality: the trade site searches a quality of any kind, so the
+    /// offers of another kind aren't counted.
+    #[must_use]
+    pub fn searched_catalyst(&self, item: &Item) -> Option<Catalyst> {
+        let Self::Found(items) = self else {
+            return None;
+        };
+        if !items.search.query.searches(Property::Quality) {
+            return None;
+        }
+        item.quality_kind()?.catalyst
+    }
+
+    /// The offers shown are those of a search of items that compared the stats of the item, not
+    /// only its base: without, they are any items of its base, and give no estimate of a rare
+    /// or magic item.
+    #[must_use]
+    pub fn compared_stats(&self) -> bool {
+        matches!(self, Self::Found(items) if items.search.query.compares_stats())
     }
 }
 
@@ -130,294 +205,6 @@ impl NextOffers {
         match self {
             Self::Failed(failure) => Some(failure),
             Self::NotAwaited | Self::Loading => None,
-        }
-    }
-}
-
-/// The kinds of orders.
-#[derive(Debug, Clone, PartialEq)]
-enum PendingOrder {
-    Search(Search),
-    More,
-}
-
-/// The order waiting for its answer.
-#[derive(Debug, Clone, PartialEq)]
-struct Pending {
-    order: PendingOrder,
-    /// Asked for the item shown: no item was copied since.
-    shown: bool,
-}
-
-/// The offers of the item shown, and the searches.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Offers {
-    state: OffersState,
-    pending: Option<Pending>,
-    /// When the next search may be sent, as the thread of the searches told it: at its start,
-    /// then with each answer; any time until it tells.
-    next_search: Option<Instant>,
-    /// When the last search was answered with its offers.
-    last_search: Option<SystemTime>,
-    /// What the trade site told of its limits that couldn't be read, as the last answer
-    /// knew it; nothing before the first answer.
-    unread_limits: UnreadLimits,
-    /// The thread of the searches is gone: no answer will come, and no order is sent.
-    lost: bool,
-    /// The last request the searches sent to the trade site failed or was refused, or the
-    /// wait of a refusal kept from the last launch still ran at this one: until the trade
-    /// site answers a search or a fetch again, even with no offer, each search is left to a
-    /// click ([`Self::search_by_hotkey`]). Not for a refusal met during the session by the
-    /// download of the item names or by another Exile Market (`specs.md`, The first search
-    /// started by the hotkey).
-    left_to_a_click: bool,
-}
-
-impl Offers {
-    /// What the trade site told of its limits that the searches couldn't read, since the
-    /// launch: for the bug report.
-    #[must_use]
-    pub fn unread_limits(&self) -> &UnreadLimits {
-        &self.unread_limits
-    }
-
-    /// What the offers block shows.
-    #[must_use]
-    pub fn state(&self) -> &OffersState {
-        &self.state
-    }
-
-    /// The search that found the offers shown, which Check on trade of the tooltip of
-    /// an offer opens narrowed to its seller.
-    #[must_use]
-    pub fn found_by(&self) -> Option<&Search> {
-        match &self.state {
-            OffersState::Found(items) => Some(&items.search),
-            OffersState::Idle
-            | OffersState::Searching
-            | OffersState::Failed(_)
-            | OffersState::Limited(_) => None,
-        }
-    }
-
-    /// The kind of the quality of a catalyst of `item`, the item shown, when its offers shown
-    /// were searched with its quality: the trade site searches a quality of any kind, so the
-    /// offers of another kind aren't counted.
-    #[must_use]
-    pub fn searched_catalyst(&self, item: &Item) -> Option<Catalyst> {
-        let OffersState::Found(items) = &self.state else {
-            return None;
-        };
-        if !items.search.query.searches(Property::Quality) {
-            return None;
-        }
-        item.quality_kind()?.catalyst
-    }
-
-    /// The offers shown are those of a search of items that compared the stats of the item, not
-    /// only its base: without, they are any items of its base, and give no estimate of a rare
-    /// or magic item.
-    #[must_use]
-    pub fn compared_stats(&self) -> bool {
-        matches!(&self.state, OffersState::Found(items) if items.search.query.compares_stats())
-    }
-
-    /// When the last search was answered with its offers, for any item.
-    #[must_use]
-    pub fn last_search(&self) -> Option<SystemTime> {
-        self.last_search
-    }
-
-    /// The offers shown were searched in another league: none until the next search, and the
-    /// answer of an order asked before will change nothing.
-    pub fn clear(&mut self) {
-        let _ = self.swap(OffersState::Idle);
-    }
-
-    /// Another item is shown, with `back`, the offers it had when it was left, or none: the
-    /// offers of the item left, to show again when it comes back. The answer of an order of the
-    /// item left will change nothing, so that a search or more offers asked for it come back as
-    /// never asked.
-    #[must_use]
-    pub fn swap(&mut self, back: OffersState) -> OffersState {
-        if let Some(pending) = &mut self.pending {
-            pending.shown = false;
-        }
-        match std::mem::replace(&mut self.state, back) {
-            OffersState::Found(items) => OffersState::Found(ItemOffers {
-                next: NextOffers::NotAwaited,
-                ..items
-            }),
-            // A failure belongs to the moment it was told.
-            OffersState::Idle
-            | OffersState::Searching
-            | OffersState::Failed(_)
-            | OffersState::Limited(_) => OffersState::Idle,
-        }
-    }
-
-    /// No order may be sent: the answer of the last one hasn't come, or the thread of the
-    /// searches is gone.
-    #[must_use]
-    pub fn busy(&self) -> bool {
-        self.pending.is_some() || self.lost
-    }
-
-    /// How long to wait at `now` before the limits allow a search, once the offers are no
-    /// longer [busy](Self::busy).
-    #[must_use]
-    pub fn wait(&self, now: Instant) -> Duration {
-        self.next_search
-            .map_or(Duration::ZERO, |next| next.saturating_duration_since(now))
-    }
-
-    /// Asks `search` at `now`: the order to send, or `None` when it isn't allowed yet.
-    #[must_use]
-    pub fn search(&mut self, search: Search, now: Instant) -> Option<Order> {
-        if self.busy() || !self.wait(now).is_zero() {
-            return None;
-        }
-        self.pending = Some(Pending {
-            order: PendingOrder::Search(search.clone()),
-            shown: true,
-        });
-        self.state = OffersState::Searching;
-        Some(Order::Search(search))
-    }
-
-    /// Asks `search` at `now` for the price-check hotkey, which no click asked: as
-    /// [`Self::search`], and never from a failure or a refusal of the trade site until it
-    /// answers a search or a fetch again, whatever the item copied. The hotkey then sends
-    /// nothing by itself to a trade site that may be turning the application down: a click
-    /// searches.
-    #[must_use]
-    pub fn search_by_hotkey(&mut self, search: Search, now: Instant) -> Option<Order> {
-        if self.left_to_a_click {
-            return None;
-        }
-        self.search(search, now)
-    }
-
-    /// Each search is left to a click: the last request the searches sent to the trade site
-    /// failed or was refused, or a refusal of the last launch still held at this one
-    /// ([`Self::search_by_hotkey`]).
-    #[must_use]
-    pub fn left_to_a_click(&self) -> bool {
-        self.left_to_a_click
-    }
-
-    /// Asks the next offers of the search: the order to send, or `None` when none is left or
-    /// an answer is awaited.
-    #[must_use]
-    pub fn more(&mut self) -> Option<Order> {
-        let busy = self.busy();
-        match &mut self.state {
-            OffersState::Found(items) if !busy && !items.rest.is_empty() => {
-                items.next = NextOffers::Loading;
-                self.pending = Some(Pending {
-                    order: PendingOrder::More,
-                    shown: true,
-                });
-                Some(Order::More(items.rest.clone()))
-            }
-            OffersState::Found(_)
-            | OffersState::Idle
-            | OffersState::Searching
-            | OffersState::Failed(_)
-            | OffersState::Limited(_) => None,
-        }
-    }
-
-    /// The thread of the searches is gone: the order waiting for its answer won't get one,
-    /// and no order is sent any more.
-    pub fn thread_lost(&mut self) {
-        self.lost = true;
-        if self.pending.take().is_some_and(|pending| pending.shown) {
-            self.state = OffersState::Failed(Failure::Unreachable);
-        }
-    }
-
-    /// Holds the searches back until `next_search` at least: nothing the thread of the
-    /// searches tells shortens a wait told before.
-    fn hold_until(&mut self, next_search: Instant) {
-        self.next_search = self.next_search.max(Some(next_search));
-    }
-
-    /// Takes in the waiting time told by `answer` to the `pending` order.
-    fn wait_after(&mut self, answer: &Answer, pending: Option<&Pending>) {
-        let mut next_search = answer.next_search;
-        // Nothing is sent before the end of the wait, whatever the limits known. The limits of
-        // the fetch of more offers are already in those of the searches.
-        let asked_more = pending.is_some_and(|pending| matches!(pending.order, PendingOrder::More));
-        if let Outcome::Limited { until, .. } = answer.outcome
-            && !asked_more
-        {
-            next_search = next_search.max(until);
-        }
-        self.hold_until(next_search);
-    }
-
-    /// Whether each search is left to a click once the searches answered `outcome`: from a
-    /// failure or a refusal of the trade site, until it answers a search or a fetch again, even
-    /// with no offer.
-    fn left_to_a_click_after(&self, outcome: &Outcome) -> bool {
-        match outcome {
-            Outcome::Found { .. } | Outcome::More { .. } => false,
-            Outcome::Failed(_) => true,
-            Outcome::Limited { cause, .. } => match cause {
-                WaitCause::TooManyRequests | WaitCause::Forbidden => true,
-                // The searches sent nothing: a wait they knew, or the wait of a refusal met
-                // elsewhere during the session (the download of the item names, another Exile
-                // Market), which their answer doesn't tell apart. The second one leaves the
-                // hotkey free: a risk the owner accepted (`docs/trade-site-usage.md`,
-                // Guardrails).
-                WaitCause::Limits => self.left_to_a_click,
-            },
-        }
-    }
-
-    /// Takes in the waits the last launch left, which the thread of the searches tells at
-    /// its start: the block shows them from the first item copied, and a refusal whose wait
-    /// still runs leaves each search to a click, as one of this launch does. The order
-    /// awaited, if one was asked before the thread told them, keeps its answer to come.
-    pub fn apply_waits_at_launch(&mut self, waits: WaitsAtLaunch) {
-        self.hold_until(waits.next_search);
-        self.left_to_a_click |= waits.refusal_wait_runs;
-    }
-
-    /// Takes in the answer of the last order, received at `now`.
-    pub fn apply(&mut self, answer: Answer, now: SystemTime) {
-        let pending = self.pending.take();
-        // The waiting time first, whatever the order: it keeps the account of the player safe.
-        self.wait_after(&answer, pending.as_ref());
-        // Whatever the order too: the answer tells all of it since the launch.
-        self.unread_limits = answer.unread_limits;
-        // And whatever the item the order was for: it tells how the trade site answers.
-        self.left_to_a_click = self.left_to_a_click_after(&answer.outcome);
-        if matches!(answer.outcome, Outcome::Found { .. }) {
-            self.last_search = Some(now);
-        }
-        let Some(pending) = pending else {
-            log::warn!("Trade site: an answer without an order");
-            return;
-        };
-        if !pending.shown {
-            return;
-        }
-        match pending.order {
-            PendingOrder::Search(search) => {
-                if let Some(state) = OffersState::after_search(search, answer.outcome, now) {
-                    self.state = state;
-                }
-            }
-            PendingOrder::More => {
-                // The offers are shown while their next ones are asked.
-                let OffersState::Found(items) = &mut self.state else {
-                    log::warn!("Trade site: next offers answered while no offers are shown");
-                    return;
-                };
-                items.take_next(answer.outcome);
-            }
         }
     }
 }

@@ -243,7 +243,7 @@ fn an_offer_of_a_currency_shows_the_price_of_one_unit_and_the_size_of_its_stack(
 #[test]
 fn an_offer_in_a_currency_the_estimate_doesnt_count_is_marked_for_an_item_priced_by_its_offers() {
     // A Lesser Charging Rune priced on one trade, a Wombgift without price, and an Orb of
-    // Annulment priced on enough trades.
+    // Annulment priced on enough units exchanged.
     let currencies = [
         crate::price::CurrencyPrice {
             name: "Lesser Charging Rune".to_owned(),

@@ -1,7 +1,7 @@
 use super::*;
 use crate::language::Language;
 use crate::offers_state::fixtures::{
-    after, currency_search, currency_search_from, item_search, item_search_among,
+    SearchedItem, after, currency_search, currency_search_from, item_search, item_search_among,
     refusal_kept_until,
 };
 use crate::price::Orb;
@@ -106,18 +106,18 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     use crate::trade::search::{Failure, Outcome};
 
     let now = Instant::now();
-    // The offers once the trade site answered a search with each of `outcomes` in turn.
+    // The gate once the trade site answered a search with each of `outcomes` in turn.
     let answered = |outcomes: Vec<Outcome>| {
-        let mut offers = Offers::default();
+        let mut item = SearchedItem::default();
         for outcome in outcomes {
-            let _ = offers.search(item_search(), now);
-            offers.apply(answer(outcome, after(now, 0)), SystemTime::UNIX_EPOCH);
+            let _ = item.search(item_search(), now);
+            item.apply(answer(outcome, after(now, 0)), SystemTime::UNIX_EPOCH);
         }
-        offers
+        item.gate
     };
-    let line = |language, offers: &Offers, hotkey_searches| {
+    let line = |language, gate: &SearchGate, hotkey_searches| {
         let i18n = Translator::new(language);
-        search_hint(&i18n, offers, Duration::ZERO, hotkey_searches)
+        search_hint(&i18n, gate, Duration::ZERO, hotkey_searches)
     };
     let per_click = "One search per click, within the limits of the trade site.";
     let failed = answered(vec![Outcome::Failed(Failure::Unreachable)]);
@@ -128,7 +128,7 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     };
 
     assert_eq!(
-        line(Language::English, &Offers::default(), true),
+        line(Language::English, &SearchGate::default(), true),
         (per_click.to_owned(), color::FAINT)
     );
     // The last search failed: the hotkey that would search doesn't, in the same faint text.
@@ -155,14 +155,14 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
 fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_one() {
     let now = Instant::now();
     let minutes = Duration::from_mins;
-    // The offers at a launch where the wait of a refusal still runs: left to a click.
-    let mut refused = Offers::default();
+    // The gate at a launch where the wait of a refusal still runs: left to a click.
+    let mut refused = SearchGate::default();
     refused.apply_waits_at_launch(refusal_kept_until(now + minutes(28)));
-    let free = Offers::default();
-    let line = |offers: &Offers, wait, hotkey_searches| {
+    let free = SearchGate::default();
+    let line = |gate: &SearchGate, wait, hotkey_searches| {
         search_hint(
             &Translator::new(Language::English),
-            offers,
+            gate,
             wait,
             hotkey_searches,
         )
@@ -216,7 +216,7 @@ fn found_by(search: Search, total: u64) -> ItemOffers {
 fn no_offer_says_online_only_when_every_seller_searched_is_online() {
     let i18n = Translator::new(Language::English);
     let none = |list: &List| -> Vec<String> {
-        results_messages(&i18n, list, Duration::ZERO)
+        results_messages(&i18n, list, SearchHelp::FiltersAndLink, Duration::ZERO)
             .into_iter()
             .map(|(message, _)| message)
             .collect()
@@ -236,7 +236,7 @@ fn a_long_wait_is_told_over_the_list_before_that_no_offer_is_left() {
     let i18n = Translator::new(Language::English);
     let items = found_among(Sellers::default(), 0);
     let list = List::of_items(&items, &[], None);
-    let messages = |wait| results_messages(&i18n, &list, wait);
+    let messages = |wait| results_messages(&i18n, &list, SearchHelp::FiltersAndLink, wait);
     let limit = "Trade site limit reached: next search in 4m.".to_owned();
 
     let long = messages(Duration::from_mins(4));
@@ -319,10 +319,15 @@ fn an_empty_search_of_a_currency_advises_no_filter_and_tells_its_floor() {
     let messages = |floor, language| {
         let none = found_by(currency_search_from(floor), 0);
         let list = List::of_currency(&none, &[]);
-        results_messages(&Translator::new(language), &list, Duration::ZERO)
-            .into_iter()
-            .map(|(message, _)| message)
-            .collect::<Vec<_>>()
+        results_messages(
+            &Translator::new(language),
+            &list,
+            SearchHelp::Nothing,
+            Duration::ZERO,
+        )
+        .into_iter()
+        .map(|(message, _)| message)
+        .collect::<Vec<_>>()
     };
     let floor = Some(OffersFloor {
         orb: Orb::Chaos,
@@ -348,37 +353,45 @@ fn an_empty_search_of_a_currency_advises_no_filter_and_tells_its_floor() {
 }
 
 #[test]
-fn a_refused_search_of_a_currency_advises_no_filter() {
+fn a_failed_search_of_a_currency_advises_neither_a_filter_nor_its_link() {
     use crate::http::HttpError;
 
-    let lines = |language, status, kind| {
+    let lines = |language, status, help| {
         let failure = Failure::of(&HttpError::Request(ureq::Error::StatusCode(status)));
-        let ((line, tint), hint) = failure_lines(&Translator::new(language), failure, kind);
+        let ((line, tint), hint) = failure_lines(&Translator::new(language), failure, help);
         assert_eq!(tint, color::WARNING);
         [line, hint.expect("a hint").text]
     };
-    let english = |status, kind| lines(Language::English, status, kind);
+    let english = |status, help| lines(Language::English, status, help);
     let refused = "The trade site refused this search.";
-    let account = [
-        "The trade site asks for an account.",
-        "Exile Market searches without one. See the offers in your browser, with Check on trade.",
-    ];
+    let account = "The trade site asks for an account.";
 
     assert_eq!(
-        english(400, SearchKind::Items),
+        english(400, SearchHelp::FiltersAndLink),
         [
             refused,
             "Uncheck a filter and search again. If it happens again, report it."
         ]
     );
     assert_eq!(
-        english(400, SearchKind::Currency),
+        english(400, SearchHelp::Nothing),
         [refused, "If it happens again, report it."]
     );
-    assert_eq!(english(401, SearchKind::Currency), account);
-    assert_eq!(english(401, SearchKind::Items), account);
     assert_eq!(
-        lines(Language::French, 401, SearchKind::Currency),
+        english(401, SearchHelp::FiltersAndLink),
+        [
+            account,
+            "Exile Market searches without one. See the offers in your browser, with Check on \
+             trade."
+        ]
+    );
+    // It has no Check on trade.
+    assert_eq!(
+        english(401, SearchHelp::Nothing),
+        [account, "Exile Market searches without one."]
+    );
+    assert_eq!(
+        lines(Language::French, 401, SearchHelp::FiltersAndLink),
         [
             "Le site d'échange demande un compte.",
             "Exile Market cherche sans compte. Voyez les offres dans votre navigateur, avec \

@@ -3,14 +3,14 @@
 //! site arrive (with the tiers of an item copied from the in-game trade), and the offers.
 
 use super::*;
-use crate::item::{Affix, ModifierKind};
+use crate::item::{Affix, CopiedItem, ModifierKind, ParseError};
 use crate::item_names::fixtures::item_names;
 use crate::language::Language;
 use crate::league::LeagueMode;
 use crate::price::fixtures::price_list;
 use crate::price::offers_floor::OffersFloor;
 use crate::price::{Orb, Rates};
-use crate::trade::query::{CurrencyQuery, Query};
+use crate::trade::query::{CurrencyQuery, Query, SearchFilters, SearchKind, Sellers};
 
 fn leagues(ids: &[&str]) -> MarketEvent {
     MarketEvent::Leagues(Leagues::new(ids.iter().map(|&id| League::new(id))))
@@ -769,7 +769,8 @@ fn a_magic_item_copied_from_the_in_game_trade_gets_its_tiers_once_the_names_tell
     assert_eq!(damage, Some(ModifierKind::Explicit(None)));
 }
 
-/// The trade site asks for an account on its currency exchange, which its link still opens.
+/// The trade site asks for an account on its currency exchange, and a currency is bought at once at
+/// that of the game: no link.
 #[test]
 fn a_currency_copied_in_french_is_searched_among_the_items_by_its_english_name() {
     let mut session = session();
@@ -787,9 +788,6 @@ fn a_currency_copied_in_french_is_searched_among_the_items_by_its_english_name()
     let search = trade
         .search(SearchFilters::default(), Sellers::InstantBuyout)
         .expect("a search");
-    let url = trade
-        .url(SearchFilters::default(), Sellers::default())
-        .expect("a link");
 
     assert_eq!(search.language, Language::English);
     assert_eq!(search.league, League::new("Forbidden Rites"));
@@ -805,14 +803,16 @@ fn a_currency_copied_in_french_is_searched_among_the_items_by_its_english_name()
         })
     );
     assert_eq!(trade.search_kind(), Some(SearchKind::Currency));
-    assert!(
-        url.starts_with("https://fr.pathofexile.com/trade2/exchange/poe2/"),
-        "{url}"
+    assert_eq!(trade.exchange_id(), Some("transmute"));
+    assert!(!trade.is_tradable());
+    assert_eq!(
+        trade.url(SearchFilters::default(), Sellers::default()),
+        None
     );
 }
 
 #[test]
-fn the_exalted_orb_has_a_link_and_no_search() {
+fn the_exalted_orb_has_no_search() {
     let mut session = session();
     let mut league = prices("Forbidden Rites", now());
     league.currencies = price_list(&[("exalted", 1.0)]).currencies;
@@ -830,7 +830,7 @@ fn the_exalted_orb_has_a_link_and_no_search() {
         None
     );
     assert_eq!(trade.search_kind(), None);
-    assert!(trade.is_tradable());
+    assert_eq!(trade.exchange_id(), Some("exalted"));
     assert!(!trade.must_identify());
 }
 
@@ -846,7 +846,7 @@ fn the_exalted_orb_copied_in_french_has_no_search_before_the_names() {
     let orb = session.item().unwrap().parsed().unwrap();
 
     assert_eq!(session.trade(orb).search_kind(), None);
-    assert!(session.trade(orb).is_tradable());
+    assert_eq!(session.trade(orb).exchange_id(), Some("exalted"));
 }
 
 /// Before its price is known, the cheapest offers would be bait.
@@ -873,7 +873,6 @@ fn a_currency_is_searched_once_its_price_is_known_or_the_prices_have_none() {
             trade.search_kind(),
             search.as_ref().map(|search| search.query.kind())
         );
-        assert!(trade.is_tradable());
         search.map(|search| match search.query {
             Query::Currency(query) => query.floor.is_some(),
             query @ Query::Items(_) => panic!("a search of a currency: {query:?}"),

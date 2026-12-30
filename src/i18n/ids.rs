@@ -147,6 +147,8 @@ messages! {
     OpenPrefixOrNot => "open-prefix-or-not",
     OpenSuffixOrNot => "open-suffix-or-not",
     PriceLabel => "price-label",
+    AlsoWorth => "also-worth",
+    UnitsExchanged => "units-exchanged",
     EstimatedPriceLabel => "estimated-price-label",
     PossibleUniques => "possible-uniques",
     IdentifyToPrice => "identify-to-price",
@@ -271,7 +273,8 @@ messages! {
     OffersNoneOnline => "offers-none-online",
     OffersNoneHint => "offers-none-hint",
     /// No offer of a currency, which has no filter, searched at any price.
-    OffersNoneCurrency => "offers-none-currency",
+    OffersNoneOfItem => "offers-none-of-item",
+    OffersNoneOfItemOnline => "offers-none-of-item-online",
     /// The same, searched from a floor of its price.
     OffersNoneNearPrice => "offers-none-near-price",
     OffersUnreachable => "offers-unreachable",
@@ -280,6 +283,7 @@ messages! {
     /// The trade site asks for an account, then where to see the offers.
     OffersAccount => "offers-account",
     OffersAccountHint => "offers-account-hint",
+    OffersSearchesWithoutAccount => "offers-searches-without-account",
     /// The answer of the trade site can't be read.
     OffersUnreadable => "offers-unreadable",
     OffersIdentify => "offers-identify",
@@ -347,7 +351,9 @@ pub(super) const REQUIREMENT_DEXTERITY: &str = "requirement-dexterity";
 pub(super) const REQUIREMENT_INTELLIGENCE: &str = "requirement-intelligence";
 pub(super) const OFFERS: &str = "offers";
 pub(super) const STACK_OF: &str = "stack-of";
-pub(super) const UNIT_PRICE: &str = "unit-price";
+pub(super) const PRICE_EACH: &str = "price-each";
+pub(super) const DATE: &str = "date";
+pub(super) const PRICE_ON_DATE: &str = "price-on-date";
 pub(super) const ORB_RATE_IN_EXALTED: &str = "orb-rate-in-exalted";
 pub(super) const ORB_RATE_FOR_DIVINE: &str = "orb-rate-for-divine";
 pub(super) const GOLD_FEE: &str = "gold-fee";
@@ -355,7 +361,6 @@ pub(super) const TREND_RISE: &str = "trend-rise";
 pub(super) const TREND_FALL: &str = "trend-fall";
 pub(super) const TREND_STABLE: &str = "trend-stable";
 pub(super) const LOW_RELIABILITY_OFFERS: &str = "low-reliability-offers";
-pub(super) const LOW_RELIABILITY_TRADES: &str = "low-reliability-trades";
 pub(super) const SIMILAR: &str = "similar";
 pub(super) const LOW_RELIABILITY_SIMILAR: &str = "low-reliability-similar";
 pub(super) const ESTIMATE_NOTE: &str = "estimate-note";

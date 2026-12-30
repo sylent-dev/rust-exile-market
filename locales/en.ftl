@@ -378,10 +378,7 @@ offers = { $count ->
     [one] { $count } offer
    *[other] { $count } offers
 }
-stack-of = Stack of { $size }
-# Under the price of a stack: "Unit price: 0.25 div · 2.49 c · 182 ex".
-unit-price = Unit price: { $prices }
-# The tooltip of an orb of the price block, under its name: what one Divine or Chaos Orb is worth in Exalted
+# The tooltip of an orb of a price, under its name: what one Divine or Chaos Orb is worth in Exalted
 # Orbs, from the rates of the price database ($amount; $count, the same number, for the plural).
 orb-rate-in-exalted = 1 = { $amount } { $count ->
     [one] Exalted Orb
@@ -398,12 +395,6 @@ low-reliability-offers = { $count ->
     [0] Low reliability: no offer lately
     [one] Low reliability: { $count } offer
    *[other] Low reliability: { $count } offers
-}
-# Under the title of the price of an item of the currency exchange on fewer than 10 trades.
-low-reliability-trades = { $count ->
-    [0] Low reliability: no trade lately
-    [one] Low reliability: { $count } trade
-   *[other] Low reliability: { $count } trades
 }
 # On the right of the title of an estimated price: the similar offers found.
 similar = { $count ->
@@ -459,7 +450,7 @@ search-to-estimate = Search the offers below to estimate its price.
 # A rare or magic item whose filters compare none of its stats: the offers of any item of its
 # base would say nothing of its price.
 check-to-estimate = Check a stat that sets this item apart to estimate it.
-# After a search whose offers none is counted, some paid in a currency without price, or priced on fewer than 10 trades.
+# After a search whose offers none is counted, some paid in a currency without price, or whose price stands on fewer than 10 units exchanged in an hour.
 no-offer-counted-to-estimate = No similar offer is paid in a currency with a reliable price.
 # A fixed-name item whose price isn't known yet, or missing.
 prices-downloading = The prices of { $league } are downloading…
@@ -506,8 +497,9 @@ offers-none = No offer with these filters.
 # The same, when the sellers searched are those in person, all online or away.
 offers-none-online = No offer online with these filters.
 offers-none-hint = Uncheck a stat or lower a minimum, then search again.
-# No offer of a currency, which has no filter; its sellers are all online or away.
-offers-none-currency = No offer online for this item.
+# No offer of a currency, which has no filter to change, then the same when its sellers are all online or away.
+offers-none-of-item = No offer for this item.
+offers-none-of-item-online = No offer online for this item.
 # The same, when it was searched from half its price: cheaper offers may exist, bait most often.
 offers-none-near-price = No offer online near its price.
 offers-unreachable = The trade site can't be reached.
@@ -518,7 +510,8 @@ offers-refused-hint = Uncheck a filter and search again. If it happens again, { 
 offers-report = report it
 # The trade site asks for an account, then where to see the offers.
 offers-account = The trade site asks for an account.
-offers-account-hint = Exile Market searches without one. See the offers in your browser, with { check-on-trade }.
+offers-searches-without-account = Exile Market searches without one.
+offers-account-hint = { offers-searches-without-account } See the offers in your browser, with { check-on-trade }.
 # An answer of the trade site the application can't read, then what to do under it; $report is offers-report-start.
 offers-unreadable = The answer of the trade site can't be read.
 offers-unreadable-hint = The game may have changed. { $report }, so that Exile Market can be fixed.
@@ -531,7 +524,7 @@ offers-more-tooltip = Show more offers
 offers-suspicious = Be careful: far below the market price.
 # Under the name of an offer whose quality of a catalyst is of another kind than the item's, while its quality is searched.
 offers-other-quality = Another kind of quality: not counted in the estimate.
-# After the name of the currency of an offer the estimate doesn't count, in the list: a currency without price, or priced on fewer than 10 trades.
+# After the name of the currency of an offer the estimate doesn't count, in the list: a currency without price, or whose price stands on fewer than 10 units exchanged in an hour.
 offer-not-counted = not counted
 # After the price of such an offer, in the list: its kind of quality, written as the filter, so that it reads as a quality and not as a name.
 offer-quality-kind = { $kind ->
@@ -561,6 +554,33 @@ copy-whisper = Copy whisper
 whisper-copied = Copied
 # The system refused the text: a click on the pill tries again.
 whisper-copy-failed = Not copied, try again
+
+## Block of a currency
+
+# Under the name of a stack, then the price of one: "Stack of 7 · 5.24 ex each".
+stack-of = Stack of { $size }
+price-each = { $price } each
+# Over its price in the other orbs.
+also-worth = Also worth
+# Over the units exchanged in the last hour, or on the day under the pointer.
+units-exchanged = Exchanged
+# A day under the bars, "Dec 22"; $month from 1 to 12.
+date = { $month ->
+    [1] Jan
+    [2] Feb
+    [3] Mar
+    [4] Apr
+    [5] May
+    [6] Jun
+    [7] Jul
+    [8] Aug
+    [9] Sep
+    [10] Oct
+    [11] Nov
+   *[12] Dec
+} { $day }
+# Its price: "Dec 22: 509 div".
+price-on-date = { $date }: { $price }
 
 ## Market
 # The categories of the currency exchange of the game.

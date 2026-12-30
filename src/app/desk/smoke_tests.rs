@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use egui::{Context, Event, Order, RawInput, Rect, pos2, vec2};
+use egui::{Context, Event, RawInput, Rect, pos2, vec2};
 
 use super::fixtures::{league, prices_of};
 use super::*;
@@ -15,8 +15,8 @@ use crate::language::Language;
 use crate::market::{self, MarketEvent};
 use crate::offers_state::OffersState;
 use crate::trade::offers::fixtures::{every_currency_offer, every_item_offer};
-use crate::trade::query::{Query, Sellers};
-use crate::trade::search::{Answer, Failure, Outcome, Rest, WaitCause};
+use crate::trade::query::{Query, SearchKind, Sellers};
+use crate::trade::search::{Answer, Failure, Order, Outcome, Rest, WaitCause};
 
 /// The default width of the window, and the narrowest the player can give it (`main.rs`).
 const WIDTHS: [f32; 2] = [420.0, 360.0];
@@ -125,6 +125,11 @@ impl Scene {
         shown.parsed().expect("an item the parser reads")
     }
 
+    /// The kind of the search of the item, when it can be searched.
+    fn search_kind(&self) -> Option<SearchKind> {
+        self.desk.session.trade(self.item()).search_kind()
+    }
+
     /// Draws one frame as `setup` says; the height of the blocks.
     fn draw(&mut self, ctx: &Context, drawn: &mut Drawn, setup: FrameSetup) -> f32 {
         let FrameSetup {
@@ -145,7 +150,6 @@ impl Scene {
         };
         let around = Surroundings {
             prices,
-            kind: self.desk.search_kind(),
             to_top: false,
             window: Window::Main,
             filter_settings: FilterSettings::default(),
@@ -170,7 +174,7 @@ impl Scene {
         drawn.frames += 1;
         let above = ctx.memory(|memory| {
             let layers = memory.areas().visible_layer_ids();
-            layers.iter().any(|layer| layer.order > Order::Middle)
+            layers.iter().any(|layer| layer.order > egui::Order::Middle)
         });
         drawn.with_a_tooltip += usize::from(above);
         drawn.with_a_fixed_price += usize::from(self.desk.session.fixed_price(self.item()).is_ok());
@@ -184,13 +188,13 @@ impl Scene {
         drawn.with_dashes += wrote("—");
         let check = self.i18n.text(Message::CheckToEstimate);
         drawn.with_a_check_hint += wrote(&check);
-        match self.desk.search.offers.state() {
+        match &self.desk.search.offers {
             OffersState::Found(items) => match items.search.query {
                 Query::Items(_) => drawn.with_offers_of_items += 1,
                 Query::Currency(_) => drawn.with_offers_of_a_currency += 1,
             },
             OffersState::Idle
-            | OffersState::Searching
+            | OffersState::Searching(_)
             | OffersState::Failed(_)
             | OffersState::Limited(_) => {}
         }
@@ -262,13 +266,38 @@ impl Scene {
             .shown_search(FilterSettings::default(), Sellers::default())
             .expect("a search for an item with a kind");
         assert!(matches!(
-            (&search.query, self.desk.search_kind()),
+            (&search.query, self.search_kind()),
             (Query::Items(_), Some(SearchKind::Items))
                 | (Query::Currency(_), Some(SearchKind::Currency))
         ));
-        let order = self.desk.search.offers.search(search, Instant::now());
-        assert!(order.is_some(), "the search is allowed");
-        self.desk.search.offers.apply(answer, SystemTime::now());
+        assert!(self.click(search).is_some(), "the search is allowed");
+        self.answered(answer);
+    }
+
+    /// Sends `search`, as a click on the search block does.
+    fn click(&mut self, search: Search) -> Option<Order> {
+        let Desk {
+            gate,
+            search: shown,
+            ..
+        } = &mut self.desk;
+        gate.search(&mut shown.offers, search, Instant::now())
+    }
+
+    /// Asks the next offers, as a click on the double chevron does.
+    fn more(&mut self) -> Option<Order> {
+        let Desk {
+            gate,
+            search: shown,
+            ..
+        } = &mut self.desk;
+        gate.more(&mut shown.offers)
+    }
+
+    /// Takes `answer` in, that of the order awaited.
+    fn answered(&mut self, answer: Answer) {
+        self.desk
+            .apply_search_event(SearchEvent::Answered(answer), SystemTime::now());
     }
 }
 
@@ -280,23 +309,19 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
         .desk
         .shown_search(FilterSettings::default(), Sellers::default())
         .expect("a search for an item with a kind");
-    let _ = scene.desk.search.offers.search(search, Instant::now());
+    let _ = scene.click(search);
     scene.draw_each_way(ctx, drawn);
     // Its offers, then the next ones asked, which don't come.
-    let offers = &mut scene.desk.search.offers;
-    offers.apply(answer(kind, interface), SystemTime::now());
+    scene.answered(answer(kind, interface));
     scene.draw_each_way(ctx, drawn);
     scene.draw_under_the_pointer(ctx, drawn);
-    let _ = scene.desk.search.offers.more();
+    let _ = scene.more();
     scene.draw_each_way(ctx, drawn);
-    if scene.desk.search.offers.busy() {
-        scene.desk.search.offers.apply(
-            Answer {
-                outcome: Outcome::Failed(Failure::Unreadable),
-                ..answer(kind, interface)
-            },
-            SystemTime::now(),
-        );
+    if scene.desk.gate.is_busy() {
+        scene.answered(Answer {
+            outcome: Outcome::Failed(Failure::Unreadable),
+            ..answer(kind, interface)
+        });
         scene.draw_each_way(ctx, drawn);
     }
     // No offer at all.
@@ -354,13 +379,13 @@ fn draw_every_test_item(interface: Language) {
         // Without the prices of the league, nor a search.
         scene.draw_each_way(&ctx, &mut drawn);
         scene.draw_under_the_pointer(&ctx, &mut drawn);
-        // With prices, on few trades then on many.
+        // With prices, on one offer or unit exchanged, then on many.
         for quantity in [1, 5000] {
             let prices = prices_of(scene.item(), quantity);
             let _ = scene.desk.apply_market(MarketEvent::Prices(prices), &[]);
             scene.draw_each_way(&ctx, &mut drawn);
         }
-        if let Some(kind) = scene.desk.search_kind() {
+        if let Some(kind) = scene.search_kind() {
             assert!(
                 scene
                     .desk

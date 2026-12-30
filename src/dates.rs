@@ -37,6 +37,34 @@ impl Day {
         Self(self.0.saturating_add(days))
     }
 
+    /// The day `days` earlier.
+    #[must_use]
+    pub fn before(self, days: u32) -> Self {
+        Self(self.0.saturating_sub(days))
+    }
+
+    /// The day of `time`; the first one for a time before 1970.
+    #[must_use]
+    pub fn of(time: SystemTime) -> Self {
+        let since = time
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default();
+        Self(u32::try_from(since.as_secs() / DAY_SECONDS).unwrap_or(u32::MAX))
+    }
+
+    /// Its month, from 1 to 12, and its date in it, from 1 to 31 (Howard Hinnant's algorithm, the
+    /// other way round of [`days_from_civil`]).
+    #[must_use]
+    pub fn month_and_date(self) -> (u32, u32) {
+        let day_of_era = (self.0 % 146_097 + 719_468) % 146_097;
+        let year_of_era =
+            (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+        let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+        let month_from_march = (5 * day_of_year + 2) / 153;
+        let date = day_of_year - (153 * month_from_march + 2) / 5 + 1;
+        ((month_from_march + 2) % 12 + 1, date)
+    }
+
     /// Its first instant.
     fn start(self) -> Duration {
         Duration::from_secs(u64::from(self.0) * DAY_SECONDS)
@@ -101,5 +129,38 @@ mod tests {
         for wrong in ["", "2026-12", "2026-12-32", "1969-12-31", "2026-12-28T00"] {
             assert_eq!(Day::parse(wrong), None, "{wrong:?}");
         }
+    }
+
+    #[test]
+    fn a_day_gives_back_the_month_and_the_date_it_was_read_from() {
+        for (text, month_and_date) in [
+            ("1970-01-01", (1, 1)),
+            // A leap day of a century, those around the end of February, and the ends of a year.
+            ("2000-02-29", (2, 29)),
+            ("2000-03-01", (3, 1)),
+            ("2026-02-28", (2, 28)),
+            ("2026-03-01", (3, 1)),
+            ("2026-12-31", (12, 31)),
+            ("2027-01-01", (1, 1)),
+            ("2100-03-01", (3, 1)),
+        ] {
+            let day = Day::parse(text).expect("a day");
+            assert_eq!(day.month_and_date(), month_and_date, "{text}");
+        }
+    }
+
+    #[test]
+    fn the_day_of_a_time_changes_at_midnight_utc() {
+        let day = |time| Day::of(parse_time(time).expect("a time"));
+
+        assert_eq!(Some(day("2026-12-28T00:00:00Z")), Day::parse("2026-12-28"));
+        assert_eq!(Some(day("2026-12-28T23:59:59Z")), Day::parse("2026-12-28"));
+        assert_eq!(
+            day("2026-12-29T00:00:00Z").before(1),
+            day("2026-12-28T12:00:00Z")
+        );
+        // The clock of the system before 1970.
+        let wrong = SystemTime::UNIX_EPOCH - Duration::from_secs(1);
+        assert_eq!(Day::of(wrong), Day(0));
     }
 }
