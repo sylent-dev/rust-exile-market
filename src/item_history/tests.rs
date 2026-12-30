@@ -382,3 +382,61 @@ fn a_search_left_before_it_failed_comes_back_as_never_asked() {
 
     assert_eq!(player.shown().offers, OffersState::Idle);
 }
+
+/// They come back as if they had stayed: an answer awaited comes to its item meanwhile, and a number
+/// being typed is settled.
+#[test]
+fn the_items_cleared_come_back_with_what_came_since() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.search(currency_search(), now);
+    player.copy(&ring("Doom Loop"));
+    type_item_level(&mut player, "120");
+
+    player.history.clear();
+    assert_eq!(
+        (player.history.len(), player.history.cleared()),
+        (0, Some(2))
+    );
+    for window in [Window::Main, Window::OverTheGame] {
+        assert!(player.history.shown_in(window).is_none());
+    }
+    player.answered(found(3), now);
+    player.history.undo_clear();
+
+    assert_eq!((player.history.len(), player.history.cleared()), (2, None));
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("100"));
+    let left = player.history.item_at(1).expect("the first ring");
+    assert_eq!(total(&left.offers), Some(3));
+}
+
+#[test]
+fn the_next_copy_forgets_the_items_cleared() {
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    set_item_level(&mut player.shown().filters, "80");
+    player.copy(&ring("Doom Loop"));
+
+    player.history.clear();
+    player.copy(&ring("Woe Loop"));
+    player.history.undo_clear();
+
+    assert_eq!(player.names(), ["Woe Loop"]);
+    assert_eq!(item_level(&player.shown().filters), None);
+}
+
+/// Before any item read, there is nothing to undo.
+#[test]
+fn the_message_of_a_copy_that_cant_be_read_goes_with_the_items_cleared() {
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.copy_unreadable();
+
+    player.history.clear();
+    assert_eq!(player.history.last_copy(), None);
+    player.history.undo_clear();
+
+    assert_eq!(open_among(&mut player), (vec!["Woe Loop".to_owned()], None));
+    assert_eq!(player.history.unreadable(), None);
+}

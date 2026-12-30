@@ -195,6 +195,9 @@ pub struct ItemHistory {
     items: VecDeque<HistoryItem>,
     /// The place of the item open in the main window; none once all are folded.
     open: Option<usize>,
+    /// The player cleared the list: nothing is shown any more, and the items wait for an Undo until
+    /// the next copy, the answers and the prices still coming to them.
+    is_cleared: bool,
     /// The last copy, when it can't be read, until the next one: neither kept nor counted among the
     /// items, so that a change of the game never fills them with it (owner, 2026-12-30).
     unreadable: Option<CopiedItem>,
@@ -202,10 +205,11 @@ pub struct ItemHistory {
 
 impl ItemHistory {
     /// The place of the item `window` shows: none before the first one, over the game while the
-    /// last copy can't be read, nor in the main window while all are folded.
+    /// last copy can't be read, nor in the main window while all are folded; nor once cleared.
     #[must_use]
     pub fn place_in(&self, window: Window) -> Option<usize> {
         match window {
+            _ if self.is_cleared => None,
             Window::Main => self.open,
             Window::OverTheGame => {
                 (self.unreadable.is_none() && !self.items.is_empty()).then_some(0)
@@ -234,7 +238,7 @@ impl ItemHistory {
     /// The last copy, one that can't be read too.
     #[must_use]
     pub fn last_copy(&self) -> Option<&CopiedItem> {
-        let last_read = || self.items.front().map(HistoryItem::copied);
+        let last_read = || self.item_at(0).map(HistoryItem::copied);
         self.unreadable().or_else(last_read)
     }
 
@@ -248,6 +252,10 @@ impl ItemHistory {
         now: SystemTime,
         session: &Session,
     ) -> Result<(), ParseError> {
+        if std::mem::take(&mut self.is_cleared) {
+            self.items.clear();
+            self.open = None;
+        }
         if self.unreadable.is_none()
             && let Some(last) = self.items.front_mut()
             && last.copied == *item
@@ -295,6 +303,27 @@ impl ItemHistory {
         }
     }
 
+    /// Clears the list, as before the first copy, until [`Self::undo_clear`] or the next copy, which
+    /// forgets its items for good. The message of a copy that can't be read goes too.
+    pub fn clear(&mut self) {
+        self.settle_edited(Window::OverTheGame);
+        self.settle_edited(Window::Main);
+        self.unreadable = None;
+        self.is_cleared = !self.items.is_empty();
+    }
+
+    /// Brings back the items cleared, as they were.
+    pub fn undo_clear(&mut self) {
+        self.is_cleared = false;
+    }
+
+    /// How many items were cleared, which [`Self::undo_clear`] brings back; none when there is
+    /// nothing to undo.
+    #[must_use]
+    pub fn cleared(&self) -> Option<usize> {
+        self.is_cleared.then_some(self.items.len())
+    }
+
     /// Settles the number typed in a field of `window`, as leaving it does.
     pub fn settle_edited(&mut self, window: Window) {
         if let Some(shown) = self.shown_in_mut(window) {
@@ -321,24 +350,24 @@ impl ItemHistory {
         }
     }
 
-    /// How many items it holds.
+    /// How many items the list shows.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.items.len()
+        if self.is_cleared { 0 } else { self.items.len() }
     }
 
     /// The item at `place`, the last one copied at the first one, 0.
     #[must_use]
     pub fn item_at(&self, place: usize) -> Option<&HistoryItem> {
-        self.items.get(place)
+        self.items.get(place).filter(|_| !self.is_cleared)
     }
 
-    /// Every item, the last one copied first.
+    /// Every item, the last one copied first, those cleared too until the next copy.
     pub fn items_mut(&mut self) -> impl Iterator<Item = &mut HistoryItem> {
         self.items.iter_mut()
     }
 
-    /// The offers of every item, one of which at most awaits an answer.
+    /// The offers of the same items ([`Self::items_mut`]), one of which at most awaits an answer.
     pub fn offers_mut(&mut self) -> impl Iterator<Item = &mut OffersState> {
         self.items.iter_mut().map(|item| &mut item.offers)
     }

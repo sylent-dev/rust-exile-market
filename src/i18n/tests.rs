@@ -58,6 +58,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             SHORT_AGE_HOURS,
             SHORT_AGE_DAYS,
             HISTORY_COUNT,
+            HISTORY_CLEARED,
             POSSIBLE_COUNT,
             DOWNLOAD_TITLE,
             TAG_QUALITY,
@@ -438,6 +439,7 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         for count in [1, 24] {
             let count_text = count.to_string();
             assert_holds(&translator.history_count(count), &[&count_text]);
+            assert_holds(&translator.history_cleared(count), &[&count_text]);
             assert_holds(&translator.possible_count(count), &[&count_text]);
         }
         assert_holds(&translator.offers_forgotten("age"), &["age"]);

@@ -274,6 +274,12 @@ pub mod text {
         fonts::text(11.5, Weight::SemiBold)
     }
 
+    /// What a band does at its right end: **Clear history**.
+    #[must_use]
+    pub fn band_action() -> FontId {
+        fonts::text(12.5, Weight::SemiBold)
+    }
+
     /// The bold name in the text of a choice of 12.5: the item joined to the bug report.
     #[must_use]
     pub fn name_in_choice() -> FontId {

@@ -483,6 +483,14 @@ history-count = { $count ->
     [one] { $count } objet
    *[other] { $count } objets
 }
+# Au bout de la même bande, à droite : vide la liste, sans question.
+history-clear = Vider l'historique
+# Une fois la liste vidée, par-dessus l'invitation du premier lancement, puis son bouton, qui fait revenir les objets.
+history-cleared = { $count ->
+    [one] { $count } objet effacé.
+   *[other] { $count } objets effacés.
+}
+history-undo = Annuler
 # Sur la ligne d'un objet, à la place de son prix, en le moins de mots possible. Un unique non identifié, par le nombre
 # d'uniques qu'il peut être :
 possible-count = { $count } possibles

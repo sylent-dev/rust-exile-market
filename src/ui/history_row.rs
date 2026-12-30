@@ -10,7 +10,7 @@ use super::currency_block::{self, Priced};
 use super::game_colors;
 use super::theme::{color, text};
 use super::title_row::{TitleEnd, TitlePrice, TitleRow, TitleWorth};
-use super::until_next_minute;
+use super::{until_next_minute, widgets};
 use crate::i18n::{Message, Translator};
 use crate::item::{Item, ItemState};
 use crate::price::item_price::ItemPrice;
@@ -61,7 +61,7 @@ impl HistoryRow<'_> {
             .interact(rect, ui.scope_id().with("row"), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
         let fill = match state {
-            _ if response.hovered() || response.has_focus() => color::CONTROL_LINE,
+            _ if widgets::is_hovered_or_focused(&response) => color::CONTROL_LINE,
             RowState::Folded { is_even: true } => color::ROW_ALT,
             RowState::Folded { is_even: false } => color::BAND_B,
             RowState::Open => color::CONTROL_LINE,

@@ -1,5 +1,6 @@
 //! The item history as the main window draws it: the band over the list, then a row per item
-//! copied, the last one first, the blocks of the open one under its row.
+//! copied, the last one first, the blocks of the open one under its row; or the bubble that brings
+//! it back once cleared.
 
 use std::time::{Instant, SystemTime};
 
@@ -9,7 +10,9 @@ use super::{Desk, DeskRequest, DrawnItem, Surroundings};
 use crate::app::item_view::history_row;
 use crate::filters::Window;
 use crate::i18n::Translator;
-use crate::ui::{self, HISTORY_GAP, HISTORY_ROW_HEIGHT, HistoryBand, RowState, UnreadableItem};
+use crate::ui::{
+    self, ClearedNotice, HISTORY_GAP, HISTORY_ROW_HEIGHT, HistoryBand, RowState, UnreadableItem,
+};
 
 impl Desk {
     /// Draws the list of the items copied, in `around`, one at least; what the blocks of the open
@@ -20,15 +23,30 @@ impl Desk {
         i18n: &Translator,
         around: Surroundings,
     ) -> DrawnItem {
-        HistoryBand {
-            count: self.history.len(),
-            i18n,
-        }
-        .show(ui);
+        let count = self.history.len();
+        let is_cleared = HistoryBand { count, i18n }.show(ui);
         let scroll_to = self.scroll_to.take();
         let scroll_to = if around.to_top { Some(0.0) } else { scroll_to };
+        // egui would shade the title held at the top of the list, as the rows that go under it.
+        let shade = std::mem::take(&mut ui.spacing_mut().scroll.fade.strength);
         let (request, height) = ui::content(ui, scroll_to, |ui| self.rows(ui, i18n, around));
+        ui.spacing_mut().scroll.fade.strength = shade;
+        if is_cleared {
+            self.history.clear();
+            ui.ctx().request_repaint();
+        }
         DrawnItem { height, request }
+    }
+
+    /// Draws the bubble of the history just cleared, whose **Undo** brings it back; nothing before
+    /// it is cleared, nor after the next copy.
+    pub(super) fn show_cleared(&mut self, ctx: &Context, i18n: &Translator) {
+        if let Some(count) = self.history.cleared()
+            && (ClearedNotice { count, i18n }).show(ctx)
+        {
+            self.history.undo_clear();
+            ctx.request_repaint();
+        }
     }
 
     /// Draws the rows of the items, under the message of the last copy when it can't be read, and

@@ -133,6 +133,8 @@ messages! {
     TagFractured => "tag-fractured",
     TagMirrored => "tag-mirrored",
     TagUnidentified => "tag-unidentified",
+    HistoryClear => "history-clear",
+    HistoryUndo => "history-undo",
     RowNotSearched => "row-not-searched",
     RowSearching => "row-searching",
     RowNoEstimate => "row-no-estimate",
@@ -344,6 +346,7 @@ pub(super) const SHORT_AGE_MINUTES: &str = "short-age-minutes";
 pub(super) const SHORT_AGE_HOURS: &str = "short-age-hours";
 pub(super) const SHORT_AGE_DAYS: &str = "short-age-days";
 pub(super) const HISTORY_COUNT: &str = "history-count";
+pub(super) const HISTORY_CLEARED: &str = "history-cleared";
 pub(super) const POSSIBLE_COUNT: &str = "possible-count";
 pub(super) const WAIT_SECONDS: &str = "wait-seconds";
 pub(super) const WAIT_MINUTES: &str = "wait-minutes";

@@ -344,16 +344,19 @@ impl Desk {
     }
 
     /// Draws in `around` what the window shows of the items copied: the list of the item history in
-    /// the main window, the last item alone over the game. None before the first item copied, the
-    /// window then drawing its empty state.
+    /// the main window, the last item alone over the game. None before the first item copied, or
+    /// once they are cleared: the window then draws its empty state.
     pub(super) fn show(
         &mut self,
         ui: &mut Ui,
         i18n: &Translator,
         around: Surroundings,
     ) -> Option<DrawnItem> {
-        if around.window == Window::Main && self.history.len() > 0 {
-            return Some(self.show_history(ui, i18n, around));
+        if around.window == Window::Main {
+            if self.history.len() > 0 {
+                return Some(self.show_history(ui, i18n, around));
+            }
+            self.show_cleared(ui.ctx(), i18n);
         }
         if self.history.unreadable().is_some() {
             UnreadableItem::new(i18n).show(ui);

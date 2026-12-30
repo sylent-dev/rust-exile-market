@@ -42,7 +42,8 @@ fn each_item_has_its_row_and_the_last_one_unfolds_under_its_own() {
     let texts = drawn_texts(&mut player.desk, Window::Main);
 
     assert_eq!(texts[0], "3 items");
-    let first: Vec<&str> = texts[1..].iter().take(3).map(String::as_str).collect();
+    assert_eq!(texts[1], "Clear history");
+    let first: Vec<&str> = texts[2..].iter().take(3).map(String::as_str).collect();
     assert_eq!(first.len(), 3);
     for written in ["Doom Band", "Ruby Ring", "<1m"] {
         assert!(first.contains(&written), "{written} in {texts:?}");
@@ -65,11 +66,12 @@ fn an_item_that_cant_be_read_has_its_message_over_the_list_all_folded() {
 
     let texts = drawn_texts(&mut player.desk, Window::Main);
 
-    let (message, row) = texts.split_at(3);
+    let (message, row) = texts.split_at(4);
     assert_eq!(
         message,
         [
             "1 item",
+            "Clear history",
             "This item couldn't be read.",
             "Copy it again, or copy another item."
         ]
@@ -284,4 +286,40 @@ fn a_bug_report_joins_the_item_open_or_else_the_last_copy() {
     assert_eq!(reported(&player.desk).as_deref(), Some("Ring 0"));
     player.desk.toggle(&Context::default(), 1);
     assert_eq!(reported(&player.desk).as_deref(), Some("Ring 1"), "folded");
+}
+
+#[test]
+fn clear_history_empties_the_window_and_undo_brings_every_item_back() {
+    let (mut player, mut window) = rings(3, 900.0);
+    let desk = &mut player.desk;
+    let texts = window.frame(desk, Vec::new());
+    let texts = window.click(desk, room_of(&texts, "Ring 1").center());
+    let before = outline(&texts);
+
+    let _ = window.click(desk, room_of(&texts, "Clear history").center());
+    // egui measures the bubble in its first frame, and draws it from the next one.
+    let cleared = window.frame(desk, Vec::new());
+    let written: Vec<&str> = cleared.iter().map(|(text, _)| text.as_str()).collect();
+    assert_eq!(written, ["3 items cleared.", "Undo"]);
+    assert!(desk.reported_copy().is_none(), "nothing shown to report");
+    assert_eq!(drawn_texts(desk, Window::OverTheGame), Vec::<String>::new());
+
+    let back = window.click(desk, room_of(&cleared, "Undo").center());
+    assert_eq!(outline(&back), before);
+}
+
+#[test]
+fn a_copy_after_clear_history_starts_another_one() {
+    let (mut player, mut window) = rings(3, 900.0);
+    player.desk.history.clear();
+
+    // Copied before too, by the hotkey: a new item, shown from its top.
+    let _ = player.desk.take_scroll_to_top();
+    let _ = player.press(&rare_ring("Ring 2"), Instant::now());
+    assert!(player.desk.scroll_to_top);
+
+    let texts = window.frame(&mut player.desk, Vec::new());
+    assert_eq!(outline(&texts), ["Ring 2", "OFFERS"]);
+    assert!(texts.iter().any(|(text, _)| text == "1 item"), "{texts:?}");
+    assert!(!texts.iter().any(|(text, _)| text == "Undo"), "{texts:?}");
 }

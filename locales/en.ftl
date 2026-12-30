@@ -471,6 +471,14 @@ history-count = { $count ->
     [one] { $count } item
    *[other] { $count } items
 }
+# At the right end of the same band: empties the list, without a question.
+history-clear = Clear history
+# Once the list is emptied, over the invitation of the first launch, then its button, which brings the items back.
+history-cleared = { $count ->
+    [one] { $count } item cleared.
+   *[other] { $count } items cleared.
+}
+history-undo = Undo
 # On the row of an item, in place of its price, in the fewest words. An unidentified unique, by how many uniques it can be:
 possible-count = { $count } possible
 # An item priced by its offers: not searched yet, its search under way, then searched without an offer to count.
