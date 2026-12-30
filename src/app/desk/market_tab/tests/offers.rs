@@ -156,6 +156,35 @@ fn a_search_that_failed_is_forgotten_once_its_currency_is_unfolded_again() {
     );
 }
 
+/// The list ends sooner once the offers are folded.
+#[test]
+fn the_row_clicked_over_long_offers_stays_under_the_pointer_at_the_end_of_the_list() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(400.0);
+    tab.type_text(desk, "omen");
+    tab.scroll(desk, 50_000.0);
+    let end = names(tab.texts(desk));
+    let [.., over, last] = end.as_slice() else {
+        panic!("two Omens: {end:?}");
+    };
+    let _ = tab.click(desk, last);
+    tab.scroll(desk, 200.0);
+    let _ = tab.search_offers(desk);
+    site_answers(desk, found_at(&[1.0; 10]));
+    // At the top of the list, the offers filling the rest of it.
+    let over_the_top = tab.place(desk, over) - MARKET_ROW_HEIGHT;
+    tab.scroll(desk, over_the_top);
+
+    let clicked = tab.click(desk, over);
+
+    assert_eq!(open_name(desk), Some(over.as_str()));
+    // A place past the end of the list would hold for one frame.
+    for _ in 0..2 {
+        assert_close(tab.place(desk, over), clicked);
+    }
+}
+
 #[test]
 fn a_currency_that_cant_be_searched_has_no_block_of_offers() {
     let mut player = player();

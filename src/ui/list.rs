@@ -71,6 +71,20 @@ pub fn under_title<R>(ui: &mut Ui, title_height: f32, add: impl FnOnce(&mut Ui) 
     .inner
 }
 
+/// Where a list `content` high, drawn `view` high, scrolls to for `place`, in points from its top: not
+/// under its end, from where it would jump back one frame later.
+#[must_use]
+pub fn reachable(place: f32, content: f32, view: f32) -> f32 {
+    place.min(content - view).max(0.0)
+}
+
+/// Leaves under the list the room of the whole `view` from the place `from` in the window, so that it
+/// scrolls until what is there is at the top.
+pub fn leave_room(ui: &mut Ui, from: f32, view: Rect) {
+    let under = ui.cursor().top() - from;
+    ui.add_space((view.height() - under).max(0.0));
+}
+
 /// What shows of the rows under a title.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Fold {
@@ -124,6 +138,15 @@ mod tests {
     /// A title whose top is at `top`.
     fn row(top: f32) -> Rect {
         Rect::from_min_size(pos2(0.0, top), vec2(420.0, 46.0))
+    }
+
+    #[test]
+    fn a_list_scrolls_neither_past_its_end_nor_over_its_top() {
+        assert_eq!(reachable(300.0, 1000.0, 400.0), 300.0);
+        assert_eq!(reachable(700.0, 1000.0, 400.0), 600.0);
+        assert_eq!(reachable(-20.0, 1000.0, 400.0), 0.0);
+        // Shorter than the window.
+        assert_eq!(reachable(50.0, 300.0, 400.0), 0.0);
     }
 
     #[test]

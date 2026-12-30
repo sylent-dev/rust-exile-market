@@ -440,6 +440,12 @@ fn the_results_follow_the_language_of_the_interface() {
     assert!(found[0].contains("divin"), "{found:?}");
 }
 
+/// The name of the currency unfolded.
+fn open_name(desk: &Desk) -> Option<&'static str> {
+    let open = desk.market.open_currency?;
+    Some(open.currency.name(Language::English))
+}
+
 /// What the open currency unfolds, right under its row: where its first line is.
 fn unfolded_at(tab: &mut Tab, desk: &mut Desk) -> Option<f32> {
     let texts = tab.frame(desk, Vec::new());
@@ -534,10 +540,14 @@ fn the_row_clicked_stays_under_the_pointer() {
     tab.scroll(desk, 60.0);
     let shown = names(tab.texts(desk));
     // Under the title of the category: a row, one under it, one over it, then the same one again.
-    for row in [&shown[4], &shown[6], &shown[5], &shown[5]] {
+    for row in [&shown[4], &shown[6], &shown[5]] {
         let clicked = tab.click(desk, row);
+        assert_eq!(open_name(desk), Some(row.as_str()));
         assert_close(tab.place(desk, row), clicked);
     }
+    let clicked = tab.click(desk, &shown[5]);
+    assert_eq!(open_name(desk), None);
+    assert_close(tab.place(desk, &shown[5]), clicked);
 
     // At the end of the results.
     tab.type_text(desk, "omen");

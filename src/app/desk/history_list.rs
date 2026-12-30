@@ -93,9 +93,8 @@ impl Desk {
             // The rows over it are folded from now on, whatever was open.
             let mut offset = over_the_rows + top_of(place) - in_view;
             if open == Some(place) {
-                // Without blocks, the list may end before: it would jump back from there.
-                let end = over_the_rows + top_of(self.history.len());
-                offset = offset.min(end - view.height());
+                let rows = over_the_rows + top_of(self.history.len());
+                offset = list::reachable(offset, rows, view.height());
             }
             self.scroll_to = Some(offset.max(0.0));
         }

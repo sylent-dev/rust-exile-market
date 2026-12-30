@@ -24,6 +24,8 @@ pub(super) struct OpenCurrency {
     pub(super) currency: &'static ExchangeCurrency,
     /// When it unfolded: its bars rise from then.
     pub(super) since: Instant,
+    /// How far under the top of the list its row was then, where the list has the room to keep it.
+    pub(super) under_top: f32,
 }
 
 impl OpenCurrency {
@@ -37,8 +39,9 @@ impl OpenCurrency {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ClickedRow {
     pub(super) currency: &'static ExchangeCurrency,
-    /// Where the list scrolls so that the row stays under the pointer, the currency that was open
-    /// folded.
+    /// How far under the top of the list it was.
+    pub(super) under_top: f32,
+    /// Where the list scrolls so that it stays there, the currency that was open folded.
     pub(super) scroll_to: f32,
 }
 
@@ -67,6 +70,9 @@ pub(super) struct CurrencyRows<'a> {
     drawn: usize,
     /// The height of what is unfolded over the next one, and of the section that folds over it.
     unfolded: f32,
+    /// From where the list leaves the room of its whole view, for the row of the open currency to stay
+    /// where it unfolded, however little is under it.
+    room_from: Option<f32>,
     clicked: Option<Clicked>,
 }
 
@@ -84,6 +90,7 @@ impl<'a> CurrencyRows<'a> {
             rising: None,
             drawn: 0,
             unfolded: 0.0,
+            room_from: None,
             clicked: None,
         }
     }
@@ -107,6 +114,7 @@ impl<'a> CurrencyRows<'a> {
         let snapshot = self.desk.session.currency_snapshot(&currency.id);
         if let Some(open) = open {
             state = RowState::Open;
+            self.room_from = Some(row.top() - open.under_top);
             let unfolded = UnfoldedCurrency {
                 // The list is drawn with every price of the league.
                 price: snapshot.as_ref().ok_or(NoFixedPrice::NotPriced),
@@ -132,9 +140,11 @@ impl<'a> CurrencyRows<'a> {
             market_row.show(ui, row, state)
         };
         if ui.push_id(&currency.id, show).inner {
+            let under_top = row.top() - self.view.top();
             self.clicked = Some(Clicked::Row(ClickedRow {
                 currency,
-                scroll_to: place - (row.top() - self.view.top()),
+                under_top,
+                scroll_to: place - under_top,
             }));
         }
     }
@@ -225,23 +235,33 @@ impl<'a> CurrencyRows<'a> {
         add: impl FnOnce(&mut Ui) -> Option<OffersAction>,
     ) -> Rect {
         let top = ui.clip_rect().top();
-        self.clicked = list::under_title(ui, MARKET_ROW_HEIGHT, add).map(Clicked::Offers);
+        // A row over this one may have been clicked.
+        if let Some(action) = list::under_title(ui, MARKET_ROW_HEIGHT, add) {
+            self.clicked = Some(Clicked::Offers(action));
+        }
         let gap = list::allocate_row(ui, list::GAP);
         ui::fill_dark(ui, gap);
         self.unfolded = gap.bottom() - row.bottom();
         list::held_title(row, top, gap.bottom())
     }
 
-    /// What was clicked, if anything, once the list is drawn down to `bottom`; `title_top`, the top of
-    /// the title the rows are under, which has the room to go up to the top of the list.
-    pub(super) fn clicked(self, title_top: f32, bottom: f32) -> Option<Clicked> {
+    /// Ends the list, with the room to scroll the title the rows are under to the top, `title_top` in
+    /// the window, if they have one; what was clicked, if anything.
+    pub(super) fn end(self, ui: &mut Ui, title_top: Option<f32>) -> Option<Clicked> {
+        let bottom = ui.cursor().top();
+        let room_from = title_top.into_iter().chain(self.room_from);
+        if let Some(from) = room_from.reduce(f32::max) {
+            list::leave_room(ui, from, self.view);
+        }
         let Clicked::Row(mut clicked) = self.clicked? else {
             return self.clicked;
         };
         if self.open.is_some_and(|open| open.is(clicked.currency)) {
-            // Folded, the list may end before: it would jump back from there.
-            let end = bottom - self.unfolded - self.view.height();
-            clicked.scroll_to = clicked.scroll_to.min(end.max(title_top) - self.list_top);
+            // What is left once it is folded, with the room of the title.
+            let view = self.view.height();
+            let rows = bottom - self.unfolded;
+            let end = title_top.map_or(rows, |title_top| rows.max(title_top + view));
+            clicked.scroll_to = list::reachable(clicked.scroll_to, end - self.list_top, view);
         }
         clicked.scroll_to = clicked.scroll_to.max(0.0);
         Some(Clicked::Row(clicked))

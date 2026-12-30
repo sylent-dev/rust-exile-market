@@ -52,9 +52,9 @@ impl Desk {
         let sections: Vec<MarketSection> = sections(i18n.language()).collect();
         let mut clicked = None;
         let mut open = None;
-        // The place the list has the room to scroll to, whatever is under it: the title of the open
-        // section; while another folds, where the list is.
-        let mut highest = moving.map(|_| view.top());
+        // What the list has the room to scroll to the top, whatever is under it: the title of the open
+        // section; while one folds, what is there already.
+        let mut title_top = moving.map(|_| view.top());
         for (place, &section) in sections.iter().enumerate() {
             let currencies = self.market.currencies(section);
             let mut rect = list::allocate_row(ui, CATEGORY_TITLE_HEIGHT);
@@ -63,7 +63,7 @@ impl Desk {
             };
             if self.market.open_section == Some(section) {
                 state = RowState::Open;
-                highest = Some(rect.top());
+                title_top = Some(rect.top());
                 match moving {
                     Some((_, motion)) => rows.rise(ui, &currencies, motion),
                     None => rows.show_section(ui, &currencies),
@@ -91,10 +91,7 @@ impl Desk {
                 clicked = Some((section, place, rect.top() - view.top()));
             }
         }
-        let bottom = ui.cursor().top();
-        if let Some(top) = highest {
-            ui.add_space((view.height() - (bottom - top)).max(0.0));
-        }
+        let clicked_row = rows.end(ui, title_top);
         if let Some((section, place, in_view)) = clicked {
             return Some(Clicked::Title(ClickedTitle {
                 section,
@@ -105,6 +102,6 @@ impl Desk {
                 open,
             }));
         }
-        rows.clicked(highest?, bottom)
+        clicked_row
     }
 }

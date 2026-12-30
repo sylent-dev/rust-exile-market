@@ -159,6 +159,7 @@ impl Market {
             Some(OpenCurrency {
                 currency: clicked.currency,
                 since: Instant::now(),
+                under_top: clicked.under_top,
             })
         };
         self.scroll = Some(Scroll::To(clicked.scroll_to));
@@ -177,10 +178,9 @@ impl Market {
         self.open_currency = None;
         let to = if self.open_section == Some(clicked.section) {
             self.open_section = None;
-            // Without its rows, the list may end before: it would jump back from there.
             let top = titles_height(clicked.place);
-            let last = titles_height(clicked.count) - clicked.view;
-            top - (top - self.clicked_at).min(last).max(0.0)
+            let titles = titles_height(clicked.count);
+            top - list::reachable(top - self.clicked_at, titles, clicked.view)
         } else {
             self.open_section = Some(clicked.section);
             self.clicked_at = clicked.in_view;
@@ -260,7 +260,6 @@ impl Desk {
             list::message(ui, &i18n.no_currency_found(text));
             return None;
         }
-        let top = ui.cursor().top();
         let mut rows = CurrencyRows::new(ui, self, i18n);
         for listed in &found.by_name {
             rows.show(ui, listed.currency);
@@ -271,7 +270,7 @@ impl Desk {
                 rows.show(ui, listed.currency);
             }
         }
-        rows.clicked(top, ui.cursor().top())
+        rows.end(ui, None)
     }
 }
 
