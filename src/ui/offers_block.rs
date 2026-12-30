@@ -22,6 +22,7 @@ use super::theme::{color, size, text};
 use super::{icons, until_next_minute, widgets};
 use crate::i18n::{Message, Translator};
 use crate::item::Item;
+use crate::language::Language;
 use crate::offers_state::{ItemOffers, NextOffers, OffersState};
 use crate::price::estimate::{Reference, Worth};
 use crate::roll_difference::CopiedLines;
@@ -84,20 +85,27 @@ pub enum SearchHelp {
     Nothing,
 }
 
-/// The block of the offers of `item`, once searched or to search.
-pub struct OffersBlock<'a> {
-    pub offers: &'a OffersState,
-    /// The orders to the trade site, whatever the item: the wait before the next one.
-    pub gate: &'a SearchGate,
-    pub help: SearchHelp,
+/// A copied item, as the offers of its search are compared with it.
+#[derive(Clone, Copy)]
+pub struct ComparedItem<'a> {
+    /// The item, and its lines, which the tooltips compare.
+    pub item: &'a Item,
+    pub lines: &'a CopiedLines,
     /// The price that tells the suspicious offers.
     pub reference: Option<Reference<'a>>,
     /// What the currencies are worth to the estimate, for an item priced by its offers: an
     /// offer in a currency it doesn't count is marked.
     pub estimate_worth: Option<Worth<'a>>,
-    /// The copied item, and its lines, which the tooltips compare.
-    pub item: &'a Item,
-    pub lines: &'a CopiedLines,
+}
+
+/// The block of the offers of an item, once searched or to search.
+pub struct OffersBlock<'a> {
+    pub offers: &'a OffersState,
+    /// The orders to the trade site, whatever the item: the wait before the next one.
+    pub gate: &'a SearchGate,
+    pub help: SearchHelp,
+    /// The copied item; none for a currency of the market, whose offers are compared with nothing.
+    pub compared: Option<ComparedItem<'a>>,
     /// The window has the bug report, which the hint of a failed search opens: the main
     /// window only.
     pub has_bug_report: bool,
@@ -132,6 +140,13 @@ impl OffersBlock<'_> {
             painter.galley(pos2(left, top), message, color::WEAK);
             ui.add_space(PADDING_Y);
         });
+    }
+
+    /// The language of the names of the currencies: that of the copied item, or else of the
+    /// interface.
+    fn currency_language(&self) -> Language {
+        self.compared
+            .map_or(self.i18n.language(), |compared| compared.item.language())
     }
 
     /// The line before a search, in its color, `wait` left before it may leave
@@ -178,18 +193,18 @@ impl OffersBlock<'_> {
                 let line = (i18n.text(Message::OffersSearching), color::FAINT);
                 self.title_row(ui, &Head::of(line, Block::Searching), None)
             }
-            OffersState::Found(found) => match found.search.query.kind() {
-                SearchKind::Currency => {
+            OffersState::Found(found) => match (found.search.query.kind(), self.compared) {
+                (SearchKind::Currency, _) | (SearchKind::Items, None) => {
                     let rows = currency_rows(&found.offers, now);
                     self.results(ui, &List::of_currency(found, &rows), wait)
                 }
-                SearchKind::Items => {
+                (SearchKind::Items, Some(compared)) => {
                     let counting = Counting {
-                        reference: self.reference,
-                        estimate_worth: self.estimate_worth,
-                        searched_catalyst: self.offers.searched_catalyst(self.item),
+                        reference: compared.reference,
+                        estimate_worth: compared.estimate_worth,
+                        searched_catalyst: self.offers.searched_catalyst(compared.item),
                     };
-                    let facts = OfferFacts::of(self.item);
+                    let facts = OfferFacts::of(compared.item);
                     let rows = item_rows(&found.offers, counting, facts, now);
                     let list = List::of_items(found, &rows, facts.compared_level);
                     self.results(ui, &list, wait)

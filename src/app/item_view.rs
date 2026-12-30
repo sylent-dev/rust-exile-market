@@ -23,8 +23,8 @@ use crate::trade::query::{SearchFilters, Sellers};
 use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
-    BlockPrice, CurrencyBlock, HistoryRow, ItemBlock, ItemBlockAction, LineFacts, OffersAction,
-    OffersBlock, PriceBlock, RowPrice, SearchHelp, ShownLeague, Stats, TitlePlace,
+    BlockPrice, ComparedItem, CurrencyBlock, HistoryRow, ItemBlock, ItemBlockAction, LineFacts,
+    OffersAction, OffersBlock, PriceBlock, RowPrice, SearchHelp, ShownLeague, Stats, TitlePlace,
 };
 
 /// The filters of the search of the item of `trade`, as `read`: as the player set
@@ -220,10 +220,12 @@ impl<'a> ItemView<'a> {
             offers: self.offers,
             gate: self.gate,
             help,
-            reference,
-            estimate_worth: live.estimate_worth,
-            item,
-            lines: self.read.lines(),
+            compared: Some(ComparedItem {
+                item,
+                lines: self.read.lines(),
+                reference,
+                estimate_worth: live.estimate_worth,
+            }),
             has_bug_report: self.has_bug_report,
             first_search_asked_since_shown: asks_first_search.then_some(self.since_shown),
             hotkey_searches: self.hotkey_searches,

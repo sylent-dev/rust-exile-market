@@ -58,7 +58,7 @@ pub use league_list::{LeagueList, LeagueListAction};
 pub use list_row::RowState;
 pub use main_tabs::{MainTab, MainTabs};
 pub use market_row::{HEIGHT as MARKET_ROW_HEIGHT, MarketRow};
-pub use offers_block::{OffersAction, OffersBlock, SearchHelp};
+pub use offers_block::{ComparedItem, OffersAction, OffersBlock, SearchHelp};
 pub use price_block::{BlockPrice, PriceBlock, ShownLeague};
 pub use resize_edges::ResizeEdges;
 pub use search_field::SearchField;
