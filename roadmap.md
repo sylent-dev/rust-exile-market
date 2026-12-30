@@ -32,7 +32,8 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26d1, an answer goes to the item that asked for it** (#396).
   - [x] **26d2, the block of a currency copied** (#396).
   - [x] **26d3, 50 items remembered** instead of 10, with the time and the price of their copy: (1) an estimate that keeps the rates it was made with; (2) the items copied in one list, the item shown at its first place; (3) the price of the copy, which its block shows.
-  - [ ] **26d4, the list of Item History**: first the mock-up of an item that can't be read and of an item without its offers after a launch; then the rows, the item unfolded in place, Clear history and Undo; an answer reaches the offers of every item shown, with a test.
+  - [ ] **26d4a, what the list draws**, without a visible change: (1) the mock-up and the specifications of an item that can't be read, of an estimate without its offers and of the rows without a price; (2) each item copied keeps its own reading, so that two can be on screen; (3) the item open in the main window, apart from the last one copied, an answer reaching the offers of every item, and the item that can't be read, apart from the list; (4) the age of a search whose offers aren't kept.
+  - [ ] **26d4b, the list drawn**: (1) what a row writes; (2) the rows, the item unfolded in place under its title; (3) Clear history and Undo; (4) the tooltip of a row.
   - [ ] **26d5, the tabs and the list of the market**: the search, Popular, the categories, the tooltips; their sentence of low reliability read aloud in the block of a currency too.
   - [ ] **26d6, a currency unfolded in the market**: its offers, which an answer reaches too, with a test, and the motion of a category that opens.
   - [ ] **26d7, the history kept from one launch to the next**.

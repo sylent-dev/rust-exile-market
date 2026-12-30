@@ -50,7 +50,8 @@ function offers(o, lang = "en") {
     // Like the title row after a search: the hint small under the label, and the search block the size of
     // the waiting block, in the top right corner; the band is only the height of that row.
     const action = fr ? "Chercher les offres" : "Search the offers";
-    const hint = fr ? "Une recherche par clic, dans les limites du site d'échange." : "One search per click, within the limits of the trade site.";
+    // `o.hint`, another line in its place (26d4: the age of a search whose offers aren't kept).
+    const hint = o.hint || (fr ? "Une recherche par clic, dans les limites du site d'échange." : "One search per click, within the limits of the trade site.");
     return row(hint, `<div class="search-block" title="${action}" aria-label="${action}">${ICON.search(22)}</div>`);
   }
   // Until the offers show, the band keeps the height of this row: the line under the label tells what

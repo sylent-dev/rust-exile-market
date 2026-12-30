@@ -1,0 +1,5 @@
+/* The special rows of Item History (26d4; sections/item-history-cases.js). */
+/* The sentences of an item that can't be read, as today: white, then what to do in gray. */
+.hc-unread { padding: 12px 14px; background: var(--bg-b); }
+.hc-unread p { margin: 0; font-size: 14px; }
+.hc-unread p + p { margin-top: 4px; color: var(--weak); font-size: 13px; }

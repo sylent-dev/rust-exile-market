@@ -225,10 +225,13 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 
 #### Item History
 
-- **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone. An item to estimate, not searched yet, reads "Not searched".
+- **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone; the class of an item named by its base ("Rings"); "Unidentified" for one that is. An item copied less than a minute ago is "<1m" old.
+- **Without a price, a row says why** (owner, 2026-12-30): "Not searched", then "Searching…" or "No estimate" for an item to estimate; "No price yet" for another one; "3 possible" for an unidentified unique, whose base has several (57 of 421 on 2026-12-28), without the range of their prices, which says nothing.
+- **An item that can't be read** (owner, 2026-12-30) has its message over the list until the next copy: neither kept nor counted, so that a change of the game never fills the list with them.
+- **An estimate whose offers aren't kept** (owner, 2026-12-30), after a launch or another league, tells its age in the offers block: "Searched 1d ago. Search again to see its offers."
 - **The price is that of the copy** (owner, 2026-12-30), for a unique as for a currency, or the first one known after it: the age on the row tells when, and a new copy or a new search brings it up to date.
-  - **A price already more than an hour old at the copy** (the first ones of a launch, or offline), or read while the prices download, gives way to the next ones: poe2scout gives new ones every hour.
-  - **The uniques an unidentified item can be** have the latest known prices: none of them is its price.
+  - **A price already more than an hour old at the copy** (owner, 2026-12-30; the first ones of a launch, or offline), or read while the prices download, gives way to the next ones: poe2scout gives new ones every hour.
+  - **The uniques an unidentified item can be** (owner, 2026-12-30) have the latest known prices: none of them is its price.
   - **Another league chosen** prices the open item again; the others keep the price of their copy, without a word on their league (owner, 2026-12-30).
 - **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.

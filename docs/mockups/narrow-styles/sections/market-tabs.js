@@ -18,8 +18,8 @@ const MK_ITEMS = [
   { rarity: "unique", name: "Headhunter", base: "Heavy Belt", worth: ["12.4", "div"], age: "14m", it: HH, stats: HH_STATS, price: HH_PRICE, offers: HH_OFFERS },
   mkRare("Rage Barb", "Gemini Bow", ["1.1", "div"], "21m", { it: BOW_RARE, stats: BOW_FILTERS, price: { ...MK_ESTIMATE, values: ["1.1", "22", "430"], note: "Median of the 5 cheapest similar offers, 0.9 to 1.2 div." }, offers: MK_SEARCHED }),
   { rarity: "currency", name: "Greater Exalted Orb", size: 7, age: "22m", currency: "Greater Exalted Orb" },
-  { rarity: "magic", name: "Glimmering Sapphire Ring of the Lynx", base: "Magic ring", worth: ["6", "ex"], age: "35m", it: MAGIC, price: { ...MK_ESTIMATE, values: ["0", "0.3", "6"], note: "Median of the 5 cheapest similar offers, 5 to 8 ex." }, offers: MK_SEARCHED },
-  mkRare("Waystone (Tier 15)", "Rare waystone", null, "41m", { it: { rarity: "rare", tags: ["ilvl 80"], statsLabel: "Stats (5)" } }),
+  { rarity: "magic", name: "Glimmering Sapphire Ring of the Lynx", base: "Rings", worth: ["6", "ex"], age: "35m", it: MAGIC, price: { ...MK_ESTIMATE, values: ["0", "0.3", "6"], note: "Median of the 5 cheapest similar offers, 5 to 8 ex." }, offers: MK_SEARCHED },
+  mkRare("Waystone (Tier 15)", "Waystones", null, "41m", { it: { rarity: "rare", tags: ["ilvl 80"], statsLabel: "Stats (5)" } }),
   mkRare("Storm Spiral", "Sapphire Ring", ["12", "ex"], "50m", { it: RING, stats: RING_FILTERS, price: { ...MK_ESTIMATE, values: ["0", "0.6", "12"], note: "Median of the 5 cheapest similar offers, 10 to 15 ex." }, offers: MK_SEARCHED }),
   { rarity: "currency", name: "Mirror of Kalandra", base: "Currency", age: "1d", back: 1, currency: "Mirror of Kalandra" },
   ...[["Grim Whorl", "Prismatic Ring", ["38", "ex"], "1d"], ["Doom Grip", "Stocky Mitts", null, "1d"], ["Essence of Horror", "Essence of Horror", null, "1d"],
@@ -45,11 +45,13 @@ const mkItemBlock = (entry, stats) => {
 };
 // The currency of a line, as it was at the copy.
 const mkCopied = entry => mkFind(entry.back ? `${entry.currency}@${entry.back}` : entry.currency);
+// `entry.none`, why it has no price, in the words of MK_TEXT; `entry.right`, what else takes the place of the price (26d4).
 const mkItemRow = (entry, { index, even, open, lang }) => {
   const currency = entry.currency && mkCopied(entry);
   const stack = entry.size && mkStack(currency, entry.size, lang);
   const worth = stack ? mkPrice(stack.value, stack.orb) : currency ? mkPrice(currency.value, currency.orb, currency.turned)
-    : !entry.worth ? `<span class="mk-price is-none">${MK_TEXT[lang].unsearched}</span>`
+    : entry.right !== undefined ? entry.right
+    : !entry.worth ? `<span class="mk-price is-none">${MK_TEXT[lang][entry.none || "unsearched"]}</span>`
       : mkPrice(...entry.worth);
   // Open, an item has its price in its block, right under: never written twice. No chevron: the row ends with its age, and
   // the pointer over it tells that it opens (owner, 2026-12-28).
@@ -60,16 +62,19 @@ const mkItemRow = (entry, { index, even, open, lang }) => {
 // under the pointer, without a tooltip. No question asked: the invitation of the first launch comes back, with a bubble
 // to undo it. Set aside: under the last row and in the settings, where the player would have to look for it; an icon or
 // a word at the end of the tabs, which reads as a tab or as clearing both; the status bar; a button to hold until it fills.
-const mkCleared = `<div class="app-notice mk-cleared"><span class="app-notice-text">${MK_ITEMS.length} items cleared.</span><span class="pill" data-mk-undo>Undo</span></div>`;
-const mkHistory = (state, lang) => MK_ITEMS.map((entry, index) => {
+const mkCleared = count => `<div class="app-notice mk-cleared"><span class="app-notice-text">${count} items cleared.</span><span class="pill" data-mk-undo>Undo</span></div>`;
+// `state.items`, the items of a window that has its own (26d4); `entry.message`, what isn't an item, in place of its row.
+const mkItemsOf = (state, lang) => state.items ? state.items(lang) : MK_ITEMS;
+const mkHistory = (state, lang) => mkItemsOf(state, lang).map((entry, index, items) => {
+  if (entry.message) return entry.message;
   const open = state.item === index;
   // The backgrounds always alternate (owner, 2026-12-28), from the first row, lighter than the band over it; opening an
   // item moves none of them.
-  const row = mkItemRow(entry, { index, open, lang, even: index % 2 === 0 });
+  const row = mkItemRow(entry, { index, open, lang, even: (index - (items[0].message ? 1 : 0)) % 2 === 0 });
   if (!open) return row;
   const copied = entry.currency && mkCopied(entry);
   const inside = copied ? mkDetail(entry.size ? { ...copied, others: mkStack(copied, entry.size, lang).others } : copied, { searched: state.searched, lang, still: state.still })
-    : mkItemBlock(entry, state.stats) + price(entry.price || RARE_ESTIMATE_BEFORE) + offers(entry.offers || { state: "idle" });
+    : entry.inside || mkItemBlock(entry, state.stats) + (entry.price ? price(entry.price, lang) : ecPrice(lang)) + offers(entry.offers || { state: "idle" }, lang);
   return `<div class="mk-opened">${row}${inside}<div class="mk-gap"></div></div>`;
 }).join("");
 
@@ -78,9 +83,10 @@ const mkWin = state => {
   const lang = state.lang || "en";
   const tabs = MK_TEXT[lang].tabs.map((name, index) => `<span class="${index === state.tab ? "on" : ""}" data-mk-tab="${index}">${name}</span>`).join("");
   const market = state.tab === 1;
-  const band = `<div class="mk-count"><span>${MK_TEXT[lang].count(MK_ITEMS.length)}</span><span class="mk-wipe" data-mk-clear-all>${MK_TEXT[lang].wipe}</span></div>`;
+  const count = mkItemsOf(state, lang).filter(entry => !entry.message).length;
+  const band = `<div class="mk-count"><span>${MK_TEXT[lang].count(count)}</span><span class="mk-wipe" data-mk-clear-all>${MK_TEXT[lang].wipe}</span></div>`;
   const status = foot(lang === "fr" ? "poe2scout il y a 12m · échange GGG il y a 2m" : undefined);
-  const body = !market && state.cleared ? `${ovEmptyNote}${mkCleared}`
+  const body = !market && state.cleared ? `${ovEmptyNote}${mkCleared(count)}`
     : !market && state.before ? ovEmptyNote
     : `${market ? mkSearchField(state, lang) : band}<div class="mk-body app-scroller">${market ? mkList(state, lang) : mkHistory(state, lang)}</div><span class="app-scroll-bar"></span>`;
   return `<div class="win mk-win ${state.low ? "is-low" : ""}">${rpTopBar({ fr: lang === "fr" }).replaceAll("Forbidden Rites", "Conquerors of Wraeclast")}`
