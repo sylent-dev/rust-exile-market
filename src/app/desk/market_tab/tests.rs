@@ -222,6 +222,22 @@ fn a_category_opened_goes_up_to_the_top_and_back_once_folded() {
     }
 }
 
+/// Its place is under the end of the list all folded.
+#[test]
+fn one_of_the_last_categories_opened_goes_up_to_the_top_of_a_low_window() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(300.0);
+    let _ = tab.click(desk, "Popular");
+    tab.scroll(desk, 5000.0);
+
+    let _ = tab.click(desk, "Uncut Gems");
+
+    for _ in 0..5 {
+        assert_close(tab.place(desk, "Uncut Gems"), AT_THE_TOP);
+    }
+}
+
 #[test]
 fn opening_a_category_folds_the_one_that_was_open() {
     let mut player = player();

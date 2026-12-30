@@ -103,6 +103,8 @@ pub fn content<R>(
             let mut area = egui::ScrollArea::vertical().auto_shrink(false);
             if let Some(offset) = scroll_to {
                 area = area.vertical_scroll_offset(offset);
+                // Under the end of the last frame, it isn't a list pulled too far, to spring back.
+                ui.spacing_mut().scroll.kinetic.rubber_band = false;
             }
             let output = scroll(ui, area, add);
             (output.inner, output.content_size.y)

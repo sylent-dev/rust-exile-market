@@ -160,7 +160,7 @@ impl<'a> CurrencyRows<'a> {
             return self.clicked;
         };
         if self.open().is_some_and(|open| open.is(clicked.currency)) {
-            // Folded, the list may end before: egui would bounce back from there.
+            // Folded, the list may end before: it would jump back from there.
             let end = bottom - self.unfolded - self.view.height();
             clicked.scroll_to = clicked.scroll_to.min(end.max(title_top) - self.list_top);
         }

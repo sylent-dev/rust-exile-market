@@ -158,7 +158,7 @@ impl Market {
         let top = titles_height(clicked.place);
         let scroll_to = if self.open_section == Some(clicked.section) {
             self.open_section = None;
-            // Without its rows, the list may end before: egui would bounce back from there.
+            // Without its rows, the list may end before: it would jump back from there.
             let last = titles_height(clicked.count) - clicked.view;
             (top - self.clicked_at).min(last)
         } else {
