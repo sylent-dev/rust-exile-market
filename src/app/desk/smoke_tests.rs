@@ -126,7 +126,7 @@ impl Scene {
 
     /// The item shown, read: every test item is.
     fn item(&self) -> &Item {
-        self.desk.shown_item().expect("an item the parser reads")
+        self.desk.reported_item().expect("an item the parser reads")
     }
 
     /// The kind of the search of the item, when it can be searched.
@@ -193,7 +193,13 @@ impl Scene {
         drawn.with_dashes += wrote("—");
         let check = self.i18n.text(Message::CheckToEstimate);
         drawn.with_a_check_hint += wrote(&check);
-        match &self.desk.history.shown().expect("an item shown").offers {
+        match &self
+            .desk
+            .history
+            .shown_in(Window::OverTheGame)
+            .expect("an item shown")
+            .offers
+        {
             OffersState::Found(items) => match items.search.query {
                 Query::Items(_) => drawn.with_offers_of_items += 1,
                 Query::Currency(_) => drawn.with_offers_of_a_currency += 1,
@@ -272,7 +278,7 @@ impl Scene {
     fn search_answered(&mut self, answer: Answer) {
         let search = self
             .desk
-            .shown_search(FilterSettings::default(), Sellers::default())
+            .shown_search(Window::Main, FilterSettings::default(), Sellers::default())
             .expect("a search for an item with a kind");
         assert!(matches!(
             (&search.query, self.search_kind()),
@@ -285,12 +291,12 @@ impl Scene {
 
     /// Sends `search`, as a click on the search block does.
     fn click(&mut self, search: Search) -> Option<Order> {
-        self.desk.search(search, Instant::now())
+        self.desk.search(Window::Main, search, Instant::now())
     }
 
     /// Asks the next offers, as a click on the double chevron does.
     fn more(&mut self) -> Option<Order> {
-        self.desk.more()
+        self.desk.more(Window::Main)
     }
 
     /// Takes `answer` in, that of the order awaited.
@@ -306,7 +312,7 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
     // Searching.
     let search = scene
         .desk
-        .shown_search(FilterSettings::default(), Sellers::default())
+        .shown_search(Window::Main, FilterSettings::default(), Sellers::default())
         .expect("a search for an item with a kind");
     let _ = scene.click(search);
     scene.draw_each_way(ctx, drawn);
@@ -390,7 +396,7 @@ fn draw_every_test_item(interface: Language) {
             assert!(
                 scene
                     .desk
-                    .shown_search(FilterSettings::default(), Sellers::default())
+                    .shown_search(Window::Main, FilterSettings::default(), Sellers::default())
                     .is_some(),
                 "{file}: a search of {kind:?}"
             );

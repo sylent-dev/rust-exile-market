@@ -70,9 +70,15 @@ pub(super) struct Desk {
     stats_open: bool,
     /// An item was copied: the content scrolls back to the top, to its name and its price.
     scroll_to_top: bool,
-    /// When the last item was copied, the same one by the hotkey too, which the search block
-    /// beats from.
+    /// The list of the main window scrolls there once, so that the row clicked stays under the
+    /// pointer, in points from its top.
+    scroll_to: Option<f32>,
+    /// When the last item was copied, the same one by the hotkey too, which the search block of the
+    /// window over the game beats from.
     copied_at: Instant,
+    /// When the item open in the main window was opened, by its copy or by a click on its row: the
+    /// search block beats from it, and the bars of a currency rise.
+    opened_at: Instant,
 }
 
 impl Desk {
@@ -85,7 +91,9 @@ impl Desk {
             gate: SearchGate::default(),
             stats_open: false,
             scroll_to_top: false,
+            scroll_to: None,
             copied_at: Instant::now(),
+            opened_at: Instant::now(),
         }
     }
 
@@ -94,15 +102,21 @@ impl Desk {
         &self.session
     }
 
-    /// The last item copied, as it was copied, one that can't be read too.
-    pub(super) fn copied(&self) -> Option<&CopiedItem> {
-        let shown = || self.history.shown().map(HistoryItem::copied);
-        self.history.unreadable().or_else(shown)
+    /// The item a bug report joins: the one open in the main window, or else the last one copied.
+    /// None before the first one, nor when the last copy can't be read.
+    pub(super) fn reported_item(&self) -> Option<&Item> {
+        self.reported().map(HistoryItem::item)
     }
 
-    /// The item shown; none before the first one, nor while the last copy can't be read.
-    pub(super) fn shown_item(&self) -> Option<&Item> {
-        self.history.shown().map(HistoryItem::item)
+    /// The same as it was copied, or the last copy when it can't be read.
+    pub(super) fn reported_copy(&self) -> Option<&CopiedItem> {
+        let reported = self.reported().map(HistoryItem::copied);
+        reported.or_else(|| self.history.unreadable())
+    }
+
+    fn reported(&self) -> Option<&HistoryItem> {
+        let last = || self.history.shown_in(Window::OverTheGame);
+        self.history.shown_in(Window::Main).or_else(last)
     }
 
     /// Takes in an event of the clipboard watching, received at `now` ([`Self::take_in`]). The
@@ -131,12 +145,13 @@ impl Desk {
             return None;
         }
         let filters = settings.filter_settings();
-        if !asks_first_search(&self.session, self.history.shown()?, filters) {
+        let copied = Window::OverTheGame;
+        if !asks_first_search(&self.session, self.history.shown_in(copied)?, filters) {
             return None;
         }
         // The search of a click, built by its function: the two can't differ.
-        let first_search = self.shown_search(filters, settings.sellers())?;
-        let offers = &mut self.history.shown_mut()?.offers;
+        let first_search = self.shown_search(copied, filters, settings.sellers())?;
+        let offers = &mut self.history.shown_in_mut(copied)?.offers;
         let order = self.gate.search_by_hotkey(offers, first_search, now);
         if order.is_some() {
             // In the log of a bug report, it tells a search the player didn't click. Asked,
@@ -147,8 +162,8 @@ impl Desk {
     }
 
     /// Takes in an event of the clipboard watching, received at `now`, or at `clock` as the item
-    /// history keeps it. The item shown, copied again, keeps its filters and offers; another item
-    /// copied leaves them to the items remembered, and shows its own. Either is priced again.
+    /// history keeps it: both windows show the item copied, with its own filters and offers, and it
+    /// is priced again.
     fn take_in(&mut self, event: ClipboardEvent, now: Instant, clock: SystemTime) {
         let (item, hotkey) = match event {
             ClipboardEvent::Copied { item, hotkey } => (item, hotkey),
@@ -156,16 +171,20 @@ impl Desk {
             ClipboardEvent::Readable => return self.session.set_clipboard_readable(true),
         };
         self.copied_at = now;
-        // The clipboard watching alone tells the copy of the hotkey.
-        let stays = copied_again(hotkey, self.copied(), &item);
+        self.opened_at = now;
+        // The clipboard watching alone tells the copy of the hotkey. The main window may show
+        // another item than the last one copied.
+        let shows_last_copy =
+            self.history.place_in(Window::Main) == self.history.place_in(Window::OverTheGame);
+        let stays = shows_last_copy && copied_again(hotkey, self.history.last_copy(), &item);
         let read = self.history.show(&item, clock, &self.session);
         if !stays {
             self.scroll_to_top = true;
             if let Err(error) = read {
                 log::warn!("A copied item couldn't be read: {error}");
             }
-            if let Some(shown) = self.history.shown() {
-                self.session.log_copy(shown.read());
+            if let Some(copied) = self.history.shown_in(Window::OverTheGame) {
+                self.session.log_copy(copied.read());
             }
         }
         self.price_items();
@@ -274,39 +293,42 @@ impl Desk {
 
     /// Settles the number typed in a field of `window`, as leaving it does.
     pub(super) fn settle_edited(&mut self, window: Window) {
-        if let Some(shown) = self.history.shown_mut() {
-            shown.filters.settle_edited(window);
-        }
+        self.history.settle_edited(window);
     }
 
     /// No field of `window` is edited any more.
     pub(super) fn forget_edited(&mut self, window: Window) {
-        if let Some(shown) = self.history.shown_mut() {
-            shown.filters.forget_edited(window);
-        }
+        self.history.forget_edited(window);
     }
 
-    /// The search of the offers of the item shown, with its filters as they are (shaped by the
-    /// `settings` where the player left them), among `sellers`, when it can be searched.
-    fn shown_search(&self, settings: FilterSettings, sellers: Sellers) -> Option<Search> {
-        let shown = self.history.shown()?;
+    /// The search of the offers of the item shown in `window`, with its filters as they are (shaped
+    /// by the `settings` where the player left them), among `sellers`, when it can be searched.
+    fn shown_search(
+        &self,
+        window: Window,
+        settings: FilterSettings,
+        sellers: Sellers,
+    ) -> Option<Search> {
+        let shown = self.history.shown_in(window)?;
         let trade = self.session.trade(shown.item());
         let filters = search_filters(&trade, shown.read(), &shown.filters, settings);
         trade.search(filters, sellers)
     }
 
-    /// Asks `search` at `now` for the item shown, on a click; the order to send, when it is
-    /// allowed.
-    fn search(&mut self, search: Search, now: Instant) -> Option<Order> {
-        let shown = self.history.shown_mut()?;
+    /// Asks `search` at `now` for the item shown in `window`, on a click; the order to send, when it
+    /// is allowed.
+    fn search(&mut self, window: Window, search: Search, now: Instant) -> Option<Order> {
+        let shown = self.history.shown_in_mut(window)?;
         let order = self.gate.search(&mut shown.offers, search, now)?;
         shown.forget_estimate();
         Some(order)
     }
 
-    /// Asks the next offers of the item shown, on a click; the order to send, when it is allowed.
-    fn more(&mut self) -> Option<Order> {
-        self.gate.more(&mut self.history.shown_mut()?.offers)
+    /// Asks the next offers of the item shown in `window`, on a click; the order to send, when it
+    /// is allowed.
+    fn more(&mut self, window: Window) -> Option<Order> {
+        self.gate
+            .more(&mut self.history.shown_in_mut(window)?.offers)
     }
 
     /// The state of the trade site in the status bar, at `now`: the long wait before the next
@@ -340,12 +362,13 @@ impl Desk {
                 request: None,
             });
         }
-        self.history.shown()?;
-        let (request, height) = ui::content(ui, around.to_top, |ui| self.blocks(ui, i18n, around));
+        self.history.shown_in(around.window)?;
+        let top = around.to_top.then_some(0.0);
+        let (request, height) = ui::content(ui, top, |ui| self.blocks(ui, i18n, around));
         Some(DrawnItem { height, request })
     }
 
-    /// Draws the blocks of the item shown, in `around`, and takes in what the player did in them;
+    /// Draws the blocks of the item shown in `around`, and takes in what the player did in them;
     /// what they ask of the application.
     fn blocks(
         &mut self,
@@ -358,7 +381,11 @@ impl Desk {
             price,
             offers,
             filters,
-        } = self.history.shown_mut()?.parts();
+        } = self.history.shown_in_mut(around.window)?.parts();
+        let (shown_at, title_place) = match around.window {
+            Window::Main => (self.opened_at, TitlePlace::Row),
+            Window::OverTheGame => (self.copied_at, TitlePlace::Block),
+        };
         let view = ItemView {
             session: &self.session,
             read,
@@ -372,11 +399,8 @@ impl Desk {
             hotkey_searches: around.hotkey_searches,
             prices: around.prices,
             has_bug_report: around.window == Window::Main,
-            since_shown: self.copied_at.elapsed(),
-            title_place: match around.window {
-                Window::Main => TitlePlace::Row,
-                Window::OverTheGame => TitlePlace::Block,
-            },
+            since_shown: shown_at.elapsed(),
+            title_place,
             i18n,
         };
         let (action, offers_action) = view.show(ui);
@@ -386,10 +410,10 @@ impl Desk {
         match offers_action? {
             // Built at the click, with the filters as the player just left them.
             OffersAction::Search => self
-                .shown_search(around.filter_settings, around.sellers)
-                .and_then(|search| self.search(search, Instant::now()))
+                .shown_search(around.window, around.filter_settings, around.sellers)
+                .and_then(|search| self.search(around.window, search, Instant::now()))
                 .map(DeskRequest::Search),
-            OffersAction::More => self.more().map(DeskRequest::Search),
+            OffersAction::More => self.more(around.window).map(DeskRequest::Search),
             OffersAction::ReportBug => Some(DeskRequest::BugReport),
         }
     }

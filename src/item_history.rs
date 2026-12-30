@@ -182,41 +182,47 @@ impl HistoryItem {
         self.offers = OffersState::Idle;
     }
 
-    /// The item is left for another one: a number being typed is settled, as leaving its field
-    /// does.
-    fn leave(&mut self) {
-        self.filters.settle_edited(Window::Main);
-        self.filters.settle_edited(Window::OverTheGame);
-    }
-
     /// The item comes back.
     fn come_back(&mut self) {
         self.offers = std::mem::take(&mut self.offers).back();
     }
 }
 
-/// The items copied, the last one first.
+/// The items copied, the last one first. The window over the game shows the last one, and the main
+/// window the one open in its list, which may be an older one.
 #[derive(Debug, Default)]
 pub struct ItemHistory {
     items: VecDeque<HistoryItem>,
+    /// The place of the item open in the main window; none once all are folded.
+    open: Option<usize>,
     /// The last copy, when it can't be read, until the next one: neither kept nor counted among the
     /// items, so that a change of the game never fills them with it (owner, 2026-12-30).
     unreadable: Option<CopiedItem>,
 }
 
 impl ItemHistory {
-    /// The item shown, the last one copied; none before the first one, nor while the last copy
-    /// can't be read.
+    /// The place of the item `window` shows: none before the first one, over the game while the
+    /// last copy can't be read, nor in the main window while all are folded.
     #[must_use]
-    pub fn shown(&self) -> Option<&HistoryItem> {
-        let is_readable = self.unreadable.is_none();
-        self.items.front().filter(|_| is_readable)
+    pub fn place_in(&self, window: Window) -> Option<usize> {
+        match window {
+            Window::Main => self.open,
+            Window::OverTheGame => {
+                (self.unreadable.is_none() && !self.items.is_empty()).then_some(0)
+            }
+        }
     }
 
-    /// The item shown, to change its filters or its offers.
-    pub fn shown_mut(&mut self) -> Option<&mut HistoryItem> {
-        let is_readable = self.unreadable.is_none();
-        self.items.front_mut().filter(|_| is_readable)
+    /// The item `window` shows ([`Self::place_in`]).
+    #[must_use]
+    pub fn shown_in(&self, window: Window) -> Option<&HistoryItem> {
+        self.items.get(self.place_in(window)?)
+    }
+
+    /// The item `window` shows, to change its filters or its offers.
+    pub fn shown_in_mut(&mut self, window: Window) -> Option<&mut HistoryItem> {
+        let place = self.place_in(window)?;
+        self.items.get_mut(place)
     }
 
     /// The last copy, when it can't be read.
@@ -225,27 +231,36 @@ impl ItemHistory {
         self.unreadable.as_ref()
     }
 
-    /// Shows `item`, copied at `now`, at the first place, as the player left it when it is
-    /// remembered, but for its price, read again; otherwise read by `session`. The item shown is
-    /// left as it is; copied again, it stays. Why `item` can't be read, when it can't
-    /// ([`Self::unreadable`]).
+    /// The last copy, one that can't be read too.
+    #[must_use]
+    pub fn last_copy(&self) -> Option<&CopiedItem> {
+        let last_read = || self.items.front().map(HistoryItem::copied);
+        self.unreadable().or_else(last_read)
+    }
+
+    /// Shows `item`, copied at `now`, in both windows, at the first place, as the player left it
+    /// when it is remembered, but for its price, read again; otherwise read by `session`. The items
+    /// shown until then are left as they are; copied again, the last one stays. Why `item` can't be
+    /// read, when it can't ([`Self::unreadable`]): all the others are then folded.
     pub fn show(
         &mut self,
         item: &CopiedItem,
         now: SystemTime,
         session: &Session,
     ) -> Result<(), ParseError> {
-        if let Some(shown) = self.shown_mut() {
-            if shown.copied == *item {
-                shown.copy_again(now);
-                return Ok(());
-            }
-            shown.leave();
+        if self.unreadable.is_none()
+            && let Some(last) = self.items.front_mut()
+            && last.copied == *item
+        {
+            last.copy_again(now);
+            self.open_at(Some(0));
+            return Ok(());
         }
+        self.settle_edited(Window::OverTheGame);
+        self.open_at(None);
         self.unreadable = None;
         let place = self.items.iter().position(|left| left.copied == *item);
         if let Some(mut back) = place.and_then(|place| self.items.remove(place)) {
-            back.come_back();
             back.copy_again(now);
             self.items.push_front(back);
         } else {
@@ -256,15 +271,49 @@ impl ItemHistory {
                 .push_front(HistoryItem::new(item.clone(), read, now));
             self.items.truncate(REMEMBERED);
         }
+        self.open_at(Some(0));
         Ok(())
     }
 
+    /// Opens the item at `place` in the main window, as the player left it, and folds the one that
+    /// was; or folds it when it is the one open. It keeps its place.
+    pub fn toggle(&mut self, place: usize) {
+        let is_open = self.open == Some(place);
+        self.open_at((!is_open).then_some(place));
+    }
+
+    /// The item at `place`, or none, is the one open in the main window: the one that was is left,
+    /// and the other comes back.
+    fn open_at(&mut self, place: Option<usize>) {
+        if self.open == place {
+            return;
+        }
+        self.settle_edited(Window::Main);
+        self.open = place;
+        if let Some(opened) = self.shown_in_mut(Window::Main) {
+            opened.come_back();
+        }
+    }
+
+    /// Settles the number typed in a field of `window`, as leaving it does.
+    pub fn settle_edited(&mut self, window: Window) {
+        if let Some(shown) = self.shown_in_mut(window) {
+            shown.filters.settle_edited(window);
+        }
+    }
+
+    /// No field of `window` is edited any more.
+    pub fn forget_edited(&mut self, window: Window) {
+        if let Some(shown) = self.shown_in_mut(window) {
+            shown.filters.forget_edited(window);
+        }
+    }
+
     /// Another league is shown: the offers of every item, searched in the previous one, are
-    /// forgotten; the item shown is priced again, and the others keep the price of their copy.
+    /// forgotten; the item open is priced again, and the others keep the price of their copy.
     pub fn change_league(&mut self) {
-        let shows_an_item = self.unreadable.is_none();
         for (place, item) in self.items.iter_mut().enumerate() {
-            if place == 0 && shows_an_item {
+            if self.open == Some(place) {
                 item.start_again();
             } else {
                 item.leave_league();

@@ -1,12 +1,13 @@
 //! The item history as the main window draws it: the band over the list, then a row per item
 //! copied, the last one first, the blocks of the open one under its row.
 
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
-use egui::{Rect, Sense, Ui, Vec2, pos2, vec2};
+use egui::{Context, Memory, Rect, Sense, Ui, Vec2, pos2, vec2};
 
 use super::{Desk, DeskRequest, DrawnItem, Surroundings};
 use crate::app::item_view::history_row;
+use crate::filters::Window;
 use crate::i18n::Translator;
 use crate::ui::{self, HISTORY_GAP, HISTORY_ROW_HEIGHT, HistoryBand, RowState, UnreadableItem};
 
@@ -24,11 +25,14 @@ impl Desk {
             i18n,
         }
         .show(ui);
-        let (request, height) = ui::content(ui, around.to_top, |ui| self.rows(ui, i18n, around));
+        let scroll_to = self.scroll_to.take();
+        let scroll_to = if around.to_top { Some(0.0) } else { scroll_to };
+        let (request, height) = ui::content(ui, scroll_to, |ui| self.rows(ui, i18n, around));
         DrawnItem { height, request }
     }
 
-    /// Draws the rows of the items, under the message of the last copy when it can't be read.
+    /// Draws the rows of the items, under the message of the last copy when it can't be read, and
+    /// opens or folds the one clicked.
     fn rows(
         &mut self,
         ui: &mut Ui,
@@ -36,12 +40,16 @@ impl Desk {
         around: Surroundings,
     ) -> Option<DeskRequest> {
         let spacing = std::mem::replace(&mut ui.spacing_mut().item_spacing, Vec2::ZERO);
+        let content_top = ui.cursor().top();
         if self.history.unreadable().is_some() {
             UnreadableItem::new(i18n).show_over_list(ui);
         }
-        let open = self.history.shown().map(|_| 0);
+        let over_the_rows = ui.cursor().top() - content_top;
+        let view_top = ui.clip_rect().top();
+        let open = self.history.place_in(Window::Main);
         let now = SystemTime::now();
         let mut request = None;
+        let mut clicked = None;
         for place in 0..self.history.len() {
             let mut row = allocate(ui, HISTORY_ROW_HEIGHT);
             let mut state = RowState::Folded {
@@ -57,19 +65,42 @@ impl Desk {
                     .inner;
                 let gap = allocate(ui, HISTORY_GAP);
                 ui::fill_gap(ui, gap);
-                row = kept_in_view(row, ui.clip_rect().top(), gap.bottom());
+                row = kept_in_view(row, view_top, gap.bottom());
             }
             if !ui.is_rect_visible(row) {
                 continue;
             }
             if let Some(entry) = self.history.item_at(place) {
-                ui.push_id(place, |ui| {
-                    history_row(&self.session, entry, now, i18n).show(ui, row, state);
-                });
+                let history_row = history_row(&self.session, entry, now, i18n);
+                let show = |ui: &mut Ui| history_row.show(ui, row, state);
+                if ui.push_id(place, show).inner {
+                    clicked = Some((place, row.top() - view_top));
+                }
             }
+        }
+        if let Some((place, in_view)) = clicked {
+            self.toggle(ui.ctx(), place);
+            // The rows over it are folded from now on, whatever was open.
+            self.scroll_to = Some((over_the_rows + top_of(place) - in_view).max(0.0));
         }
         request
     }
+
+    /// Opens the item at `place`, or folds it; a field being typed in is left, its number settled.
+    fn toggle(&mut self, ctx: &Context, place: usize) {
+        self.history.toggle(place);
+        self.opened_at = Instant::now();
+        if ctx.text_edit_focused() {
+            ctx.memory_mut(Memory::stop_text_input);
+        }
+        ctx.request_repaint();
+    }
+}
+
+/// How far the row at `place` is under the first one, all those over it folded.
+fn top_of(place: usize) -> f32 {
+    let place = u8::try_from(place).expect("a place among the items remembered");
+    f32::from(place) * HISTORY_ROW_HEIGHT
 }
 
 /// The next `height` points of the list, across its width.

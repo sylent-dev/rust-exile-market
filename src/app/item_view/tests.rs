@@ -1,6 +1,7 @@
 use std::time::{Instant, SystemTime};
 
 use super::*;
+use crate::filters::Window;
 use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
 use crate::item_history::ItemHistory;
@@ -703,7 +704,7 @@ fn reason<'a>(session: &Session, text: &str, offers: OffersState) -> RowPrice<'a
     let copied = CopiedItem::from_text(text).expect("an item");
     let read = history.show(&copied, SystemTime::now(), session);
     assert_eq!(read, Ok(()));
-    let entry = history.shown_mut().expect("read");
+    let entry = history.shown_in_mut(Window::OverTheGame).expect("read");
     entry.offers = offers;
     match row_price(session, entry) {
         RowPrice::Known(price) => panic!("priced {price:?}"),

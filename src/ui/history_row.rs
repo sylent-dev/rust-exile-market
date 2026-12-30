@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use egui::{Rect, Role, Sense, Ui, WidgetInfo};
+use egui::{CursorIcon, Rect, Role, Sense, Ui, WidgetInfo};
 
 use super::currency_block::{self, Priced};
 use super::game_colors;
@@ -54,18 +54,30 @@ pub struct HistoryRow<'a> {
 }
 
 impl HistoryRow<'_> {
-    /// Draws the row across `rect`.
-    pub fn show(&self, ui: &Ui, rect: Rect, state: RowState) {
+    /// Draws the row across `rect`; whether the player clicked it, to open its item or fold it.
+    pub fn show(&self, ui: &Ui, rect: Rect, state: RowState) -> bool {
         let title = self.title(state);
+        let response = ui
+            .interact(rect, ui.scope_id().with("row"), Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand);
         let fill = match state {
+            _ if response.hovered() || response.has_focus() => color::CONTROL_LINE,
             RowState::Folded { is_even: true } => color::ROW_ALT,
             RowState::Folded { is_even: false } => color::BAND_B,
             RowState::Open => color::CONTROL_LINE,
         };
         title.paint(ui, rect, fill);
         ui.ctx().request_repaint_after(until_next_minute(self.age));
-        let response = ui.interact(rect, ui.scope_id().with("row"), Sense::hover());
-        response.widget_info(|| WidgetInfo::labeled(Role::Label, true, title.spoken(self.i18n)));
+        let is_open = state == RowState::Open;
+        response.widget_info(|| {
+            WidgetInfo::selected(
+                Role::DisclosureTriangle,
+                true,
+                is_open,
+                title.spoken(self.i18n),
+            )
+        });
+        response.clicked()
     }
 
     /// What the row writes in this `state`.

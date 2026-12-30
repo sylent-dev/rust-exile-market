@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant, SystemTime};
 
-use egui::{Rect, vec2};
+use egui::{Event, Rect, Vec2, vec2};
 
 use super::*;
 use crate::game_data::UniqueModifiers;
@@ -14,7 +14,7 @@ use crate::price::fixtures::{history, price_list};
 use crate::price::{CurrencyPrice, Price, PriceList, Rates, UniquePrice};
 use crate::trade::offers::fixtures::item_offer;
 use crate::trade::search::{Outcome, Rest, WaitsAtLaunch};
-use crate::ui::fixtures::{drawn_text_shapes, run_frame};
+use crate::ui::fixtures::{click_frames, drawn_text_shapes, run_frame};
 
 /// The league the desks of the tests show.
 pub(super) fn league() -> League {
@@ -98,14 +98,17 @@ impl Player {
 
     /// The search a click on the search block of the item shown would send.
     pub(super) fn clicked_search(&self) -> Option<Search> {
-        self.desk
-            .shown_search(self.settings.filter_settings(), self.settings.sellers())
+        self.desk.shown_search(
+            Window::OverTheGame,
+            self.settings.filter_settings(),
+            self.settings.sellers(),
+        )
     }
 
     /// The order sent when the search block of the item shown is clicked at `at`.
     pub(super) fn click(&mut self, at: Instant) -> Option<Order> {
         let search = self.clicked_search()?;
-        self.desk.search(search, at)
+        self.desk.search(Window::OverTheGame, search, at)
     }
 
     /// The trade site answers the order awaited with `outcome`, the next search allowed at
@@ -140,7 +143,12 @@ impl Player {
     }
 
     pub(super) fn offers(&self) -> &OffersState {
-        &self.desk.history.shown().expect("an item copied").offers
+        &self
+            .desk
+            .history
+            .shown_in(Window::OverTheGame)
+            .expect("an item copied")
+            .offers
     }
 
     /// The price database gives the prices where a Vaal Orb is worth `exalted`, `age` old at
@@ -216,20 +224,62 @@ pub(super) fn drawn_texts(desk: &mut Desk, window: Window) -> Vec<String> {
 
 /// The texts `window` draws for `desk`, each with the room it takes, in the order they are drawn.
 pub(super) fn drawn_in_place(desk: &mut Desk, window: Window) -> Vec<(String, Rect)> {
-    let ctx = egui::Context::default();
-    crate::ui::install(&ctx);
-    let i18n = Translator::new(Language::English);
-    let input = egui::RawInput {
-        screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(420.0, 900.0))),
-        ..Default::default()
-    };
-    let output = run_frame(&ctx, input, |ui| {
-        let _ = desk.show(ui, &i18n, around(window));
-    });
-    drawn_text_shapes(&output.shapes)
-        .into_iter()
-        .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
-        .collect()
+    DrawnWindow::new(window, vec2(420.0, 900.0)).frame(desk, Vec::new())
+}
+
+/// A window drawn frame after frame without a screen.
+pub(super) struct DrawnWindow {
+    ctx: egui::Context,
+    i18n: Translator,
+    window: Window,
+    size: Vec2,
+    time: f64,
+}
+
+impl DrawnWindow {
+    pub(super) fn new(window: Window, size: Vec2) -> Self {
+        let ctx = egui::Context::default();
+        crate::ui::install(&ctx);
+        Self {
+            ctx,
+            i18n: Translator::new(Language::English),
+            window,
+            size,
+            time: 0.0,
+        }
+    }
+
+    /// The texts of the frame after `events`, each with the room it takes, in the order they are
+    /// drawn.
+    pub(super) fn frame(&mut self, desk: &mut Desk, events: Vec<Event>) -> Vec<(String, Rect)> {
+        // Short of the longest click.
+        self.time += 0.1;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, self.size)),
+            time: Some(self.time),
+            events,
+            ..Default::default()
+        };
+        let around = Surroundings {
+            to_top: desk.take_scroll_to_top(),
+            ..around(self.window)
+        };
+        let output = run_frame(&self.ctx, input, |ui| {
+            let _ = desk.show(ui, &self.i18n, around);
+        });
+        drawn_text_shapes(&output.shapes)
+            .into_iter()
+            .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
+            .collect()
+    }
+
+    /// Clicks at `at`; the texts of the frame after it.
+    pub(super) fn click(&mut self, desk: &mut Desk, at: egui::Pos2) -> Vec<(String, Rect)> {
+        for events in click_frames(at) {
+            let _ = self.frame(desk, events);
+        }
+        self.frame(desk, Vec::new())
+    }
 }
 
 /// What `window` draws the items with, the prices known.

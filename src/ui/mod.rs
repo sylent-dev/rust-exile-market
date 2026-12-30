@@ -80,19 +80,19 @@ pub enum TitlePlace {
 pub const STATUS_BAR_HEIGHT: f32 = theme::size::STATUS_BAR_HEIGHT;
 
 /// The content under the title bar and the bands, on band B: the blocks of the copied item,
-/// which scroll together when they are taller than the window; back at the top when `to_top`.
+/// which scroll together when they are taller than the window, to `scroll_to` when it is given.
 /// Also gives the height of the blocks, which sizes the window over the game.
 pub fn content<R>(
     ui: &mut egui::Ui,
-    to_top: bool,
+    scroll_to: Option<f32>,
     add: impl FnOnce(&mut egui::Ui) -> R,
 ) -> (R, f32) {
     egui::CentralPanel::no_frame()
         .frame(egui::Frame::NONE.fill(theme::color::BAND_B))
         .show(ui, |ui| {
             let mut area = egui::ScrollArea::vertical().auto_shrink(false);
-            if to_top {
-                area = area.vertical_scroll_offset(0.0);
+            if let Some(offset) = scroll_to {
+                area = area.vertical_scroll_offset(offset);
             }
             let output = scroll(ui, area, add);
             (output.inner, output.content_size.y)

@@ -191,9 +191,9 @@ impl ExileMarketApp {
     }
 
     /// The bug report of what the window shows now: the summary, the log of this session or of
-    /// the previous one after a crash, and the item shown, joined by default.
+    /// the previous one after a crash, and the item it is about, joined by default.
     fn new_bug_report(&self) -> Report {
-        let copied = self.desk.copied();
+        let copied = self.desk.reported_copy();
         let session = self.desk.session();
         let facts = Facts {
             interface: self.i18n.language(),
@@ -212,7 +212,7 @@ impl ExileMarketApp {
             text: copied.text().to_owned(),
             name: self
                 .desk
-                .shown_item()
+                .reported_item()
                 .map(|item| item.name().unwrap_or(item.base_type()).to_owned()),
         });
         Report::read(&facts, item)

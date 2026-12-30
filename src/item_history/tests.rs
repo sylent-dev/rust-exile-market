@@ -91,19 +91,24 @@ impl Player {
 
     /// The item shown.
     fn shown(&mut self) -> &mut HistoryItem {
-        self.history.shown_mut().expect("an item copied")
+        self.history
+            .shown_in_mut(Window::OverTheGame)
+            .expect("an item copied")
     }
 
     /// Asks `search` at `now` for the item shown.
     fn search(&mut self, search: Search, now: Instant) {
-        let shown = self.history.shown_mut().expect("an item copied");
+        let shown = self
+            .history
+            .shown_in_mut(Window::OverTheGame)
+            .expect("an item copied");
         let order = self.gate.search(&mut shown.offers, search, now);
         assert!(order.is_some(), "allowed");
     }
 
     /// Asks the next offers of the item shown.
     fn more(&mut self) -> Option<Order> {
-        let shown = self.history.shown_mut()?;
+        let shown = self.history.shown_in_mut(Window::OverTheGame)?;
         self.gate.more(&mut shown.offers)
     }
 
@@ -138,7 +143,10 @@ fn an_item_copied_again_after_another_comes_back_as_the_player_left_it() {
     assert_eq!(item_level(&player.shown().filters).as_deref(), Some("80"));
     assert_eq!(total(&player.shown().offers), Some(3));
     assert_eq!(
-        player.history.shown().map(HistoryItem::copied),
+        player
+            .history
+            .shown_in(Window::OverTheGame)
+            .map(HistoryItem::copied),
         Some(&ring("Woe Loop"))
     );
 
@@ -187,7 +195,7 @@ fn an_item_that_cant_be_read_is_told_until_the_next_copy_and_never_kept() {
     player.copy_unreadable();
     assert_eq!(player.history.unreadable(), Some(&unreadable()));
     assert!(
-        player.history.shown().is_none(),
+        player.history.shown_in(Window::OverTheGame).is_none(),
         "no other item in its place"
     );
     assert_eq!(player.names(), ["Doom Loop", "Woe Loop"]);
@@ -216,10 +224,9 @@ fn an_item_copied_again_goes_back_to_the_first_place() {
     assert_eq!(item_level(&player.shown().filters), None, "forgotten");
 }
 
-#[test]
-fn a_number_being_typed_is_settled_when_the_item_is_left() {
-    let mut player = Player::default();
-    player.copy(&ring("Woe Loop"));
+/// Types `minimum` in the field of the item level of the item shown, from 1 to 100, in the main
+/// window.
+fn type_item_level(player: &mut Player, minimum: &str) {
     let key = FilterKey::Property(Property::ItemLevel);
     player.shown().filters.set(
         key,
@@ -228,18 +235,88 @@ fn a_number_being_typed_is_settled_when_the_item_is_left() {
                 min: 1.0,
                 max: 100.0,
             }),
-            ..filter(true, "120")
+            ..filter(true, minimum)
         },
     );
     player
         .shown()
         .filters
         .edit(Window::Main, key, Half::Minimum);
+}
+
+#[test]
+fn a_number_being_typed_is_settled_when_the_item_is_left() {
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    type_item_level(&mut player, "120");
 
     player.copy(&ring("Doom Loop"));
     player.copy(&ring("Woe Loop"));
 
     assert_eq!(item_level(&player.shown().filters).as_deref(), Some("100"));
+}
+
+/// The names of the items kept and the one open in the main window.
+fn open_among(player: &mut Player) -> (Vec<String>, Option<String>) {
+    let open = player.history.shown_in(Window::Main);
+    let open = open.map(|item| item.item().title().to_owned());
+    (player.names(), open)
+}
+
+#[test]
+fn an_older_item_opened_keeps_its_place_until_a_copy() {
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.copy(&ring("Doom Loop"));
+    let names = || vec!["Doom Loop".to_owned(), "Woe Loop".to_owned()];
+    let open = |name: &str| (names(), Some(name.to_owned()));
+    assert_eq!(open_among(&mut player), open("Doom Loop"));
+
+    player.history.toggle(1);
+    assert_eq!(open_among(&mut player), open("Woe Loop"));
+    assert_eq!(player.shown().item().title(), "Doom Loop", "over the game");
+    player.history.toggle(1);
+    assert_eq!(open_among(&mut player), (names(), None));
+
+    // The last one, copied again while another one is open.
+    player.history.toggle(1);
+    player.copy(&ring("Doom Loop"));
+    assert_eq!(open_among(&mut player), open("Doom Loop"));
+
+    player.copy_unreadable();
+    assert_eq!(open_among(&mut player), (names(), None));
+    player.history.toggle(1);
+    assert_eq!(
+        open_among(&mut player),
+        open("Woe Loop"),
+        "under the message"
+    );
+}
+
+#[test]
+fn a_number_being_typed_is_settled_when_another_item_is_opened() {
+    let mut player = Player::default();
+    player.copy(&ring("Doom Loop"));
+    player.copy(&ring("Woe Loop"));
+    type_item_level(&mut player, "120");
+
+    player.history.toggle(1);
+
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("100"));
+}
+
+#[test]
+fn a_failed_search_is_as_never_asked_once_its_item_is_opened_again() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.search(currency_search(), now);
+    player.answered(Outcome::Failed(Failure::Unreachable), now);
+
+    player.history.toggle(0);
+    player.history.toggle(0);
+
+    assert_eq!(player.shown().offers, OffersState::Idle);
 }
 
 #[test]

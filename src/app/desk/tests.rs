@@ -40,7 +40,7 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
     let mut desk = Desk::new(None);
     desk.take_in(copied(&rare_ring("Woe Loop")), now, SystemTime::now());
     let mut searched = |seconds, at| {
-        let _ = desk.search(currency_search(), now);
+        let _ = desk.search(Window::OverTheGame, currency_search(), now);
         let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 0,
@@ -67,7 +67,11 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
 
 /// The filters of the item `desk` shows.
 fn filters(desk: &mut Desk) -> &mut Filters {
-    &mut desk.history.shown_mut().expect("an item copied").filters
+    &mut desk
+        .history
+        .shown_in_mut(Window::OverTheGame)
+        .expect("an item copied")
+        .filters
 }
 
 /// A filter of a minimum, `checked` or not.
@@ -98,7 +102,7 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
         let mut desk = Desk::new(Some(League::new("Standard")));
 
         desk.take_in(copied(&first), Instant::now(), SystemTime::now());
-        assert!(desk.shown_item().is_some());
+        assert!(desk.reported_item().is_some());
         filters(&mut desk).set(life, filter(true, "25"));
         desk.take_in(copied(&second), Instant::now(), SystemTime::now());
         let on_second = filters(&mut desk).get(life, by_default);
@@ -111,7 +115,7 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
             filter(true, "25"),
             "{hotkey:?}"
         );
-        assert_eq!(desk.copied(), Some(&first));
+        assert_eq!(desk.reported_copy(), Some(&first));
         assert!(
             desk.take_scroll_to_top(),
             "{hotkey:?}: back to its name and its price"
@@ -130,8 +134,8 @@ fn an_item_that_cant_be_read_has_its_message_and_starts_no_search() {
 
     assert_eq!(player.press(&broken, now), None);
 
-    assert_eq!(player.desk.copied(), Some(&broken));
-    assert!(player.desk.shown_item().is_none());
+    assert_eq!(player.desk.reported_copy(), Some(&broken));
+    assert!(player.desk.reported_item().is_none());
     assert!(player.clicked_search().is_none());
     assert_eq!(
         drawn_texts(&mut player.desk, Window::OverTheGame),
@@ -515,9 +519,11 @@ fn the_hotkey_sends_the_search_a_click_would_with_the_settings_and_the_filters_o
         "the filter of the player is searched"
     );
     // The total of life of the ring starts at the share of the setting, its line filtered or not.
-    let at_the_default_start = player
-        .desk
-        .shown_search(FilterSettings::default(), player.settings.sellers());
+    let at_the_default_start = player.desk.shown_search(
+        Window::OverTheGame,
+        FilterSettings::default(),
+        player.settings.sellers(),
+    );
     assert_ne!(
         Some(&clicked),
         at_the_default_start.as_ref(),
@@ -672,10 +678,14 @@ fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
             exchange_id.is_some()
         );
         let search = desk
-            .shown_search(FilterSettings::default(), Sellers::default())
+            .shown_search(
+                Window::OverTheGame,
+                FilterSettings::default(),
+                Sellers::default(),
+            )
             .expect("a search");
         assert!(matches!(search.query, Query::Items(_)));
-        let order = desk.search(search, now);
+        let order = desk.search(Window::OverTheGame, search, now);
         assert!(order.is_some(), "the search is allowed");
         let answered = SearchEvent::Answered(answer(outcome, now));
         desk.apply_search_event(answered, SystemTime::now());
@@ -821,7 +831,11 @@ fn the_item_shown_copied_again_by_the_hotkey_or_ctrl_c_takes_the_latest_price() 
         player.desk.take_in(again, Instant::now(), later);
 
         assert_eq!(player.kept_prices(), [Some(12.0)], "{hotkey:?}");
-        let shown = player.desk.history.shown().expect("an item copied");
+        let shown = player
+            .desk
+            .history
+            .shown_in(Window::OverTheGame)
+            .expect("an item copied");
         assert_eq!(shown.copied_at(), later, "{hotkey:?}");
     }
 }
@@ -899,24 +913,32 @@ fn a_price_known_stays_when_the_next_prices_no_longer_have_the_item() {
     assert_eq!(player.kept_prices(), [Some(10.0)]);
 }
 
-/// The item shown is priced again; the others keep the price of their copy, that of an hour ago
-/// too, and one never priced takes the first one known.
+/// The item open in the main window is priced again; the others keep the price of their copy, that
+/// of an hour ago too, and one never priced takes the first one known.
 #[test]
-fn another_league_prices_the_item_shown_again_alone() {
+fn another_league_prices_the_item_open_again_alone() {
     let clock = SystemTime::now();
     let hardcore = League::new("Hardcore");
-    let mut player = Player::new();
-    player.copies(&rare_ring("Woe Loop"), clock);
-    player.prices(10.0, clock, TWO_HOURS);
-    player.copies(&andvarius(), clock);
-    player.copies(&vaal_orb(), clock);
+    for (open, priced_again) in [
+        (0, [Some(50.0), Some(10.0), None]),
+        (1, [Some(10.0), Some(50.0), None]),
+    ] {
+        let mut player = Player::new();
+        player.copies(&rare_ring("Woe Loop"), clock);
+        player.prices(10.0, clock, TWO_HOURS);
+        player.copies(&andvarius(), clock);
+        player.copies(&vaal_orb(), clock);
+        if open != 0 {
+            player.desk.history.toggle(open);
+        }
 
-    player.desk.choose_league(hardcore.clone());
-    assert_eq!(player.kept_prices(), [None, Some(10.0), None]);
-    let prices = market_of(&hardcore, 50.0, clock);
-    let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+        player.desk.choose_league(hardcore.clone());
+        assert_eq!(player.kept_prices()[open], None);
+        let prices = market_of(&hardcore, 50.0, clock);
+        let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
 
-    assert_eq!(player.kept_prices(), [Some(50.0), Some(10.0), None]);
+        assert_eq!(player.kept_prices(), priced_again);
+    }
 }
 
 #[test]
