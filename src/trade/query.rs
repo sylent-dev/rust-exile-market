@@ -1,7 +1,7 @@
-//! The queries of the trade site: a search of items, among the sellers of the setting Sellers; a
-//! search of a currency among the items, or of the currency exchange, among the sellers in
-//! person. The links opened in the browser and the searches of the application send the same
-//! queries, but for a currency, whose link opens its page of the currency exchange.
+//! The queries of the searches of the trade site: of items, among the sellers of the setting
+//! Sellers, or of a currency among the items, from the sellers in person. The links opened in
+//! the browser and the searches of the application send the same ones, but for a currency, whose
+//! link opens its page of the currency exchange.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -16,8 +16,6 @@ pub enum Query {
     Items(ItemQuery),
     /// The offers of an item of the currency exchange, listed among the items.
     Currency(CurrencyQuery),
-    /// The offers of an item of the currency exchange, by its id (`divine`).
-    Exchange(String),
 }
 
 impl Query {
@@ -27,7 +25,6 @@ impl Query {
         match self {
             Self::Items(_) => SearchKind::Items,
             Self::Currency(_) => SearchKind::Currency,
-            Self::Exchange(_) => SearchKind::Exchange,
         }
     }
 
@@ -37,7 +34,6 @@ impl Query {
         match self {
             Self::Items(query) => query.to_json(),
             Self::Currency(query) => query.to_json(),
-            Self::Exchange(want) => exchange_search(want),
         }
     }
 
@@ -50,7 +46,7 @@ impl Query {
                 .properties
                 .iter()
                 .any(|filter| filter.property == property && filter.limits_anything()),
-            Self::Currency(_) | Self::Exchange(_) => false,
+            Self::Currency(_) => false,
         }
     }
 
@@ -59,7 +55,7 @@ impl Query {
     pub fn sellers(&self) -> Sellers {
         match self {
             Self::Items(query) => query.sellers,
-            Self::Currency(_) | Self::Exchange(_) => CURRENCY_SELLERS,
+            Self::Currency(_) => CURRENCY_SELLERS,
         }
     }
 
@@ -69,7 +65,7 @@ impl Query {
     pub fn compares_stats(&self) -> bool {
         match self {
             Self::Items(query) => compares_stats(&query.stats, &query.properties),
-            Self::Currency(_) | Self::Exchange(_) => false,
+            Self::Currency(_) => false,
         }
     }
 }
@@ -107,7 +103,7 @@ impl Sellers {
 
     /// The `status` of a query, as the trade site reads it: the ids measured on 2026-11-28
     /// (`docs/trade-site-usage.md`), `available` the sum of `securable` and `online`.
-    fn status(self) -> Value {
+    pub(super) fn status(self) -> Value {
         let option = match self {
             Self::InstantBuyoutAndInPerson => "available",
             Self::InstantBuyout => "securable",
@@ -122,13 +118,12 @@ impl Sellers {
 /// Games, 2025-08-25).
 pub const CURRENCY_SELLERS: Sellers = Sellers::InPerson;
 
-/// The kinds of searches, whose limits differ.
+/// The kinds of searches, told apart to the player: a currency has no filter to change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchKind {
     Items,
     /// Of an item of the currency exchange, among the items.
     Currency,
-    Exchange,
 }
 
 /// A search of items, the cheapest first.
@@ -487,24 +482,6 @@ impl CurrencyQuery {
         }
         json!({ "query": query, "sort": { "price": "asc" } })
     }
-}
-
-/// The offers of the item of the currency exchange `want`, paid in Exalted Orbs, or in
-/// Divine Orbs for the Exalted Orb itself, as the links write them.
-#[must_use]
-pub fn exchange(want: &str) -> Value {
-    let have = if want == "exalted" {
-        "divine"
-    } else {
-        "exalted"
-    };
-    json!({ "status": CURRENCY_SELLERS.status(), "have": [have], "want": [want] })
-}
-
-/// The search of the currency exchange `want`, as `/exchange` reads it: the cheapest first.
-#[must_use]
-pub fn exchange_search(want: &str) -> Value {
-    json!({ "query": exchange(want), "sort": { "have": "asc" }, "engine": "new" })
 }
 
 #[cfg(test)]

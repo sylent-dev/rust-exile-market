@@ -1,5 +1,5 @@
 //! The list of the offers: the titles of its columns, then a row per offer, the rarity of its item
-//! by a bar on its left edge, its price, its stock or the level of its item, and its listing time,
+//! by a bar on its left edge, its price, the size of its stack or the level of its item, and its listing time,
 //! and the tooltip of an offer of items under the pointer.
 
 use std::sync::Arc;
@@ -26,7 +26,8 @@ use crate::ui::{images, widgets};
 const ROW_PADDING_Y: f32 = 5.0;
 const COLUMN_GAP: f32 = 12.0;
 
-/// The column of the listing time, right of the stock or of the levels of the items.
+/// The column of the listing time, right of the sizes of the stacks or of the levels of the
+/// items.
 const LISTED_WIDTH: f32 = 90.0;
 
 /// The space under the titles of the columns.
@@ -124,10 +125,10 @@ fn row_amount(ui: &Ui, row: &Row, amount: &str, start: Pos2) -> f32 {
 /// The columns of the list, from left to right.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ColumnSet {
-    /// The offers of the currency exchange: the price of one item, the stock and the listing
-    /// time.
-    Exchange,
-    /// The offers of items: the price and the listing time.
+    /// The offers of a currency with stacks: the price of one unit, the size of the stack and
+    /// the listing time.
+    Stacks,
+    /// The offers of items, or of a currency without stacks: the price and the listing time.
     Items,
     /// The offers of an item whose level they are compared with
     /// ([`OfferFacts::compared_level`](super::rows::OfferFacts::compared_level)): the price, the
@@ -138,9 +139,9 @@ pub(super) enum ColumnSet {
 /// The titles of the columns of `column_set`, from left to right.
 fn column_titles(i18n: &Translator, column_set: ColumnSet) -> Vec<String> {
     let messages: &[Message] = match column_set {
-        ColumnSet::Exchange => &[
+        ColumnSet::Stacks => &[
             Message::OffersColumnPerUnit,
-            Message::OffersColumnStock,
+            Message::OffersColumnStack,
             Message::OffersColumnListed,
         ],
         ColumnSet::Items => &[Message::OffersColumnPrice, Message::OffersColumnListed],
@@ -216,10 +217,10 @@ impl ColumnEdges {
     }
 
     /// The right edge of the column between the price and the listing time, if the list has
-    /// one: the stock, or the levels of the items.
+    /// one: the sizes of the stacks, or the levels of the items.
     fn middle_right(&self) -> Option<f32> {
         match self.column_set {
-            ColumnSet::Exchange | ColumnSet::ItemsWithLevels => {
+            ColumnSet::Stacks | ColumnSet::ItemsWithLevels => {
                 Some(self.right - LISTED_WIDTH - COLUMN_GAP)
             }
             ColumnSet::Items => None,
@@ -340,7 +341,7 @@ impl OffersBlock<'_> {
 
     /// Opens, pins or closes the tooltip of an offer of items of `list` after what the
     /// pointer did over their rows (`responses`), then draws it; the index of the offer whose
-    /// tooltip is open. The offers of the currency exchange have none.
+    /// tooltip is open. The offers of a currency have none.
     fn tooltip(&self, ui: &Ui, list: &List, responses: &[Response]) -> Option<usize> {
         let offers = list.item_offers()?;
         let ctx = ui.ctx();
@@ -396,7 +397,7 @@ impl OffersBlock<'_> {
         open
     }
 
-    /// Draws `row` between its column `edges`: its stock or the level of its item, its listing
+    /// Draws `row` between its column `edges`: the size of its stack or the level of its item, its listing
     /// time and the mark of its sale on the right, then its price before them.
     fn row(&self, ui: &Ui, edges: &ColumnEdges, row: &Row) -> DrawnRow {
         let center_y = edges.y_range.center();

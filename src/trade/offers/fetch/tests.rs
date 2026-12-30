@@ -706,3 +706,60 @@ fn a_whisper_is_read_on_one_line_without_control_characters() {
         "@other Hi  /exit  now or never"
     );
 }
+
+/// Two offers of Divine Orbs, one of a stack, and one of an uncut gem, which has none, from
+/// answers of 2026-12-30, their sellers renamed.
+pub const CURRENCIES: &str = r#"{"result": [
+    {"id": "d1", "listing": {
+        "indexed": "2026-12-29T22:28:19Z",
+        "stash": {"name": "Sales", "x": 10, "y": 9},
+        "price": {"type": "~price", "amount": 15, "currency": "chaos"},
+        "account": {"name": "Seller#0001", "online": {"league": "Conquerors of Wraeclast"},
+            "lastCharacterName": "SellerOne", "language": "en_US", "realm": "poe2"},
+        "whisper": "@SellerOne Hi, I would like to buy your Divine Orb"
+    }, "item": {"realm": "poe2", "verified": true, "w": 1, "h": 1, "stackSize": 10,
+        "maxStackSize": 10, "name": "", "typeLine": "Divine Orb", "baseType": "Divine Orb",
+        "ilvl": 0, "identified": true, "note": "~price 15 chaos",
+        "properties": [{"name": "Stack Size", "values": [["10/10", 0]], "displayMode": 0, "type": 32}],
+        "explicitMods": [{"description": "Randomises the numeric values of modifiers on an item"}],
+        "descrText": "Right click this item then left click an item to apply it.",
+        "frameType": 5, "frameTypeId": "Currency", "extended": []}},
+    {"id": "d2", "listing": {
+        "indexed": "2026-12-29T22:40:00Z",
+        "price": {"type": "~price", "amount": 18, "currency": "chaos"},
+        "account": {"name": "Seller#0002", "online": {"league": "Conquerors of Wraeclast"}},
+        "whisper": "@SellerTwo Hi, I would like to buy your Divine Orb"
+    }, "item": {"stackSize": 1, "maxStackSize": 10, "name": "", "typeLine": "Divine Orb",
+        "baseType": "Divine Orb", "ilvl": 0, "frameType": 5, "extended": []}},
+    {"id": "g1", "listing": {
+        "indexed": "2026-12-29T21:10:00Z",
+        "price": {"type": "~b/o", "amount": 2, "currency": "chaos"},
+        "account": {"name": "Seller#0003", "online": {"league": "Conquerors of Wraeclast"}},
+        "whisper": "@SellerThree Hi, I would like to buy your Uncut Spirit Gem (Level 19)"
+    }, "item": {"name": "", "typeLine": "Uncut Spirit Gem (Level 19)",
+        "baseType": "Uncut Spirit Gem (Level 19)", "ilvl": 0, "frameType": 5, "extended": []}}
+]}"#;
+
+#[test]
+fn an_offer_of_a_currency_tells_the_size_of_its_stack_and_an_uncut_gem_has_none() {
+    let offers = serde_json::from_str::<ApiFetch>(CURRENCIES)
+        .expect("read")
+        .offers(Language::English);
+
+    let read: Vec<_> = offers
+        .iter()
+        .map(|offer| {
+            let price = offer.price.as_ref().expect("a price");
+            (price.amount, price.currency.as_str(), offer.item.stack_size)
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (15.0, "chaos", Some(10)),
+            (18.0, "chaos", Some(1)),
+            (2.0, "chaos", None)
+        ]
+    );
+    assert!(offers.iter().all(|offer| offer.item.item_level.is_none()));
+}

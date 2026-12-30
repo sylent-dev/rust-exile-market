@@ -1,8 +1,8 @@
 use super::*;
 use crate::price::Rates;
 use crate::price::estimate::Worth;
-use crate::trade::offers::SellerStatus;
-use crate::trade::offers::fixtures::{exchange_offer, item_offer};
+use crate::trade::offers::fixtures::{item_offer, offer_item};
+use crate::trade::offers::{OfferItem, SellerStatus};
 
 const RATES: Rates = Rates {
     chaos: 75.0,
@@ -192,40 +192,51 @@ fn a_currency_the_application_doesnt_know_has_no_icon_nor_name() {
 }
 
 #[test]
-fn an_offer_of_the_exchange_shows_the_price_of_one_item_and_its_stock() {
-    let offer = ExchangeOffer {
-        pay: Price {
-            amount: 350.0,
-            currency: "exalted".to_owned(),
+fn an_offer_of_a_currency_shows_the_price_of_one_unit_and_the_size_of_its_stack() {
+    // Far below the price of a Divine Orb, and never told suspicious.
+    let stack = ItemOffer {
+        item: OfferItem {
+            stack_size: Some(10),
+            ..offer_item("Divine Orb")
         },
-        get: Price {
-            amount: 2.0,
-            currency: "annul".to_owned(),
-        },
-        stock: 40,
-        ..exchange_offer()
+        ..item_offer(1.0, "chaos")
     };
-    let reference = Reference {
-        exalted: 182.0,
-        worth: WORTH,
+    let unpriced_gem = ItemOffer {
+        price: None,
+        listed: None,
+        sale: Sale::InPerson(SellerStatus::Away),
+        item: offer_item("Uncut Spirit Gem (Level 19)"),
+        ..item_offer(1.0, "chaos")
     };
+    let minute = Duration::from_mins(1);
 
-    let rows = exchange_rows(&[offer], Some(reference), SystemTime::UNIX_EPOCH);
+    let rows = currency_rows(&[stack, unpriced_gem], SystemTime::UNIX_EPOCH + minute);
 
     assert_eq!(
         rows,
-        [Row {
-            price: Some(RowPrice {
-                amount: "175".to_owned(),
-                currency: exchange_currencies::shown("exalted"),
-            }),
-            is_suspicious: false,
-            not_counted: None,
-            middle: Some(Middle::Stock(40)),
-            sale: Sale::InPerson(SellerStatus::Online),
-            listed: None,
-            rarity: None,
-        }]
+        [
+            Row {
+                price: Some(RowPrice {
+                    amount: "1".to_owned(),
+                    currency: exchange_currencies::shown("chaos"),
+                }),
+                is_suspicious: false,
+                not_counted: None,
+                middle: Some(Middle::Stack(10)),
+                sale: Sale::InPerson(SellerStatus::Online),
+                listed: Some(minute),
+                rarity: None,
+            },
+            Row {
+                price: None,
+                is_suspicious: false,
+                not_counted: None,
+                middle: None,
+                sale: Sale::InPerson(SellerStatus::Away),
+                listed: None,
+                rarity: None,
+            }
+        ]
     );
 }
 
@@ -330,10 +341,6 @@ fn each_row_tells_how_its_offer_is_bought() {
             ..item_offer(3.0, "divine")
         },
     ];
-    let exchange = ExchangeOffer {
-        seller: SellerStatus::Away,
-        ..exchange_offer()
-    };
 
     let sales = |rows: Vec<Row>| rows.iter().map(|row| row.sale).collect::<Vec<_>>();
 
@@ -348,10 +355,6 @@ fn each_row_tells_how_its_offer_is_bought() {
             Sale::InstantBuyout { gold: 15136.0 },
             Sale::InPerson(SellerStatus::Away)
         ]
-    );
-    assert_eq!(
-        sales(exchange_rows(&[exchange], None, SystemTime::UNIX_EPOCH)),
-        [Sale::InPerson(SellerStatus::Away)]
     );
 }
 

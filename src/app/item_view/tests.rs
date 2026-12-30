@@ -229,7 +229,7 @@ fn answer(
     more: bool,
     now: Instant,
 ) -> crate::trade::search::Answer {
-    use crate::trade::search::{Answer, NextSearch, Outcome};
+    use crate::trade::search::{Answer, Outcome};
 
     Answer {
         outcome: Outcome::Items {
@@ -237,10 +237,7 @@ fn answer(
             total,
             rest: rest(more),
         },
-        next_search: NextSearch {
-            items: now,
-            exchange: now,
-        },
+        next_search: now,
         unread_limits: crate::trade::UnreadLimits::default(),
     }
 }
@@ -262,7 +259,7 @@ fn estimate_of<'a>(
 
 #[test]
 fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price() {
-    use crate::trade::search::{Answer, NextSearch, Outcome};
+    use crate::trade::search::{Answer, Outcome};
 
     let amulet = amulet();
     let now = Instant::now();
@@ -288,10 +285,7 @@ fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price
                 offers: divines(&[0.5; 10]),
                 rest: rest(true),
             },
-            next_search: NextSearch {
-                items: now,
-                exchange: now,
-            },
+            next_search: now,
             unread_limits: crate::trade::UnreadLimits::default(),
         },
         SystemTime::now(),

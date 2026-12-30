@@ -17,8 +17,8 @@ use crate::price::{PriceList, Rates};
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
 use crate::trade::currency_offers;
-use crate::trade::link::{self, TradeTarget};
-use crate::trade::query::{SearchFilters, SearchKind, Sellers};
+use crate::trade::link::{self, ItemTarget, TradeTarget};
+use crate::trade::query::{Query, SearchFilters, SearchKind, Sellers};
 use crate::trade::search::Search;
 use crate::trade::stat_filters::LineStats;
 
@@ -647,14 +647,14 @@ impl<'a> ItemTrade<'a> {
     #[must_use]
     pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
         let (league, target) = self.search_parts()?;
-        if let TradeTarget::Exchange { id } = *target {
-            return currency_offers::search(league, id, self.prices);
+        match target {
+            TradeTarget::Exchange { id } => currency_offers::search(league, id, self.prices),
+            TradeTarget::Items(target) => Some(Search {
+                language: self.item.language(),
+                league: league.clone(),
+                query: Query::Items(link::query(self.item, target, filters, sellers)),
+            }),
         }
-        Some(Search {
-            language: self.item.language(),
-            league: league.clone(),
-            query: link::query(self.item, target, filters, sellers),
-        })
     }
 
     /// The kind of the search of the item, without building it; none when it has no search
@@ -662,13 +662,11 @@ impl<'a> ItemTrade<'a> {
     #[must_use]
     pub fn search_kind(&self) -> Option<SearchKind> {
         let (_, target) = self.search_parts()?;
-        match *target {
+        match target {
             TradeTarget::Exchange { id } => {
                 currency_offers::searched_name(id, self.prices).map(|_| SearchKind::Currency)
             }
-            TradeTarget::Unique { .. }
-            | TradeTarget::UnidentifiedUnique { .. }
-            | TradeTarget::Base { .. } => Some(SearchKind::Items),
+            TradeTarget::Items(_) => Some(SearchKind::Items),
         }
     }
 
@@ -681,19 +679,26 @@ impl<'a> ItemTrade<'a> {
     /// An unidentified unique, whose offers are searched once it is identified.
     #[must_use]
     pub fn must_identify(&self) -> bool {
-        matches!(self.target, Some(TradeTarget::UnidentifiedUnique { .. }))
+        matches!(
+            self.target,
+            Some(TradeTarget::Items(ItemTarget::UnidentifiedUnique { .. }))
+        )
     }
 
     /// The link of the search for the item on the trade site with its `filters`, among
-    /// `sellers`; none before the league is known.
+    /// `sellers`, or of the page of an item of the currency exchange, which has neither; none
+    /// before the league is known.
     #[must_use]
     pub fn url(&self, filters: SearchFilters, sellers: Sellers) -> Option<String> {
         let (league, target) = self.link_parts()?;
-        Some(link::url(
-            self.item.language(),
-            league,
-            &link::query(self.item, target, filters, sellers),
-        ))
+        let language = self.item.language();
+        Some(match target {
+            TradeTarget::Exchange { id } => link::exchange_url(language, league, id),
+            TradeTarget::Items(target) => {
+                let query = Query::Items(link::query(self.item, target, filters, sellers));
+                link::url(language, league, &query)
+            }
+        })
     }
 
     /// The league and the target of the link of the item, once both are known.
@@ -704,8 +709,7 @@ impl<'a> ItemTrade<'a> {
     /// The league and the target of the search of the item: those of its link, but for an
     /// unidentified unique, which is identified to be searched.
     fn search_parts(&self) -> Option<(&'a League, &TradeTarget<'a>)> {
-        self.link_parts()
-            .filter(|(_, target)| !matches!(target, TradeTarget::UnidentifiedUnique { .. }))
+        self.link_parts().filter(|_| !self.must_identify())
     }
 }
 

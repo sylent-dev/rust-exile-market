@@ -3,11 +3,11 @@
 
 use std::time::{Duration, Instant};
 
-use super::{Answer, NextSearch, Search};
+use super::{Answer, Search};
 use crate::language::Language;
 use crate::league::League;
 use crate::trade::UnreadLimits;
-use crate::trade::query::{ItemQuery, Query, SearchedBase, Sellers, StateFilters};
+use crate::trade::query::{CurrencyQuery, ItemQuery, Query, SearchedBase, Sellers, StateFilters};
 use crate::trade::search::{Outcome, WaitsAtLaunch};
 
 /// A search of the unique Andvarius, a Gold Ring not corrupted, on the English trade site of
@@ -37,36 +37,35 @@ pub fn item_search_among(sellers: Sellers) -> Search {
     }
 }
 
-/// A search of the Divine Orb on the currency exchange of the English trade site of Standard.
-pub fn exchange_search() -> Search {
+/// A search of the Divine Orb at any price, on the English trade site of Standard.
+pub fn currency_search() -> Search {
     Search {
         language: Language::English,
         league: League::new("Standard"),
-        query: Query::Exchange("divine".to_owned()),
+        query: Query::Currency(CurrencyQuery {
+            name: "Divine Orb".to_owned(),
+            floor: None,
+        }),
     }
 }
 
-/// The next searches of items and of the exchange, both `seconds` after `now`.
-pub fn after(now: Instant, seconds: u64) -> NextSearch {
-    let next = now + Duration::from_secs(seconds);
-    NextSearch {
-        items: next,
-        exchange: next,
-    }
+/// The next search, `seconds` after `now`.
+pub fn after(now: Instant, seconds: u64) -> Instant {
+    now + Duration::from_secs(seconds)
 }
 
 /// What the thread of the searches tells at its start when the wait of a refusal kept from
 /// the last launch runs until `until`, for every search.
 pub fn refusal_kept_until(until: Instant) -> WaitsAtLaunch {
     WaitsAtLaunch {
-        next_search: after(until, 0),
+        next_search: until,
         refusal_wait_runs: true,
     }
 }
 
-/// The answer of a search that gave `outcome`, the next searches at `next_search`, every limit
+/// The answer of a search that gave `outcome`, the next one at `next_search`, every limit
 /// read.
-pub fn answer(outcome: Outcome, next_search: NextSearch) -> Answer {
+pub fn answer(outcome: Outcome, next_search: Instant) -> Answer {
     Answer {
         outcome,
         next_search,

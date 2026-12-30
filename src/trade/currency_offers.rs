@@ -51,7 +51,7 @@ mod tests {
         assert_eq!(search.league, League::new("Standard"));
         match search.query {
             Query::Currency(query) => Some(query),
-            query => panic!("a search of a currency: {query:?}"),
+            query @ Query::Items(_) => panic!("a search of a currency: {query:?}"),
         }
     }
 

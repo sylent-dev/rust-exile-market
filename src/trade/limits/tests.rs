@@ -384,13 +384,13 @@ fn the_policy_named_by_the_answer_is_the_one_updated() {
     let mut limits = Limits::default();
     let now = Instant::now();
 
-    // A full exchange window, in an answer to what was thought a search.
-    let headers = policy_headers("trade-exchange-request-limit", "5:15:60", "5:15:0");
+    // A full window of the fetches, in an answer to what was thought a search.
+    let headers = policy_headers("trade-fetch-request-limit", "5:15:60", "5:15:0");
     limits.read_answer(Policy::Search, &headers, now);
 
     assert_eq!(limits.ready_at(Policy::Search, now), now);
     assert_eq!(
-        limits.ready_at(Policy::Exchange, now),
+        limits.ready_at(Policy::Fetch, now),
         now + 15 * SECOND + MARGIN
     );
 }
@@ -416,7 +416,6 @@ fn the_limits_of_a_policy_the_application_doesnt_know_count_for_the_request_sent
             "{told:?}"
         );
         assert_eq!(limits.ready_at(Policy::Search, now), now, "{told:?}");
-        assert_eq!(limits.ready_at(Policy::Exchange, now), now, "{told:?}");
     }
 }
 

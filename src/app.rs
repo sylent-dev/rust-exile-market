@@ -30,7 +30,6 @@ use crate::session::{LeagueChange, PricesState};
 use crate::settings::{SettingChange, Settings, SettingsFile};
 use crate::trade::Refusal;
 use crate::trade::names_watch::ItemNamesWatch;
-use crate::trade::query::SearchKind;
 use crate::trade::search::OfferSearch;
 use crate::ui::{
     self, BugReportAction, BugReportPanel, EmptyState, PriceDownload, ResizeEdges, SettingsAction,
@@ -490,11 +489,7 @@ impl App for ExileMarketApp {
         );
         WarningBand::new(self.warnings(prices)).show(ui);
         let search_kind = self.desk.search_kind();
-        // The status bar tells the wait before a search of the item shown.
-        let kind = search_kind.unwrap_or(SearchKind::Items);
-        let trade = self
-            .desk
-            .trade_status(kind, Instant::now(), SystemTime::now());
+        let trade = self.desk.trade_status(Instant::now(), SystemTime::now());
         request_repaints(&ctx, prices, trade);
         match self.view {
             View::Item | View::BugReport(_) => {

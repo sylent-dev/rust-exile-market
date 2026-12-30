@@ -1,8 +1,7 @@
 //! The searches of offers on the trade site, made on their own thread when the player asks:
-//! a search of items and the fetch of its first offers ([`FETCH_SIZE`] at most), or a search
-//! of the currency exchange; then as many more offers of a search of items, when asked: the
-//! offers left to fetch go with its answer, so that each list of offers fetches the rest of
-//! its own search. Nothing runs in the background, and nothing is tried again by itself.
+//! a search and the fetch of its first offers ([`FETCH_SIZE`] at most), then as many more, when
+//! asked: the offers left to fetch go with its answer, so that each list of offers fetches the
+//! rest of its own search. Nothing runs in the background, and nothing is tried again by itself.
 //!
 //! The thread first tells the waits the last launch left ([`WaitsAtLaunch`]), before any
 //! order, so that the application shows them without a search to learn them; then it answers
@@ -14,8 +13,8 @@ use std::time::{Duration, Instant};
 
 use super::client::{FETCH_SIZE, TradeClient, TradeError};
 use super::limits::UnreadLimits;
-use super::offers::{ExchangeOffer, ItemOffer};
-use super::query::{CurrencyQuery, Query, SearchKind};
+use super::offers::ItemOffer;
+use super::query::{CurrencyQuery, Query};
 use super::refusal::Refusal;
 use super::transport::{RefusalStatus, Transport};
 use crate::http::HttpError;
@@ -41,11 +40,11 @@ pub struct Search {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Order {
     Search(Search),
-    /// [`FETCH_SIZE`] more offers among the offers left of a search of items.
+    /// [`FETCH_SIZE`] more offers among the offers left of a search.
     More(Rest),
 }
 
-/// The offers of a search of items left to fetch, given with its answer.
+/// The offers of a search left to fetch, given with its answer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rest {
     language: Language,
@@ -77,19 +76,14 @@ impl Rest {
 /// The answer to an order.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
-    /// The first offers of a search of items, the cheapest first.
+    /// The first offers of a search, the cheapest first.
     Items {
         offers: Vec<ItemOffer>,
         total: u64,
         /// The offers left to fetch.
         rest: Rest,
     },
-    /// The offers of the currency exchange, the cheapest first, all of them.
-    Exchange {
-        offers: Vec<ExchangeOffer>,
-        total: u64,
-    },
-    /// The next offers of a search of items, and those left after them.
+    /// The next offers of a search, and those left after them.
     More { offers: Vec<ItemOffer>, rest: Rest },
     /// The search or the fetch failed, for this reason.
     Failed(Failure),
@@ -128,8 +122,8 @@ pub enum Failure {
     /// The trade site turned the request down (a status from 400 to 499, but 401, and 403 and
     /// 429, which ask to wait): the likely one after a patch renames a stat id.
     Refused,
-    /// The trade site asks for an account (401), which the application searches without: the
-    /// answer of the currency exchange since 2026-12-29 (`docs/trade-site-usage.md`).
+    /// The trade site asks for an account (401), which the application searches without, as its
+    /// currency exchange does since 2026-12-29 (`docs/trade-site-usage.md`).
     AccountNeeded,
     /// An answer of another form than expected: a redirection, a body too large, a JSON the
     /// application can't read, or more than half of the offers of a page unreadable.
@@ -149,29 +143,12 @@ impl Failure {
     }
 }
 
-/// When the next search may be sent, for each kind of search: their limits differ.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NextSearch {
-    pub items: Instant,
-    pub exchange: Instant,
-}
-
-impl NextSearch {
-    /// When a search of `kind` may be sent.
-    #[must_use]
-    pub fn of(&self, kind: SearchKind) -> Instant {
-        match kind {
-            SearchKind::Items | SearchKind::Currency => self.items,
-            SearchKind::Exchange => self.exchange,
-        }
-    }
-}
-
 /// An outcome, and the waiting time it leaves.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Answer {
     pub outcome: Outcome,
-    pub next_search: NextSearch,
+    /// When the next search may leave.
+    pub next_search: Instant,
     /// What the trade site told of its limits that couldn't be read, since the launch: for
     /// the bug report.
     pub unread_limits: UnreadLimits,
@@ -181,8 +158,8 @@ pub struct Answer {
 /// start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WaitsAtLaunch {
-    /// When the next search of each kind may leave: at once when nothing is kept.
-    pub next_search: NextSearch,
+    /// When the next search may leave: at once when nothing is kept.
+    pub next_search: Instant,
     /// Whether the wait of a refusal of the trade site still runs, whichever request it
     /// refused: its file tells neither a search from the download of the item names, nor its
     /// status. A refusal whose wait is over doesn't count.
@@ -293,7 +270,6 @@ fn log_text(query: &Query) -> String {
                 None => format!("{name} at any price"),
             }
         }
-        Query::Exchange(id) => logging::plain(id),
     }
 }
 
@@ -310,21 +286,13 @@ impl<T: Transport> Searches<T> {
     fn waits_at_launch(&self) -> WaitsAtLaunch {
         let now = Instant::now();
         WaitsAtLaunch {
-            next_search: self.next_search(now),
+            next_search: self.client.next_search(now),
             refusal_wait_runs: self.client.refused_until(now).is_some(),
         }
     }
 
-    /// When the next search of each kind may leave, `now` at the earliest.
-    fn next_search(&self, now: Instant) -> NextSearch {
-        NextSearch {
-            items: self.client.next_search(SearchKind::Items, now),
-            exchange: self.client.next_search(SearchKind::Exchange, now),
-        }
-    }
-
     /// The answer to `order`: its outcome, a failure too, which the log tells, when the next
-    /// search of each kind may leave, and what couldn't be read of the limits so far.
+    /// search may leave, and what couldn't be read of the limits so far.
     fn answer(&mut self, order: Order) -> Answer {
         let outcome = self.outcome(order).unwrap_or_else(|error| {
             log::warn!("Trade site: {error}");
@@ -342,21 +310,20 @@ impl<T: Transport> Searches<T> {
         });
         Answer {
             outcome,
-            next_search: self.next_search(Instant::now()),
+            next_search: self.client.next_search(Instant::now()),
             unread_limits: self.client.unread_limits().clone(),
         }
     }
 
-    /// What `order` gives: a search of items with its first offers, a search of the currency
-    /// exchange, or the next offers of a search of items.
+    /// What `order` gives: a search with its first offers, or the next offers of a search.
     fn outcome(&mut self, order: Order) -> Result<Outcome, TradeError> {
         match order {
             Order::Search(Search {
                 language,
                 league,
-                query: query @ (Query::Items(_) | Query::Currency(_)),
+                query,
             }) => {
-                let search = self.client.search_items(language, &league, &query)?;
+                let search = self.client.search(language, &league, &query)?;
                 log::info!(
                     "Trade site: {} offers found ({})",
                     search.total,
@@ -372,22 +339,6 @@ impl<T: Transport> Searches<T> {
                     offers,
                     total: search.total,
                     rest,
-                })
-            }
-            Order::Search(Search {
-                language,
-                league,
-                query: Query::Exchange(want),
-            }) => {
-                let search = self.client.search_exchange(language, &league, &want)?;
-                log::info!(
-                    "Trade site: {} exchange offers of {}",
-                    search.total,
-                    logging::plain(&want)
-                );
-                Ok(Outcome::Exchange {
-                    offers: search.offers,
-                    total: search.total,
                 })
             }
             Order::More(rest) => {

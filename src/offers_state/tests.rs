@@ -1,9 +1,9 @@
 use super::fixtures::{
-    after, answer, exchange_search, item_search, item_search_among, refusal_kept_until,
+    after, answer, currency_search, item_search, item_search_among, refusal_kept_until,
 };
 use super::*;
 use crate::language::Language;
-use crate::trade::offers::fixtures::{exchange_offer, item_offer};
+use crate::trade::offers::fixtures::item_offer;
 use crate::trade::query::{Query, RulesOut, Sellers};
 
 /// An offer of the item `id` for one Divine Orb.
@@ -176,62 +176,29 @@ fn a_search_shows_its_offers_then_waits_before_the_next_one() {
     let now = Instant::now();
     let mut offers = Offers::default();
 
-    assert_eq!(offers.wait(SearchKind::Exchange, now), Duration::ZERO);
+    assert_eq!(offers.wait(now), Duration::ZERO);
     assert_eq!(
-        offers.search(exchange_search(), now),
-        Some(Order::Search(exchange_search()))
+        offers.search(currency_search(), now),
+        Some(Order::Search(currency_search()))
     );
     assert_eq!(offers.state(), &OffersState::Searching);
     assert!(offers.busy(), "an answer is awaited");
-    assert_eq!(offers.search(exchange_search(), now), None);
+    assert_eq!(offers.search(currency_search(), now), None);
 
-    let outcome = Outcome::Exchange {
-        offers: vec![exchange_offer(); 14],
-        total: 14,
-    };
-    offers.apply(answer(outcome, after(now, 10)), SystemTime::UNIX_EPOCH);
-
-    assert!(matches!(
-        offers.state(),
-        OffersState::Exchange {
-            shown: 10,
-            total: 14,
-            ..
-        }
-    ));
-    assert_eq!(offers.last_search(), Some(SystemTime::UNIX_EPOCH));
-    assert_eq!(
-        offers.wait(SearchKind::Exchange, now),
-        Duration::from_secs(10)
+    offers.apply(
+        answer(items(&["a"], true), after(now, 10)),
+        SystemTime::UNIX_EPOCH,
     );
-    assert_eq!(offers.search(exchange_search(), now), None, "too soon");
+
+    assert_eq!(ids(&offers), ["a"]);
+    assert_eq!(offers.last_search(), Some(SystemTime::UNIX_EPOCH));
+    assert_eq!(offers.wait(now), Duration::from_secs(10));
+    assert_eq!(offers.search(currency_search(), now), None, "too soon");
     let later = now + Duration::from_secs(10);
     assert_eq!(
-        offers.search(exchange_search(), later),
-        Some(Order::Search(exchange_search()))
+        offers.search(currency_search(), later),
+        Some(Order::Search(currency_search()))
     );
-}
-
-#[test]
-fn the_offers_of_the_exchange_are_all_known_and_shown_ten_more_at_a_time() {
-    let now = Instant::now();
-    let mut offers = Offers::default();
-    let _ = offers.search(exchange_search(), now);
-    let outcome = Outcome::Exchange {
-        offers: vec![exchange_offer(); 14],
-        total: 48,
-    };
-    offers.apply(answer(outcome, after(now, 10)), SystemTime::UNIX_EPOCH);
-
-    assert_eq!(offers.more(), None, "no request");
-    assert!(matches!(
-        offers.state(),
-        OffersState::Exchange {
-            shown: 14,
-            total: 48,
-            ..
-        }
-    ));
 }
 
 #[test]
@@ -318,28 +285,19 @@ fn more_offers_that_cant_come_keep_the_list_to_ask_them_again() {
 fn the_offers_of_a_search_given_for_more_offers_leave_the_list_shown() {
     let now = Instant::now();
     let at = SystemTime::UNIX_EPOCH;
-    for outcome in [
-        items(&["b"], false),
-        Outcome::Exchange {
-            offers: vec![exchange_offer()],
-            total: 1,
-        },
-    ] {
-        let mut offers = Offers::default();
-        let _ = offers.search(item_search(), now);
-        offers.apply(answer(items(&["a"], true), after(now, 0)), at);
-        let shown = offers.state().clone();
-        let _ = offers.more();
+    let mut offers = Offers::default();
+    let _ = offers.search(item_search(), now);
+    offers.apply(answer(items(&["a"], true), after(now, 0)), at);
+    let shown = offers.state().clone();
+    let _ = offers.more();
 
-        offers.apply(answer(outcome.clone(), after(now, 0)), SystemTime::now());
+    offers.apply(
+        answer(items(&["b"], false), after(now, 0)),
+        SystemTime::now(),
+    );
 
-        assert_eq!(offers.state(), &shown, "{outcome:?}");
-        assert_eq!(
-            offers.more(),
-            Some(Order::More(rest(true))),
-            "asked again: {outcome:?}"
-        );
-    }
+    assert_eq!(offers.state(), &shown);
+    assert_eq!(offers.more(), Some(Order::More(rest(true))), "asked again");
 }
 
 #[test]
@@ -362,7 +320,7 @@ fn the_answer_to_a_previous_item_changes_only_the_waiting_time() {
     assert_eq!(offers.state(), &OffersState::Idle);
     assert_eq!(offers.last_search(), Some(SystemTime::UNIX_EPOCH));
     assert_eq!(
-        offers.wait(SearchKind::Items, now),
+        offers.wait(now),
         Duration::from_secs(10),
         "the waiting time applies to every item"
     );
@@ -415,10 +373,7 @@ fn a_refusal_waits_for_its_delay_and_shows_no_offer() {
         &OffersState::Limited(WaitCause::TooManyRequests)
     );
     assert_eq!(offers.last_search(), None);
-    assert_eq!(
-        offers.wait(SearchKind::Items, now),
-        Duration::from_secs(240)
-    );
+    assert_eq!(offers.wait(now), Duration::from_secs(240));
     assert_eq!(offers.search(item_search(), just_before), None);
 }
 
@@ -459,26 +414,7 @@ fn more_offers_for_a_previous_item_change_only_the_waiting_time() {
 
     assert_eq!(offers.state(), &OffersState::Idle);
     assert!(!offers.busy());
-    assert_eq!(offers.wait(SearchKind::Items, now), Duration::from_secs(20));
-}
-
-#[test]
-fn a_refused_search_of_the_exchange_waits_only_before_the_next_one() {
-    let now = Instant::now();
-    let mut offers = Offers::default();
-    let _ = offers.search(exchange_search(), now);
-    let outcome = Outcome::Limited {
-        until: now + Duration::from_secs(240),
-        cause: WaitCause::TooManyRequests,
-    };
-
-    offers.apply(answer(outcome, after(now, 10)), SystemTime::UNIX_EPOCH);
-
-    assert_eq!(
-        offers.wait(SearchKind::Exchange, now),
-        Duration::from_secs(240)
-    );
-    assert_eq!(offers.wait(SearchKind::Items, now), Duration::from_secs(10));
+    assert_eq!(offers.wait(now), Duration::from_secs(20));
 }
 
 #[test]
@@ -510,7 +446,7 @@ fn refused_more_offers_wait_as_the_limits_of_the_fetch_tell() {
         ),
         "the waiting block tells the refusal"
     );
-    assert_eq!(offers.wait(SearchKind::Items, now), Duration::from_secs(60));
+    assert_eq!(offers.wait(now), Duration::from_secs(60));
 }
 
 #[test]
@@ -530,14 +466,11 @@ fn no_answer_shortens_a_wait_told_before() {
         SystemTime::now(),
     );
 
-    assert_eq!(
-        offers.wait(SearchKind::Items, now),
-        Duration::from_secs(240)
-    );
+    assert_eq!(offers.wait(now), Duration::from_secs(240));
 }
 
 #[test]
-fn a_limit_answered_without_an_order_applies_to_both_kinds_of_searches() {
+fn a_limit_answered_without_an_order_holds_the_searches_back() {
     let now = Instant::now();
     let mut offers = Offers::default();
     let outcome = Outcome::Limited {
@@ -548,14 +481,7 @@ fn a_limit_answered_without_an_order_applies_to_both_kinds_of_searches() {
     offers.apply(answer(outcome, after(now, 10)), SystemTime::UNIX_EPOCH);
 
     assert_eq!(offers.state(), &OffersState::Idle);
-    assert_eq!(
-        offers.wait(SearchKind::Items, now),
-        Duration::from_secs(240)
-    );
-    assert_eq!(
-        offers.wait(SearchKind::Exchange, now),
-        Duration::from_secs(240)
-    );
+    assert_eq!(offers.wait(now), Duration::from_secs(240));
 }
 
 #[test]
@@ -688,18 +614,9 @@ fn the_offers_keep_the_search_that_found_them_for_check_on_trade() {
     offers.apply(answer(next, after(now, 0)), at);
     assert_eq!(offers.found_by(), Some(&item_search()), "the next offers");
 
-    let _ = offers.search(exchange_search(), now);
-    offers.apply(
-        answer(
-            Outcome::Exchange {
-                offers: vec![exchange_offer()],
-                total: 1,
-            },
-            after(now, 0),
-        ),
-        at,
-    );
-    assert_eq!(offers.found_by(), None, "the currency exchange");
+    let _ = offers.search(currency_search(), now);
+    offers.apply(answer(items(&["c"], false), after(now, 0)), at);
+    assert_eq!(offers.found_by(), Some(&currency_search()));
 }
 
 #[test]
@@ -709,10 +626,6 @@ fn a_search_by_the_hotkey_isnt_sent_after_a_failure_or_a_refusal() {
     // The wait of a refusal already over: only the rule holds the hotkey back.
     let limited = |cause| Outcome::Limited { until: now, cause };
     let failed = || Outcome::Failed(Failure::Unreachable);
-    let exchange = Outcome::Exchange {
-        offers: vec![exchange_offer()],
-        total: 1,
-    };
     // The answers of the trade site in turn, and whether the hotkey searches after them.
     let cases = [
         (Vec::new(), true),
@@ -727,7 +640,10 @@ fn a_search_by_the_hotkey_isnt_sent_after_a_failure_or_a_refusal() {
         (vec![failed(), limited(WaitCause::Limits)], false),
         // An answer with offers: the trade site answers again.
         (vec![failed(), items(&["a"], false)], true),
-        (vec![limited(WaitCause::Forbidden), exchange], true),
+        (
+            vec![limited(WaitCause::Forbidden), items(&["a"], false)],
+            true,
+        ),
     ];
     for (outcomes, searched) in cases {
         let mut offers = Offers::default();
@@ -794,24 +710,13 @@ fn a_wait_kept_from_the_last_launch_holds_the_searches_back_before_any_answer() 
     let mut offers = Offers::default();
 
     offers.apply_waits_at_launch(WaitsAtLaunch {
-        next_search: NextSearch {
-            items: after(240),
-            exchange: after(8),
-        },
+        next_search: after(240),
         refusal_wait_runs: false,
     });
 
     assert_eq!(offers.state(), &OffersState::Idle);
-    assert_eq!(
-        offers.wait(SearchKind::Items, now),
-        Duration::from_secs(240)
-    );
-    assert_eq!(
-        offers.wait(SearchKind::Exchange, now),
-        Duration::from_secs(8)
-    );
+    assert_eq!(offers.wait(now), Duration::from_secs(240));
     assert_eq!(offers.clone().search(item_search(), after(239)), None);
-    assert!(offers.clone().search(exchange_search(), after(8)).is_some());
     // A limit, no refusal: once it is over, the hotkey searches as after any wait.
     assert!(!offers.left_to_a_click());
     assert!(offers.search_by_hotkey(item_search(), after(240)).is_some());

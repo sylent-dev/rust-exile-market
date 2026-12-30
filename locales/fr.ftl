@@ -499,7 +499,7 @@ offers-count-online = { $shown } sur { $total } en ligne
 # Les titres des colonnes des offres.
 offers-column-price = Prix
 offers-column-per-unit = Par unité
-offers-column-stock = Stock
+offers-column-stack = Pile
 offers-column-item-level = Niv.
 offers-column-listed = Publiée
 offers-again-tooltip = Chercher à nouveau

@@ -41,25 +41,22 @@ const LONGEST_HEADER_TIME: Duration = Duration::from_hours(24);
 /// The kinds of requests, each with its own limits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Policy {
-    /// A search of items, which gives the ids of the offers.
+    /// A search, which gives the ids of the offers.
     Search,
     /// The offers of a search, a few per request
     /// ([`FETCH_SIZE`](super::client::FETCH_SIZE)).
     Fetch,
-    /// A search of the currency exchange, which gives its offers.
-    Exchange,
 }
 
 impl Policy {
     /// Every policy, in the order of [`Self::index`]: as many limits are kept.
-    const ALL: [Self; 3] = [Self::Search, Self::Fetch, Self::Exchange];
+    const ALL: [Self; 2] = [Self::Search, Self::Fetch];
 
     /// The policy named in `X-Rate-Limit-Policy`.
     fn named(name: &str) -> Option<Self> {
         match name {
             "trade-search-request-limit" => Some(Self::Search),
             "trade-fetch-request-limit" => Some(Self::Fetch),
-            "trade-exchange-request-limit" => Some(Self::Exchange),
             _ => None,
         }
     }
@@ -70,7 +67,6 @@ impl Policy {
         match self {
             Self::Search => 0,
             Self::Fetch => 1,
-            Self::Exchange => 2,
         }
     }
 }

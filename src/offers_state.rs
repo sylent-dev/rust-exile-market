@@ -12,14 +12,11 @@ use std::time::{Duration, Instant, SystemTime};
 use crate::filters::Property;
 use crate::item::{Catalyst, Item};
 use crate::trade::UnreadLimits;
-use crate::trade::offers::{ExchangeOffer, ItemOffer};
-use crate::trade::query::SearchKind;
+use crate::trade::offers::ItemOffer;
 use crate::trade::search::{
-    Answer, Failure, NextSearch, Order, Outcome, Rest, Search, WaitCause, WaitsAtLaunch,
+    Answer, Failure, Order, Outcome, Rest, Search, WaitCause, WaitsAtLaunch,
 };
 
-/// The offers shown at once, and added by each click on the double chevron.
-pub const PAGE: usize = 10;
 /// A wait before the next search longer than this is told, whatever asks it: the limits of
 /// the trade site or one of its refusals, beyond the usual interval between two searches.
 const LONG_WAIT: Duration = Duration::from_mins(1);
@@ -40,13 +37,6 @@ pub enum OffersState {
     Idle,
     Searching,
     Items(ItemOffers),
-    /// The offers of the currency exchange, all of them, the first `shown` shown.
-    Exchange {
-        offers: Vec<ExchangeOffer>,
-        total: u64,
-        shown: usize,
-        searched: SystemTime,
-    },
     /// The search failed, for this reason.
     Failed(Failure),
     /// Nothing is sent before the end of a wait, for this reason.
@@ -71,12 +61,6 @@ impl OffersState {
                 search: Box::new(search),
                 searched: now,
             }),
-            Outcome::Exchange { offers, total } => Self::Exchange {
-                shown: offers.len().min(PAGE),
-                offers,
-                total,
-                searched: now,
-            },
             Outcome::Failed(failure) => Self::Failed(failure),
             Outcome::Limited { cause, .. } => Self::Limited(cause),
             Outcome::More { .. } => {
@@ -87,7 +71,7 @@ impl OffersState {
     }
 }
 
-/// The offers of a search of items, the cheapest first.
+/// The offers of a search, the cheapest first.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ItemOffers {
     pub offers: Vec<ItemOffer>,
@@ -118,7 +102,7 @@ impl ItemOffers {
             Outcome::Failed(failure) => NextOffers::Failed(failure),
             // Refused by the limits of the trade site, which the waiting block tells.
             Outcome::Limited { .. } => NextOffers::NotAwaited,
-            Outcome::Items { .. } | Outcome::Exchange { .. } => {
+            Outcome::Items { .. } => {
                 log::warn!("Trade site: the offers of a search answered the next offers");
                 NextOffers::NotAwaited
             }
@@ -126,7 +110,7 @@ impl ItemOffers {
     }
 }
 
-/// What became of the next offers of a search of items.
+/// What became of the next offers of a search.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NextOffers {
     /// None is asked: not yet, or those asked came, or were refused by the limits of the trade
@@ -169,9 +153,9 @@ struct Pending {
 pub struct Offers {
     state: OffersState,
     pending: Option<Pending>,
-    /// When the next search of each kind may be sent, as the thread of the searches told it:
-    /// at its start, then with each answer; any time until it tells.
-    next_search: Option<NextSearch>,
+    /// When the next search may be sent, as the thread of the searches told it: at its start,
+    /// then with each answer; any time until it tells.
+    next_search: Option<Instant>,
     /// When the last search was answered with its offers.
     last_search: Option<SystemTime>,
     /// What the trade site told of its limits that couldn't be read, as the last answer
@@ -202,7 +186,7 @@ impl Offers {
         &self.state
     }
 
-    /// The search that found the offers of items shown, which Check on trade of the tooltip of
+    /// The search that found the offers shown, which Check on trade of the tooltip of
     /// an offer opens narrowed to its seller.
     #[must_use]
     pub fn found_by(&self) -> Option<&Search> {
@@ -210,7 +194,6 @@ impl Offers {
             OffersState::Items(items) => Some(&items.search),
             OffersState::Idle
             | OffersState::Searching
-            | OffersState::Exchange { .. }
             | OffersState::Failed(_)
             | OffersState::Limited(_) => None,
         }
@@ -264,7 +247,6 @@ impl Offers {
                 next: NextOffers::NotAwaited,
                 ..items
             }),
-            exchange @ OffersState::Exchange { .. } => exchange,
             // A failure belongs to the moment it was told.
             OffersState::Idle
             | OffersState::Searching
@@ -280,20 +262,18 @@ impl Offers {
         self.pending.is_some() || self.lost
     }
 
-    /// How long to wait at `now` before the limits allow a search of `kind`, once the
-    /// offers are no longer [busy](Self::busy).
+    /// How long to wait at `now` before the limits allow a search, once the offers are no
+    /// longer [busy](Self::busy).
     #[must_use]
-    pub fn wait(&self, kind: SearchKind, now: Instant) -> Duration {
-        self.next_search.map_or(Duration::ZERO, |next| {
-            next.of(kind).saturating_duration_since(now)
-        })
+    pub fn wait(&self, now: Instant) -> Duration {
+        self.next_search
+            .map_or(Duration::ZERO, |next| next.saturating_duration_since(now))
     }
 
     /// Asks `search` at `now`: the order to send, or `None` when it isn't allowed yet.
     #[must_use]
     pub fn search(&mut self, search: Search, now: Instant) -> Option<Order> {
-        let kind = search.query.kind();
-        if self.busy() || !self.wait(kind, now).is_zero() {
+        if self.busy() || !self.wait(now).is_zero() {
             return None;
         }
         self.pending = Some(Pending {
@@ -325,16 +305,12 @@ impl Offers {
         self.left_to_a_click
     }
 
-    /// Shows [`PAGE`] more offers: those of the currency exchange are all known, those of a
-    /// search of items are fetched with the order returned.
+    /// Asks the next offers of the search: the order to send, or `None` when none is left or
+    /// an answer is awaited.
     #[must_use]
     pub fn more(&mut self) -> Option<Order> {
         let busy = self.busy();
         match &mut self.state {
-            OffersState::Exchange { offers, shown, .. } => {
-                *shown = (*shown + PAGE).min(offers.len());
-                None
-            }
             OffersState::Items(items) if !busy && !items.rest.is_empty() => {
                 items.next = NextOffers::Loading;
                 self.pending = Some(Pending {
@@ -360,39 +336,22 @@ impl Offers {
         }
     }
 
-    /// Holds the searches of each kind back until `next_search` at least: nothing the thread
-    /// of the searches tells shortens a wait told before.
-    fn hold_until(&mut self, next_search: NextSearch) {
-        self.next_search = Some(match self.next_search {
-            Some(known) => NextSearch {
-                items: known.items.max(next_search.items),
-                exchange: known.exchange.max(next_search.exchange),
-            },
-            None => next_search,
-        });
+    /// Holds the searches back until `next_search` at least: nothing the thread of the
+    /// searches tells shortens a wait told before.
+    fn hold_until(&mut self, next_search: Instant) {
+        self.next_search = self.next_search.max(Some(next_search));
     }
 
     /// Takes in the waiting time told by `answer` to the `pending` order.
     fn wait_after(&mut self, answer: &Answer, pending: Option<&Pending>) {
         let mut next_search = answer.next_search;
-        if let Outcome::Limited { until, .. } = &answer.outcome {
-            // Nothing is sent before the end of the wait, whatever the limits known: for the
-            // kind of the search refused, for both when the order is unknown. The limits of the
-            // fetch of more offers are already in those of the searches of items.
-            let (items, exchange) = match pending.map(|pending| &pending.order) {
-                Some(PendingOrder::Search(search)) => match search.query.kind() {
-                    SearchKind::Items | SearchKind::Currency => (true, false),
-                    SearchKind::Exchange => (false, true),
-                },
-                Some(PendingOrder::More) => (false, false),
-                None => (true, true),
-            };
-            if items {
-                next_search.items = next_search.items.max(*until);
-            }
-            if exchange {
-                next_search.exchange = next_search.exchange.max(*until);
-            }
+        // Nothing is sent before the end of the wait, whatever the limits known. The limits of
+        // the fetch of more offers are already in those of the searches.
+        let asked_more = pending.is_some_and(|pending| pending.order == PendingOrder::More);
+        if let Outcome::Limited { until, .. } = answer.outcome
+            && !asked_more
+        {
+            next_search = next_search.max(until);
         }
         self.hold_until(next_search);
     }
@@ -402,7 +361,7 @@ impl Offers {
     /// with no offer.
     fn left_to_a_click_after(&self, outcome: &Outcome) -> bool {
         match outcome {
-            Outcome::Items { .. } | Outcome::Exchange { .. } | Outcome::More { .. } => false,
+            Outcome::Items { .. } | Outcome::More { .. } => false,
             Outcome::Failed(_) => true,
             Outcome::Limited { cause, .. } => match cause {
                 WaitCause::TooManyRequests | WaitCause::Forbidden => true,
@@ -434,10 +393,7 @@ impl Offers {
         self.unread_limits = answer.unread_limits;
         // And whatever the item the order was for: it tells how the trade site answers.
         self.left_to_a_click = self.left_to_a_click_after(&answer.outcome);
-        if matches!(
-            answer.outcome,
-            Outcome::Items { .. } | Outcome::Exchange { .. }
-        ) {
+        if matches!(answer.outcome, Outcome::Items { .. }) {
             self.last_search = Some(now);
         }
         let Some(pending) = pending else {
@@ -454,11 +410,9 @@ impl Offers {
                 }
             }
             PendingOrder::More => {
-                // The offers of items are shown while their next ones are asked.
+                // The offers are shown while their next ones are asked.
                 let OffersState::Items(items) = &mut self.state else {
-                    log::warn!(
-                        "Trade site: next offers answered while no offers of items are shown"
-                    );
+                    log::warn!("Trade site: next offers answered while no offers are shown");
                     return;
                 };
                 items.take_next(answer.outcome);

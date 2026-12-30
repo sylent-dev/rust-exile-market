@@ -16,6 +16,14 @@ use crate::ui::item_stats::fixtures::{
 use crate::ui::item_stats::model::{Filtering, Group, Row};
 use crate::ui::item_stats::{LineFacts, Stats};
 
+/// What the search of `item` looks for.
+fn item_target(item: &Item) -> link::ItemTarget<'_> {
+    match link::target(item, None, None) {
+        Some(link::TradeTarget::Items(target)) => target,
+        target => panic!("an item searched among the items: {target:?}"),
+    }
+}
+
 #[test]
 fn a_weapon_mostly_elemental_is_searched_by_its_elemental_dps_too() {
     // With `lines`, its modifiers.
@@ -873,16 +881,14 @@ fn waystone_query(
         filter.checked = checked;
         filters.set(key, filter);
     }
-    let target = link::target(&item, None, None).expect("a target");
-    match link::query(
+    let target = item_target(&item);
+    link::query(
         &item,
         &target,
         line_stats.search_filters(&stats.filters(&filters)),
         crate::trade::query::Sellers::default(),
-    ) {
-        crate::trade::query::Query::Items(items) => items.to_json(),
-        _ => panic!("an item search"),
-    }
+    )
+    .to_json()
 }
 
 #[test]
@@ -1081,8 +1087,8 @@ fn the_search_of_a_skill_gem_sends_its_name_and_its_checked_properties() {
         let lines = CopiedLines::default();
         let line_stats = LineStats::new(&item, item.modifiers(), None);
         let tiers = TierRolls::default();
-        let target = link::target(&item, None, None).expect("a target");
-        assert_eq!(target, link::TradeTarget::Base { base_type: name });
+        let target = item_target(&item);
+        assert_eq!(target, link::ItemTarget::Base { base_type: name });
         let stats = Stats::new(
             &item,
             LineFacts {
@@ -1093,14 +1099,12 @@ fn the_search_of_a_skill_gem_sends_its_name_and_its_checked_properties() {
             target.base_type(),
             crate::settings::FilterSettings::default(),
         );
-        let crate::trade::query::Query::Items(query) = link::query(
+        let query = link::query(
             &item,
             &target,
             line_stats.search_filters(&stats.filters(&Filters::default())),
             crate::trade::query::Sellers::default(),
-        ) else {
-            panic!("an item search");
-        };
+        );
         let json = query.to_json();
 
         // Its level, checked; its 2 sockets, unchecked, aren't sent; no base type filter.
@@ -1579,7 +1583,7 @@ fn the_defences_checked_are_searched_among_the_equipment_filters() {
     let lines = CopiedLines::default();
     let line_stats = LineStats::new(&item, item.modifiers(), None);
     let tiers = TierRolls::default();
-    let target = link::target(&item, None, None).expect("a target");
+    let target = item_target(&item);
     let stats = Stats::new(
         &item,
         LineFacts {
@@ -1591,14 +1595,12 @@ fn the_defences_checked_are_searched_among_the_equipment_filters() {
         crate::settings::FilterSettings::default(),
     );
     let searched = |filters: &Filters| {
-        let crate::trade::query::Query::Items(query) = link::query(
+        let query = link::query(
             &item,
             &target,
             line_stats.search_filters(&stats.filters(filters)),
             crate::trade::query::Sellers::default(),
-        ) else {
-            panic!("an item search");
-        };
+        );
         query.to_json()["query"]["filters"]["equipment_filters"].clone()
     };
 

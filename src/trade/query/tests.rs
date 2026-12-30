@@ -505,23 +505,6 @@ fn a_currency_is_searched_among_the_items_in_one_orb_from_its_floor() {
 }
 
 #[test]
-fn the_exchange_is_searched_the_cheapest_first() {
-    assert_eq!(
-        exchange_search("divine"),
-        json!({
-            "query": {
-                "status": { "option": "online" },
-                "have": ["exalted"],
-                "want": ["divine"]
-            },
-            "sort": { "have": "asc" },
-            "engine": "new"
-        })
-    );
-    assert_eq!(exchange("exalted")["have"], json!(["divine"]));
-}
-
-#[test]
 fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
     use RulesOut::{Nothing, OfTheBase, OfTheLeague};
 
@@ -560,7 +543,7 @@ fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
     assert!(filters(Vec::new(), vec![stat(OfTheLeague)]).narrows());
     assert!(filters(vec![league()], Vec::new()).narrows());
 
-    // The query sent says the same; a search of the currency exchange compares nothing.
+    // The query sent says the same; a search of a currency compares nothing.
     let query = |stats| {
         Query::Items(ItemQuery {
             name: None,
@@ -575,7 +558,11 @@ fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
     };
     assert!(!query(vec![stat(OfTheLeague)]).compares_stats());
     assert!(query(vec![stat(OfTheBase)]).compares_stats());
-    assert!(!Query::Exchange("divine".to_owned()).compares_stats());
+    let currency = CurrencyQuery {
+        name: "Divine Orb".to_owned(),
+        floor: None,
+    };
+    assert!(!Query::Currency(currency).compares_stats());
 }
 
 /// The ids of the trade site measured on 2026-11-28 (`docs/trade-site-usage.md`).
@@ -629,13 +616,4 @@ fn a_seller_is_searched_by_the_account_of_the_trade_filters() {
 #[test]
 fn only_the_sellers_in_person_are_all_online() {
     assert_eq!(Sellers::ALL.map(Sellers::are_online), [false, false, true]);
-}
-
-#[test]
-fn the_currency_exchange_is_searched_among_the_sellers_in_person() {
-    assert_eq!(
-        Query::Exchange("divine".to_owned()).sellers(),
-        Sellers::InPerson
-    );
-    assert_eq!(exchange("divine")["status"], json!({ "option": "online" }));
 }

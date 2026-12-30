@@ -4,7 +4,7 @@
 //! cheapest first.
 //!
 //! The `head` draws the title row; the `list`, the titles of the columns and a row per offer,
-//! which `rows` decides apart from the drawing ([`item_rows`], [`exchange_rows`]), and tests.
+//! which `rows` decides apart from the drawing ([`item_rows`], [`currency_rows`]), and tests.
 
 mod head;
 mod list;
@@ -25,14 +25,14 @@ use crate::item::Item;
 use crate::offers_state::{ItemOffers, NextOffers, Offers, OffersState};
 use crate::price::estimate::{Reference, Worth};
 use crate::roll_difference::CopiedLines;
-use crate::trade::offers::{ExchangeOffer, ItemOffer};
-use crate::trade::query::{CURRENCY_SELLERS, SearchKind, Sellers};
+use crate::trade::offers::ItemOffer;
+use crate::trade::query::{SearchKind, Sellers};
 use crate::trade::search::Failure;
 use head::{
     Block, Head, block, failure_lines, failure_message, limited_lines, long_wait_line, search_hint,
 };
 use list::ColumnSet;
-use rows::{Counting, OfferFacts, Row, exchange_rows, item_rows};
+use rows::{Counting, OfferFacts, Row, currency_rows, item_rows};
 pub(super) use rows::{RowPrice, offer_price};
 
 /// The space above and under the content of the band, and between the label and a message.
@@ -127,7 +127,7 @@ impl OffersBlock<'_> {
     /// Draws the block, the whole width of `ui`.
     pub fn show(self, ui: &mut Ui) -> Option<OffersAction> {
         let now = SystemTime::now();
-        let wait = self.offers.wait(self.kind, Instant::now());
+        let wait = self.offers.wait(Instant::now());
         let busy = self.offers.busy();
         repaint_at_next_second(ui, wait);
         let i18n = self.i18n;
@@ -152,6 +152,10 @@ impl OffersBlock<'_> {
                 let line = (i18n.text(Message::OffersSearching), color::FAINT);
                 self.title_row(ui, &Head::of(line, Block::Searching), None)
             }
+            OffersState::Items(items) if items.search.query.kind() == SearchKind::Currency => {
+                let rows = currency_rows(&items.offers, now);
+                self.results(ui, &List::of_currency(items, &rows), wait)
+            }
             OffersState::Items(items) => {
                 let counting = Counting {
                     reference: self.reference,
@@ -161,17 +165,6 @@ impl OffersBlock<'_> {
                 let facts = OfferFacts::of(self.item);
                 let rows = item_rows(&items.offers, counting, facts, now);
                 let list = List::of_items(items, &rows, facts.compared_level);
-                self.results(ui, &list, wait)
-            }
-            OffersState::Exchange {
-                offers,
-                total,
-                shown,
-                searched,
-            } => {
-                let shown = offers.get(..*shown).unwrap_or(offers);
-                let rows = exchange_rows(shown, self.reference, now);
-                let list = List::of_exchange(&rows, offers, *total, *searched);
                 self.results(ui, &list, wait)
             }
         }
@@ -228,7 +221,7 @@ fn results_messages(i18n: &Translator, list: &List, wait: Duration) -> Vec<(Stri
                 i18n.text(Message::OffersNoneHint),
             ],
             // A currency has no filter to change.
-            Shown::Exchange => vec![i18n.text(Message::OffersNoneCurrency)],
+            Shown::Currency { .. } => vec![i18n.text(Message::OffersNoneCurrency)],
         };
         messages.extend(lines.into_iter().map(|line| (line, color::WEAK)));
     }
@@ -281,8 +274,9 @@ enum Shown<'a> {
         offers: &'a [ItemOffer],
         has_levels: bool,
     },
-    /// Offers of the currency exchange, with their stock.
-    Exchange,
+    /// Offers of a currency, whose rows open nothing; with the sizes of their stacks when it
+    /// has stacks.
+    Currency { has_stacks: bool },
 }
 
 /// What the list shows.
@@ -305,12 +299,25 @@ impl<'a> List<'a> {
     /// levels of their items when they are compared with the `compared_level` of the copied
     /// item.
     fn of_items(items: &'a ItemOffers, rows: &'a [Row], compared_level: Option<u32>) -> Self {
+        let shown = Shown::Items {
+            offers: &items.offers,
+            has_levels: compared_level.is_some(),
+        };
+        Self::of(items, rows, shown)
+    }
+
+    /// The list of the offers of a currency, `items`, drawn as their `rows`.
+    fn of_currency(items: &ItemOffers, rows: &'a [Row]) -> Self {
+        let has_stacks = rows.iter().any(|row| row.middle.is_some());
+        Self::of(items, rows, Shown::Currency { has_stacks })
+    }
+
+    /// The list of the offers of the search `items`, drawn as their `rows`, which shows
+    /// `shown`.
+    fn of(items: &ItemOffers, rows: &'a [Row], shown: Shown<'a>) -> Self {
         Self {
             rows,
-            shown: Shown::Items {
-                offers: &items.offers,
-                has_levels: compared_level.is_some(),
-            },
+            shown,
             total: items.total,
             more: More::of_items(items),
             more_failed: items.next.failure(),
@@ -319,35 +326,12 @@ impl<'a> List<'a> {
         }
     }
 
-    /// The list of the offers of the currency exchange, all its `offers`, `total` of them
-    /// found at `searched`, the first ones drawn as their `rows`.
-    fn of_exchange(
-        rows: &'a [Row],
-        offers: &[ExchangeOffer],
-        total: u64,
-        searched: SystemTime,
-    ) -> Self {
-        Self {
-            rows,
-            shown: Shown::Exchange,
-            total,
-            more: if rows.len() < offers.len() {
-                More::Chevron
-            } else {
-                More::None
-            },
-            more_failed: None,
-            searched,
-            sellers: CURRENCY_SELLERS,
-        }
-    }
-
-    /// The offers of items, whose rows open their tooltips; `None` for the offers of the
-    /// currency exchange.
+    /// The offers of items, whose rows open their tooltips; `None` for the offers of a
+    /// currency.
     fn item_offers(&self) -> Option<&'a [ItemOffer]> {
         match self.shown {
             Shown::Items { offers, .. } => Some(offers),
-            Shown::Exchange => None,
+            Shown::Currency { .. } => None,
         }
     }
 
@@ -359,8 +343,9 @@ impl<'a> List<'a> {
             } => ColumnSet::ItemsWithLevels,
             Shown::Items {
                 has_levels: false, ..
-            } => ColumnSet::Items,
-            Shown::Exchange => ColumnSet::Exchange,
+            }
+            | Shown::Currency { has_stacks: false } => ColumnSet::Items,
+            Shown::Currency { has_stacks: true } => ColumnSet::Stacks,
         }
     }
 }
@@ -383,7 +368,7 @@ enum More {
 }
 
 impl More {
-    /// What is under the offers of a search of items, `items`: the spinner while the next ones
+    /// What is under the offers of the search `items`: the spinner while the next ones
     /// come, the chevron while some are left to fetch.
     fn of_items(items: &ItemOffers) -> Self {
         match items.next {

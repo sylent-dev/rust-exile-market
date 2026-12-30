@@ -1,5 +1,5 @@
-//! The rows of the list of the offers: what each one says of its offer, its price, its stock or
-//! the level and the rarity of its item, and its listing time; drawn by `list`.
+//! The rows of the list of the offers: what each one says of its offer, its price, the size
+//! of its stack or the level and the rarity of its item, and its listing time; drawn by `list`.
 
 use std::time::{Duration, SystemTime};
 
@@ -12,7 +12,7 @@ use crate::item::{Catalyst, Item, Rarity};
 use crate::language::Language;
 use crate::price::Orb;
 use crate::price::estimate::{OfferWorth, Reference, Worth};
-use crate::trade::offers::{ExchangeOffer, ItemOffer, Price, Sale};
+use crate::trade::offers::{ItemOffer, Price, Sale};
 use crate::trade::query::RarityFilter;
 use crate::ui::theme::color;
 
@@ -21,9 +21,7 @@ use crate::ui::theme::color;
 pub struct RowPrice {
     pub amount: String,
     /// Its currency, drawn by its icon, its name after it in a row; `None` for a currency
-    /// whose offers aren't shown (a waystone, or one the application doesn't know): the
-    /// offers of items in it are left out, those of the currency exchange are paid in
-    /// Exalted or Divine Orbs.
+    /// whose offers are left out (a waystone, or one the application doesn't know).
     pub currency: Option<&'static ExchangeCurrency>,
 }
 
@@ -62,8 +60,8 @@ pub(super) struct Row {
 /// What a row shows between its price and its listing time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Middle {
-    /// The stock of an offer of the currency exchange.
-    Stock(u64),
+    /// The size of the stack of an offer of a currency.
+    Stack(u32),
     /// The level of the item of an offer, faint when it is below the level of the copied item:
     /// less comparable, and often why it is cheaper.
     ItemLevel { level: u32, is_below: bool },
@@ -73,7 +71,7 @@ impl Middle {
     /// Its text, and its color.
     pub(super) fn text_and_tint(self) -> (String, Color32) {
         match self {
-            Self::Stock(stock) => (stock.to_string(), color::TEXT),
+            Self::Stack(size) => (size.to_string(), color::TEXT),
             Self::ItemLevel { level, is_below } => {
                 let tint = if is_below { color::FAINT } else { color::TEXT };
                 (level.to_string(), tint)
@@ -95,7 +93,7 @@ impl Row {
         let rarity = self.rarity.map(|rarity| i18n.rarity(rarity).to_lowercase());
         let level = match self.middle {
             Some(Middle::ItemLevel { level, .. }) => Some(i18n.tag(NumberTag::ItemLevel, level)),
-            Some(Middle::Stock(_)) | None => None,
+            Some(Middle::Stack(_)) | None => None,
         };
         let sale = match self.sale {
             Sale::InstantBuyout { .. } => Some(i18n.text(Message::InstantBuyout)),
@@ -250,25 +248,19 @@ pub(super) fn item_rows(
         .collect()
 }
 
-/// The rows of the offers of the currency exchange, at `now`: the price of one item.
-pub(super) fn exchange_rows(
-    offers: &[ExchangeOffer],
-    reference: Option<Reference>,
-    now: SystemTime,
-) -> Vec<Row> {
+/// The rows of the offers of a currency, at `now`: the price of one unit and the size of the
+/// stack. None is told suspicious: they are searched from a floor of their price already.
+pub(super) fn currency_rows(offers: &[ItemOffer], now: SystemTime) -> Vec<Row> {
     offers
         .iter()
-        .map(|offer| {
-            let unit = offer.unit_price();
-            Row {
-                price: Some(row_price(unit, &offer.pay.currency)),
-                is_suspicious: is_suspicious(unit, &offer.pay.currency, reference),
-                not_counted: None,
-                middle: Some(Middle::Stock(offer.stock)),
-                sale: Sale::InPerson(offer.seller),
-                listed: listed_since(offer.listed, now),
-                rarity: None,
-            }
+        .map(|offer| Row {
+            price: offer.price.as_ref().map(offer_price),
+            is_suspicious: false,
+            not_counted: None,
+            middle: offer.item.stack_size.map(Middle::Stack),
+            sale: offer.sale,
+            listed: listed_since(offer.listed, now),
+            rarity: None,
         })
         .collect()
 }

@@ -120,7 +120,7 @@ fn a_search_gives_its_first_ten_offers_then_ten_more_when_asked() {
     assert_eq!(ids(&offers).len(), 10);
     assert_eq!(total, 13);
     assert_eq!(rest.offers, ["k", "l", "m"]);
-    assert!(first.next_search.items > Instant::now());
+    assert!(first.next_search > Instant::now());
     let Outcome::More { offers, rest } = second.outcome else {
         panic!("more offers: {:?}", second.outcome);
     };
@@ -161,10 +161,7 @@ fn a_refused_search_tells_when_to_search_again() {
         panic!("refused: {:?}", refused.outcome);
     };
     assert!(until > Instant::now() + Duration::from_secs(55));
-    assert!(refused.next_search.items >= until);
-    // The exchange has its own limits, but the same site refused the same address: it
-    // waits for the delay of the refusal too.
-    assert!(refused.next_search.exchange > Instant::now() + Duration::from_secs(55));
+    assert!(refused.next_search >= until);
 }
 
 #[test]
@@ -263,11 +260,7 @@ fn the_orders_given_during_a_search_leave_only_the_last_search() {
         thread::sleep(Duration::from_millis(5));
     }
     search.order(Order::More(Rest::new(Language::English, "Q1", &["k"])));
-    search.order(Order::Search(Search {
-        language: Language::English,
-        league: League::new("Standard"),
-        query: Query::Exchange("divine".to_owned()),
-    }));
+    search.order(Order::Search(search_currency()));
     search.order(Order::More(Rest::new(Language::English, "Q1", &["k"])));
     drop(blocked);
 
@@ -461,21 +454,18 @@ fn the_thread_tells_at_its_start_the_wait_the_last_launch_kept() {
 
     let (_search, _wakes, waits) = launch(&FakeSite::default());
 
-    assert!(first_waits.next_search.items <= searched);
-    assert!(first_waits.next_search.exchange <= searched);
+    assert!(first_waits.next_search <= searched);
     assert!(!first_waits.refusal_wait_runs);
-    // The 10 seconds after a search, of either kind.
     let next = searched + Duration::from_secs(10);
-    assert_about(Some(waits.next_search.items), next);
-    assert_about(Some(waits.next_search.exchange), next);
+    assert_about(Some(waits.next_search), next);
     assert!(!waits.refusal_wait_runs, "a wait, but of no refusal");
 }
 
-/// A window of the fetches alone, full: the next launch tells it for the searches of items,
-/// which fetch their first offers, and not for those of the currency exchange.
+/// A window of the fetches alone, full: the next launch tells it for the searches, which fetch
+/// their first offers.
 #[test]
-fn the_wait_kept_is_told_for_its_kind_of_search() {
-    let directory = TestDirectory::new("search-wait-kept-by-kind");
+fn the_wait_kept_of_the_fetches_holds_the_searches_back() {
+    let directory = TestDirectory::new("search-wait-kept-of-fetches");
     let launch = |site: &FakeSite| {
         let (site, cache_directory) = (site.clone(), directory.0.clone());
         started(move || TradeClient::launched_with(site, cache_directory))
@@ -491,8 +481,7 @@ fn the_wait_kept_is_told_for_its_kind_of_search() {
     let relaunched = Instant::now();
     let (_search, _wakes, waits) = launch(&FakeSite::default());
 
-    assert!(waits.next_search.items > relaunched + Duration::from_secs(290));
-    assert!(waits.next_search.exchange <= Instant::now());
+    assert!(waits.next_search > relaunched + Duration::from_secs(290));
     assert!(!waits.refusal_wait_runs);
 }
 
@@ -514,8 +503,7 @@ fn the_thread_tells_at_its_start_a_refusal_whose_wait_still_runs() {
 
     assert!(waits.refusal_wait_runs);
     let until = launched + Duration::from_mins(30);
-    assert_about(Some(waits.next_search.items), until);
-    assert_about(Some(waits.next_search.exchange), until);
+    assert_about(Some(waits.next_search), until);
 }
 
 #[test]

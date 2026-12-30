@@ -58,15 +58,12 @@ fn read_at(search: PolicyLimits, launch: u64) -> PolicyLimits {
     let kept = Kept {
         behind_system: Duration::ZERO,
         known: Known {
-            policies: [search, PolicyLimits::default(), PolicyLimits::default()],
+            policies: [search, PolicyLimits::default()],
             last_search: None,
         },
     };
-    let [search, fetch, exchange] = kept.read_at(time(launch)).known.policies;
-    assert_eq!(
-        [fetch, exchange],
-        [PolicyLimits::default(), PolicyLimits::default()]
-    );
+    let [search, fetch] = kept.read_at(time(launch)).known.policies;
+    assert_eq!(fetch, PolicyLimits::default());
     search
 }
 
@@ -171,7 +168,6 @@ fn a_time_of_the_past_after_the_launch_is_read_as_the_launch() {
                     blocked_until: None,
                 },
                 PolicyLimits::default(),
-                PolicyLimits::default(),
             ],
             last_search: Some(time(150)),
         },
@@ -196,7 +192,6 @@ fn a_time_of_the_past_after_the_launch_is_read_as_the_launch() {
                         blocked_until: None,
                     },
                     PolicyLimits::default(),
-                    PolicyLimits::default(),
                 ],
                 last_search: Some(time(100)),
             },
@@ -219,7 +214,6 @@ fn the_times_of_a_clock_behind_the_system_are_no_longer_counted_for_sure() {
                         windows: vec![window(60 * SECOND, 82)],
                         blocked_until: Some(time(90)),
                     },
-                    PolicyLimits::default(),
                     PolicyLimits::default(),
                 ],
                 last_search: Some(time(70)),
@@ -326,7 +320,7 @@ fn a_request_told_sent_after_its_answer_doesnt_hide_the_hits_of_another_tool() {
     let kept = Kept {
         behind_system: Duration::ZERO,
         known: Known {
-            policies: [search, PolicyLimits::default(), PolicyLimits::default()],
+            policies: [search, PolicyLimits::default()],
             last_search: None,
         },
     };
@@ -499,7 +493,7 @@ fn the_requests_no_window_counts_any_more_are_forgotten_at_the_launch() {
 #[test]
 fn the_file_keeps_the_shape_of_its_version() {
     const FILE: &str = concat!(
-        r#"{"version":1,"value":{"behind_system":{"secs":3,"nanos":0},"known":{"policies":["#,
+        r#"{"version":2,"value":{"behind_system":{"secs":3,"nanos":0},"known":{"policies":["#,
         r#"{"sent":[{"sent":{"secs":1000000000,"nanos":0},"#,
         r#""answered":{"secs":1000000001,"nanos":0},"counted":true}],"#,
         r#""windows":[{"hits":5,"period":{"secs":60,"nanos":0},"others":5,"#,
@@ -507,9 +501,6 @@ fn the_file_keeps_the_shape_of_its_version() {
         r#""blocked_until":{"secs":1000000062,"nanos":0}},"#,
         r#"{"sent":[{"sent":{"secs":1000000010,"nanos":0},"#,
         r#""answered":{"secs":1000000011,"nanos":0},"counted":true}],"#,
-        r#""windows":[],"blocked_until":null},"#,
-        r#"{"sent":[{"sent":{"secs":1000000020,"nanos":0},"#,
-        r#""answered":{"secs":1000000021,"nanos":0},"counted":true}],"#,
         r#""windows":[],"blocked_until":null}],"#,
         r#""last_search":{"secs":1000000000,"nanos":0}}}}"#
     );
@@ -521,8 +512,7 @@ fn the_file_keeps_the_shape_of_its_version() {
         counted: true,
     };
     let mut limits = launched(&directory, start, 0);
-    // A search, refused by a window of 5 per 60 s for 60 s; a fetch; a search of the currency
-    // exchange.
+    // A search, refused by a window of 5 per 60 s for 60 s; a fetch.
     limits.count_search(start);
     limits.count_request(Policy::Search, request(0, 1));
     limits.read_answer(
@@ -531,7 +521,6 @@ fn the_file_keeps_the_shape_of_its_version() {
         start + SECOND,
     );
     limits.count_request(Policy::Fetch, request(10, 11));
-    limits.count_request(Policy::Exchange, request(20, 21));
 
     limits.keep_behind(3 * SECOND);
 
@@ -560,7 +549,6 @@ fn the_file_keeps_the_shape_of_its_version() {
                     blocked_until: Some(time(65)),
                 },
                 requests(13, 14),
-                requests(23, 24),
             ],
             last_search: Some(time(3)),
         })
@@ -581,8 +569,8 @@ fn a_file_that_cant_be_read_or_of_another_version_knows_nothing() {
 
     for contents in [
         "{",
-        r#"{"version":1,"value":{"known":"?"}}"#,
-        &written.replacen(r#""version":1"#, r#""version":2"#, 1),
+        r#"{"version":2,"value":{"known":"?"}}"#,
+        &written.replacen(r#""version":2"#, r#""version":3"#, 1),
     ] {
         fs::write(&path, contents).expect("a file");
 

@@ -171,7 +171,7 @@ pub(super) fn failure_lines(
             let hint = match kind {
                 SearchKind::Items => i18n.offers_refused_hint(),
                 // A currency has no filter to uncheck.
-                SearchKind::Currency | SearchKind::Exchange => i18n.offers_report_hint(),
+                SearchKind::Currency => i18n.offers_report_hint(),
             };
             ((line, color::WARNING), Some(hint))
         }

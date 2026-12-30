@@ -80,9 +80,9 @@ struct ApiPrice {
     currency: String,
 }
 
-/// The account of a seller, in `/fetch` and in `/exchange`.
+/// The account of a seller.
 #[derive(Debug, Deserialize)]
-pub(super) struct ApiAccount {
+struct ApiAccount {
     name: Option<String>,
     online: Option<ApiOnline>,
 }
@@ -103,6 +103,7 @@ struct ApiItem {
     type_line: String,
     base_type: Option<String>,
     ilvl: Option<u32>,
+    stack_size: Option<u32>,
     #[serde(default)]
     corrupted: bool,
     /// `[Quality]`, `Quality (Attack Modifiers)`…, each with its values, `[["+20%", 1]]`.
@@ -269,6 +270,7 @@ impl ApiListed {
                 name: Some(plain_text(&item.name)).filter(|name| !name.is_empty()),
                 base_type,
                 item_level: item.ilvl.filter(|&level| level > 0),
+                stack_size: item.stack_size,
                 corrupted: item.corrupted,
                 quality,
                 gem_level: item.properties.iter().find_map(ApiProperty::gem_level),
@@ -352,7 +354,7 @@ impl ApiListing {
 impl ApiAccount {
     /// The status of the seller: offline without `online`, away when its status is `afk`,
     /// online otherwise.
-    pub(super) fn status(&self) -> SellerStatus {
+    fn status(&self) -> SellerStatus {
         match &self.online {
             None => SellerStatus::Offline,
             Some(online) if online.status.as_deref() == Some("afk") => SellerStatus::Away,
