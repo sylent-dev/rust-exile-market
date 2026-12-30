@@ -108,9 +108,7 @@ impl HistoryRow<'_> {
         };
         let i18n = self.i18n;
         match price {
-            ItemPrice::Currency { snapshot, .. } => snapshot
-                .is_thin()
-                .then(|| i18n.low_reliability_exchanged(snapshot.hourly_units())),
+            ItemPrice::Currency { snapshot, .. } => currency_block::low_reliability(snapshot, i18n),
             ItemPrice::Unique(unique) => unique
                 .is_thin()
                 .then(|| i18n.low_reliability_offers(unique.offers)),

@@ -168,6 +168,14 @@ pub(super) fn detail(
         )
 }
 
+/// Why the price of `snapshot` can't be sure, when it stands on too few units exchanged.
+pub(super) fn low_reliability(snapshot: &CurrencySnapshot, i18n: &Translator) -> Option<String> {
+    let units = snapshot.hourly_units();
+    snapshot
+        .is_thin()
+        .then(|| i18n.low_reliability_exchanged(units))
+}
+
 /// What is written at the right of the bars.
 #[derive(Debug, Clone, PartialEq)]
 struct Side {
@@ -175,23 +183,23 @@ struct Side {
     also_worth: Vec<(Orb, String)>,
     /// The units exchanged: in the last hour, or on the day under the pointer.
     units: String,
-    units_tint: Color32,
+    /// Those of the last hour are too few to be sure of the price: in the yellow of the warnings,
+    /// and read aloud in this sentence.
+    low_reliability: Option<String>,
 }
 
 impl Side {
     /// What is written beside the bars of `priced`, with the `hovered` day: its units take the
-    /// place of those of the last hour when the price database gives them. The units of the hour
-    /// are in the yellow of the warnings when they are too few to be sure of the price.
+    /// place of those of the last hour when the price database gives them.
     fn of(priced: &Priced, hovered: Option<PastDay>) -> Self {
         let snapshot = priced.snapshot;
         let units = snapshot.units(priced.stack.unwrap_or(1));
-        let (exchanged, units_tint) = match hovered.filter(|day| day.units > 0) {
-            Some(day) => (format::units(day.units), color::TEXT),
-            None if snapshot.is_thin() => (
+        let (exchanged, low_reliability) = match hovered.filter(|day| day.units > 0) {
+            Some(day) => (format::units(day.units), None),
+            None => (
                 format::hourly_units(snapshot.hourly_units()),
-                color::WARNING,
+                low_reliability(snapshot, priced.i18n),
             ),
-            None => (format::hourly_units(snapshot.hourly_units()), color::TEXT),
         };
         Self {
             also_worth: units
@@ -200,12 +208,12 @@ impl Side {
                 .map(|(orb, amount)| (orb, format::amount(amount, orb)))
                 .collect(),
             units: exchanged,
-            units_tint,
+            low_reliability,
         }
     }
 
     /// What a screen reader reads: "Also worth, 0.09 Divine Orb, 37 Exalted Orb, Exchanged,
-    /// 125K/h".
+    /// 125K/h"; units too few, in the sentence that says so.
     fn spoken(&self, i18n: &Translator) -> String {
         let mut parts = Vec::new();
         if !self.also_worth.is_empty() {
@@ -214,7 +222,10 @@ impl Side {
         for (orb, amount) in &self.also_worth {
             parts.push(format!("{amount} {}", orb_name(*orb, i18n.language())));
         }
-        parts.extend([i18n.text(Message::UnitsExchanged), self.units.clone()]);
+        match &self.low_reliability {
+            Some(sentence) => parts.push(sentence.clone()),
+            None => parts.extend([i18n.text(Message::UnitsExchanged), self.units.clone()]),
+        }
         parts.join(SPOKEN_SEPARATOR)
     }
 }
@@ -359,7 +370,11 @@ impl<'a> Priced<'a> {
         line.min.y = room.bottom() - VALUE_LINE;
         label(Message::UnitsExchanged, line.top() - LABEL_GAP - LABEL_LINE);
         let units = widgets::text_line(ui, side.units, text::side_value());
-        widgets::paint_in_line(ui, units, line, side.units_tint);
+        let tint = match side.low_reliability {
+            Some(_) => color::WARNING,
+            None => color::TEXT,
+        };
+        widgets::paint_in_line(ui, units, line, tint);
     }
 }
 
