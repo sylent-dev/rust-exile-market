@@ -34,10 +34,11 @@ Jeu en plein écran fenêtré, Ctrl+D sur l'objet (ou Ctrl+C, l'application ouve
 1. Refaire le test 1 avec le client du jeu en français.
 2. Attendu : les noms en français (« Orbe exalté », « Orbe divin », « Orbe vaal ») ; un nom trop long coupé avec « … ».
 
-## 5. Bourse
+## 5. Monnaie
 
-1. Ctrl+D sur une pile d'orbes (Orbe d'annulation, Orbe vaal…), lancer la recherche.
-2. Attendu : « 255 [icône] Exalted Orb », le stock et la date bien alignés.
+1. Ctrl+D sur une pile d'orbes qui a un prix (Orbe d'annulation, Orbe vaal…), lancer la recherche.
+2. Attendu : toutes les offres dans la même monnaie, le prix d'un seul orbe sous « Par unité » (« Per unit »), la taille de la pile offerte sous « Pile » (« Stack ») et la date, bien alignés ; le nombre d'offres finit par « en ligne » (« online ») ; aucune ligne ne s'éclaire sous le pointeur.
+3. Ctrl+D sur un Orbe exalté. Attendu : son prix, sans bloc des offres.
 
 ## 6. Test libre
 
@@ -51,5 +52,5 @@ Essaie tes propres scénarios : d'autres objets, des listes chargées jusqu'au b
 | 2. Infobulle | | |
 | 3. Qualité de catalyseur | | |
 | 4. En français | | |
-| 5. Bourse | | |
+| 5. Monnaie | | |
 | 6. Test libre | | |
