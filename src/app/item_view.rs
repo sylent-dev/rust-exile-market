@@ -17,12 +17,12 @@ use crate::recent_items::ShownSearch;
 use crate::search_gate::SearchGate;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
-use crate::trade::query::{SearchFilters, SearchKind, Sellers};
+use crate::trade::query::{SearchFilters, Sellers};
 use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
     CurrencyBlock, ItemBlock, ItemBlockAction, LineFacts, OffersAction, OffersBlock, PriceBlock,
-    ShownLeague, Stats,
+    SearchHelp, ShownLeague, Stats,
 };
 
 /// The filters of the search of the item of `trade`, the item `shown`: as the player set
@@ -89,7 +89,7 @@ fn every_filter(
 }
 
 /// The blocks of the item shown, one under the other: the item with its filters and its price, or
-/// the block of a currency, then its offers when it can be searched (`kind`).
+/// the block of a currency, then its offers when it can be searched.
 pub(super) struct ItemView<'a> {
     pub(super) session: &'a Session,
     pub(super) shown: &'a ShownItem,
@@ -104,7 +104,6 @@ pub(super) struct ItemView<'a> {
     /// The price-check hotkey starts by itself the first search of the items it copies.
     pub(super) hotkey_searches: bool,
     pub(super) prices: PricesState,
-    pub(super) kind: Option<SearchKind>,
     /// The window has the bug report, which the hint of a failed search opens: the main
     /// window only.
     pub(super) has_bug_report: bool,
@@ -122,32 +121,33 @@ impl<'a> ItemView<'a> {
         // Without a fixed price, the estimate tells the suspicious offers.
         let reference = reference(&price.fixed, self.session.worth())
             .or(price.estimate.ok().map(|estimate| estimate.reference));
-        let (action, asks_first_search) = match Priced::of(&trade, &price.fixed) {
+        let (action, help, asks_first_search) = match Priced::of(&trade, &price.fixed) {
             Priced::Currency {
                 id,
                 price: currency,
             } => {
                 self.currency_block(id, currency).show(ui);
                 // Its price never comes from its offers.
-                (None, false)
+                (None, SearchHelp::Nothing, false)
             }
             Priced::Item(unique) => {
                 let (action, searched) = self.show_item_block(ui, &trade);
                 self.price_block(unique, price.estimate, searched.checks)
                     .show(ui);
-                (action, price.asks_first_search(searched.compares_stats))
+                let asks_first_search = price.asks_first_search(searched.compares_stats);
+                (action, SearchHelp::FiltersAndLink, asks_first_search)
             }
         };
-        let Some(kind) = self.kind else {
+        if trade.search_kind().is_none() {
             if trade.must_identify() {
                 OffersBlock::identify(ui, self.i18n);
             }
             return (action, None);
-        };
+        }
         let offers_action = OffersBlock {
             offers: self.offers,
             gate: self.gate,
-            kind,
+            help,
             reference,
             estimate_worth: price.estimate_worth,
             item: self.item,

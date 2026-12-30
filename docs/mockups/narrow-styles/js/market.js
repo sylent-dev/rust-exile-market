@@ -43,10 +43,10 @@ const mkPrice = (value, orbKey, turned) => `<span class="mk-price">${value}${tur
 
 // `key`, what a click on the row unfolds: one row at a time. No chevron, as in the item history: it is kept for the
 // categories (owner, 2026-12-29).
-// A price on fewer than 10 exchanges in the hour stands on too little (MIN_TRADES of src/price/mod.rs): gray on its row, with
+// A price on fewer than 10 exchanges in the hour stands on too little: gray on its row, with
 // its change and the last bar of its graph; once unfolded, its volume in the yellow of the warnings says why (26b2).
 const mkThin = currency => currency?.units !== undefined && !/[KM]$/.test(currency.units) && Number(currency.units) < 10 ? "is-thin" : "";
-// Why, in the tooltip of the row (mkTip), in the words of the price of an item (`low-reliability-trades` of locales/).
+// Why, in the tooltip of the row (mkTip), in the words of the price of an item.
 const mkWhy = (currency, lang) => mkThin(currency) && ` data-mk-why="${MK_TEXT[lang].thin(Number(currency.units))}"`;
 const mkRow = (currency, { key, open, even, lang }) => {
   const t = MK_TEXT[lang];

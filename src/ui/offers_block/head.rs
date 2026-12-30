@@ -12,12 +12,11 @@ use egui::{
 };
 
 use super::{
-    HEAD_GAP, HOVER_TIME, List, OffersAction, OffersBlock, PADDING_Y, TITLE_GAP, band, label,
-    overshoot,
+    HEAD_GAP, HOVER_TIME, List, OffersAction, OffersBlock, PADDING_Y, SearchHelp, TITLE_GAP, band,
+    label, overshoot,
 };
 use crate::i18n::{Linked, Message, Translator};
 use crate::search_gate::{SearchGate, is_long_wait};
-use crate::trade::query::SearchKind;
 use crate::trade::search::{Failure, WaitCause};
 use crate::ui::theme::{color, size, text};
 use crate::ui::{icons, widgets};
@@ -86,12 +85,12 @@ pub(super) enum Block {
     Searching,
 }
 
-/// The block of a band whose action is `ready` once the `wait` is over and the offers aren't
-/// `busy`.
-pub(super) fn block(ready: Block, wait: Duration, busy: bool) -> Block {
+/// The block of a band whose action is `ready` once the `wait` is over and no answer is awaited
+/// (`is_busy`, [`SearchGate::is_busy`]).
+pub(super) fn block(ready: Block, wait: Duration, is_busy: bool) -> Block {
     if !wait.is_zero() {
         Block::Waiting(Some(wait))
-    } else if busy {
+    } else if is_busy {
         Block::Waiting(None)
     } else {
         ready
@@ -157,25 +156,31 @@ fn paint_countdown(ui: &Ui, i18n: &Translator, rect: Rect, wait: Duration) {
     paint(unit, rect.center().x, unit_top, unit_height);
 }
 
-/// The line of the title row after a search of `kind` that failed for `failure`, and what to
-/// do under the row: nothing when trying again is enough.
+/// The line of the title row after a search that failed for `failure`, and what to do under the
+/// row, with what the block over the offers has (`help`): nothing when trying again is enough.
 pub(super) fn failure_lines(
     i18n: &Translator,
     failure: Failure,
-    kind: SearchKind,
+    help: SearchHelp,
 ) -> ((String, Color32), Option<Linked>) {
     let line = i18n.text(failure_message(failure));
     match failure {
         Failure::Unreachable => ((line, color::WEAK), None),
         Failure::Refused => {
-            let hint = match kind {
-                SearchKind::Items => i18n.offers_refused_hint(),
-                // A currency has no filter to uncheck.
-                SearchKind::Currency => i18n.offers_report_hint(),
+            let hint = match help {
+                SearchHelp::FiltersAndLink => i18n.offers_refused_hint(),
+                SearchHelp::Nothing => i18n.offers_report_hint(),
             };
             ((line, color::WARNING), Some(hint))
         }
-        Failure::AccountNeeded => ((line, color::WARNING), Some(i18n.offers_account_hint(kind))),
+        // The offers are in the browser; nothing to report.
+        Failure::AccountNeeded => {
+            let hint = i18n.text(match help {
+                SearchHelp::FiltersAndLink => Message::OffersAccountHint,
+                SearchHelp::Nothing => Message::OffersSearchesWithoutAccount,
+            });
+            ((line, color::WARNING), Some(Linked::without_link(hint)))
+        }
         Failure::Unreadable => ((line, color::WARNING), Some(i18n.offers_unreadable_hint())),
     }
 }
@@ -391,7 +396,7 @@ impl OffersBlock<'_> {
             line: i18n.offers_searched(&i18n.age(age)),
             line_color: color::FAINT,
             count: results_count(i18n, list),
-            block: block(Block::Again, wait, self.gate.busy()),
+            block: block(Block::Again, wait, self.gate.is_busy()),
         }
     }
 

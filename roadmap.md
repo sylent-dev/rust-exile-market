@@ -32,9 +32,9 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26d1, an answer goes to the item that asked for it**: (1) `src/session.rs` split, the item shown and what the trade site can do with it in files of their own; (2) the gate of the searches (the waits, the order awaited, the refusals) apart from the offers of one item, so that a search left before its answer keeps it.
   - [x] **26d2, the block of a currency copied**, in both windows: (1) the bars of its 7 days; (2) its price in the other orbs, its volume, its stack; (3) Check on trade and the page of the currency exchange taken out for a currency, and the words that count trades.
   - [ ] **26d3, 50 items remembered** instead of 10, with the time and the price of their copy.
-  - [ ] **26d4, the list of Item History**: first the mock-up of an item that can't be read and of an item without its offers after a launch; then the rows, the item unfolded in place, Clear history and Undo.
-  - [ ] **26d5, the tabs and the list of the market**: the search, Popular, the categories, the tooltips.
-  - [ ] **26d6, a currency unfolded in the market**: its offers, and the motion of a category that opens.
+  - [ ] **26d4, the list of Item History**: first the mock-up of an item that can't be read and of an item without its offers after a launch; then the rows, the item unfolded in place, Clear history and Undo; the offers of every item shown given to `every_offers`, with a test.
+  - [ ] **26d5, the tabs and the list of the market**: the search, Popular, the categories, the tooltips; their sentence of low reliability read aloud in the block of a currency too.
+  - [ ] **26d6, a currency unfolded in the market**: its offers (given to `every_offers`, with a test), and the motion of a category that opens.
   - [ ] **26d7, the history kept from one launch to the next**.
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0**, then **Release v0.7.0** (Opus 5.6)

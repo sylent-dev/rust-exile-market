@@ -15,7 +15,7 @@ use crate::language::Language;
 use crate::market::{self, MarketEvent};
 use crate::offers_state::OffersState;
 use crate::trade::offers::fixtures::{every_currency_offer, every_item_offer};
-use crate::trade::query::{Query, Sellers};
+use crate::trade::query::{Query, SearchKind, Sellers};
 use crate::trade::search::{Answer, Failure, Order, Outcome, Rest, WaitCause};
 
 /// The default width of the window, and the narrowest the player can give it (`main.rs`).
@@ -125,6 +125,11 @@ impl Scene {
         shown.parsed().expect("an item the parser reads")
     }
 
+    /// The kind of the search of the item, when it can be searched.
+    fn search_kind(&self) -> Option<SearchKind> {
+        self.desk.session.trade(self.item()).search_kind()
+    }
+
     /// Draws one frame as `setup` says; the height of the blocks.
     fn draw(&mut self, ctx: &Context, drawn: &mut Drawn, setup: FrameSetup) -> f32 {
         let FrameSetup {
@@ -145,7 +150,6 @@ impl Scene {
         };
         let around = Surroundings {
             prices,
-            kind: self.desk.search_kind(),
             to_top: false,
             window: Window::Main,
             filter_settings: FilterSettings::default(),
@@ -262,7 +266,7 @@ impl Scene {
             .shown_search(FilterSettings::default(), Sellers::default())
             .expect("a search for an item with a kind");
         assert!(matches!(
-            (&search.query, self.desk.search_kind()),
+            (&search.query, self.search_kind()),
             (Query::Items(_), Some(SearchKind::Items))
                 | (Query::Currency(_), Some(SearchKind::Currency))
         ));
@@ -313,7 +317,7 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
     scene.draw_under_the_pointer(ctx, drawn);
     let _ = scene.more();
     scene.draw_each_way(ctx, drawn);
-    if scene.desk.gate.busy() {
+    if scene.desk.gate.is_busy() {
         scene.answered(Answer {
             outcome: Outcome::Failed(Failure::Unreadable),
             ..answer(kind, interface)
@@ -381,7 +385,7 @@ fn draw_every_test_item(interface: Language) {
             let _ = scene.desk.apply_market(MarketEvent::Prices(prices), &[]);
             scene.draw_each_way(&ctx, &mut drawn);
         }
-        if let Some(kind) = scene.desk.search_kind() {
+        if let Some(kind) = scene.search_kind() {
             assert!(
                 scene
                     .desk

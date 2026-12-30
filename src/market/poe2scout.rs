@@ -14,7 +14,9 @@ use crate::game_data::UniqueModifiers;
 use crate::http::{self, HttpError, Pace};
 use crate::league::League;
 use crate::logging;
-use crate::price::{CurrencyPrice, DayPrice, History, Price, PriceList, Rates, UniquePrice};
+use crate::price::{
+    CurrencyPrice, DayPrice, History, Price, PriceList, Rates, UniquePrice, is_price,
+};
 
 /// The address of the API, before the path of each request.
 const BASE_URL: &str = "https://api.poe2scout.com/poe2";
@@ -549,9 +551,9 @@ struct Conversion {
     rates: Rates,
 }
 
-/// `price` when it is one: a finite number above 0.
-fn positive(price: f64) -> Option<f64> {
-    (price.is_finite() && price > 0.0).then_some(price)
+/// `price` when it is one ([`is_price`]).
+fn known(price: f64) -> Option<f64> {
+    is_price(price).then_some(price)
 }
 
 impl Conversion {
@@ -562,7 +564,7 @@ impl Conversion {
             currencies
                 .iter()
                 .find(|currency| currency.api_id == id)
-                .and_then(|currency| positive(currency.relative_price))
+                .and_then(|currency| known(currency.relative_price))
                 .ok_or(FetchError::MissingRate(id))
         };
         let exalted = worth(EXALTED)?;
@@ -577,7 +579,7 @@ impl Conversion {
 
     /// The price in Exalted Orbs; none for an item without a current price above 0.
     fn price(&self, price: ApiPrice) -> Option<Price> {
-        let current = price.current_price.and_then(positive)?;
+        let current = price.current_price.and_then(known)?;
         Some(Price {
             exalted: current / self.exalted,
             quantity: price.current_quantity.unwrap_or(0),
@@ -595,7 +597,7 @@ impl Conversion {
     /// The day of `log` and its price in Exalted Orbs; none without a date that can be read, nor
     /// without a positive price.
     fn day_price(&self, log: &ApiPriceLog) -> Option<(Day, DayPrice)> {
-        let exalted = positive(log.price)? / self.exalted;
+        let exalted = known(log.price)? / self.exalted;
         let (date, _) = log.time.as_str()?.split_once('T')?;
         let price = DayPrice {
             exalted,

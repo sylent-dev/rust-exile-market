@@ -71,12 +71,22 @@ pub enum OffersAction {
     ReportBug,
 }
 
-/// The block of the offers of a search of `kind` for `item`.
+/// What the block over the offers has to change a search, or to see its offers elsewhere: the hints
+/// name nothing else.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchHelp {
+    /// The item block: its filters, and its Check on trade pill.
+    FiltersAndLink,
+    /// The block of a currency, a lineage gem searched among the items too.
+    Nothing,
+}
+
+/// The block of the offers of `item`, once searched or to search.
 pub struct OffersBlock<'a> {
     pub offers: &'a OffersState,
     /// The orders to the trade site, whatever the item: the wait before the next one.
     pub gate: &'a SearchGate,
-    pub kind: SearchKind,
+    pub help: SearchHelp,
     /// The price that tells the suspicious offers.
     pub reference: Option<Reference<'a>>,
     /// What the currencies are worth to the estimate, for an item priced by its offers: an
@@ -131,24 +141,24 @@ impl OffersBlock<'_> {
     pub fn show(self, ui: &mut Ui) -> Option<OffersAction> {
         let now = SystemTime::now();
         let wait = self.gate.wait(Instant::now());
-        let busy = self.gate.busy();
+        let is_busy = self.gate.is_busy();
         repaint_at_next_second(ui, wait);
         let i18n = self.i18n;
         match self.offers {
             OffersState::Idle => {
-                let head = Head::of(self.search_hint(wait), block(Block::Search, wait, busy));
+                let head = Head::of(self.search_hint(wait), block(Block::Search, wait, is_busy));
                 self.title_row(ui, &head, None)
             }
             &OffersState::Failed(failure) => {
-                let (line, hint) = failure_lines(i18n, failure, self.kind);
-                let head = Head::of(line, block(Block::Search, wait, busy));
+                let (line, hint) = failure_lines(i18n, failure, self.help);
+                let head = Head::of(line, block(Block::Search, wait, is_busy));
                 self.title_row(ui, &head, hint.as_ref())
             }
             &OffersState::Limited(cause) => {
                 // The wait over, the line before a search.
                 let (line, hint) = limited_lines(i18n, cause, wait)
                     .unwrap_or_else(|| (self.search_hint(wait), None));
-                let head = Head::of(line, block(Block::Search, wait, busy));
+                let head = Head::of(line, block(Block::Search, wait, is_busy));
                 self.title_row(ui, &head, hint.as_ref())
             }
             OffersState::Searching(_) => {
@@ -187,7 +197,7 @@ impl OffersBlock<'_> {
                 action = Some(OffersAction::Search);
             }
             ui.add_space(HEAD_GAP);
-            let messages = results_messages(self.i18n, list, wait);
+            let messages = results_messages(self.i18n, list, self.help, wait);
             for (index, (message, tint)) in messages.iter().enumerate() {
                 if index > 0 {
                     ui.add_space(MESSAGE_GAP);
@@ -216,21 +226,27 @@ impl OffersBlock<'_> {
 }
 
 /// The messages over the list of the offers, each in its color: the warning of a long wait
-/// before the next search, and that no offer is left.
-fn results_messages(i18n: &Translator, list: &List, wait: Duration) -> Vec<(String, Color32)> {
+/// before the next search, and that no offer is left, with what the block over them has to change
+/// the search (`help`).
+fn results_messages(
+    i18n: &Translator,
+    list: &List,
+    help: SearchHelp,
+    wait: Duration,
+) -> Vec<(String, Color32)> {
     let mut messages = Vec::from_iter(long_wait_line(i18n, wait));
     if no_offer(list.rows, list.more) {
-        let lines = match list.shown {
-            Shown::Items { .. } => vec![
+        let has_floor = match list.shown {
+            Shown::Items { .. } => false,
+            Shown::Currency { has_floor, .. } => has_floor,
+        };
+        let lines = match help {
+            SearchHelp::FiltersAndLink => vec![
                 i18n.offers_none(list.sellers),
                 i18n.text(Message::OffersNoneHint),
             ],
-            // A currency has no filter to change.
-            Shown::Currency { has_floor, .. } => vec![i18n.text(if has_floor {
-                Message::OffersNoneNearPrice
-            } else {
-                Message::OffersNoneCurrency
-            })],
+            SearchHelp::Nothing if has_floor => vec![i18n.text(Message::OffersNoneNearPrice)],
+            SearchHelp::Nothing => vec![i18n.offers_none_of_item(list.sellers)],
         };
         messages.extend(lines.into_iter().map(|line| (line, color::WEAK)));
     }

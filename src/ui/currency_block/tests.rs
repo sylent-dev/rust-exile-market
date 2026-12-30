@@ -193,8 +193,13 @@ fn a_change_is_green_or_red_unless_the_price_is_stable_or_thin() {
     assert_eq!(change_tint(change(-0.2), true), color::WEAK);
 }
 
-/// The texts `block` draws in a window `width` across, with the pointer at `pointer`.
-fn drawn(block: &CurrencyBlock, width: f32, pointer: Option<egui::Pos2>) -> Vec<String> {
+/// The texts `block` draws in a window `width` across, with the pointer at `pointer`, each with
+/// the room it takes.
+fn drawn_in_place(
+    block: &CurrencyBlock,
+    width: f32,
+    pointer: Option<egui::Pos2>,
+) -> Vec<(String, Rect)> {
     let ctx = egui::Context::default();
     install(&ctx);
     let mut texts = Vec::new();
@@ -211,9 +216,20 @@ fn drawn(block: &CurrencyBlock, width: f32, pointer: Option<egui::Pos2>) -> Vec<
             ..Default::default()
         };
         let output = fixtures::run_frame(&ctx, input, |ui| block.show(ui));
-        texts = fixtures::drawn_texts(&output.shapes);
+        texts = fixtures::drawn_text_shapes(&output.shapes)
+            .into_iter()
+            // A price without a day before has an empty change, without room.
+            .filter(|shape| !shape.galley.is_empty())
+            .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
+            .collect();
     }
     texts
+}
+
+/// The texts of [`drawn_in_place`] alone.
+fn drawn(block: &CurrencyBlock, width: f32, pointer: Option<egui::Pos2>) -> Vec<String> {
+    let texts = drawn_in_place(block, width, pointer);
+    texts.into_iter().map(|(text, _)| text).collect()
 }
 
 #[test]
@@ -249,10 +265,10 @@ fn the_day_under_the_pointer_takes_the_place_of_the_first_day_and_of_the_last_ho
             "10/h",
         ]
     );
-    assert_eq!(over(0.0), (first.clone(), Some("10".to_owned())));
+    assert_eq!(over(0.0), (first.clone(), Some("16".to_owned())));
     assert_eq!(
         over(4.0),
-        (Some("Dec 26: 4 ex".to_owned()), Some("10".to_owned()))
+        (Some("Dec 26: 4 ex".to_owned()), Some("12".to_owned()))
     );
     // A day without a price, then the day under way: nothing of theirs.
     assert_eq!(over(1.0), (first.clone(), hour.clone()));
@@ -281,18 +297,55 @@ fn a_currency_without_a_price_says_why_under_its_title() {
 }
 
 #[test]
-fn a_name_cut_shows_whole_under_the_pointer() {
+fn a_line_cut_in_the_title_shows_whole_under_the_pointer() {
     let i18n = Translator::new(Language::English);
     let name = "Greater Jeweller's Orb of the Longest Name";
-    let item = copied(name, 1);
+    let item = copied(name, 7);
     let price = snapshot(&prices("greater-exalted-orb", 5.0));
     let block = block(&item, "greater-exalted-orb", Ok(price), &i18n);
-    let whole = |width| {
-        let texts = drawn(&block, width, Some(pos2(30.0, 20.0)));
-        texts.iter().filter(|text| *text == name).count()
+    // The galley of a line keeps its whole text, cut or not: a second one is the tooltip.
+    let times = |written: &str, width, height| {
+        let texts = drawn(&block, width, Some(pos2(30.0, height)));
+        texts.iter().filter(|text| *text == written).count()
     };
+    let detail = "Stack of 7 · 5 ex each";
 
-    // The galley of the name keeps its whole text, cut or not: a second one is the tooltip.
-    assert_eq!(whole(700.0), 1);
-    assert_eq!(whole(260.0), 2);
+    assert_eq!(times(name, 700.0, 15.0), 1);
+    assert_eq!(times(name, 260.0, 15.0), 2);
+    assert_eq!(times(detail, 700.0, 32.0), 1);
+    assert_eq!(times(detail, 220.0, 32.0), 2);
+    // Each line for itself.
+    assert_eq!(times(detail, 220.0, 15.0), 1);
+}
+
+/// The narrowest main window, with the longest texts: nothing written over another text.
+#[test]
+fn no_text_covers_another_in_the_narrowest_window() {
+    let i18n = Translator::new(Language::French);
+    let item = copied("Orbe de joaillier supérieur au nom le plus long", 5000);
+    for exalted in [0.0123, 12.34, 98_765.4] {
+        // From a thirteenth of its price: "+1200%".
+        let days = [Some(exalted / 13.0); 7];
+        let market = price_list_with_days(&[
+            ("greater-exalted-orb", exalted, &days),
+            ("divine", 400.0, &[Some(400.0); 7]),
+            ("chaos", 20.0, &[Some(20.0); 7]),
+        ]);
+        let block = block(&item, "greater-exalted-orb", Ok(snapshot(&market)), &i18n);
+
+        let texts = drawn_in_place(&block, 360.0, None);
+
+        assert!(texts.iter().any(|(text, _)| text == "+1200%"), "{texts:?}");
+        for (index, (text, room)) in texts.iter().enumerate() {
+            assert!(
+                room.left() >= 0.0 && room.right() <= 360.0,
+                "{text}: {room}"
+            );
+            for (other, other_room) in &texts[..index] {
+                // Two lines may touch, not two texts of one line.
+                let shared = room.shrink(1.0).intersect(other_room.shrink(1.0));
+                assert!(!shared.is_positive(), "{text} over {other}: {shared}");
+            }
+        }
+    }
 }

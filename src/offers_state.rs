@@ -65,7 +65,8 @@ impl OffersState {
     }
 
     /// The offers left of the search, to ask the next ones, which are awaited from then on; none
-    /// without any left.
+    /// without any left. For the [gate](crate::search_gate) alone, which lets one order be awaited
+    /// at a time.
     pub fn ask_next(&mut self) -> Option<Rest> {
         match self {
             Self::Found(items) if !items.rest.is_empty() => {
@@ -80,7 +81,9 @@ impl OffersState {
         }
     }
 
-    /// Takes in `outcome`, the answer received at `now` to the order these offers await.
+    /// Takes in `outcome`, the answer received at `now` to the order these offers await. For the
+    /// [gate](crate::search_gate) alone, which gives it to the offers that asked: those of an item
+    /// it isn't given would await it for good.
     pub fn take_in(&mut self, outcome: Outcome, now: SystemTime) {
         *self = match std::mem::take(self) {
             Self::Searching(search) => Self::after_search(search, outcome, now),

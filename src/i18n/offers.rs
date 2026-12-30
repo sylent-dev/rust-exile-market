@@ -14,7 +14,7 @@ use super::ids::{
 };
 use super::{Message, Translator, catalyst_id};
 use crate::item::Catalyst;
-use crate::trade::query::{SearchKind, Sellers};
+use crate::trade::query::Sellers;
 
 /// A sentence with a link in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +22,14 @@ pub struct Linked {
     pub text: String,
     /// The bytes of the words of the link in `text`; empty when it has none.
     pub link: Range<usize>,
+}
+
+impl Linked {
+    /// The sentence `text`, without a link.
+    #[must_use]
+    pub fn without_link(text: String) -> Self {
+        Self { text, link: 0..0 }
+    }
 }
 
 impl Translator {
@@ -59,14 +67,24 @@ impl Translator {
         self.format(id, Some(&args))
     }
 
-    /// That a search among `sellers` found no offer: "online" when the sellers are all
-    /// online.
+    /// That a search among `sellers` with filters found no offer: "online" when the sellers are
+    /// all online.
     #[must_use]
     pub fn offers_none(&self, sellers: Sellers) -> String {
         self.text(if sellers.are_online() {
             Message::OffersNoneOnline
         } else {
             Message::OffersNone
+        })
+    }
+
+    /// The same for an item without filters.
+    #[must_use]
+    pub fn offers_none_of_item(&self, sellers: Sellers) -> String {
+        self.text(if sellers.are_online() {
+            Message::OffersNoneOfItemOnline
+        } else {
+            Message::OffersNoneOfItem
         })
     }
 
@@ -94,20 +112,6 @@ impl Translator {
     #[must_use]
     pub fn offers_report_hint(&self) -> Linked {
         self.linked(OFFERS_REPORT_HINT, OFFERS_REPORT)
-    }
-
-    /// After a search of `kind` whose offers the trade site gives to an account only: where to see
-    /// them, but for a currency, which has no link; nothing to report.
-    #[must_use]
-    pub fn offers_account_hint(&self, kind: SearchKind) -> Linked {
-        let message = match kind {
-            SearchKind::Items => Message::OffersAccountHint,
-            SearchKind::Currency => Message::OffersSearchesWithoutAccount,
-        };
-        Linked {
-            text: self.text(message),
-            link: 0..0,
-        }
     }
 
     /// What to do after a search with filters the trade site turned down, its words that open the bug

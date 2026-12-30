@@ -52,6 +52,13 @@ impl Orb {
     }
 }
 
+/// `amount` can be a price or a rate: a finite number above 0, the prices being divided by one
+/// another.
+#[must_use]
+pub fn is_price(amount: f64) -> bool {
+    amount.is_finite() && amount > 0.0
+}
+
 /// How many Exalted Orbs a Chaos Orb and a Divine Orb are worth.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Rates {
@@ -245,6 +252,20 @@ pub fn currency<'a>(
 }
 
 impl PriceList {
+    /// Its rates, its prices and those of their days are prices ([`is_price`]).
+    #[must_use]
+    pub fn is_sound(&self) -> bool {
+        let uniques = self.uniques.iter().map(|unique| &unique.price);
+        let currencies = self.currencies.iter().map(|currency| &currency.price);
+        let is_sound = |price: &Price| {
+            let mut days = price.history.iter().flat_map(History::prices);
+            is_price(price.exalted) && days.all(|(_, day)| is_price(day.exalted))
+        };
+        is_price(self.rates.chaos)
+            && is_price(self.rates.divine)
+            && uniques.chain(currencies).all(is_sound)
+    }
+
     /// How long ago the price database gave them; none for prices dated in the future, e.g.
     /// after the clock of the system went back.
     #[must_use]

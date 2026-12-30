@@ -59,7 +59,8 @@ pub fn translated_categories(language: Language) -> Vec<NamedCategory> {
     })
 }
 
-/// The history of `prices` in Exalted Orbs, that of 2026-12-28 first, on 10 units a day.
+/// The history of `prices` in Exalted Orbs, that of 2026-12-28 first, on 10 units; 11 the day
+/// before, 12 the one before it, and so on, so that no day passes for another.
 pub fn history(prices: &[Option<f64>]) -> Option<History> {
     let days = prices
         .iter()
@@ -69,7 +70,7 @@ pub fn history(prices: &[Option<f64>]) -> Option<History> {
             price.map(|exalted| {
                 let price = DayPrice {
                     exalted,
-                    quantity: 10,
+                    quantity: 10 + u64::from(days_ago),
                 };
                 (Day::parse(&date).expect("a day"), price)
             })

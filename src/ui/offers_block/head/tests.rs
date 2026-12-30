@@ -5,7 +5,6 @@ use crate::item::Item;
 use crate::language::Language;
 use crate::offers_state::OffersState;
 use crate::roll_difference::CopiedLines;
-use crate::trade::query::SearchKind;
 
 #[test]
 fn the_block_searches_only_once_the_wait_is_over_and_no_answer_is_awaited() {
@@ -115,7 +114,7 @@ impl CopiedBow {
         OffersBlock {
             offers: &self.offers,
             gate: &self.gate,
-            kind: SearchKind::Items,
+            help: SearchHelp::FiltersAndLink,
             reference: None,
             estimate_worth: None,
             item: &self.item,

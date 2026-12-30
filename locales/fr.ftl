@@ -509,8 +509,9 @@ offers-none = Aucune offre avec ces filtres.
 # La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.
 offers-none-online = Aucune offre en ligne avec ces filtres.
 offers-none-hint = Décochez une stat ou baissez un minimum, puis cherchez à nouveau.
-# Aucune offre d'une monnaie, qui n'a pas de filtre ; ses vendeurs sont tous en ligne ou absents.
-offers-none-currency = Aucune offre en ligne pour cet objet.
+# Aucune offre d'une monnaie, qui n'a pas de filtre à changer, puis la même phrase quand ses vendeurs sont tous en ligne ou absents.
+offers-none-of-item = Aucune offre pour cet objet.
+offers-none-of-item-online = Aucune offre en ligne pour cet objet.
 # La même chose, quand elle a été cherchée à partir de la moitié de son prix : des offres moins chères peuvent
 # exister, des appâts le plus souvent.
 offers-none-near-price = Aucune offre en ligne proche de son prix.

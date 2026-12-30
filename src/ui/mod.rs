@@ -43,7 +43,7 @@ pub use empty_state::{EmptyState, PriceDownload};
 pub use item_block::{ItemBlock, ItemBlockAction};
 pub use item_stats::{LineFacts, Stats};
 pub use league_list::{LeagueList, LeagueListAction};
-pub use offers_block::{OffersAction, OffersBlock};
+pub use offers_block::{OffersAction, OffersBlock, SearchHelp};
 pub use price_block::{PriceBlock, ShownLeague};
 pub use resize_edges::ResizeEdges;
 pub use settings_panel::{SettingsAction, SettingsPanel, SettingsTab};

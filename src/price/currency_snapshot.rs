@@ -149,10 +149,13 @@ mod tests {
         Day::parse(&format!("2026-12-{date:02}")).expect("a day")
     }
 
-    /// The past days of `snapshot`: the day and the price of each.
-    fn past(snapshot: &CurrencySnapshot) -> Vec<Option<(Day, f64)>> {
-        let days = snapshot.past_days().iter();
-        days.map(|day| day.map(|day| (day.day, day.orbs))).collect()
+    /// A past day: 2026-12-`date`, its price and its units.
+    fn past(date: u32, orbs: f64, units: u64) -> PastDay {
+        PastDay {
+            day: december(date),
+            orbs,
+            units,
+        }
     }
 
     #[test]
@@ -166,14 +169,14 @@ mod tests {
         assert!((snapshot.orbs() - 8.0).abs() < f64::EPSILON);
         assert_eq!(snapshot.today(), december(28));
         assert_eq!(
-            past(&snapshot),
-            [
-                Some((december(22), 2.0)),
-                Some((december(23), 3.0)),
-                Some((december(24), 4.0)),
+            snapshot.past_days(),
+            &[
+                Some(past(22, 2.0, 16)),
+                Some(past(23, 3.0, 15)),
+                Some(past(24, 4.0, 14)),
                 None,
-                Some((december(26), 6.0)),
-                Some((december(27), 7.0)),
+                Some(past(26, 6.0, 12)),
+                Some(past(27, 7.0, 11)),
             ]
         );
         // From the 2 of the oldest day shown to 8.
@@ -195,8 +198,8 @@ mod tests {
         assert_eq!(snapshot.orb(), Orb::Divine);
         assert_eq!(snapshot.unit_price(), UnitPrice::Orbs(10.0));
         assert_eq!(
-            past(&snapshot),
-            [None, None, None, None, Some((december(26), 8.0)), None]
+            snapshot.past_days(),
+            &[None, None, None, None, Some(past(26, 8.0, 12)), None]
         );
     }
 

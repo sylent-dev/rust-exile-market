@@ -71,12 +71,12 @@ impl SearchGate {
     /// No order may be sent: the answer of the last one hasn't come, or the thread of the
     /// searches is gone.
     #[must_use]
-    pub fn busy(&self) -> bool {
+    pub fn is_busy(&self) -> bool {
         self.awaited.is_some() || self.lost
     }
 
-    /// How long to wait at `now` before the limits allow a search, once the offers are no
-    /// longer [busy](Self::busy).
+    /// How long to wait at `now` before the limits allow a search, once no answer is awaited any
+    /// more ([`Self::is_busy`]).
     #[must_use]
     pub fn wait(&self, now: Instant) -> Duration {
         self.next_search
@@ -92,7 +92,7 @@ impl SearchGate {
         search: Search,
         now: Instant,
     ) -> Option<Order> {
-        if self.busy() || !self.wait(now).is_zero() {
+        if self.is_busy() || !self.wait(now).is_zero() {
             return None;
         }
         self.awaited = Some(OrderKind::Search);
@@ -130,7 +130,7 @@ impl SearchGate {
     /// none is left or an answer is awaited.
     #[must_use]
     pub fn more(&mut self, offers: &mut OffersState) -> Option<Order> {
-        if self.busy() {
+        if self.is_busy() {
             return None;
         }
         let rest = offers.ask_next()?;

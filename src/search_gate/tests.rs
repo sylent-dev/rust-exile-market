@@ -22,7 +22,7 @@ fn a_search_shows_its_offers_then_waits_before_the_next_one() {
         item.offers,
         OffersState::Searching(Box::new(currency_search()))
     );
-    assert!(item.gate.busy(), "an answer is awaited");
+    assert!(item.gate.is_busy(), "an answer is awaited");
     assert_eq!(item.search(currency_search(), now), None);
 
     item.apply(
@@ -134,7 +134,7 @@ fn more_offers_for_a_list_forgotten_since_change_only_the_waiting_time() {
     item.apply(answer(outcome, after(now, 20)), SystemTime::now());
 
     assert_eq!(item.offers, OffersState::Idle);
-    assert!(!item.gate.busy());
+    assert!(!item.gate.is_busy());
     assert_eq!(item.gate.wait(now), Duration::from_secs(20));
 }
 
@@ -214,7 +214,7 @@ fn a_lost_thread_of_the_searches_shows_the_trade_site_unreachable_for_good() {
     item.thread_lost();
 
     assert_eq!(item.offers, OffersState::Failed(Failure::Unreachable));
-    assert!(item.gate.busy());
+    assert!(item.gate.is_busy());
     let later = now + Duration::from_mins(10);
     assert_eq!(item.search(item_search(), later), None);
 }
@@ -368,14 +368,14 @@ fn the_waits_kept_leave_the_order_awaited_its_answer() {
     item.gate.apply_waits_at_launch(refusal_kept_until(later));
 
     assert_eq!(item.offers, OffersState::Searching(Box::new(item_search())));
-    assert!(item.gate.busy());
+    assert!(item.gate.is_busy());
     let held_back = Outcome::Limited {
         until: later,
         cause: WaitCause::Limits,
     };
     item.apply(answer(held_back, after(later, 0)), SystemTime::UNIX_EPOCH);
     assert_eq!(item.offers, OffersState::Limited(WaitCause::Limits));
-    assert!(!item.gate.busy());
+    assert!(!item.gate.is_busy());
     // Nothing was sent: the refusal kept still leaves the searches to a click.
     assert!(item.gate.left_to_a_click());
 }

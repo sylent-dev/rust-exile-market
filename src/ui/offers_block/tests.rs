@@ -216,7 +216,7 @@ fn found_by(search: Search, total: u64) -> ItemOffers {
 fn no_offer_says_online_only_when_every_seller_searched_is_online() {
     let i18n = Translator::new(Language::English);
     let none = |list: &List| -> Vec<String> {
-        results_messages(&i18n, list, Duration::ZERO)
+        results_messages(&i18n, list, SearchHelp::FiltersAndLink, Duration::ZERO)
             .into_iter()
             .map(|(message, _)| message)
             .collect()
@@ -236,7 +236,7 @@ fn a_long_wait_is_told_over_the_list_before_that_no_offer_is_left() {
     let i18n = Translator::new(Language::English);
     let items = found_among(Sellers::default(), 0);
     let list = List::of_items(&items, &[], None);
-    let messages = |wait| results_messages(&i18n, &list, wait);
+    let messages = |wait| results_messages(&i18n, &list, SearchHelp::FiltersAndLink, wait);
     let limit = "Trade site limit reached: next search in 4m.".to_owned();
 
     let long = messages(Duration::from_mins(4));
@@ -319,10 +319,15 @@ fn an_empty_search_of_a_currency_advises_no_filter_and_tells_its_floor() {
     let messages = |floor, language| {
         let none = found_by(currency_search_from(floor), 0);
         let list = List::of_currency(&none, &[]);
-        results_messages(&Translator::new(language), &list, Duration::ZERO)
-            .into_iter()
-            .map(|(message, _)| message)
-            .collect::<Vec<_>>()
+        results_messages(
+            &Translator::new(language),
+            &list,
+            SearchHelp::Nothing,
+            Duration::ZERO,
+        )
+        .into_iter()
+        .map(|(message, _)| message)
+        .collect::<Vec<_>>()
     };
     let floor = Some(OffersFloor {
         orb: Orb::Chaos,
@@ -351,29 +356,29 @@ fn an_empty_search_of_a_currency_advises_no_filter_and_tells_its_floor() {
 fn a_failed_search_of_a_currency_advises_neither_a_filter_nor_its_link() {
     use crate::http::HttpError;
 
-    let lines = |language, status, kind| {
+    let lines = |language, status, help| {
         let failure = Failure::of(&HttpError::Request(ureq::Error::StatusCode(status)));
-        let ((line, tint), hint) = failure_lines(&Translator::new(language), failure, kind);
+        let ((line, tint), hint) = failure_lines(&Translator::new(language), failure, help);
         assert_eq!(tint, color::WARNING);
         [line, hint.expect("a hint").text]
     };
-    let english = |status, kind| lines(Language::English, status, kind);
+    let english = |status, help| lines(Language::English, status, help);
     let refused = "The trade site refused this search.";
     let account = "The trade site asks for an account.";
 
     assert_eq!(
-        english(400, SearchKind::Items),
+        english(400, SearchHelp::FiltersAndLink),
         [
             refused,
             "Uncheck a filter and search again. If it happens again, report it."
         ]
     );
     assert_eq!(
-        english(400, SearchKind::Currency),
+        english(400, SearchHelp::Nothing),
         [refused, "If it happens again, report it."]
     );
     assert_eq!(
-        english(401, SearchKind::Items),
+        english(401, SearchHelp::FiltersAndLink),
         [
             account,
             "Exile Market searches without one. See the offers in your browser, with Check on \
@@ -382,11 +387,11 @@ fn a_failed_search_of_a_currency_advises_neither_a_filter_nor_its_link() {
     );
     // It has no Check on trade.
     assert_eq!(
-        english(401, SearchKind::Currency),
+        english(401, SearchHelp::Nothing),
         [account, "Exile Market searches without one."]
     );
     assert_eq!(
-        lines(Language::French, 401, SearchKind::Items),
+        lines(Language::French, 401, SearchHelp::FiltersAndLink),
         [
             "Le site d'échange demande un compte.",
             "Exile Market cherche sans compte. Voyez les offres dans votre navigateur, avec \

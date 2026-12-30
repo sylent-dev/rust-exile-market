@@ -9,7 +9,7 @@ use crate::league::League;
 use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::{answer, currency_search, refusal_kept_until};
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
-use crate::trade::query::Sellers;
+use crate::trade::query::{Query, Sellers};
 use crate::trade::search::{Failure, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
 
 #[test]
@@ -723,5 +723,95 @@ fn a_change_of_league_forgets_the_offers_of_every_item_but_not_their_filters() {
     assert_eq!(
         player.desk.search.filters.get(life, || filter(false, "")),
         filter(true, "25")
+    );
+}
+
+/// The texts the main window draws for the item of `desk`.
+fn drawn_texts(desk: &mut Desk) -> Vec<String> {
+    let ctx = egui::Context::default();
+    crate::ui::install(&ctx);
+    let i18n = Translator::new(Language::English);
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(420.0, 900.0),
+        )),
+        ..Default::default()
+    };
+    let around = Surroundings {
+        prices: PricesState::Known {
+            age: Duration::from_mins(10),
+            failure: None,
+        },
+        to_top: false,
+        window: Window::Main,
+        filter_settings: FilterSettings::default(),
+        sellers: Sellers::default(),
+        hotkey_searches: false,
+    };
+    let output = crate::ui::fixtures::run_frame(&ctx, input, |ui| {
+        let _ = desk.show_item(ui, &i18n, around);
+    });
+    crate::ui::fixtures::drawn_texts(&output.shapes)
+}
+
+/// The trade site lists a lineage gem among its items, not on its exchange: its offers are searched
+/// as those of an item, under the block of a currency, which has neither filter nor link.
+#[test]
+fn the_offers_of_a_lineage_gem_name_nothing_its_block_lacks() {
+    let gem = "Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve";
+    let after = |outcome: Outcome| {
+        let now = Instant::now();
+        let mut desk = Desk::new(Some(league()));
+        let copied = CopiedItem::from_text(gem).expect("an item");
+        let item = Item::parse(&copied).expect("a gem");
+        desk.take_in(
+            ClipboardEvent::Copied {
+                item: copied,
+                hotkey: None,
+            },
+            now,
+        );
+        let mut prices = prices_of(&item, 40);
+        "garukhans-resolve".clone_into(&mut prices.currencies[0].exchange_id);
+        let _ = desk.apply_market(MarketEvent::Prices(prices), &[]);
+        assert!(desk.session.fixed_price(&item).is_ok());
+        let search = desk
+            .shown_search(FilterSettings::default(), Sellers::default())
+            .expect("a search");
+        assert!(matches!(search.query, Query::Items(_)));
+        let order = desk.gate.search(&mut desk.search.offers, search, now);
+        assert!(order.is_some(), "the search is allowed");
+        let answered = SearchEvent::Answered(answer(outcome, now));
+        desk.apply_search_event(answered, SystemTime::now());
+        let texts = drawn_texts(&mut desk);
+        let under_the_title = texts.iter().position(|text| text == "OFFERS");
+        texts[under_the_title.expect("the offers") + 1..].to_vec()
+    };
+    let none = Outcome::Found {
+        offers: Vec::new(),
+        total: 0,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    };
+
+    assert_eq!(
+        after(Outcome::Failed(Failure::AccountNeeded)),
+        [
+            "The trade site asks for an account.",
+            "Exile Market searches without one."
+        ]
+    );
+    assert_eq!(
+        after(Outcome::Failed(Failure::Refused)),
+        [
+            "The trade site refused this search.",
+            "If it happens again, report it."
+        ]
+    );
+    let texts = after(none);
+    assert_eq!(
+        texts.last().map(String::as_str),
+        Some("No offer for this item."),
+        "{texts:?}"
     );
 }

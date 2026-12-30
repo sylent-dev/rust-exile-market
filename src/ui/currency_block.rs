@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use egui::text::LayoutJob;
-use egui::{Color32, Frame, Galley, Rect, Role, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
+use egui::{Color32, FontId, Frame, Galley, Rect, Role, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
 
 use super::orbs::{orb, orb_name, orb_tooltip};
 use super::price_block::{ShownLeague, no_price_line};
@@ -120,7 +120,7 @@ impl CurrencyBlock<'_> {
     }
 
     /// Draws the title: the change at the right, the price before it when it is `priced`, and in
-    /// the room left the name over its detail, cut with "…", the name whole under the pointer then.
+    /// the room left the name over its detail.
     fn show_title(&self, ui: &mut Ui, priced: Option<&Priced>) {
         let (rect, response) =
             ui.allocate_exact_size(vec2(ui.available_width(), TITLE_HEIGHT), Sense::hover());
@@ -137,21 +137,15 @@ impl CurrencyBlock<'_> {
         }
 
         let width = room.width().max(0.0);
-        let galley = widgets::truncated_line(ui, name, text::row_name(), width);
-        let is_cut = galley.elided;
         let top = rect.center().y - f32::midpoint(NAME_LINE, DETAIL_LINE);
         let line = Rect::from_min_size(pos2(room.left(), top), vec2(width, NAME_LINE));
-        paint_line(ui, galley, line, game_colors::rarity(self.item.rarity()));
-        let galley = widgets::truncated_line(ui, detail, text::row_detail(), width);
+        let tint = game_colors::rarity(self.item.rarity());
+        paint_cut_line(ui, name, line, (text::row_name(), tint));
         let line = Rect::from_min_size(line.left_bottom(), vec2(width, DETAIL_LINE));
-        paint_line(ui, galley, line, color::WEAK);
+        paint_cut_line(ui, &detail, line, (text::row_detail(), color::WEAK));
 
         response
             .widget_info(|| WidgetInfo::labeled(Role::Label, true, spoken.join(SPOKEN_SEPARATOR)));
-        if is_cut {
-            ui.interact(room, response.id.with("name"), Sense::hover())
-                .on_hover_text(name);
-        }
     }
 
     /// Draws why the currency has no price, for the reason `no_price`.
@@ -453,6 +447,17 @@ impl Priced<'_> {
         let units = widgets::text_line(ui, side.units, text::side_value());
         paint_line(ui, units, line, side.units_tint);
     }
+}
+
+/// Paints `written` on `line` in its font and its tint, cut with "…" when it is wider, whole under
+/// the pointer then.
+fn paint_cut_line(ui: &Ui, written: &str, line: Rect, (font, tint): (FontId, Color32)) {
+    let galley = widgets::truncated_line(ui, written, font, line.width());
+    if galley.elided {
+        ui.interact(line, ui.scope_id().with(("whole", written)), Sense::hover())
+            .on_hover_text(written);
+    }
+    paint_line(ui, galley, line, tint);
 }
 
 /// Paints `galley` at the left of `line`, in the middle of its height, in `tint`.

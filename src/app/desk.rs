@@ -20,7 +20,7 @@ use crate::search_gate::{SearchGate, is_long_wait};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
-use crate::trade::query::{SearchKind, Sellers};
+use crate::trade::query::Sellers;
 use crate::trade::search::{Order, Search, SearchEvent};
 use crate::ui::{self, ItemBlockAction, OffersAction, TradeStatus, UnreadableItem};
 
@@ -29,8 +29,6 @@ use crate::ui::{self, ItemBlockAction, OffersAction, TradeStatus, UnreadableItem
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Surroundings {
     pub(super) prices: PricesState,
-    /// The kind of the search of its offers, when it can be searched.
-    pub(super) kind: Option<SearchKind>,
     /// An item was copied: the content scrolls back to the top, to its name and its price.
     pub(super) to_top: bool,
     pub(super) window: Window,
@@ -262,12 +260,6 @@ impl Desk {
         self.search.filters.forget_edited(window);
     }
 
-    /// The kind of the search of the offers of the item shown, when it can be searched.
-    pub(super) fn search_kind(&self) -> Option<SearchKind> {
-        let item = self.session.item()?.parsed().ok()?;
-        self.session.trade(item).search_kind()
-    }
-
     /// The search of the offers of the item shown, with its filters as they are (shaped by the
     /// `settings` where the player left them), among `sellers`, when it can be searched.
     fn shown_search(&self, settings: FilterSettings, sellers: Sellers) -> Option<Search> {
@@ -318,7 +310,6 @@ impl Desk {
             sellers: around.sellers,
             hotkey_searches: around.hotkey_searches,
             prices: around.prices,
-            kind: around.kind,
             has_bug_report: around.window == Window::Main,
             since_copy: self.copied_at.elapsed(),
             i18n,
