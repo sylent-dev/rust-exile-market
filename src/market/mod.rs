@@ -35,9 +35,12 @@ struct Intervals {
     longest_retry: Duration,
 }
 
-/// The intervals of the application: the prices of poe2scout change within the hour.
+/// The age from which prices are downloaded again: those of poe2scout change within the hour.
+pub const REFRESH: Duration = Duration::from_hours(1);
+
+/// The intervals of the application.
 const INTERVALS: Intervals = Intervals {
-    refresh: Duration::from_hours(1),
+    refresh: REFRESH,
     retry: Duration::from_mins(1),
     longest_retry: Duration::from_hours(1),
 };

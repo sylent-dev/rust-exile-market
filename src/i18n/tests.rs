@@ -53,6 +53,14 @@ fn the_code_and_every_file_have_the_same_messages() {
             WAIT_MINUTES,
             AGE_HOURS,
             AGE_DAYS,
+            SHORT_AGE_NOW,
+            SHORT_AGE_MINUTES,
+            SHORT_AGE_HOURS,
+            SHORT_AGE_DAYS,
+            HISTORY_COUNT,
+            HISTORY_CLEARED,
+            LOW_RELIABILITY_EXCHANGED,
+            POSSIBLE_COUNT,
             DOWNLOAD_TITLE,
             TAG_QUALITY,
             TAG_SOCKETS,
@@ -142,6 +150,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             STATUS_TRADE,
             STATUS_TRADE_WAIT,
             OFFERS_SEARCHED,
+            OFFERS_FORGOTTEN,
             OFFERS_COUNT,
             OFFERS_COUNT_ONLINE,
             OFFERS_NEXT_SEARCH_TOOLTIP,
@@ -396,6 +405,7 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         for count in [1, 4, 23] {
             let written = count.to_string();
             assert_holds(&translator.low_reliability_offers(count), &[&written]);
+            assert_holds(&translator.low_reliability_exchanged(count), &[&written]);
         }
         for count in [1, 3, 5, 18] {
             assert_holds(&translator.similar(count), &[&count.to_string()]);
@@ -428,6 +438,13 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         assert_holds(&translator.no_price_found("League"), &["League"]);
         assert_holds(&translator.status_trade("age"), &["age"]);
         assert_holds(&translator.offers_searched("age"), &["age"]);
+        for count in [1, 24] {
+            let count_text = count.to_string();
+            assert_holds(&translator.history_count(count), &[&count_text]);
+            assert_holds(&translator.history_cleared(count), &[&count_text]);
+            assert_holds(&translator.possible_count(count), &[&count_text]);
+        }
+        assert_holds(&translator.offers_forgotten("age"), &["age"]);
         for wait in [Duration::from_secs(8), Duration::from_mins(5)] {
             let written = translator.wait(wait);
             for sentence in [

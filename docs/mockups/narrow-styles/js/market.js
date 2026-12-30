@@ -4,11 +4,11 @@ const MK_TEXT = {
   en: { tabs: ["Item History", "Market"], search: "Search a currency or a category", popular: "Popular", none: "No price yet",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], date: (day, month) => `${month} ${day}`, colon: ": ",
     worth: "Also worth", traded: "Exchanged", thin: count => `Low reliability: ${count || "none"} exchanged in an hour`, hourly: value => `${value}/h`,
-    nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", clear: "Clear", count: value => `${value} items`, stack: (size, price) => `Stack of ${size} · ${price} each`, wipe: "Clear history" },
+    nothing: typed => `No currency found for “${typed}”`, unsearched: "Not searched", searching: "Searching…", unestimated: "No estimate", unidentified: "Unidentified", clear: "Clear", count: value => `${value} items`, stack: (size, price) => `Stack of ${size} · ${price} each`, wipe: "Clear history" },
   fr: { tabs: ["Historique", "Marché"], search: "Chercher une monnaie ou une catégorie", popular: "Populaire", none: "Pas encore de prix",
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], date: (day, month) => `${day} ${month}`, colon: " : ",
     worth: "Vaut aussi", traded: "Échangés", thin: count => `Fiabilité faible : ${count || "aucun"} échangé${count > 1 ? "s" : ""} en une heure`, hourly: value => `${value}/h`,
-    nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", clear: "Effacer", count: value => `${value} objets`, stack: (size, price) => `Pile de ${size} · ${price} l'unité`, wipe: "Vider l'historique" },
+    nothing: typed => `Aucune monnaie trouvée pour « ${typed} »`, unsearched: "Pas cherché", searching: "Recherche…", unestimated: "Pas d'estimation", unidentified: "Non identifié", clear: "Effacer", count: value => `${value} objets`, stack: (size, price) => `Pile de ${size} · ${price} l'unité`, wipe: "Vider l'historique" },
 };
 // Approved by the owner, 2026-12-29.
 const MK_CATEGORIES_FR = { Currency: "Monnaie", Essences: "Essences", Delirium: "Délire", Breach: "Brèche", Abyss: "Abysse",

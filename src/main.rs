@@ -20,6 +20,7 @@ mod hotkey;
 mod http;
 mod i18n;
 mod item;
+mod item_history;
 mod item_names;
 mod language;
 mod league;
@@ -30,7 +31,6 @@ mod overlay;
 #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 mod plain_text;
 mod price;
-mod recent_items;
 mod roll_difference;
 mod search_gate;
 mod session;

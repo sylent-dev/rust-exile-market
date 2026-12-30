@@ -1,6 +1,6 @@
 //! The identifiers of the messages of `locales/`: the messages without arguments, the variants
 //! of [`Message`], and those read by a method of [`Translator`](super::Translator), which have
-//! arguments, but for [`AGE_NOW`], [`ALREADY_OPEN_WHERE`], [`OFFERS_REPORT`],
+//! arguments, but for [`AGE_NOW`], [`SHORT_AGE_NOW`], [`ALREADY_OPEN_WHERE`], [`OFFERS_REPORT`],
 //! [`OFFERS_REPORT_START`] and [`DOWNLOAD_QUOTES`].
 
 /// Declares [`Message`], its list for the tests and the identifier of each message in the
@@ -133,6 +133,12 @@ messages! {
     TagFractured => "tag-fractured",
     TagMirrored => "tag-mirrored",
     TagUnidentified => "tag-unidentified",
+    HistoryClear => "history-clear",
+    HistoryUndo => "history-undo",
+    RowNotSearched => "row-not-searched",
+    RowSearching => "row-searching",
+    RowNoEstimate => "row-no-estimate",
+    RowNoPriceYet => "row-no-price-yet",
     /// The tooltip of a state tag, gray or lit.
     StateCorruptedOrNot => "state-corrupted-or-not",
     StateCorruptedOnly => "state-corrupted-only",
@@ -335,6 +341,13 @@ pub(super) const AGE_NOW: &str = "age-now";
 pub(super) const AGE_MINUTES: &str = "age-minutes";
 pub(super) const AGE_HOURS: &str = "age-hours";
 pub(super) const AGE_DAYS: &str = "age-days";
+pub(super) const SHORT_AGE_NOW: &str = "short-age-now";
+pub(super) const SHORT_AGE_MINUTES: &str = "short-age-minutes";
+pub(super) const SHORT_AGE_HOURS: &str = "short-age-hours";
+pub(super) const SHORT_AGE_DAYS: &str = "short-age-days";
+pub(super) const HISTORY_COUNT: &str = "history-count";
+pub(super) const HISTORY_CLEARED: &str = "history-cleared";
+pub(super) const POSSIBLE_COUNT: &str = "possible-count";
 pub(super) const WAIT_SECONDS: &str = "wait-seconds";
 pub(super) const WAIT_MINUTES: &str = "wait-minutes";
 pub(super) const DOWNLOAD_TITLE: &str = "download-title";
@@ -361,6 +374,7 @@ pub(super) const TREND_RISE: &str = "trend-rise";
 pub(super) const TREND_FALL: &str = "trend-fall";
 pub(super) const TREND_STABLE: &str = "trend-stable";
 pub(super) const LOW_RELIABILITY_OFFERS: &str = "low-reliability-offers";
+pub(super) const LOW_RELIABILITY_EXCHANGED: &str = "low-reliability-exchanged";
 pub(super) const SIMILAR: &str = "similar";
 pub(super) const LOW_RELIABILITY_SIMILAR: &str = "low-reliability-similar";
 pub(super) const ESTIMATE_NOTE: &str = "estimate-note";
@@ -440,6 +454,8 @@ pub(super) const PSEUDO_UNREVEALED_MODIFIERS: &str = "pseudo-unrevealed-modifier
 pub(super) const STATUS_TRADE: &str = "status-trade";
 pub(super) const STATUS_TRADE_WAIT: &str = "status-trade-wait";
 pub(super) const OFFERS_SEARCHED: &str = "offers-searched";
+/// Under the title of the offers, when those of the search aren't kept with its estimate.
+pub(super) const OFFERS_FORGOTTEN: &str = "offers-forgotten";
 pub(super) const OFFERS_COUNT: &str = "offers-count";
 pub(super) const OFFERS_COUNT_ONLINE: &str = "offers-count-online";
 pub(super) const OFFERS_NEXT_SEARCH_TOOLTIP: &str = "offers-next-search-tooltip";

@@ -186,9 +186,10 @@ impl Reference<'_> {
     }
 }
 
-/// The estimated price of an item, from its similar offers.
+/// The estimated price of an item, from its similar offers. It holds all it needs of the prices it
+/// was made with, so that it stays true once they change.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Estimate<'a> {
+pub struct Estimate {
     /// The median of the cheapest offers counted, in Exalted Orbs.
     pub exalted: f64,
     /// The offers counted: [`MOST_COUNTED`], or fewer when there are fewer.
@@ -200,13 +201,16 @@ pub struct Estimate<'a> {
     pub dearest: f64,
     /// The similar offers found by the trade site.
     pub total: u64,
-    /// The median of the first page of offers, which tells the suspicious ones.
-    pub reference: Reference<'a>,
+    /// The rates of the prices it was made with.
+    pub rates: Rates,
+    /// The median of the first page of offers, in Exalted Orbs, which tells the suspicious ones
+    /// ([`Self::reference`]).
+    pub page_median: f64,
     /// The kind of the quality of a catalyst of the offers counted, when it was searched.
     pub searched_catalyst: Option<Catalyst>,
 }
 
-impl<'a> Estimate<'a> {
+impl Estimate {
     /// The estimate from the `first_page` of offers of a search of items, the cheapest first, of
     /// the `total` found, with the `worth` of the currencies; the offers with the quality of a
     /// catalyst of another kind than `searched_catalyst`, when it was searched, are left out. `None`
@@ -216,7 +220,7 @@ impl<'a> Estimate<'a> {
     pub fn of(
         first_page: &[ItemOffer],
         total: u64,
-        worth: Worth<'a>,
+        worth: Worth,
         searched_catalyst: Option<Catalyst>,
     ) -> Option<Self> {
         let mut prices: Vec<f64> = first_page
@@ -240,9 +244,25 @@ impl<'a> Estimate<'a> {
             cheapest: *counted.first()?,
             dearest: *counted.last()?,
             total,
-            reference,
+            rates: worth.rates,
+            page_median: reference.exalted,
             searched_catalyst,
         })
+    }
+
+    /// It stands on too few offers, the suspicious ones left out, to be sure of it.
+    #[must_use]
+    pub fn is_thin(&self) -> bool {
+        self.counted < MOST_COUNTED
+    }
+
+    /// What tells the suspicious ones among its offers, with the `worth` of the currencies.
+    #[must_use]
+    pub fn reference(self, worth: Worth) -> Reference {
+        Reference {
+            exalted: self.page_median,
+            worth,
+        }
     }
 }
 

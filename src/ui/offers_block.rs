@@ -30,7 +30,8 @@ use crate::trade::offers::ItemOffer;
 use crate::trade::query::{SearchKind, Sellers};
 use crate::trade::search::Failure;
 use head::{
-    Block, Head, block, failure_lines, failure_message, limited_lines, long_wait_line, search_hint,
+    Block, Head, block, failure_lines, failure_message, forgotten_line, limited_lines,
+    long_wait_line, search_hint,
 };
 use list::ColumnSet;
 use rows::{Counting, OfferFacts, Row, currency_rows, item_rows};
@@ -100,9 +101,9 @@ pub struct OffersBlock<'a> {
     /// The window has the bug report, which the hint of a failed search opens: the main
     /// window only.
     pub has_bug_report: bool,
-    /// How long ago the item was copied, when its first search is asked for (its search would
+    /// How long ago the item showed, when its first search is asked for (its search would
     /// estimate it, and its offers block shows no search of it): the search block beats for it.
-    pub first_search_asked_since_copy: Option<Duration>,
+    pub first_search_asked_since_shown: Option<Duration>,
     /// The price-check hotkey starts by itself the first search of the items it copies: the
     /// line before a search says when it leaves the searches to a click instead.
     pub hotkey_searches: bool,
@@ -162,6 +163,16 @@ impl OffersBlock<'_> {
                     .unwrap_or_else(|| (self.search_hint(wait), None));
                 let head = Head::of(line, block(Block::Search, wait, is_busy));
                 self.title_row(ui, &head, hint.as_ref())
+            }
+            &OffersState::Forgotten(searched) => {
+                let age = now.duration_since(searched).unwrap_or_default();
+                ui.ctx().request_repaint_after(until_next_minute(age));
+                let line = forgotten_line(i18n, wait, age);
+                self.title_row(
+                    ui,
+                    &Head::of(line, block(Block::Search, wait, is_busy)),
+                    None,
+                )
             }
             OffersState::Searching(_) => {
                 let line = (i18n.text(Message::OffersSearching), color::FAINT);

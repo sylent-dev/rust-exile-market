@@ -40,7 +40,7 @@ const SEARCH_GROWTH: f32 = 0.15;
 const REFRESH_GROWTH: f32 = 0.12;
 
 /// The beats of the search block where the first search of the item is asked for (the mock-up
-/// section "Call to estimate (22n)"): from a while after the item is copied, so that the eye has
+/// section "Call to estimate (22n)"): from a while after the item shows, so that the eye has
 /// found the window, a ring of the white of the block spreads around it and fades, a few times.
 const BEAT_DELAY: Duration = Duration::from_millis(300);
 const BEAT_TIME: Duration = Duration::from_millis(700);
@@ -49,7 +49,7 @@ const BEATS: u32 = 2;
 const RING_SPREAD: f32 = 12.0;
 const RING_OPACITY: f32 = 0.6;
 
-/// Where the beats of the search block are, some time after the item was copied.
+/// Where the beats of the search block are, some time after the item showed.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Beat {
     /// Not yet: the first beat comes after this time.
@@ -59,10 +59,10 @@ enum Beat {
     Over,
 }
 
-/// The beat of the search block `since_copy` after the item was copied.
-fn beat(since_copy: Duration) -> Beat {
-    let Some(beating) = since_copy.checked_sub(BEAT_DELAY) else {
-        return Beat::Before(BEAT_DELAY.saturating_sub(since_copy));
+/// The beat of the search block `since_shown` after the item showed.
+fn beat(since_shown: Duration) -> Beat {
+    let Some(beating) = since_shown.checked_sub(BEAT_DELAY) else {
+        return Beat::Before(BEAT_DELAY.saturating_sub(since_shown));
     };
     if beating >= BEAT_TIME * BEATS {
         return Beat::Over;
@@ -237,6 +237,18 @@ pub(super) fn search_hint(
         Message::OffersSearchHint
     };
     (i18n.text(message), color::FAINT)
+}
+
+/// The line of the title row, in its color, while the offers of a search made `age` ago aren't kept
+/// with the estimate they gave, `wait` left before the next one: how old it is, and how to see its
+/// offers. A long wait tells its own line first ([`long_wait_line`]).
+pub(super) fn forgotten_line(
+    i18n: &Translator,
+    wait: Duration,
+    age: Duration,
+) -> (String, Color32) {
+    long_wait_line(i18n, wait)
+        .unwrap_or_else(|| (i18n.offers_forgotten(&i18n.age(age)), color::FAINT))
 }
 
 /// What a search, or the fetch of its next offers, that failed for `failure` says.
@@ -504,7 +516,7 @@ impl OffersBlock<'_> {
     /// Where the first search of the item is asked for, the ring of a beat around the search
     /// block in `rect`, drawn under it, the window drawn again until the beats are over.
     fn search_ring(&self, ui: &Ui, rect: Rect) {
-        match self.first_search_asked_since_copy.map_or(Beat::Over, beat) {
+        match self.first_search_asked_since_shown.map_or(Beat::Over, beat) {
             Beat::Before(wait) => ui.ctx().request_repaint_after(wait),
             Beat::Ring(through) => {
                 let spread = easing::cubic_out(through);

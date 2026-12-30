@@ -25,6 +25,9 @@ pub enum OffersState {
     Failed(Failure),
     /// Nothing is sent before the end of a wait, for this reason.
     Limited(WaitCause),
+    /// Searched at this time, its offers no longer kept with the estimate they gave: another
+    /// league was shown since.
+    Forgotten(SystemTime),
 }
 
 impl OffersState {
@@ -60,7 +63,17 @@ impl OffersState {
         match self {
             Self::Searching(_) => true,
             Self::Found(items) => items.next == NextOffers::Loading,
-            Self::Idle | Self::Failed(_) | Self::Limited(_) => false,
+            Self::Idle | Self::Failed(_) | Self::Limited(_) | Self::Forgotten(_) => false,
+        }
+    }
+
+    /// When the search whose estimate is known was sent, its offers kept or not.
+    #[must_use]
+    pub fn searched(&self) -> Option<SystemTime> {
+        match self {
+            Self::Found(items) => Some(items.searched),
+            Self::Forgotten(searched) => Some(*searched),
+            Self::Idle | Self::Searching(_) | Self::Failed(_) | Self::Limited(_) => None,
         }
     }
 
@@ -77,7 +90,8 @@ impl OffersState {
             | Self::Idle
             | Self::Searching(_)
             | Self::Failed(_)
-            | Self::Limited(_) => None,
+            | Self::Limited(_)
+            | Self::Forgotten(_) => None,
         }
     }
 
@@ -91,7 +105,7 @@ impl OffersState {
                 items.take_next(outcome);
                 Self::Found(items)
             }
-            unasked @ (Self::Idle | Self::Failed(_) | Self::Limited(_)) => {
+            unasked @ (Self::Idle | Self::Failed(_) | Self::Limited(_) | Self::Forgotten(_)) => {
                 log::warn!("Trade site: an answer to an item that asked nothing");
                 unasked
             }
@@ -110,7 +124,7 @@ impl OffersState {
                 Self::Found(items)
             }
             Self::Failed(_) | Self::Limited(_) => Self::Idle,
-            Self::Idle | Self::Searching(_) => self,
+            Self::Idle | Self::Searching(_) | Self::Forgotten(_) => self,
         }
     }
 
@@ -120,7 +134,11 @@ impl OffersState {
     pub fn found_by(&self) -> Option<&Search> {
         match self {
             Self::Found(items) => Some(&items.search),
-            Self::Idle | Self::Searching(_) | Self::Failed(_) | Self::Limited(_) => None,
+            Self::Idle
+            | Self::Searching(_)
+            | Self::Failed(_)
+            | Self::Limited(_)
+            | Self::Forgotten(_) => None,
         }
     }
 

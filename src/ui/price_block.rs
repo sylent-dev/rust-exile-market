@@ -19,8 +19,9 @@ use crate::i18n::{Message, Translator, WrittenRange};
 use crate::item::Item;
 use crate::market::Failure;
 use crate::price::estimate::{Estimate, MOST_COUNTED, NoEstimate};
-use crate::price::fixed::{Candidate, FoundUnique, NoFixedPrice};
-use crate::price::{Direction, Orb, Rates, UniquePrice};
+use crate::price::fixed::{Candidate, NoFixedPrice};
+use crate::price::item_price::UniqueSnapshot;
+use crate::price::{Direction, Orb, Rates};
 use crate::session::PricesState;
 use crate::trade::stat_checks::StatChecks;
 
@@ -48,19 +49,33 @@ const NAME_GAP: f32 = 12.0;
 /// Under this many Divine or Chaos Orbs, an amount is too small to matter and isn't shown.
 const SMALL_AMOUNT: f64 = 0.1;
 
+/// The price of an item that isn't a currency, or why it has none.
+#[derive(Debug, Clone, PartialEq)]
+pub enum BlockPrice<'a> {
+    Unique(UniqueSnapshot),
+    /// The price of another item, from its similar offers.
+    Estimated(Estimate),
+    /// The uniques an unidentified item can be, with the rates of their prices.
+    Candidates {
+        candidates: Vec<Candidate<'a>>,
+        rates: Rates,
+    },
+    /// Neither a fixed price nor an estimate, for these reasons.
+    Missing {
+        no_price: NoFixedPrice,
+        no_estimate: NoEstimate,
+    },
+}
+
 /// What the price block shows.
 #[derive(Debug, Clone, PartialEq)]
 enum PriceView<'a> {
-    /// The price of a unique, with the rates of the prices it is read in.
-    Unique {
-        unique: &'a UniquePrice,
-        rates: Rates,
-    },
+    Unique(UniqueSnapshot),
     /// The price of a rare, magic or normal item, from its similar offers.
-    Estimated(Estimate<'a>),
-    /// A rare, magic or normal item, or a skill gem, priced from similar offers, before an
-    /// estimate: what to do to get one.
-    ToEstimate,
+    Estimated(Estimate),
+    /// A rare, magic or normal item, or a skill gem, priced from similar offers, without an
+    /// estimate for this reason: what to do to get one.
+    ToEstimate(NoEstimate),
     /// The uniques an unidentified item can be.
     Candidates {
         candidates: &'a [Candidate<'a>],
@@ -83,12 +98,13 @@ enum LowReliability {
 /// Why the price of `view` has a low reliability, if it has.
 fn low_reliability(view: &PriceView) -> Option<LowReliability> {
     match *view {
-        PriceView::Unique { unique, .. } => unique
+        PriceView::Unique(unique) => unique
             .is_thin()
-            .then_some(LowReliability::Offers(unique.price.quantity)),
-        PriceView::Estimated(estimate) => (estimate.counted < MOST_COUNTED)
+            .then_some(LowReliability::Offers(unique.offers)),
+        PriceView::Estimated(estimate) => estimate
+            .is_thin()
             .then_some(LowReliability::SimilarOffers(estimate.counted)),
-        PriceView::ToEstimate | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
+        PriceView::ToEstimate(_) | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
     }
 }
 
@@ -96,7 +112,7 @@ fn low_reliability(view: &PriceView) -> Option<LowReliability> {
 /// ([`list_currency`]) chosen by the estimate; none from one offer, nor when both ends are
 /// written the same.
 fn written_range(estimate: &Estimate) -> Option<WrittenRange> {
-    let rates = estimate.reference.worth.rates;
+    let rates = estimate.rates;
     let currency = list_currency(estimate.exalted, rates);
     let (cheapest, abbreviation) = in_currency(estimate.cheapest, currency, rates);
     let (dearest, _) = in_currency(estimate.dearest, currency, rates);
@@ -221,24 +237,19 @@ pub(super) fn no_price_line(
     notice(no_price, league).map(|notice| notice.text(i18n))
 }
 
-/// What the block shows for the `price` of a unique, or else the `estimate` of the item, given
-/// the prices of the `league` shown.
-fn view<'a>(
-    price: &'a Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
-    estimate: Option<Estimate<'a>>,
-    league: ShownLeague<'a>,
-) -> PriceView<'a> {
-    match price {
-        &Ok((FoundUnique::Known(unique), rates)) => PriceView::Unique { unique, rates },
-        Ok((FoundUnique::OneOf(candidates), rates)) => PriceView::Candidates {
-            candidates,
-            rates: *rates,
-        },
-        Err(no_price) => match (notice(*no_price, league), estimate) {
-            (Some(notice), _) => PriceView::Notice(notice),
-            (None, Some(estimate)) => PriceView::Estimated(estimate),
-            (None, None) => PriceView::ToEstimate,
-        },
+/// What the block shows for `price`, given the prices of the `league` shown.
+fn view<'a>(price: &'a BlockPrice<'a>, league: ShownLeague<'a>) -> PriceView<'a> {
+    match *price {
+        BlockPrice::Unique(unique) => PriceView::Unique(unique),
+        BlockPrice::Estimated(estimate) => PriceView::Estimated(estimate),
+        BlockPrice::Candidates {
+            ref candidates,
+            rates,
+        } => PriceView::Candidates { candidates, rates },
+        BlockPrice::Missing {
+            no_price,
+            no_estimate,
+        } => notice(no_price, league).map_or(PriceView::ToEstimate(no_estimate), PriceView::Notice),
     }
 }
 
@@ -246,11 +257,7 @@ fn view<'a>(
 /// another item, its estimate from its similar offers, or else what to do to get one.
 pub struct PriceBlock<'a> {
     pub item: &'a Item,
-    /// The price of a unique with the rates of its prices, or why the item has none.
-    pub price: Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
-    /// The estimated price of an item without a fixed price, from its similar offers, or why
-    /// it has none.
-    pub estimate: Result<Estimate<'a>, NoEstimate>,
+    pub price: BlockPrice<'a>,
     /// Whether the filters of the item, as the player left them, compare its stats.
     pub checks: StatChecks,
     pub league: ShownLeague<'a>,
@@ -258,17 +265,9 @@ pub struct PriceBlock<'a> {
 }
 
 impl PriceBlock<'_> {
-    /// The line under the dashes of an item without estimate ([`estimate_hint`]).
-    fn estimate_hint(&self) -> Option<EstimateHint> {
-        let Err(no_estimate) = self.estimate else {
-            return None;
-        };
-        estimate_hint(self.item.is_priced_by_stats(), self.checks, no_estimate)
-    }
-
     /// Draws the block, the whole width of `ui`.
     pub fn show(self, ui: &mut Ui) {
-        let view = view(&self.price, self.estimate.ok(), self.league);
+        let view = view(&self.price, self.league);
         Frame::NONE
             .fill(color::BAND_A)
             .inner_margin(vec2(size::BAND_PADDING, PADDING_Y))
@@ -278,9 +277,9 @@ impl PriceBlock<'_> {
                 self.title_row(ui, &view);
                 ui.add_space(TITLE_GAP);
                 match view {
-                    PriceView::Unique { unique, rates } => self.unique(ui, unique, rates),
+                    PriceView::Unique(unique) => self.unique(ui, unique),
                     PriceView::Estimated(estimate) => self.estimated(ui, estimate),
-                    PriceView::ToEstimate => self.to_estimate(ui),
+                    PriceView::ToEstimate(no_estimate) => self.to_estimate(ui, no_estimate),
                     PriceView::Candidates { candidates, rates } => {
                         self.candidates(ui, candidates, rates);
                     }
@@ -293,15 +292,15 @@ impl PriceBlock<'_> {
     /// price has a low reliability.
     fn title_row(&self, ui: &mut Ui, view: &PriceView) {
         let title = match view {
-            PriceView::Estimated(_) | PriceView::ToEstimate => Message::EstimatedPriceLabel,
-            PriceView::Unique { .. } | PriceView::Candidates { .. } | PriceView::Notice(_) => {
+            PriceView::Estimated(_) | PriceView::ToEstimate(_) => Message::EstimatedPriceLabel,
+            PriceView::Unique(_) | PriceView::Candidates { .. } | PriceView::Notice(_) => {
                 Message::PriceLabel
             }
         };
         let caption = match *view {
-            PriceView::Unique { unique, .. } => Some(self.i18n.offers(unique.price.quantity)),
+            PriceView::Unique(unique) => Some(self.i18n.offers(unique.offers)),
             PriceView::Estimated(estimate) => Some(self.i18n.similar(estimate.total)),
-            PriceView::ToEstimate | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
+            PriceView::ToEstimate(_) | PriceView::Candidates { .. } | PriceView::Notice(_) => None,
         };
         ui.horizontal(|ui| {
             widgets::small_title(ui, &self.i18n.text(title), color::WEAK);
@@ -330,9 +329,9 @@ impl PriceBlock<'_> {
     }
 
     /// The price of `unique` in the three currencies, then its trend.
-    fn unique(&self, ui: &mut Ui, unique: &UniquePrice, rates: Rates) {
-        amounts(ui, unique.price.exalted, rates, self.i18n);
-        if let Some(trend) = unique.price.trend() {
+    fn unique(&self, ui: &mut Ui, unique: UniqueSnapshot) {
+        amounts(ui, unique.exalted, unique.rates, self.i18n);
+        if let Some(trend) = unique.trend {
             let direction = trend.direction();
             let tint = match direction {
                 Direction::Rise => color::RISE,
@@ -350,12 +349,7 @@ impl PriceBlock<'_> {
     /// The estimated price in the three currencies, then how it is made, with the range of its
     /// offers.
     fn estimated(&self, ui: &mut Ui, estimate: Estimate) {
-        amounts(
-            ui,
-            estimate.exalted,
-            estimate.reference.worth.rates,
-            self.i18n,
-        );
+        amounts(ui, estimate.exalted, estimate.rates, self.i18n);
         let counted = estimate.counted;
         let range = written_range(&estimate);
         let note = if counted == MOST_COUNTED {
@@ -370,10 +364,11 @@ impl PriceBlock<'_> {
     }
 
     /// Faint dashes where the estimate will go, then what to do to get one, or why the search
-    /// gave none.
-    fn to_estimate(&self, ui: &mut Ui) {
+    /// gave none (`no_estimate`).
+    fn to_estimate(&self, ui: &mut Ui, no_estimate: NoEstimate) {
         pending_amounts(ui);
-        if let Some(hint) = self.estimate_hint() {
+        let is_priced_by_stats = self.item.is_priced_by_stats();
+        if let Some(hint) = estimate_hint(is_priced_by_stats, self.checks, no_estimate) {
             ui.add_space(LINE_GAP);
             line(ui, &self.i18n.text(hint.message()), color::WEAK);
         }
@@ -527,7 +522,7 @@ fn price_part(row: Rect, width: f32) -> Rect {
 }
 
 /// The price of a row of a list, in one currency ([`list_currency`]).
-fn list_price(exalted: f64, rates: Rates) -> (String, Orb) {
+pub(super) fn list_price(exalted: f64, rates: Rates) -> (String, Orb) {
     let currency = list_currency(exalted, rates);
     (in_currency(exalted, currency, rates).0, currency)
 }

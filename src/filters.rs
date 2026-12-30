@@ -3,7 +3,7 @@
 //! pseudo totals, its open prefixes and suffixes), is searched, its minimum and its maximum, and
 //! the state tags the player lit.
 //! They belong to the item copied, and are remembered with it when another item is copied
-//! ([`crate::recent_items`]); a stat the player didn't touch keeps the choice made for it by
+//! ([`crate::item_history`]); a stat the player didn't touch keeps the choice made for it by
 //! default.
 //!
 //! The minimum and the maximum searched stay within the range of the stat, whatever the

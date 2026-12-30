@@ -93,6 +93,11 @@ age-now = just now
 age-minutes = { $minutes }m ago
 age-hours = { $hours }h ago
 age-days = { $days }d ago
+# The same in the narrow column of the item history.
+short-age-now = <1m
+short-age-minutes = { $minutes }m
+short-age-hours = { $hours }h
+short-age-days = { $days }d
 
 ## Waits, rounded up
 
@@ -396,6 +401,11 @@ low-reliability-offers = { $count ->
     [one] Low reliability: { $count } offer
    *[other] Low reliability: { $count } offers
 }
+# In the tooltip of a currency whose price is gray in a list: fewer than 10 units exchanged in the last hour.
+low-reliability-exchanged = { $count ->
+    [0] Low reliability: none exchanged in an hour
+   *[other] Low reliability: { $count } exchanged in an hour
+}
 # On the right of the title of an estimated price: the similar offers found.
 similar = { $count ->
     [one] { $count } similar
@@ -459,6 +469,30 @@ prices-downloading-no-league = Downloading the prices…
 french-names-downloading = The French item names are downloading…
 no-price-found = No price found for this item in { $league }.
 
+## Item history
+
+# Over the list of the last items copied.
+history-count = { $count ->
+    [one] { $count } item
+   *[other] { $count } items
+}
+# At the right end of the same band: empties the list, without a question.
+history-clear = Clear history
+# Once the list is emptied, over the invitation of the first launch, then its button, which brings the items back.
+history-cleared = { $count ->
+    [one] { $count } item cleared.
+   *[other] { $count } items cleared.
+}
+history-undo = Undo
+# On the row of an item, in place of its price, in the fewest words. An unidentified unique, by how many uniques it can be:
+possible-count = { $count } possible
+# An item priced by its offers: not searched yet, its search under way, then searched without an offer to count.
+row-not-searched = Not searched
+row-searching = Searching…
+row-no-estimate = No estimate
+# A unique or a currency whose price isn't known.
+row-no-price-yet = No price yet
+
 ## Offers block
 
 offers-label = Offers
@@ -471,6 +505,8 @@ offers-search-tooltip = Search the offers
 offers-searching = Searching the trade site…
 # Under the title, e.g. "searched 2m ago".
 offers-searched = searched { $age }
+# In its place, beside the search block, when only the estimate of an older search is kept, not its offers, e.g. "1d ago".
+offers-forgotten = Searched { $age }. Search again to see its offers.
 # On the right of the title: the offers shown, of those found.
 offers-count = { $shown } of { $total }
 # The same, when the sellers searched are those in person, all online or away.

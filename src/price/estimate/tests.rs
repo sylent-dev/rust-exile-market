@@ -31,9 +31,9 @@ fn the_estimate_is_the_median_of_the_five_cheapest_offers_but_the_suspicious_one
     assert_eq!(bow.counted, 5);
     assert_eq!(bow.total, 18);
     // The median of the ten: (2.5 + 3) / 2 div.
-    assert!((bow.reference.exalted - 2.75 * 700.0).abs() < 1e-9);
-    assert!(bow.reference.suspicious(300.0, "exalted"));
-    assert!(!bow.reference.suspicious(2.0, "divine"));
+    assert!((bow.page_median - 2.75 * 700.0).abs() < 1e-9);
+    assert!(bow.reference(WORTH).suspicious(300.0, "exalted"));
+    assert!(!bow.reference(WORTH).suspicious(2.0, "divine"));
 }
 
 #[test]
@@ -120,8 +120,8 @@ fn an_offer_at_exactly_a_quarter_of_the_reference_is_counted() {
     let at_the_quarter = Estimate::of(&offers, 5, WORTH, None).unwrap();
 
     assert_eq!(at_the_quarter.counted, 5);
-    assert!(!at_the_quarter.reference.suspicious(1.0, "divine"));
-    assert!(at_the_quarter.reference.suspicious(699.0, "exalted"));
+    assert!(!at_the_quarter.reference(WORTH).suspicious(1.0, "divine"));
+    assert!(at_the_quarter.reference(WORTH).suspicious(699.0, "exalted"));
     let under = Estimate::of(&divines(&[0.99, 2.0, 4.0, 4.0, 4.0]), 5, WORTH, None).unwrap();
     assert_eq!(under.counted, 4);
 }
@@ -139,15 +139,15 @@ fn past_half_the_page_of_bait_the_estimate_is_the_one_of_the_bait() {
 
     // Four in ten: left out, and the estimate is the median of the five cheapest real ones.
     let four = page(4);
-    assert!(four.reference.suspicious(1.0, "exalted"));
+    assert!(four.reference(WORTH).suspicious(1.0, "exalted"));
     assert!((four.exalted - 2.4 * 700.0).abs() < 1e-9);
     // Five in ten: the median falls between the bait and the cheapest real offer, far
     // enough to still tell the bait here, since the bait is so cheap.
     let five = page(5);
-    assert!(five.reference.suspicious(1.0, "exalted"));
+    assert!(five.reference(WORTH).suspicious(1.0, "exalted"));
     // Six in ten: the median is the bait, which is then the estimate.
     let six = page(6);
-    assert!(!six.reference.suspicious(1.0, "exalted"));
+    assert!(!six.reference(WORTH).suspicious(1.0, "exalted"));
     assert!((six.exalted - 1.0).abs() < 1e-9);
     assert_eq!(six.counted, 5);
 }
@@ -330,7 +330,7 @@ fn a_suspicious_offer_in_a_currency_of_the_price_database_isnt_counted() {
 
     assert_eq!(baited.counted, 4);
     assert!((baited.exalted - 1.3 * 700.0).abs() < 1e-9);
-    assert!(baited.reference.suspicious(10.0, "vaal"));
+    assert!(baited.reference(worth).suspicious(10.0, "vaal"));
 }
 
 #[test]

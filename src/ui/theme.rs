@@ -274,6 +274,12 @@ pub mod text {
         fonts::text(11.5, Weight::SemiBold)
     }
 
+    /// What a band does at its right end: **Clear history**.
+    #[must_use]
+    pub fn band_action() -> FontId {
+        fonts::text(12.5, Weight::SemiBold)
+    }
+
     /// The bold name in the text of a choice of 12.5: the item joined to the bug report.
     #[must_use]
     pub fn name_in_choice() -> FontId {
@@ -310,19 +316,19 @@ pub mod text {
         fonts::numbers(19.0)
     }
 
-    /// The name of a currency, in its title.
+    /// The name of an item, in a title on two lines (`title_row`).
     #[must_use]
     pub fn row_name() -> FontId {
         fonts::text(13.5, Weight::ExtraBold)
     }
 
-    /// The price of a currency, in its title.
+    /// The price of an item, in its title.
     #[must_use]
     pub fn row_price() -> FontId {
         fonts::numbers(13.5)
     }
 
-    /// The change of a price, and the line under the name, in the title of a currency.
+    /// The line under the name, and what ends the row, in the title of an item.
     #[must_use]
     pub fn row_detail() -> FontId {
         fonts::text(12.0, Weight::Regular)

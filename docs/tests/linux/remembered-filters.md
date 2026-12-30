@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-Tu avais trouvé le souci au test libre de 14b2 : Ctrl+D sur A, un min tapé, Ctrl+D sur B, puis de nouveau sur A, et A revenait avec ses filtres remis à zéro. Maintenant, les 10 derniers objets copiés gardent leurs filtres et leurs dernières offres. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
+Tu avais trouvé le souci au test libre de 14b2 : Ctrl+D sur A, un min tapé, Ctrl+D sur B, puis de nouveau sur A, et A revenait avec ses filtres remis à zéro. Maintenant, les 50 derniers objets copiés gardent leurs filtres et leurs dernières offres. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
 
 ## Avant
 
@@ -40,7 +40,7 @@ Tu avais trouvé le souci au test libre de 14b2 : Ctrl+D sur A, un min tapé, Ct
    ✅ A garde ses filtres et ses offres.
 
 7. **Le changement de ligue** : avec des offres sur A, **Ctrl+D** sur B, puis change de ligue dans la fenêtre principale, puis **Ctrl+D** sur A.
-   ✅ A revient avec ses filtres, mais sans offres (« One search per click… »).
+   ✅ A revient avec ses filtres, sans les offres de l'ancienne ligue : sa recherche repart toute seule (moins de 10 secondes après la précédente, le bouton de la recherche compte l'attente, et c'est toi qui la lances d'un clic).
 
 8. **Test libre** : trie un peu ton butin, comme d'habitude, en passant d'un objet à l'autre.
    ✅ Rien d'étrange : note tout ce qui te surprend.

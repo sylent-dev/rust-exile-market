@@ -18,24 +18,28 @@ use crate::trade::offers::fixtures::{every_currency_offer, every_item_offer};
 use crate::trade::query::{Query, SearchKind, Sellers};
 use crate::trade::search::{Answer, Failure, Order, Outcome, Rest, WaitCause};
 
-/// The default width of the window, and the narrowest the player can give it (`main.rs`).
-const WIDTHS: [f32; 2] = [420.0, 360.0];
+/// The window over the game, and the main one at the narrowest the player can give it (`main.rs`),
+/// each with its width.
+const WINDOWS: [(Window, f32); 2] = [(Window::OverTheGame, 420.0), (Window::Main, 360.0)];
 /// Tall enough for every block to be drawn whole, and for the pointer to reach the last row of
 /// offers: each frame checks it.
 const HEIGHT: f32 = 2400.0;
 /// Between two places of the pointer going down the window: less than a row of offers.
 const POINTER_STEP: f32 = 18.0;
 
+/// Copies the item `text` with Ctrl+C on `desk`.
+fn copy(desk: &mut Desk, text: &str) {
+    let copied = ClipboardEvent::Copied {
+        item: CopiedItem::from_text(text).expect("an item"),
+        hotkey: None,
+    };
+    desk.take_in(copied, Instant::now(), SystemTime::now());
+}
+
 /// A desk showing the copied item `text`.
 fn desk_showing(text: &str) -> Desk {
     let mut desk = Desk::new(Some(league()));
-    desk.take_in(
-        ClipboardEvent::Copied {
-            item: CopiedItem::from_text(text).expect("an item"),
-            hotkey: None,
-        },
-        Instant::now(),
-    );
+    copy(&mut desk, text);
     desk
 }
 
@@ -97,6 +101,7 @@ struct Drawn {
 /// How a frame is drawn.
 #[derive(Clone, Copy)]
 struct FrameSetup {
+    window: Window,
     width: f32,
     /// The height of the pointer, in points, in the middle of the window; none without a
     /// pointer.
@@ -121,8 +126,7 @@ impl Scene {
 
     /// The item shown, read: every test item is.
     fn item(&self) -> &Item {
-        let shown = self.desk.session.item().expect("an item shown");
-        shown.parsed().expect("an item the parser reads")
+        self.desk.reported_item().expect("an item the parser reads")
     }
 
     /// The kind of the search of the item, when it can be searched.
@@ -133,6 +137,7 @@ impl Scene {
     /// Draws one frame as `setup` says; the height of the blocks.
     fn draw(&mut self, ctx: &Context, drawn: &mut Drawn, setup: FrameSetup) -> f32 {
         let FrameSetup {
+            window,
             width,
             pointer_height,
             stats_open,
@@ -151,7 +156,7 @@ impl Scene {
         let around = Surroundings {
             prices,
             to_top: false,
-            window: Window::Main,
+            window,
             filter_settings: FilterSettings::default(),
             sellers: Sellers::default(),
             hotkey_searches: true,
@@ -159,7 +164,7 @@ impl Scene {
         self.desk.stats_open = stats_open;
         let mut shown = None;
         let output = ui::fixtures::run_frame(ctx, input, |ui| {
-            shown = self.desk.show_item(ui, &self.i18n, around);
+            shown = self.desk.show(ui, &self.i18n, around);
         });
         let shown = shown.expect("an item shown");
         assert_eq!(
@@ -188,7 +193,13 @@ impl Scene {
         drawn.with_dashes += wrote("—");
         let check = self.i18n.text(Message::CheckToEstimate);
         drawn.with_a_check_hint += wrote(&check);
-        match &self.desk.search.offers {
+        match &self
+            .desk
+            .history
+            .shown_in(Window::OverTheGame)
+            .expect("an item shown")
+            .offers
+        {
             OffersState::Found(items) => match items.search.query {
                 Query::Items(_) => drawn.with_offers_of_items += 1,
                 Query::Currency(_) => drawn.with_offers_of_a_currency += 1,
@@ -196,7 +207,8 @@ impl Scene {
             OffersState::Idle
             | OffersState::Searching(_)
             | OffersState::Failed(_)
-            | OffersState::Limited(_) => {}
+            | OffersState::Limited(_)
+            | OffersState::Forgotten(_) => {}
         }
         shown.height
     }
@@ -221,9 +233,10 @@ impl Scene {
                 failure: Some(market::Failure::Unreadable),
             },
         ];
-        for width in WIDTHS {
+        for (window, width) in WINDOWS {
             for (prices, stats_open) in states.into_iter().zip([true, false].into_iter().cycle()) {
                 let setup = FrameSetup {
+                    window,
                     width,
                     pointer_height: None,
                     stats_open,
@@ -241,7 +254,9 @@ impl Scene {
             failure: None,
         };
         let setup = FrameSetup {
-            width: WIDTHS[0],
+            // At its default width.
+            window: Window::Main,
+            width: crate::WINDOW_SIZE[0],
             pointer_height: None,
             stats_open: true,
             prices: known,
@@ -263,7 +278,7 @@ impl Scene {
     fn search_answered(&mut self, answer: Answer) {
         let search = self
             .desk
-            .shown_search(FilterSettings::default(), Sellers::default())
+            .shown_search(Window::Main, FilterSettings::default(), Sellers::default())
             .expect("a search for an item with a kind");
         assert!(matches!(
             (&search.query, self.search_kind()),
@@ -276,22 +291,12 @@ impl Scene {
 
     /// Sends `search`, as a click on the search block does.
     fn click(&mut self, search: Search) -> Option<Order> {
-        let Desk {
-            gate,
-            search: shown,
-            ..
-        } = &mut self.desk;
-        gate.search(&mut shown.offers, search, Instant::now())
+        self.desk.search(Window::Main, search, Instant::now())
     }
 
     /// Asks the next offers, as a click on the double chevron does.
     fn more(&mut self) -> Option<Order> {
-        let Desk {
-            gate,
-            search: shown,
-            ..
-        } = &mut self.desk;
-        gate.more(&mut shown.offers)
+        self.desk.more(Window::Main)
     }
 
     /// Takes `answer` in, that of the order awaited.
@@ -307,7 +312,7 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
     // Searching.
     let search = scene
         .desk
-        .shown_search(FilterSettings::default(), Sellers::default())
+        .shown_search(Window::Main, FilterSettings::default(), Sellers::default())
         .expect("a search for an item with a kind");
     let _ = scene.click(search);
     scene.draw_each_way(ctx, drawn);
@@ -383,13 +388,15 @@ fn draw_every_test_item(interface: Language) {
         for quantity in [1, 5000] {
             let prices = prices_of(scene.item(), quantity);
             let _ = scene.desk.apply_market(MarketEvent::Prices(prices), &[]);
+            // Copied again: it keeps the price of its copy.
+            copy(&mut scene.desk, text);
             scene.draw_each_way(&ctx, &mut drawn);
         }
         if let Some(kind) = scene.search_kind() {
             assert!(
                 scene
                     .desk
-                    .shown_search(FilterSettings::default(), Sellers::default())
+                    .shown_search(Window::Main, FilterSettings::default(), Sellers::default())
                     .is_some(),
                 "{file}: a search of {kind:?}"
             );

@@ -1,5 +1,5 @@
 //! The searches and the answers the tests build, and one item searched, read by the tests of the
-//! offers, of the gate of the searches, of the recent items and of the interface.
+//! offers, of the gate of the searches, of the item history and of the interface.
 
 use std::time::{Duration, Instant, SystemTime};
 

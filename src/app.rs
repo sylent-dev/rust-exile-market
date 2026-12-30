@@ -70,7 +70,7 @@ impl View {
 /// reads at each frame.
 pub struct ExileMarketApp {
     i18n: Translator,
-    /// The item shown and what the player did with it.
+    /// The items copied and what the player did with them.
     desk: Desk,
     settings: Settings,
     settings_file: SettingsFile,
@@ -191,9 +191,9 @@ impl ExileMarketApp {
     }
 
     /// The bug report of what the window shows now: the summary, the log of this session or of
-    /// the previous one after a crash, and the item shown, joined by default.
+    /// the previous one after a crash, and the item it is about, joined by default.
     fn new_bug_report(&self) -> Report {
-        let copied = self.desk.copied();
+        let copied = self.desk.reported_copy();
         let session = self.desk.session();
         let facts = Facts {
             interface: self.i18n.language(),
@@ -210,9 +210,9 @@ impl ExileMarketApp {
         };
         let item = copied.map(|copied| JoinedItem {
             text: copied.text().to_owned(),
-            name: session
-                .item()
-                .and_then(|shown| shown.parsed().ok())
+            name: self
+                .desk
+                .reported_item()
                 .map(|item| item.name().unwrap_or(item.base_type()).to_owned()),
         });
         Report::read(&facts, item)
@@ -556,11 +556,10 @@ impl<'a> ItemPage<'a> {
         }
     }
 
-    /// Draws the item shown on `desk`, or the empty state before the first one: the height of
-    /// its blocks, which sizes the window over the game, and what the item asks of the
-    /// application.
+    /// Draws what the window shows of the items of `desk`, or the empty state before the first one:
+    /// its height, which sizes the window over the game, and what the item asks of the application.
     fn show(self, ui: &mut Ui, desk: &mut Desk, around: Surroundings) -> DrawnItem {
-        if let Some(drawn) = desk.show_item(ui, self.i18n, around) {
+        if let Some(drawn) = desk.show(ui, self.i18n, around) {
             return drawn;
         }
         let empty = EmptyState::new(self.i18n, self.hotkey.state(), self.hotkey.shortcut());

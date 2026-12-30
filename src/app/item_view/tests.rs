@@ -1,33 +1,44 @@
 use std::time::{Instant, SystemTime};
 
 use super::*;
-use crate::clipboard::ClipboardEvent;
+use crate::filters::Window;
+use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
-use crate::offers_state::fixtures::SearchedItem;
+use crate::item_history::ItemHistory;
+use crate::item_names::fixtures::item_names;
+use crate::language::Language;
+use crate::market::MarketEvent;
+use crate::offers_state::fixtures::{self, SearchedItem, found, item_search};
+use crate::price::UniquePrice;
+use crate::price::fixtures::price_list;
 use crate::settings::PseudoTotals;
-use crate::trade::search::Search;
+use crate::trade::search::{Failure, Outcome, Search};
+
+/// A rare ring with three pseudo totals.
+fn breach_ring() -> CopiedItem {
+    CopiedItem::from_text(include_str!(
+        "../../item/test-items/en-owner-rare-ring-breach.txt"
+    ))
+    .expect("an item")
+}
 
 #[test]
 fn a_lit_state_tag_reaches_the_search() {
     use crate::item::ItemState;
     use crate::trade::query::Query;
 
-    let mut session = Session::new(Some(League::new("Standard")));
-    session.apply(ClipboardEvent::Copied {
-        item: CopiedItem::from_text(
-            "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\n\
-             Item Level: 80\n--------\nCorrupted",
-        )
-        .unwrap(),
-        hotkey: None,
-    });
-    let shown = session.item().expect("an item");
-    let item = shown.parsed().expect("read");
+    let session = Session::new(Some(League::new("Standard")));
+    let ring = CopiedItem::from_text(
+        "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\n\
+         Item Level: 80\n--------\nCorrupted",
+    );
+    let read = session.read(&ring.expect("an item")).expect("read");
+    let item = read.item();
     let corrupted = |filters: &Filters| {
         let trade = session.trade(item);
         let search = trade
             .search(
-                search_filters(&trade, shown, filters, FilterSettings::default()),
+                search_filters(&trade, &read, filters, FilterSettings::default()),
                 Sellers::default(),
             )
             .expect("a search");
@@ -47,23 +58,16 @@ fn a_lit_state_tag_reaches_the_search() {
 /// is kept, to come back as they left it with the group.
 #[test]
 fn hidden_pseudo_totals_are_not_searched_and_come_back_as_the_player_left_them() {
-    let mut session = Session::new(Some(League::new("Standard")));
-    session.apply(ClipboardEvent::Copied {
-        item: CopiedItem::from_text(include_str!(
-            "../../item/test-items/en-owner-rare-ring-breach.txt"
-        ))
-        .unwrap(),
-        hotkey: None,
-    });
-    let shown = session.item().expect("an item");
-    let trade = session.trade(shown.parsed().expect("read"));
+    let session = Session::new(Some(League::new("Standard")));
+    let read = session.read(&breach_ring()).expect("read");
+    let trade = session.trade(read.item());
     let totals = |filters: &Filters, pseudo_totals| {
         let settings = FilterSettings {
             pseudo_totals,
             ..FilterSettings::default()
         };
-        let stats = shown_stats(&trade, shown, settings);
-        let (all, search) = every_filter(&stats, shown.line_stats(), filters);
+        let stats = item_stats(&trade, &read, settings);
+        let (all, search) = every_filter(&stats, read.line_stats(), filters);
         let searched = search
             .stats
             .iter()
@@ -101,24 +105,17 @@ fn hidden_pseudo_totals_are_not_searched_and_come_back_as_the_player_left_them()
 fn a_new_share_starts_the_filters_left_again_and_keeps_those_the_player_changed() {
     use crate::settings::FilterStart;
 
-    let mut session = Session::new(Some(League::new("Standard")));
-    session.apply(ClipboardEvent::Copied {
-        item: CopiedItem::from_text(include_str!(
-            "../../item/test-items/en-owner-rare-ring-breach.txt"
-        ))
-        .unwrap(),
-        hotkey: None,
-    });
-    let shown = session.item().expect("an item");
-    let trade = session.trade(shown.parsed().expect("read"));
+    let session = Session::new(Some(League::new("Standard")));
+    let read = session.read(&breach_ring()).expect("read");
+    let trade = session.trade(read.item());
     // The minimums of the pseudo totals, the filters starting at `percent`.
     let minimums = |filters: &Filters, percent| -> Vec<String> {
         let settings = FilterSettings {
             start: FilterStart::try_from(percent).expect("a share"),
             ..FilterSettings::default()
         };
-        let stats = shown_stats(&trade, shown, settings);
-        let (all, _) = every_filter(&stats, shown.line_stats(), filters);
+        let stats = item_stats(&trade, &read, settings);
+        let (all, _) = every_filter(&stats, read.line_stats(), filters);
         all.into_iter()
             .filter(|(key, _)| matches!(key, FilterKey::Pseudo(_)))
             .map(|(_, filter)| filter.minimum)
@@ -130,8 +127,8 @@ fn a_new_share_starts_the_filters_left_again_and_keeps_those_the_player_changed(
     assert_eq!(minimums(&filters, 90), ["16", "68", "18"]);
     assert_eq!(minimums(&filters, 100), ["18", "76", "20"]);
 
-    let stats = shown_stats(&trade, shown, FilterSettings::default());
-    let (all, _) = every_filter(&stats, shown.line_stats(), &filters);
+    let stats = item_stats(&trade, &read, FilterSettings::default());
+    let (all, _) = every_filter(&stats, read.line_stats(), &filters);
     let (key, filter) = all
         .into_iter()
         .find(|(key, _)| matches!(key, FilterKey::Pseudo(_)))
@@ -244,13 +241,13 @@ fn answer(
 }
 
 /// The estimate of `item` from its `offers`, as the window reads it.
-fn estimate_of<'a>(
+fn estimate_of(
     offers: &OffersState,
     item: &Item,
     fixed_price: &Result<(FixedPrice, Rates), NoFixedPrice>,
-    worth: Option<Worth<'a>>,
-) -> Option<Estimate<'a>> {
-    shown_estimate(
+    worth: Option<Worth>,
+) -> Option<Estimate> {
+    offers_estimate(
         offers,
         item,
         estimate_worth(offers, item, fixed_price, worth),
@@ -519,9 +516,9 @@ fn asks_first_search<'a>(
     compares_stats: bool,
 ) -> bool {
     let estimate_worth = estimate_worth(offers, item, &fixed, Some(WORTH));
-    let price = ShownPrice {
+    let price = LivePrice {
         item,
-        estimate: shown_estimate(offers, item, estimate_worth),
+        estimate: offers_estimate(offers, item, estimate_worth),
         fixed,
         estimate_worth,
         shows_no_search: shows_no_search(offers),
@@ -610,7 +607,7 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
     let rare = Err(NoFixedPrice::NotFixedName);
     let mut item = SearchedItem::default();
     let no_estimate = |offers: &OffersState, worth| {
-        shown_estimate(
+        offers_estimate(
             offers,
             &amulet,
             estimate_worth(offers, &amulet, &rare, worth),
@@ -659,33 +656,136 @@ fn an_item_of_the_currency_exchange_has_the_block_of_a_currency_priced_or_not() 
     let gem = parse("Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve");
     let unique = parse("Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring");
     let rune = charging_rune(40);
-    let priced = Ok((FixedPrice::Currency(&rune), RATES));
-    let missing = NoFixedPrice::NotPriced;
+    let prices = price_list(&[("lesser-charging-rune", 40.0)]);
+    let snapshot = Box::new(CurrencySnapshot::of(&rune, &prices));
+    let missing = || PriceToShow::Missing {
+        no_price: NoFixedPrice::NotPriced,
+        no_estimate: NoEstimate::NotSearched,
+    };
 
     for item in [&orb, &gem] {
+        let known = PriceToShow::Priced(ItemPrice::Currency {
+            id: "lesser-charging-rune".to_owned(),
+            snapshot: snapshot.clone(),
+        });
         assert_eq!(
-            Priced::of(&session.trade(item), &priced),
+            Priced::of(&session.trade(item), known),
             Priced::Currency {
-                id: "lesser-charging-rune",
-                price: Ok(&rune),
+                id: "lesser-charging-rune".to_owned(),
+                price: Ok(snapshot.clone()),
             },
             "{}",
             item.base_type()
         );
     }
     assert_eq!(
-        Priced::of(&session.trade(&orb), &Err(missing)),
+        Priced::of(&session.trade(&orb), missing()),
         Priced::Currency {
-            id: "vaal",
-            price: Err(missing),
+            id: "vaal".to_owned(),
+            price: Err(NoFixedPrice::NotPriced),
         }
     );
     for item in [&gem, &unique] {
         assert_eq!(
-            Priced::of(&session.trade(item), &Err(missing)),
-            Priced::Item(Err(missing)),
+            Priced::of(&session.trade(item), missing()),
+            Priced::Item(BlockPrice::Missing {
+                no_price: NoFixedPrice::NotPriced,
+                no_estimate: NoEstimate::NotSearched,
+            }),
             "{}",
             item.base_type()
         );
     }
+}
+
+/// Why the row of the item copied as `text` has no price, with the prices of `session` and its
+/// `offers`.
+fn reason<'a>(session: &Session, text: &str, offers: OffersState) -> RowPrice<'a> {
+    let mut history = ItemHistory::default();
+    let copied = CopiedItem::from_text(text).expect("an item");
+    let read = history.show(&copied, SystemTime::now(), session);
+    assert_eq!(read, Ok(()));
+    let entry = history.shown_in_mut(Window::OverTheGame).expect("read");
+    entry.offers = offers;
+    let i18n = Translator::new(Language::English);
+    match history_row(session, entry, SystemTime::now(), &i18n).price {
+        RowPrice::Known(price) => panic!("priced {price:?}"),
+        RowPrice::OneOf(count) => RowPrice::OneOf(count),
+        RowPrice::NotSearched => RowPrice::NotSearched,
+        RowPrice::Searching => RowPrice::Searching,
+        RowPrice::NoEstimate => RowPrice::NoEstimate,
+        RowPrice::NoPriceYet => RowPrice::NoPriceYet,
+    }
+}
+
+#[test]
+fn an_item_priced_by_its_offers_says_where_its_search_stands() {
+    let ring = "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\nItem Level: 80";
+    let session = Session::new(Some(League::new("Standard")));
+    let now = Instant::now();
+    let searched = |outcome: Option<Outcome>| {
+        let mut item = SearchedItem::default();
+        let _ = item.search(item_search(), now);
+        if let Some(outcome) = outcome {
+            item.apply(fixtures::answer(outcome, now), SystemTime::now());
+        }
+        item.offers
+    };
+
+    for (offers, expected) in [
+        (OffersState::Idle, RowPrice::NotSearched),
+        (searched(None), RowPrice::Searching),
+        (searched(Some(found(&[], false))), RowPrice::NoEstimate),
+        // It gave no answer: the item is still to search.
+        (
+            searched(Some(Outcome::Failed(Failure::Unreachable))),
+            RowPrice::NotSearched,
+        ),
+    ] {
+        assert_eq!(reason(&session, ring, offers), expected);
+    }
+    // Nothing can be searched before the league is known.
+    let no_league = Session::new(None);
+    assert_eq!(
+        reason(&no_league, ring, OffersState::Idle),
+        RowPrice::NoPriceYet
+    );
+}
+
+#[test]
+fn an_item_priced_by_its_name_has_no_price_yet_whatever_its_offers() {
+    let session = Session::new(Some(League::new("Standard")));
+    for text in [
+        "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring",
+        "Item Class: Stackable Currency\nRarity: Currency\nVaal Orb",
+    ] {
+        assert_eq!(
+            reason(&session, text, OffersState::Idle),
+            RowPrice::NoPriceYet
+        );
+    }
+}
+
+#[test]
+fn an_unidentified_unique_counts_those_it_can_be() {
+    let league = League::new("Standard");
+    let mut session = Session::new(Some(league.clone()));
+    let mut prices = price_list(&[("divine", 400.0)]);
+    prices.league = league;
+    for name in ["Grand Spectrum", "Prism Guardian"] {
+        prices.uniques.push(UniquePrice {
+            name: name.to_owned(),
+            base_type: "Emerald".to_owned(),
+            price: prices.currencies[0].price.clone(),
+            modifiers: UniqueModifiers::default(),
+        });
+    }
+    let _ = session.apply_market(MarketEvent::Prices(prices), &[]);
+    session.apply_item_names(item_names());
+    let jewel = "Item Class: Jewels\nRarity: Unique\nEmerald\n--------\nUnidentified";
+
+    assert_eq!(
+        reason(&session, jewel, OffersState::Idle),
+        RowPrice::OneOf(2)
+    );
 }

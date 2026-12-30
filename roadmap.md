@@ -29,10 +29,11 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26c4, the price of a row** (#394).
   - [x] **26c5, the offers of a currency among the items** (#395).
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6; its split of 2026-12-30 accepted by the owner; four pull requests, one code review each, the first on Fable 5.2 for the guardrails of the trade site; one hand test, a short guide of both tabs): nothing half built is on `main` between two of them, the band of the tabs coming with the market.
-  - [x] **26d1, an answer goes to the item that asked for it**: (1) `src/session.rs` split, the item shown and what the trade site can do with it in files of their own; (2) the gate of the searches (the waits, the order awaited, the refusals) apart from the offers of one item, so that a search left before its answer keeps it.
-  - [x] **26d2, the block of a currency copied**, in both windows: (1) the bars of its 7 days; (2) its price in the other orbs, its volume, its stack; (3) Check on trade and the page of the currency exchange taken out for a currency, and the words that count trades.
-  - [ ] **26d3, 50 items remembered** instead of 10, with the time and the price of their copy.
-  - [ ] **26d4, the list of Item History**: first the mock-up of an item that can't be read and of an item without its offers after a launch; then the rows, the item unfolded in place, Clear history and Undo; an answer reaches the offers of every item shown, with a test.
+  - [x] **26d1, an answer goes to the item that asked for it** (#396).
+  - [x] **26d2, the block of a currency copied** (#396).
+  - [x] **26d3, 50 items remembered** instead of 10, with the time and the price of their copy: (1) an estimate that keeps the rates it was made with; (2) the items copied in one list, the item shown at its first place; (3) the price of the copy, which its block shows.
+  - [x] **26d4a, what the list draws**, without a visible change: (1) the mock-up and the specifications of an item that can't be read, of an estimate without its offers and of the rows without a price; (2) each item copied keeps its own reading, so that two can be on screen; (3) the item that can't be read, apart from the list; (4) the age of a search whose offers aren't kept.
+  - [x] **26d4b, the list drawn**: (1) the rows and what each writes, the last item copied unfolded under its title; (2) the item open in the main window, apart from the last one copied, which a click unfolds in place; (3) Clear history and Undo; (4) the tooltip of a row.
   - [ ] **26d5, the tabs and the list of the market**: the search, Popular, the categories, the tooltips; their sentence of low reliability read aloud in the block of a currency too.
   - [ ] **26d6, a currency unfolded in the market**: its offers, which an answer reaches too, with a test, and the motion of a category that opens.
   - [ ] **26d7, the history kept from one launch to the next**.

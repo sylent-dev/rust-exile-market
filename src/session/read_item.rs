@@ -1,11 +1,9 @@
-//! The item shown, read from its copy with what the services gave so far: its modifiers, their
+//! An item read from its copy with what the services gave so far: its modifiers, their
 //! stats on the trade site and their tiers.
 
-use super::{LeaguePrices, shown_prices};
 use crate::game_data::{self, ItemBase, TradeItem, TradeStats};
-use crate::item::{CopiedItem, Item, ItemState, Modifier, ParseError, RollsSource};
+use crate::item::{Item, ItemState, Modifier, RollsSource};
 use crate::item_names::ItemNames;
-use crate::league::League;
 use crate::price::PriceList;
 use crate::price::fixed::{self, FixedPrice, FoundUnique, NoFixedPrice};
 use crate::roll_difference::CopiedLines;
@@ -13,19 +11,19 @@ use crate::tier_rolls::TierRolls;
 use crate::trade::link;
 use crate::trade::stat_filters::LineStats;
 
-/// What the parser read from the last item copied in the game.
+/// An item copied in the game, as the parser read it.
 #[derive(Debug)]
-pub struct ShownItem {
+pub struct ReadItem {
     /// For a rare or magic item copied from the in-game trade, with the affixes and tiers found
     /// from the values of its lines once its base is known.
-    parsed: Result<Item, ParseError>,
+    item: Item,
     /// The modifiers of an item copied from the in-game trade as the parser read them, without
     /// affix, tier nor range: each reading starts from them, when the item is copied and each
     /// time the names of the trade site arrive (they tell the base of a magic item, and their
     /// stats the affixes a rune or an implicit allows), and for a unique when the prices arrive
     /// (they write the ranges of its modifiers).
     trade_copy: Option<TradeCopy>,
-    /// Its modifier lines, which the offers are compared with; none for an unreadable item.
+    /// Its modifier lines, which the offers are compared with.
     lines: CopiedLines,
     /// The stat of each modifier line on the trade site, which searches it.
     line_stats: LineStats,
@@ -59,54 +57,25 @@ impl TradeCopy {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ServiceData<'a> {
     /// The stats of the trade site, once it gave them.
-    trade_stats: Option<&'a TradeStats>,
+    pub(super) trade_stats: Option<&'a TradeStats>,
     /// The names of the items of the trade site, once it gave them.
-    names: Option<&'a ItemNames>,
+    pub(super) names: Option<&'a ItemNames>,
     /// The prices of the league shown known so far.
-    prices: Option<&'a PriceList>,
+    pub(super) prices: Option<&'a PriceList>,
 }
 
-impl<'a> ServiceData<'a> {
-    /// What the services gave so far, with `prices` only if they are those of `league`, the
-    /// league shown.
-    pub(super) fn new(
-        trade_stats: Option<&'a TradeStats>,
-        names: Option<&'a ItemNames>,
-        prices: Option<&'a LeaguePrices>,
-        league: Option<&League>,
-    ) -> Self {
-        Self {
-            trade_stats,
-            names,
-            prices: shown_prices(prices, league).map(|prices| &prices.list),
-        }
-    }
-}
-
-impl ShownItem {
-    /// The item `copied`, read with what the services gave so far.
-    pub(super) fn new(copied: &CopiedItem, service_data: ServiceData) -> Self {
-        // An item that can't be read shows its message in the window.
-        let parsed = Item::parse(copied);
-        match &parsed {
-            Ok(item) => {
-                log::debug!("{item:#?}");
-                for warning in item.warnings() {
-                    log::warn!("A part of a copied item couldn't be read: {warning}");
-                }
-            }
-            Err(error) => log::warn!("A copied item couldn't be read: {error}"),
-        }
-        let trade_copy = parsed.as_ref().ok().and_then(TradeCopy::of);
-        let mut shown = Self {
-            parsed,
-            trade_copy,
+impl ReadItem {
+    /// The `item` of a copy, its lines read with what the services gave so far.
+    pub(super) fn new(item: Item, service_data: ServiceData) -> Self {
+        let mut read = Self {
+            trade_copy: TradeCopy::of(&item),
+            item,
             lines: CopiedLines::default(),
             line_stats: LineStats::default(),
             tiers: TierRolls::default(),
         };
-        shown.read_lines(service_data);
-        shown
+        read.read_lines(service_data);
+        read
     }
 
     /// Reads the modifier lines of the item, with the stats of the trade site, and their tiers
@@ -117,9 +86,7 @@ impl ShownItem {
     /// once the names tell the base of a magic item): the keys of their filters moved.
     pub(super) fn read_lines(&mut self, service_data: ServiceData) -> bool {
         let trade = service_data.trade_stats;
-        let Ok(item) = &mut self.parsed else {
-            return false;
-        };
+        let item = &mut self.item;
         let base_type = link::target(item, service_data.names, None)
             .and_then(|target| target.base_type())
             .map(str::to_owned);
@@ -147,19 +114,10 @@ impl ShownItem {
         reshaped
     }
 
-    /// The number of lines of each of its modifiers, none for an item that can't be read: the
-    /// filters of its lines are kept by their places.
+    /// The item itself.
     #[must_use]
-    pub fn shape(&self) -> Vec<usize> {
-        self.parsed
-            .as_ref()
-            .map(|item| shape(item.modifiers()))
-            .unwrap_or_default()
-    }
-
-    /// The item read from its copy, or why it can't be read.
-    pub fn parsed(&self) -> Result<&Item, ParseError> {
-        self.parsed.as_ref().map_err(|&error| error)
+    pub fn item(&self) -> &Item {
+        &self.item
     }
 
     /// Its modifier lines, which the offers are compared with.

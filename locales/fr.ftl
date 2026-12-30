@@ -93,6 +93,11 @@ age-now = à l'instant
 age-minutes = il y a { $minutes }m
 age-hours = il y a { $hours }h
 age-days = il y a { $days }j
+# La même chose dans la colonne étroite de l'historique des objets.
+short-age-now = <1m
+short-age-minutes = { $minutes }m
+short-age-hours = { $hours }h
+short-age-days = { $days }j
 
 ## Attentes, arrondies vers le haut
 
@@ -408,6 +413,12 @@ low-reliability-offers = { $count ->
     [one] Fiabilité faible : { $count } offre
    *[other] Fiabilité faible : { $count } offres
 }
+# Dans l'infobulle d'une monnaie au prix gris dans une liste : moins de 10 unités échangées dans la dernière heure.
+low-reliability-exchanged = { $count ->
+    [0] Fiabilité faible : aucun échangé en une heure
+    [one] Fiabilité faible : { $count } échangé en une heure
+   *[other] Fiabilité faible : { $count } échangés en une heure
+}
 # À droite du titre d'un prix estimé : les offres similaires trouvées.
 similar = { $count ->
     [one] { $count } similaire
@@ -471,6 +482,31 @@ prices-downloading-no-league = Téléchargement des prix…
 french-names-downloading = Les noms français des objets sont en cours de téléchargement…
 no-price-found = Aucun prix trouvé pour cet objet dans { $league }.
 
+## Historique des objets
+
+# Au-dessus de la liste des derniers objets copiés.
+history-count = { $count ->
+    [one] { $count } objet
+   *[other] { $count } objets
+}
+# Au bout de la même bande, à droite : vide la liste, sans question.
+history-clear = Vider l'historique
+# Une fois la liste vidée, par-dessus l'invitation du premier lancement, puis son bouton, qui fait revenir les objets.
+history-cleared = { $count ->
+    [one] { $count } objet effacé.
+   *[other] { $count } objets effacés.
+}
+history-undo = Annuler
+# Sur la ligne d'un objet, à la place de son prix, en le moins de mots possible. Un unique non identifié, par le nombre
+# d'uniques qu'il peut être :
+possible-count = { $count } possibles
+# Un objet au prix tiré de ses offres : pas encore cherché, sa recherche en cours, puis cherché sans offre à compter.
+row-not-searched = Pas cherché
+row-searching = Recherche…
+row-no-estimate = Pas d'estimation
+# Un unique ou une monnaie dont le prix n'est pas connu.
+row-no-price-yet = Pas encore de prix
+
 ## Bloc offres
 
 offers-label = Offres
@@ -483,6 +519,9 @@ offers-search-tooltip = Chercher les offres
 offers-searching = Recherche sur le site d'échange…
 # Sous le titre, par exemple « recherche il y a 2m ».
 offers-searched = recherche { $age }
+# À sa place, à côté du bloc de recherche, quand seule l'estimation d'une recherche plus ancienne est gardée, pas ses offres,
+# par exemple « il y a 1j ».
+offers-forgotten = Cherché { $age }. Relancez pour voir ses offres.
 # À droite du titre : les offres affichées, parmi celles trouvées.
 offers-count = { $shown } sur { $total }
 # La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.

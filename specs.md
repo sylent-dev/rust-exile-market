@@ -180,7 +180,7 @@ On Linux and Windows. None on macOS, on standby: the game has a client there sin
 
 - **Only the texts that look like an item** are read: they start with the item class line of the game, in English or in French (`Item Class: `), and aren't longer than any item (16 KB or 300 lines). Any other copied text, a whisper copied by the application among them, leaves the last item shown.
 - **The same item copied again** after another text shows again, with the latest known price. Copied twice in a row with Ctrl+C, it leaves the same text in the clipboard, and the window as it is.
-- **The last 10 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; an eleventh item makes the oldest one forgotten. They are kept while the application runs, not from one launch to the next. From v0.7.0, 50 items, kept ([Item History](#item-history)).
+- **The last 50 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; one item more makes the oldest one forgotten. Until step 26d7, they are kept while the application runs, not from one launch to the next ([Item History](#item-history)).
 
 #### What is read from the copy
 
@@ -210,7 +210,7 @@ From the top: the title bar, the band of the warnings when there are any, the it
 
 ### Item History and Market
 
-The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until then, the main window shows the last item copied alone. The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
+The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until the market comes with the tabs, the main window shows the item history alone. The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
 
 #### What both tabs share
 
@@ -225,10 +225,16 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 
 #### Item History
 
-- **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone. An item to estimate, not searched yet, reads "Not searched".
+- **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone; the class of an item named by its base ("Rings"), with the level of a skill gem, which its block loses with its title ("Skill Gems · Level 19"; owner, 2026-12-30); "Unidentified" for one that is. An item copied less than a minute ago is "<1m" old.
+- **Without a price, a row says why** (owner, 2026-12-30): "Not searched", then "Searching…" or "No estimate" for an item to estimate; "No price yet" for another one; "3 possible" for an unidentified unique, whose base has several (57 of 421 on 2026-12-28), without the range of their prices, which says nothing.
+- **An item that can't be read** (owner, 2026-12-30) has its message over the list until the next copy: neither kept nor counted, so that a change of the game never fills the list with them.
+- **An estimate whose offers aren't kept** (owner, 2026-12-30), after a launch or another league, tells its age in the offers block: "Searched 1d ago. Search again to see its offers."
 - **The price is that of the copy** (owner, 2026-12-30), for a unique as for a currency, or the first one known after it: the age on the row tells when, and a new copy or a new search brings it up to date.
+  - **A price already more than an hour old at the copy** (owner, 2026-12-30; the first ones of a launch, or offline), or read while the prices download, gives way to the next ones: poe2scout gives new ones every hour.
+  - **The uniques an unidentified item can be** (owner, 2026-12-30) have the latest known prices: none of them is its price.
   - **Another league chosen** prices the open item again; the others keep the price of their copy, without a word on their league (owner, 2026-12-30).
 - **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
+- **A price of low reliability** is gray on the row of an item too (owner, 2026-12-30): a unique or an estimate on fewer than 5 offers, in the words of the [price block](#price-block) in the tooltip.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
 - **A currency** unfolds as in the Market tab, with its price, its days and its volume at the time of the copy; under its name, its category in the language of the interface, or its class when the application doesn't know it yet.
@@ -237,6 +243,8 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **An orb under the pointer**, or its amount, has the tooltip of the [price block](#price-block).
   - **Without its effect** (owner, 2026-12-29): the game shows it on the item.
 - **Clear history** (owner, 2026-12-28) is in a band over the list, across from the number of items ("24 items"), always in view: red under the pointer, without a question nor a tooltip. The invitation of the first launch comes back, with a bubble: "24 items cleared.", **Undo**.
+  - **The bubble stays until the next copy read** (owner, 2026-12-30), without a cross nor a delay: that copy forgets the items cleared for good; one that can't be read, which isn't kept, leaves them.
+  - **The item still in the clipboard**, copied again with Ctrl + C right after, stays cleared (owner, 2026-12-30): nothing changes in the clipboard, and reading it again would bring the item back at once, without its Undo. The hotkey copies it.
 - **Before the first item**, the tab shows the invitation of the [window layout](#window-layout).
 
 #### Market
@@ -372,7 +380,7 @@ Under the base type, the facts the item has, in this order.
 #### Stats
 
 - **Show 6 stats**, a pill that counts the modifiers (**Show filters** for an item without modifiers), unfolds the stats and then reads **Hide stats** (**Hide filters**). They stay unfolded for the next items copied, until the player folds them, not from one launch to the next.
-- **On its row**, the number of active filters ("3 filters"), when the row has room for it; with the stats unfolded, **Uncheck all** and **Reset** at the right end, each only when it has something to do ([Changing the filters](#changing-the-filters-and-local-stats)).
+- **On its row**, the number of active filters ("3 filters"), when the row has room for it; with the stats unfolded, **Uncheck all** and **Reset** at the right end, before **Check on trade** in the item history, or together on a row of their own under it when the window has no room for all (French; owner, 2026-12-30), each only when it has something to do ([Changing the filters](#changing-the-filters-and-local-stats)).
 
 ##### Groups and layout of the stats
 
@@ -656,7 +664,7 @@ The setting **Check the modifiers of a rare item** (Settings; the request of a p
   - **One with nothing to do isn't drawn**, so that what shows can be clicked: **Uncheck all** once no stat is checked, or on an item without a stat to uncheck (a skill gem, a normal item without a line, a DPS nor a defence); **Reset** while the filters are as the item started.
   - **Their place**: what shows is always at the right edge, 6 px apart, **Reset** on the left of **Uncheck all** when both act. The second click of a double click does nothing on either, since the other one is under the pointer by then.
   - When the row has no room for the number of active filters beside both pills, the number isn't drawn; the pills are never cut.
-- **The filters belong to the item copied**, the state tags lit too: another item shows its own, by default or as the player left them when it is one of the last 10 items copied ([Item detection](#item-detection)). A number being typed when another item arrives is settled, as leaving the field does, in both windows.
+- **The filters belong to the item copied**, the state tags lit too: another item shows its own, by default or as the player left them when it is one of the last 50 items copied ([Item detection](#item-detection)). A number being typed when another item arrives is settled, as leaving the field does, in both windows.
 - **When the names of the trade site arrive** and the item, read again, changes the shape of its modifiers (the lines of a hybrid of a magic item joined), the choices of the player on its modifiers are forgotten, since they would fall on other lines; so are those of an item remembered that comes back with another shape. Those on the base type, the rarity, the properties and the pseudo totals stay; so does a tag of the open places lit, which asks at most for the places the new reading leaves open, and for nothing while it leaves none.
 - **A local and a global stat** written the same (`+150 to Accuracy Rating` of a weapon, which counts for its attacks only, or of a ring, for every attack) have two ids on the trade site: both are searched in a "count" group of minimum 1, which finds the item with either. Two such lines add up only among the prefixes and suffixes of a magic or rare item (equipment, jewel, flask or charm), ordinary, fractured or desecrated, which give one of the two alone (every pair a base can have, data of the game of 1.0, read on 2026-12-27). Elsewhere, the two may stand on one item: the accuracy an alloy gives a weapon is global beside a local one, and an Overseer Tablet may hold the Azmeri Spirits of the map and those of its boss, 1 and 2, which no tablet has from 3.
 
@@ -717,9 +725,9 @@ The price-check hotkey starts the first search of the item it copies, so that th
 #### No offer and items copied again
 
 - **No offer**: "No offer with these filters." ("No offer online with these filters." when every seller searched is online or away), then "Uncheck a stat or lower a minimum, then search again.", only when none is left to fetch. For an item without filters, a support gem or a lineage gem, "No offer for this item." alone ("No offer online for this item." in the same case). For a currency, which has none either: "No offer online near its price." alone, cheaper ones being left out, or "No offer online for this item." when it has no price (owner, 2026-12-30).
-- **An item copied again** among the last 10 ([Item detection](#item-detection)) shows its last offers, with their age ("searched 5m ago"), and the double chevron loads the next ones of its own search, even after the search of another item; fewer come when the trade site withdrew some since.
+- **An item copied again** among the last 50 ([Item detection](#item-detection)) shows its last offers, with their age ("searched 5m ago"), and the double chevron loads the next ones of its own search, even after the search of another item; fewer come when the trade site withdrew some since.
   - A search left before its answer came keeps it, for the item that asked. One that failed or was refused isn't kept: the item comes back as before its first search, the waiting time still counted.
-  - The offers of every item are forgotten when the league changes.
+  - The offers of every item are forgotten when the league changes, but for the age of the search behind an estimate of the item history.
 - **An unidentified unique**: "Identify the item to search its offers.", without a search block, its offers being searched by the name it doesn't show yet.
 
 #### Offer tooltip and whisper
@@ -831,7 +839,7 @@ The preview shows what the report carries, exactly as it will be sent:
 - **Sent with the report**: the version, the system, the languages of the interface and of the last item, the league and the settings. A line more when the trade site told its limits, since the launch, in a way the application couldn't read, with what the trade site wrote: the reading can then be fixed from the issue alone, the last lines of the log soon no longer holding it (owner, 2026-11-29).
 - **Log**: its last lines, each with its time, its level and its message, in a box that scrolls. The windows other than the game are written "another window": their names never help with a bug, and tell what the player runs.
   - **Two pills choose the session**, "This session" or "The previous one", one at a time, both halving the lines of each in the address. The previous one is chosen at once when it ended without closing (a crash), the player opening the application again to report it. No choice without a log of the previous session.
-- **Join the item shown: Headhunter**, checked by default: its text as copied from the game joins the report. For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item.
+- **Join the item shown: Headhunter**, checked by default: its text as copied from the game joins the report. It is the item open in the main window, or else the last one copied. For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item.
 
 #### Open on GitHub and Copy the log
 
