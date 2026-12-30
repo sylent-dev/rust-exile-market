@@ -1,6 +1,6 @@
 //! The items copied and what the player did with them: their filters, their offers, and the
-//! drawing of the blocks of the item shown. Without egui state nor thread, so that a test
-//! builds it.
+//! drawing of the blocks of the one each window shows. Without egui state nor thread, so that a
+//! test builds it.
 
 use std::time::{Instant, SystemTime};
 
@@ -25,7 +25,7 @@ use crate::ui::{self, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, Un
 
 mod history_list;
 
-/// What a window draws the item shown with: read once a frame, for both windows and the status
+/// What a window draws the item it shows with: read once a frame, for both windows and the status
 /// bar, though the desk could tell some of it.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Surroundings {
@@ -51,7 +51,7 @@ pub(super) enum DeskRequest {
     BugReport,
 }
 
-/// The item shown, or the list of the item history, drawn.
+/// The item a window shows, or the list of the item history, drawn.
 #[derive(Debug, PartialEq)]
 pub(super) struct DrawnItem {
     /// The height of what was drawn, which sizes the window over the game, in points.
@@ -62,7 +62,7 @@ pub(super) struct DrawnItem {
 /// The session that reads the items copied, and these items with what the player did with them.
 pub(super) struct Desk {
     session: Session,
-    /// The items copied, the item shown first, with their filters and their offers.
+    /// The items copied, the last one first, with their filters and their offers.
     history: ItemHistory,
     /// The orders to the trade site, one at a time whatever the item, and the waits between them.
     gate: SearchGate,

@@ -11,7 +11,7 @@ use crate::offers_state::OffersState;
 use crate::price::item_price::ItemPrice;
 use crate::session::{ReadItem, Session};
 
-/// The items remembered, the item shown among them: one item more makes the oldest one forgotten.
+/// The items remembered, those shown among them: one item more makes the oldest one forgotten.
 pub const REMEMBERED: usize = 50;
 
 /// What an item was worth at its copy.
@@ -159,9 +159,10 @@ impl HistoryItem {
         };
     }
 
-    /// Another league is shown while the item isn't: its price, if any, is settled, the prices
-    /// that come being those of that league, and its offers are forgotten, but for the age of the
-    /// search that gave an estimate.
+    /// Another league is shown, and the item isn't the one open in the main window (the window over
+    /// the game may still show it): its price, if any, is settled, the prices that come being those
+    /// of that league, and its offers are forgotten, but for the age of the search that gave an
+    /// estimate.
     fn leave_league(&mut self) {
         self.price = match std::mem::take(&mut self.price) {
             CopyPrice::Unknown => CopyPrice::Unknown,
@@ -176,7 +177,8 @@ impl HistoryItem {
         };
     }
 
-    /// Another league is shown with the item: it is priced and searched again.
+    /// Another league is shown with the item open in the main window: it is priced and searched
+    /// again.
     fn start_again(&mut self) {
         self.price = CopyPrice::Unknown;
         self.offers = OffersState::Idle;
@@ -195,8 +197,8 @@ pub struct ItemHistory {
     items: VecDeque<HistoryItem>,
     /// The place of the item open in the main window; none once all are folded.
     open: Option<usize>,
-    /// The player cleared the list: nothing is shown any more, and the items wait for an Undo until
-    /// the next copy, the answers and the prices still coming to them.
+    /// The player cleared the list: its items aren't shown any more, and wait for an Undo until the
+    /// next copy read, the answers and the prices still coming to them.
     is_cleared: bool,
     /// The last copy, when it can't be read, until the next one: neither kept nor counted among the
     /// items, so that a change of the game never fills them with it (owner, 2026-12-30).
@@ -244,20 +246,16 @@ impl ItemHistory {
 
     /// Shows `item`, copied at `now`, in both windows, at the first place, as the player left it
     /// when it is remembered, but for its price, read again; otherwise read by `session`. The items
-    /// shown until then are left as they are; copied again, the last one stays. Why `item` can't be
-    /// read, when it can't ([`Self::unreadable`]): all the others are then folded.
+    /// shown until then are left as they are; copied again, the last one stays; those cleared are
+    /// forgotten. Why `item` can't be read, when it can't ([`Self::unreadable`]): all the others are
+    /// then folded, or stay cleared.
     pub fn show(
         &mut self,
         item: &CopiedItem,
         now: SystemTime,
         session: &Session,
     ) -> Result<(), ParseError> {
-        if std::mem::take(&mut self.is_cleared) {
-            self.items.clear();
-            self.open = None;
-        }
-        if self.unreadable.is_none()
-            && let Some(last) = self.items.front_mut()
+        if let Some(last) = self.shown_in_mut(Window::OverTheGame)
             && last.copied == *item
         {
             last.copy_again(now);
@@ -267,7 +265,9 @@ impl ItemHistory {
         self.settle_edited(Window::OverTheGame);
         self.open_at(None);
         self.unreadable = None;
-        let place = self.items.iter().position(|left| left.copied == *item);
+        // None among those cleared: a copy starts another list.
+        let mut listed = self.items.iter().take(self.len());
+        let place = listed.position(|left| left.copied == *item);
         if let Some(mut back) = place.and_then(|place| self.items.remove(place)) {
             back.copy_again(now);
             self.items.push_front(back);
@@ -275,6 +275,9 @@ impl ItemHistory {
             let read = session
                 .read(item)
                 .inspect_err(|_| self.unreadable = Some(item.clone()))?;
+            if std::mem::take(&mut self.is_cleared) {
+                self.items.clear();
+            }
             self.items
                 .push_front(HistoryItem::new(item.clone(), read, now));
             self.items.truncate(REMEMBERED);
@@ -303,8 +306,8 @@ impl ItemHistory {
         }
     }
 
-    /// Clears the list, as before the first copy, until [`Self::undo_clear`] or the next copy, which
-    /// forgets its items for good. The message of a copy that can't be read goes too.
+    /// Clears the list, as before the first copy, until [`Self::undo_clear`] or the next copy read,
+    /// which forgets its items for good. The message of a copy that can't be read goes too.
     pub fn clear(&mut self) {
         self.settle_edited(Window::OverTheGame);
         self.settle_edited(Window::Main);
@@ -312,7 +315,7 @@ impl ItemHistory {
         self.is_cleared = !self.items.is_empty();
     }
 
-    /// Brings back the items cleared, as they were.
+    /// Brings back the items cleared, as they were; all folded after a copy that can't be read.
     pub fn undo_clear(&mut self) {
         self.is_cleared = false;
     }
@@ -362,7 +365,7 @@ impl ItemHistory {
         self.items.get(place).filter(|_| !self.is_cleared)
     }
 
-    /// Every item, the last one copied first, those cleared too until the next copy.
+    /// Every item, the last one copied first, those cleared too until the next copy read.
     pub fn items_mut(&mut self) -> impl Iterator<Item = &mut HistoryItem> {
         self.items.iter_mut()
     }

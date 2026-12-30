@@ -1,12 +1,19 @@
 use std::time::Duration;
 
+use egui::accesskit::Role;
+
 use super::*;
 use crate::app::desk::fixtures::{
-    DrawnWindow, Player, andvarius, drawn_in_place, drawn_texts, found_at, rare_ring, vaal_orb,
+    DrawnWindow, Player, andvarius, drawn_in_place, drawn_texts, found_at, rare_ring,
+    rare_ring_with, vaal_orb,
 };
 use crate::filters::Window;
+use crate::i18n::Message;
 use crate::item::CopiedItem;
+use crate::language::Language;
 use crate::offers_state::OffersState;
+use crate::trade::search::{Order, Outcome, Rest};
+use crate::ui::fixtures::{pointer_press, pointer_release};
 
 const MINUTE: Duration = Duration::from_mins(1);
 
@@ -266,6 +273,139 @@ fn an_older_item_open_is_the_one_searched_from_the_main_window() {
     let offers = |place| &player.desk.history.item_at(place).expect("an item").offers;
     assert!(matches!(offers(1), OffersState::Found(_)), "the older one");
     assert_eq!(*offers(0), OffersState::Idle, "the last one copied");
+}
+
+/// From the click itself to the item: the search, the next offers and a filter of a window are those
+/// of the item it shows, never of the one the other window shows.
+#[test]
+fn a_click_in_the_blocks_of_a_window_reaches_the_item_it_shows() {
+    let i18n = Translator::new(Language::English);
+    let modifiers = ["+30 to maximum Life", "+90 to maximum Life"];
+    let rings = modifiers.map(|modifier| rare_ring_with("Doom Band", modifier));
+    // Which ring each window shows, the older one open in the main window; and its place.
+    for (window, ring, place) in [(Window::Main, 0, 1), (Window::OverTheGame, 1, 0)] {
+        let mut player = Player::new();
+        for ring in &rings {
+            player.copies(ring, SystemTime::now());
+        }
+        player.desk.toggle(&Context::default(), 1);
+        player.desk.stats_open = true;
+        let desk = &mut player.desk;
+        let mut drawn = DrawnWindow::new(window, vec2(420.0, 1200.0));
+        let _ = drawn.frame(desk, Vec::new());
+        let checked = |desk: &Desk, place| {
+            let entry = desk.history.item_at(place).expect("a ring");
+            format!("{:?}", entry.filters)
+        };
+
+        // A filter.
+        let as_copied = [checked(desk, 0), checked(desk, 1)];
+        let request = drawn.click_control(desk, Role::CheckBox, modifiers[ring]);
+        assert_eq!(request, None, "{window:?}");
+        assert_ne!(checked(desk, place), as_copied[place], "{window:?}");
+        assert_eq!(checked(desk, 1 - place), as_copied[1 - place], "{window:?}");
+
+        // The search, with that filter.
+        let label = i18n.text(Message::OffersSearchTooltip);
+        let request = drawn.click_control(desk, Role::Button, &label);
+        let Some(DeskRequest::Search(Order::Search(search))) = request else {
+            panic!("{window:?}: {request:?}");
+        };
+        let mut alone = Player::new();
+        alone.copies(&rings[ring], SystemTime::now());
+        alone.desk.stats_open = true;
+        let mut its_window = DrawnWindow::new(window, vec2(420.0, 1200.0));
+        let _ = its_window.frame(&mut alone.desk, Vec::new());
+        let _ = its_window.click_control(&mut alone.desk, Role::CheckBox, modifiers[ring]);
+        assert_eq!(Some(search), alone.clicked_search(), "{window:?}");
+        let offers = |desk: &Desk, place| {
+            let entry = desk.history.item_at(place).expect("a ring");
+            entry.offers.clone()
+        };
+        assert!(matches!(offers(desk, place), OffersState::Searching(_)));
+        assert_eq!(offers(desk, 1 - place), OffersState::Idle, "{window:?}");
+
+        // The next offers.
+        let rest = Rest::new(Language::English, "Q1", &["k"]);
+        let Outcome::Found { offers, total, .. } = found_at(&[2.0]) else {
+            unreachable!("offers found");
+        };
+        let found = Outcome::Found {
+            offers,
+            total,
+            rest: rest.clone(),
+        };
+        player.site_answers(found, Instant::now());
+        let label = i18n.text(Message::OffersMoreTooltip);
+        let request = drawn.click_control(&mut player.desk, Role::Button, &label);
+        let more = DeskRequest::Search(Order::More(rest));
+        assert_eq!(request, Some(more), "{window:?}");
+    }
+}
+
+/// The fields that scroll under the title held at the top neither take the caret nor show their
+/// tooltip: the pointer is over the title.
+#[test]
+fn the_title_held_at_the_top_keeps_the_pointer_from_what_is_under_it() {
+    let (mut player, mut window) = rings(40, 500.0);
+    let desk = &mut player.desk;
+    desk.stats_open = true;
+    let title = room_of(&window.frame(desk, Vec::new()), "Ring 39");
+    let fields = window.controls(desk, Role::TextInput);
+    let (_, field) = fields.last().expect("the maximum of the life");
+    let written = |texts: Vec<(String, Rect)>| -> Vec<String> {
+        texts.into_iter().map(|(text, _)| text).collect()
+    };
+    // The pointer over `at` for a while: what is drawn.
+    let pointed = |window: &mut DrawnWindow, desk: &mut Desk, at| {
+        let _ = window.frame(desk, vec![egui::Event::PointerMoved(at)]);
+        for _ in 0..10 {
+            let _ = window.frame(desk, Vec::new());
+        }
+        written(window.frame(desk, Vec::new()))
+    };
+    let without_pointer = written(window.frame(desk, Vec::new()));
+    let with_its_tooltip = pointed(&mut window, desk, field.center());
+    assert_ne!(with_its_tooltip, without_pointer, "in view, it has one");
+    let _ = window.frame(desk, vec![egui::Event::PointerGone]);
+
+    let at = pos2(field.center().x, title.center().y);
+    desk.scroll_to = Some(field.center().y - at.y);
+    let before = written(window.frame(desk, Vec::new()));
+    let under = window.controls(desk, Role::TextInput);
+    let is_under = |(_, room): &(String, Rect)| room.contains(at);
+    assert!(under.is_empty() || under.iter().any(is_under), "{under:?}");
+
+    assert_eq!(pointed(&mut window, desk, at), before, "no tooltip");
+
+    let _ = window.frame(desk, vec![pointer_press(at)]);
+    let dragged = at + vec2(12.0, 0.0);
+    let _ = window.frame(desk, vec![egui::Event::PointerMoved(dragged)]);
+    let _ = window.frame(desk, vec![pointer_release(dragged)]);
+    assert!(!window.is_typing());
+}
+
+/// Once folded, a list as short as the window has nowhere to scroll: it is at its place at once.
+#[test]
+fn the_last_item_of_a_short_list_folds_without_a_jump() {
+    let (mut player, mut window) = rings(5, 330.0);
+    let desk = &mut player.desk;
+    // The row of the middle, drawn all along.
+    let middle = |texts: &[(String, Rect)]| room_of(texts, "Ring 2").top();
+    desk.toggle(&Context::default(), 0);
+    let at_the_top = middle(&window.frame(desk, Vec::new()));
+    // The last one open, scrolled a little: its blocks don't fit in the window.
+    desk.toggle(&Context::default(), 4);
+    desk.scroll_to = Some(100.0);
+    let texts = window.frame(desk, Vec::new());
+    let scrolled = middle(&texts) - at_the_top;
+    assert!((scrolled + 100.0).abs() < 1.0, "scrolled by {scrolled}");
+
+    let folded = window.click(desk, room_of(&texts, "Ring 0").center());
+
+    assert!(!outline(&folded).contains(&"OFFERS"));
+    let jump = middle(&folded) - at_the_top;
+    assert!(jump.abs() < 1.0, "drawn {jump} away from its place");
 }
 
 /// The item the player looks at, rather than the last one copied.

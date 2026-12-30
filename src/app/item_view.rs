@@ -76,30 +76,34 @@ pub(super) fn history_row<'a>(
     i18n: &'a Translator,
 ) -> HistoryRow<'a> {
     let item = entry.item();
-    let exchange_id = match entry.price() {
+    let (exchange_id, price) = match entry.price() {
         // A lineage gem, which the trade site no longer lists on its exchange, is told by its price
         // alone.
-        Some(ItemPrice::Currency { id, .. }) => Some(id.as_str()),
-        Some(ItemPrice::Unique(_) | ItemPrice::Estimated(_)) | None => {
-            session.trade(item).exchange_id()
+        Some(price @ ItemPrice::Currency { id, .. }) => (Some(id.as_str()), RowPrice::Known(price)),
+        price => {
+            let trade = session.trade(item);
+            let without_price = || missing_price(session, &trade, &entry.offers);
+            let price = price.map_or_else(without_price, RowPrice::Known);
+            (trade.exchange_id(), price)
         }
     };
     HistoryRow {
         item,
         exchange_id,
-        price: row_price(session, entry),
+        price,
         age: now.duration_since(entry.copied_at()).unwrap_or_default(),
         i18n,
     }
 }
 
-/// The price of the item `entry` on its row, or why it has none: an item its offers would price,
-/// when the trade site can search it, by where its search stands, whatever its filters.
-fn row_price<'a>(session: &Session, entry: &'a HistoryItem) -> RowPrice<'a> {
-    if let Some(price) = entry.price() {
-        return RowPrice::Known(price);
-    }
-    let item = entry.item();
+/// Why the item of `trade` has no price on its row: an item its `offers` would price, when the trade
+/// site can search it, by where its search stands, whatever its filters.
+fn missing_price<'a>(
+    session: &Session,
+    trade: &ItemTrade<'_>,
+    offers: &OffersState,
+) -> RowPrice<'a> {
+    let item = trade.item();
     let no_price = match session.fixed_price(item) {
         Ok((FixedPrice::Unique(FoundUnique::OneOf(candidates)), _)) => {
             return RowPrice::OneOf(candidates.len());
@@ -111,10 +115,10 @@ fn row_price<'a>(session: &Session, entry: &'a HistoryItem) -> RowPrice<'a> {
         Err(no_price) => no_price,
     };
     let may_be_estimated = estimate::is_estimated_by_search(item, no_price, true);
-    if !may_be_estimated || session.trade(item).search_kind().is_none() {
+    if !may_be_estimated || trade.search_kind().is_none() {
         return RowPrice::NoPriceYet;
     }
-    match entry.offers {
+    match offers {
         OffersState::Searching(_) => RowPrice::Searching,
         OffersState::Found(_) => RowPrice::NoEstimate,
         OffersState::Idle

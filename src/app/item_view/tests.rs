@@ -6,6 +6,7 @@ use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
 use crate::item_history::ItemHistory;
 use crate::item_names::fixtures::item_names;
+use crate::language::Language;
 use crate::market::MarketEvent;
 use crate::offers_state::fixtures::{self, SearchedItem, found, item_search};
 use crate::price::UniquePrice;
@@ -706,7 +707,8 @@ fn reason<'a>(session: &Session, text: &str, offers: OffersState) -> RowPrice<'a
     assert_eq!(read, Ok(()));
     let entry = history.shown_in_mut(Window::OverTheGame).expect("read");
     entry.offers = offers;
-    match row_price(session, entry) {
+    let i18n = Translator::new(Language::English);
+    match history_row(session, entry, SystemTime::now(), &i18n).price {
         RowPrice::Known(price) => panic!("priced {price:?}"),
         RowPrice::OneOf(count) => RowPrice::OneOf(count),
         RowPrice::NotSearched => RowPrice::NotSearched,

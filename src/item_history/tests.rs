@@ -426,6 +426,49 @@ fn the_next_copy_forgets_the_items_cleared() {
     assert_eq!(item_level(&player.shown().filters), None);
 }
 
+/// A copy that can't be read isn't kept: it doesn't take the place of the items cleared.
+#[test]
+fn a_copy_that_cant_be_read_leaves_the_items_cleared_to_undo() {
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.copy(&ring("Doom Loop"));
+
+    player.history.clear();
+    player.copy_unreadable();
+    assert_eq!(player.history.cleared(), Some(2));
+    assert!(player.history.unreadable().is_some());
+    assert_eq!(player.history.len(), 0, "still cleared");
+
+    // Under its message, folded, as after any copy that can't be read.
+    player.history.undo_clear();
+    let names = vec!["Doom Loop".to_owned(), "Woe Loop".to_owned()];
+    assert_eq!(open_among(&mut player), (names, None));
+    assert!(player.history.unreadable().is_some());
+
+    player.history.clear();
+    player.copy_unreadable();
+    player.copy(&ring("Woe Loop"));
+    assert_eq!(player.names(), ["Woe Loop"]);
+    assert_eq!(player.history.cleared(), None, "forgotten for good");
+}
+
+/// The items cleared follow the league shown too, so that an Undo never brings back the offers of
+/// another one.
+#[test]
+fn another_league_reaches_the_items_cleared() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.search(currency_search(), now);
+    player.answered(found(3), now);
+
+    player.history.clear();
+    player.history.change_league();
+    player.history.undo_clear();
+
+    assert_eq!(player.shown().offers, OffersState::Idle);
+}
+
 /// Before any item read, there is nothing to undo.
 #[test]
 fn the_message_of_a_copy_that_cant_be_read_goes_with_the_items_cleared() {

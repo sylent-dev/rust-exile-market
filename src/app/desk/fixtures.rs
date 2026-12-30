@@ -3,7 +3,8 @@
 
 use std::time::{Duration, Instant, SystemTime};
 
-use egui::{Event, Rect, Vec2, vec2};
+use egui::accesskit::Role;
+use egui::{Event, Rect, Vec2, pos2, vec2};
 
 use super::*;
 use crate::game_data::UniqueModifiers;
@@ -52,9 +53,14 @@ pub(super) fn prices_of(item: &Item, quantity: u32) -> PriceList {
 
 /// A rare ring named `name`, with one modifier.
 pub(super) fn rare_ring(name: &str) -> CopiedItem {
+    rare_ring_with(name, "+30 to maximum Life")
+}
+
+/// A rare ring named `name`, with `modifier` alone.
+pub(super) fn rare_ring_with(name: &str, modifier: &str) -> CopiedItem {
     CopiedItem::from_text(&format!(
         "Item Class: Rings\nRarity: Rare\n{name}\nRuby Ring\n--------\nItem Level: 80\n\
-         --------\n+30 to maximum Life"
+         --------\n{modifier}"
     ))
     .expect("an item")
 }
@@ -234,6 +240,8 @@ pub(super) struct DrawnWindow {
     window: Window,
     size: Vec2,
     time: f64,
+    /// What the last frame that asked something asked of the application.
+    request: Option<DeskRequest>,
 }
 
 impl DrawnWindow {
@@ -246,12 +254,22 @@ impl DrawnWindow {
             window,
             size,
             time: 0.0,
+            request: None,
         }
     }
 
     /// The texts of the frame after `events`, each with the room it takes, in the order they are
     /// drawn.
     pub(super) fn frame(&mut self, desk: &mut Desk, events: Vec<Event>) -> Vec<(String, Rect)> {
+        let output = self.run(desk, events);
+        drawn_text_shapes(&output.shapes)
+            .into_iter()
+            .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
+            .collect()
+    }
+
+    /// The frame after `events`.
+    fn run(&mut self, desk: &mut Desk, events: Vec<Event>) -> egui::FullOutput {
         // Short of the longest click.
         self.time += 0.1;
         let input = egui::RawInput {
@@ -264,13 +282,12 @@ impl DrawnWindow {
             to_top: desk.take_scroll_to_top(),
             ..around(self.window)
         };
-        let output = run_frame(&self.ctx, input, |ui| {
-            let _ = desk.show(ui, &self.i18n, around);
-        });
-        drawn_text_shapes(&output.shapes)
-            .into_iter()
-            .map(|shape| (shape.galley.text().to_owned(), shape.visual_bounding_rect()))
-            .collect()
+        run_frame(&self.ctx, input, |ui| {
+            let drawn = desk.show(ui, &self.i18n, around);
+            if let Some(request) = drawn.and_then(|drawn| drawn.request) {
+                self.request = Some(request);
+            }
+        })
     }
 
     /// Clicks at `at`; the texts of the frame after it.
@@ -279,6 +296,51 @@ impl DrawnWindow {
             let _ = self.frame(desk, events);
         }
         self.frame(desk, Vec::new())
+    }
+
+    /// Clicks the control the screen readers know by its `role` and its `label`; what this click
+    /// asks of the application.
+    pub(super) fn click_control(
+        &mut self,
+        desk: &mut Desk,
+        role: Role,
+        label: &str,
+    ) -> Option<DeskRequest> {
+        self.request = None;
+        let controls = self.controls(desk, role);
+        let control = controls.iter().find(|(other, _)| other == label);
+        let (_, room) = control.unwrap_or_else(|| panic!("{label} in {controls:?}"));
+        let _ = self.click(desk, room.center());
+        self.request.take()
+    }
+
+    /// The controls of `role` the screen readers are told of, each with its label and its room, from
+    /// top to bottom.
+    pub(super) fn controls(&mut self, desk: &mut Desk, role: Role) -> Vec<(String, Rect)> {
+        self.ctx.enable_accesskit();
+        let update = self
+            .run(desk, Vec::new())
+            .platform_output
+            .accesskit_update
+            .expect("what the screen readers are told");
+        let of_role = update.nodes.iter().filter(|(_, node)| node.role() == role);
+        #[expect(clippy::cast_possible_truncation, reason = "the points of a window")]
+        let mut controls: Vec<(String, Rect)> = of_role
+            .filter_map(|(_, node)| {
+                let room = node.bounds()?;
+                let min = pos2(room.x0 as f32, room.y0 as f32);
+                let max = pos2(room.x1 as f32, room.y1 as f32);
+                let label = node.label().unwrap_or_default().to_owned();
+                Some((label, Rect::from_min_max(min, max)))
+            })
+            .collect();
+        controls.sort_by(|(_, one), (_, other)| one.top().total_cmp(&other.top()));
+        controls
+    }
+
+    /// Whether a field has the caret.
+    pub(super) fn is_typing(&self) -> bool {
+        self.ctx.text_edit_focused()
     }
 }
 

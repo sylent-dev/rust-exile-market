@@ -70,7 +70,7 @@ impl View {
 /// reads at each frame.
 pub struct ExileMarketApp {
     i18n: Translator,
-    /// The item shown and what the player did with it.
+    /// The items copied and what the player did with them.
     desk: Desk,
     settings: Settings,
     settings_file: SettingsFile,

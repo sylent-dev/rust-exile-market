@@ -39,7 +39,7 @@ impl Desk {
     }
 
     /// Draws the bubble of the history just cleared, whose **Undo** brings it back; nothing before
-    /// it is cleared, nor after the next copy.
+    /// it is cleared, nor after the next copy read.
     pub(super) fn show_cleared(&mut self, ctx: &Context, i18n: &Translator) {
         if let Some(count) = self.history.cleared()
             && (ClearedNotice { count, i18n }).show(ctx)
@@ -63,7 +63,7 @@ impl Desk {
             UnreadableItem::new(i18n).show_over_list(ui);
         }
         let over_the_rows = ui.cursor().top() - content_top;
-        let view_top = ui.clip_rect().top();
+        let view = ui.clip_rect();
         let open = self.history.place_in(Window::Main);
         let now = SystemTime::now();
         let mut request = None;
@@ -78,12 +78,16 @@ impl Desk {
                 request = ui
                     .scope(|ui| {
                         ui.spacing_mut().item_spacing = spacing;
+                        // What goes under the title held at the top leaves it the pointer.
+                        let mut under_title = ui.clip_rect();
+                        under_title.min.y += HISTORY_ROW_HEIGHT;
+                        ui.set_clip_rect(under_title);
                         self.blocks(ui, i18n, around)
                     })
                     .inner;
                 let gap = allocate(ui, HISTORY_GAP);
                 ui::fill_gap(ui, gap);
-                row = kept_in_view(row, view_top, gap.bottom());
+                row = kept_in_view(row, view.top(), gap.bottom());
             }
             if !ui.is_rect_visible(row) {
                 continue;
@@ -92,14 +96,20 @@ impl Desk {
                 let history_row = history_row(&self.session, entry, now, i18n);
                 let show = |ui: &mut Ui| history_row.show(ui, row, state);
                 if ui.push_id(place, show).inner {
-                    clicked = Some((place, row.top() - view_top));
+                    clicked = Some((place, row.top() - view.top()));
                 }
             }
         }
         if let Some((place, in_view)) = clicked {
             self.toggle(ui.ctx(), place);
             // The rows over it are folded from now on, whatever was open.
-            self.scroll_to = Some((over_the_rows + top_of(place) - in_view).max(0.0));
+            let mut offset = over_the_rows + top_of(place) - in_view;
+            if open == Some(place) {
+                // Without blocks, the list may end before: egui would bounce back from there.
+                let end = over_the_rows + top_of(self.history.len());
+                offset = offset.min(end - view.height());
+            }
+            self.scroll_to = Some(offset.max(0.0));
         }
         request
     }
@@ -115,9 +125,10 @@ impl Desk {
     }
 }
 
-/// How far the row at `place` is under the first one, all those over it folded.
+/// How far the row at `place` is under the first one, all those over it folded; the height of the
+/// rows, all folded, for their number.
 fn top_of(place: usize) -> f32 {
-    let place = u8::try_from(place).expect("a place among the items remembered");
+    let place = u8::try_from(place).expect("one of the items remembered, or their number");
     f32::from(place) * HISTORY_ROW_HEIGHT
 }
 
