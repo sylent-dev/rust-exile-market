@@ -11,10 +11,14 @@ use crate::price::PriceList;
 use crate::price::fixtures::price_list;
 use crate::ui::fixtures::{click_frames, drawn_text_shapes, run_frame, wheel};
 
-/// The tab drawn frame after frame without a screen, `height` points high.
+/// The height of the search field, over the list.
+const FIELD: f32 = 50.0;
+
+/// The tab drawn frame after frame without a screen.
 struct Tab {
     ctx: egui::Context,
     i18n: Translator,
+    /// The height of its list.
     height: f32,
     time: f64,
     /// Why the prices of the league aren't known, if they aren't.
@@ -34,13 +38,17 @@ impl Tab {
         }
     }
 
-    /// The texts of the frame after `events` that are in view, each with its middle, from top to
-    /// bottom, those of a row in the order they are drawn: its change, its price, its name.
+    /// The texts of the list in view in the frame after `events`, each with its middle in the list,
+    /// from top to bottom, those of a row in the order they are drawn: its change, its price, its
+    /// name.
     fn frame(&mut self, desk: &mut Desk, events: Vec<Event>) -> Vec<(String, f32)> {
         // Short of the longest click, long enough for the motions to end.
         self.time += 0.3;
         let input = egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(420.0, self.height))),
+            screen_rect: Some(Rect::from_min_size(
+                Pos2::ZERO,
+                vec2(420.0, FIELD + self.height),
+            )),
             time: Some(self.time),
             events,
             ..Default::default()
@@ -52,7 +60,7 @@ impl Tab {
         let mut texts: Vec<(String, f32)> = drawn_text_shapes(&output.shapes)
             .into_iter()
             .map(|shape| {
-                let middle = shape.visual_bounding_rect().center().y;
+                let middle = shape.visual_bounding_rect().center().y - FIELD;
                 (shape.galley.text().to_owned(), middle)
             })
             .filter(|(_, middle)| (0.0..self.height).contains(middle))
@@ -77,16 +85,35 @@ impl Tab {
     /// Clicks the title `name`; where it was.
     fn click(&mut self, desk: &mut Desk, name: &str) -> f32 {
         let place = self.place(desk, name);
-        for events in click_frames(pos2(60.0, place)) {
+        self.click_at(desk, pos2(60.0, FIELD + place));
+        place
+    }
+
+    /// Clicks at `at` in the window.
+    fn click_at(&mut self, desk: &mut Desk, at: Pos2) {
+        for events in click_frames(at) {
             let _ = self.frame(desk, events);
         }
-        place
+    }
+
+    /// Edits the search and types `text` after what it holds.
+    fn type_text(&mut self, desk: &mut Desk, text: &str) {
+        self.click_at(desk, pos2(300.0, FIELD / 2.0));
+        let _ = self.frame(desk, vec![Event::Text(text.to_owned())]);
+    }
+
+    /// Empties the search with its cross.
+    fn clear_search(&mut self, desk: &mut Desk) {
+        self.click_at(desk, pos2(400.0, FIELD / 2.0));
     }
 
     /// Turns the wheel down by `points` over the list, until it stops.
     fn scroll(&mut self, desk: &mut Desk, points: f32) {
         let turn = wheel(MouseWheelUnit::Point, vec2(0.0, -points));
-        let _ = self.frame(desk, vec![Event::PointerMoved(pos2(200.0, 150.0)), turn]);
+        let _ = self.frame(
+            desk,
+            vec![Event::PointerMoved(pos2(200.0, FIELD + 150.0)), turn],
+        );
         for _ in 0..20 {
             let _ = self.frame(desk, Vec::new());
         }
@@ -248,4 +275,130 @@ fn without_the_prices_of_the_league_what_becomes_of_them_takes_the_place_of_the_
         tab.texts(&mut player.desk),
         ["Prices unavailable, retrying…"]
     );
+    // The search stays over it, and finds its currencies once they are known.
+    tab.type_text(&mut player.desk, "divine");
+    assert_eq!(
+        tab.texts(&mut player.desk),
+        ["Prices unavailable, retrying…"]
+    );
+    give(&mut player, &[("divine", 400.0)]);
+    tab.missing = None;
+    assert!(
+        tab.texts(&mut player.desk)
+            .contains(&"Divine Orb".to_owned())
+    );
+}
+
+/// The names of currencies among `texts`, with those of the categories.
+fn names(texts: Vec<String>) -> Vec<String> {
+    let is_name = |text: &String| text.chars().any(char::is_lowercase) && text != "No price yet";
+    texts.into_iter().filter(is_name).collect()
+}
+
+#[test]
+fn a_search_shows_the_names_it_finds_then_the_others_of_a_category_under_its_name() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(900.0);
+
+    tab.type_text(desk, "ritu");
+
+    let found = names(tab.texts(desk));
+    let category = found.iter().position(|name| name == "Ritual").unwrap();
+    assert!(category > 0, "{found:?}");
+    assert!(found[..category].contains(&"Ritualistic Reliquary Key".to_owned()));
+    assert!(
+        found[category..]
+            .iter()
+            .any(|name| name.starts_with("Omen"))
+    );
+    assert!(!found.contains(&"Popular".to_owned()));
+}
+
+#[test]
+fn a_search_that_finds_nothing_says_it_with_the_text_typed() {
+    let mut player = player();
+    let mut tab = Tab::new(300.0);
+
+    tab.type_text(&mut player.desk, " xyzzy ");
+
+    assert_eq!(
+        tab.texts(&mut player.desk),
+        ["No currency found for “xyzzy”"]
+    );
+}
+
+#[test]
+fn the_list_comes_back_on_its_open_category_once_the_search_is_empty() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(300.0);
+    let _ = tab.click(desk, "Abyss");
+    let list = tab.texts(desk);
+    tab.type_text(desk, "rune");
+    let results = tab.texts(desk);
+    tab.scroll(desk, 400.0);
+    assert_ne!(tab.texts(desk), results);
+
+    // Another text starts from its first result.
+    tab.type_text(desk, "s");
+    let shown = tab.texts(desk);
+    tab.scroll(desk, -5000.0);
+    assert_eq!(tab.texts(desk), shown);
+
+    tab.clear_search(desk);
+    assert_eq!(tab.texts(desk), list);
+    assert_close(tab.place(desk, "Abyss"), AT_THE_TOP);
+    // The field is still edited.
+    let _ = tab.frame(desk, vec![Event::Text("divine".to_owned())]);
+    assert_eq!(names(tab.texts(desk))[0], "Divine Orb");
+}
+
+/// A space alone searches nothing.
+#[test]
+fn a_text_that_searches_the_same_thing_moves_nothing() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(300.0);
+    tab.scroll(desk, 100.0);
+    let list = tab.texts(desk);
+    tab.type_text(desk, " ");
+    assert_eq!(tab.texts(desk), list);
+
+    tab.type_text(desk, "omen");
+    tab.scroll(desk, 100.0);
+    let results = tab.texts(desk);
+    tab.type_text(desk, " ");
+    assert_eq!(tab.texts(desk), results);
+}
+
+#[test]
+fn the_results_keep_their_place_when_the_prices_refresh_until_the_text_changes() {
+    let mut player = Player::new();
+    give(&mut player, &[("annul", 400.0), ("alch", 20.0)]);
+    let mut tab = Tab::new(300.0);
+    tab.type_text(&mut player.desk, "orb of");
+    let first = |tab: &mut Tab, desk: &mut Desk| names(tab.texts(desk))[0].clone();
+    assert_eq!(first(&mut tab, &mut player.desk), "Orb of Annulment");
+
+    give(&mut player, &[("annul", 400.0), ("alch", 2000.0)]);
+    let desk = &mut player.desk;
+    assert_eq!(first(&mut tab, desk), "Orb of Annulment");
+
+    tab.clear_search(desk);
+    tab.type_text(desk, "orb of");
+    assert_eq!(first(&mut tab, desk), "Orb of Alchemy");
+}
+
+#[test]
+fn the_results_follow_the_language_of_the_interface() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(300.0);
+    tab.type_text(desk, "divine");
+    assert_eq!(names(tab.texts(desk))[0], "Divine Orb");
+
+    tab.i18n = Translator::new(Language::French);
+    let found = names(tab.texts(desk));
+    assert!(found[0].contains("divin"), "{found:?}");
 }

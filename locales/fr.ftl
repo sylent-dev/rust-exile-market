@@ -643,6 +643,13 @@ date = { $day ->
 price-on-date = { $date } : { $price }
 
 ## Marché
+
+# Dans le champ de recherche vide, au-dessus de la liste des monnaies.
+market-search = Chercher une monnaie ou une catégorie
+# L'infobulle de la croix qui vide ce champ.
+market-search-clear = Effacer
+# À la place de la liste. $text est ce que le joueur a tapé.
+no-currency-found = Aucune monnaie trouvée pour « { $text } »
 # Le titre des orbes dans lesquels tous les prix sont donnés, au-dessus des catégories.
 market-popular = Populaire
 # Les catégories de la bourse aux monnaies du jeu.

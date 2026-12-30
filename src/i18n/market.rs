@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use fluent_bundle::FluentArgs;
 
-use super::ids::{DATE, PRICE_EACH, PRICE_ON_DATE, STACK_OF};
+use super::ids::{DATE, NO_CURRENCY_FOUND, PRICE_EACH, PRICE_ON_DATE, STACK_OF};
 use super::{Message, Translator};
 use crate::dates::Day;
 use crate::exchange_currencies::Category;
@@ -62,6 +62,12 @@ impl Translator {
         args.set("date", self.date(day));
         args.set("price", price);
         self.format(PRICE_ON_DATE, Some(&args))
+    }
+
+    /// What takes the place of the list when the `text` typed finds no currency.
+    #[must_use]
+    pub fn no_currency_found(&self, text: &str) -> String {
+        self.format_with(NO_CURRENCY_FOUND, "text", text)
     }
 
     /// The name of `category`, e.g. "Soul Cores".

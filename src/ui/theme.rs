@@ -344,6 +344,12 @@ pub mod text {
         fonts::text(13.5, Weight::SemiBold)
     }
 
+    /// The name of a category over the currencies it brings to a search.
+    #[must_use]
+    pub fn found_category() -> FontId {
+        fonts::text(12.0, Weight::Regular)
+    }
+
     /// The number of the currencies of a category.
     #[must_use]
     pub fn category_count() -> FontId {
@@ -552,6 +558,8 @@ pub fn apply(ctx: &Context) {
     visuals.extreme_bg_color = color::BAND_A;
     visuals.faint_bg_color = color::CONTROL;
     visuals.override_text_color = Some(color::TEXT);
+    // What an empty field says.
+    visuals.weak_text_color = Some(color::WEAK);
     visuals.selection.bg_fill = color::CONTROL_LINE;
     visuals.selection.stroke = Stroke::new(1.0, color::ACCENT);
 

@@ -4,12 +4,12 @@
 use crate::exchange_currencies::{Category, ExchangeCurrency};
 use crate::league::League;
 use crate::price::PriceList;
-use crate::price::currency_list::listed;
+use crate::price::currency_list::{ListedCurrency, listed};
 
 /// The currencies of the league shown, in the order of their rows.
 #[derive(Debug, Default)]
 pub(super) struct MarketRows {
-    currencies: Vec<(Category, &'static ExchangeCurrency)>,
+    currencies: Vec<ListedCurrency>,
     /// The league whose prices gave the order; none before the first ones, and when the order is to
     /// be made again.
     league: Option<League>,
@@ -17,19 +17,18 @@ pub(super) struct MarketRows {
 
 impl MarketRows {
     /// Makes the order from `prices`, complete, unless it has one from earlier prices of their
-    /// league.
-    pub(super) fn follow(&mut self, prices: &PriceList) {
+    /// league. Whether it made it.
+    pub(super) fn follow(&mut self, prices: &PriceList) -> bool {
         if self.league.as_ref() == Some(&prices.league) {
-            return;
+            return false;
         }
-        self.currencies = listed(prices)
-            .into_iter()
-            .map(|listed| (listed.category, listed.currency))
-            .collect();
+        self.currencies = listed(prices);
         self.league = Some(prices.league.clone());
+        true
     }
 
-    /// Lets the order be made again from the prices of now: a category opens.
+    /// Lets the order be made again from the prices of now: a category opens, or another text is
+    /// searched.
     pub(super) fn renew(&mut self) {
         self.league = None;
     }
@@ -38,9 +37,14 @@ impl MarketRows {
     pub(super) fn of(&self, category: Category) -> Vec<&'static ExchangeCurrency> {
         self.currencies
             .iter()
-            .filter(|(other, _)| *other == category)
-            .map(|&(_, currency)| currency)
+            .filter(|listed| listed.category == category)
+            .map(|listed| listed.currency)
             .collect()
+    }
+
+    /// Every currency, in the order of their rows.
+    pub(super) fn all(&self) -> &[ListedCurrency] {
+        &self.currencies
     }
 }
 

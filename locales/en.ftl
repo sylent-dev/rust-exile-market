@@ -625,6 +625,13 @@ date = { $month ->
 price-on-date = { $date }: { $price }
 
 ## Market
+
+# In the empty search field, over the list of the currencies.
+market-search = Search a currency or a category
+# The tooltip of the cross that empties that field.
+market-search-clear = Clear
+# In place of the list. $text is what the player typed.
+no-currency-found = No currency found for “{ $text }”
 # The title of the orbs every price is in, over the categories.
 market-popular = Popular
 # The categories of the currency exchange of the game.

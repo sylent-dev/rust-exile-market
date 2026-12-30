@@ -3,13 +3,20 @@
 
 use egui::{Frame, Label, Margin, Rect, RichText, Sense, Ui, pos2, vec2};
 
-use super::theme::{color, text};
+use super::theme::{color, size, text};
+use super::widgets;
 
 /// The space that closes what an open row or title unfolds.
 pub const GAP: f32 = 8.0;
 
 /// The space around a message in place of the rows.
 const MESSAGE_MARGIN: Margin = Margin::symmetric(14, 18);
+
+/// The height of the name of a category over the rows it brings, and the space over that name, which
+/// stands closer to its rows than to those before.
+const FOUND_CATEGORY_HEIGHT: f32 = 32.0;
+const FOUND_CATEGORY_TOP: f32 = 11.0;
+const FOUND_CATEGORY_LINE: f32 = 16.0;
 
 /// Draws the rows of a list, by `add`, in place of the content of the window, scrolled to `scroll_to`
 /// when it is given. Also gives their height.
@@ -32,6 +39,18 @@ pub fn message(ui: &mut Ui, message: &str) {
             ui.add(Label::new(message).wrap());
         });
     });
+}
+
+/// Writes the `name` of a category over the rows it brings to a search.
+pub fn found_category(ui: &mut Ui, name: &str) {
+    let rect = allocate_row(ui, FOUND_CATEGORY_HEIGHT);
+    ui.painter().rect_filled(rect, 0.0, color::BAND_A);
+    let line = Rect::from_min_size(
+        rect.min + vec2(size::BAND_PADDING, FOUND_CATEGORY_TOP),
+        vec2(rect.width() - 2.0 * size::BAND_PADDING, FOUND_CATEGORY_LINE),
+    );
+    let name = widgets::text_line(ui, name, text::found_category());
+    widgets::paint_in_line(ui, name, line, color::WEAK);
 }
 
 /// The next `height` points of a list, across its width.
