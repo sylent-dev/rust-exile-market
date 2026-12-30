@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use super::limits::{LimitHeaders, RuleHeaders};
-use super::query::{ItemQuery, RarityFilter, SearchedBase, Sellers, StateFilters};
+use super::query::{ItemQuery, Query, RarityFilter, SearchedBase, Sellers, StateFilters};
 use super::refusal::Refusal;
 use super::transport::{Answer, Request, Transport};
 use crate::files::TestDirectory;
@@ -92,8 +92,8 @@ pub fn fetch_answer(ids: &[&str]) -> String {
 }
 
 /// The query of the unique Andvarius, a Gold Ring.
-pub fn ring() -> ItemQuery {
-    ItemQuery {
+pub fn ring() -> Query {
+    Query::Items(ItemQuery {
         name: Some("Andvarius".to_owned()),
         base: SearchedBase::Type("Gold Ring".to_owned()),
         properties: Vec::new(),
@@ -102,7 +102,7 @@ pub fn ring() -> ItemQuery {
         stats: Vec::new(),
         sellers: Sellers::default(),
         seller_account: None,
-    }
+    })
 }
 
 /// The refusal of an application launched with the cache directory `directory`.

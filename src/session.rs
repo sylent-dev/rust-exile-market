@@ -16,6 +16,7 @@ use crate::price::fixed::{self, FixedPrice, NoFixedPrice};
 use crate::price::{PriceList, Rates};
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
+use crate::trade::currency_offers;
 use crate::trade::link::{self, TradeTarget};
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
 use crate::trade::search::Search;
@@ -551,6 +552,7 @@ impl Session {
         ItemTrade {
             item,
             league: self.league.as_ref(),
+            prices,
             target: link::target(item, self.item_names.as_ref(), prices),
         }
     }
@@ -614,6 +616,8 @@ pub struct ItemTrade<'a> {
     item: &'a Item,
     /// None before the leagues arrive at the first session.
     league: Option<&'a League>,
+    /// The prices of that league, once known.
+    prices: Option<&'a PriceList>,
     /// What its search looks for; none for a magic item whose base type isn't known yet.
     target: Option<TradeTarget<'a>>,
 }
@@ -636,12 +640,16 @@ impl<'a> ItemTrade<'a> {
         self.target.as_ref()?.base_type()
     }
 
-    /// The search for the item on the trade site with its `filters`, among `sellers`; none
-    /// before the league is known, and for an unidentified unique, which is identified to be
-    /// searched.
+    /// The search for the item on the trade site with its `filters`, among `sellers`, or for an
+    /// item of the currency exchange, which has neither, that of its offers
+    /// ([`currency_offers::search`]); none before the league is known, for an unidentified
+    /// unique, which is identified to be searched, and for the Exalted Orb.
     #[must_use]
     pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
         let (league, target) = self.search_parts()?;
+        if let TradeTarget::Exchange { id } = *target {
+            return currency_offers::search(league, id, self.prices);
+        }
         Some(Search {
             language: self.item.language(),
             league: league.clone(),
@@ -654,7 +662,14 @@ impl<'a> ItemTrade<'a> {
     #[must_use]
     pub fn search_kind(&self) -> Option<SearchKind> {
         let (_, target) = self.search_parts()?;
-        Some(target.kind())
+        match *target {
+            TradeTarget::Exchange { id } => {
+                currency_offers::searched_name(id, self.prices).map(|_| SearchKind::Currency)
+            }
+            TradeTarget::Unique { .. }
+            | TradeTarget::UnidentifiedUnique { .. }
+            | TradeTarget::Base { .. } => Some(SearchKind::Items),
+        }
     }
 
     /// The link of the search for the item can be opened: the league and its target known.

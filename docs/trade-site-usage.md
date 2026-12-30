@@ -18,7 +18,9 @@ The same currencies are found among the items (`/api/trade2/search`, their name 
 - **The price of an offer is that of one unit**: stacks of 10 and 20 Divine Orbs ask as much as single ones (15 to 20 Chaos Orbs, 300 to 340 Exalted Orbs). `item.stackSize` is the size of the stack, missing for a gem; the stock of the seller isn't given.
 - **The cheapest offers are far below the price**: 7 to 42 % of it for the first five gems, 46 to 87 % for the first five Divine Orbs. With a minimum (`price.min` of the `trade_filters`) of half the price, 928 gems and 90 Divine Orbs are left, the first ten from 52 to 153 % of the price.
 - **The trade site counts a Chaos Orb at 14.3 to 15 Exalted Orbs** (read in the order of the offers), poe2scout at 28.6: a minimum without `option`, in Exalted Orbs, leaves out the gems at 2 Chaos Orbs, 84 % of the price. With `"option": "chaos"` and a minimum of 1.2, the first ten of 267 gems ask 2 or 3 Chaos Orbs, 84 to 126 % of the price.
-- Not measured: a currency under one Exalted Orb, 26 of the 633 priced, none of the 100 most exchanged; nor the Exalted Orb itself, whose price is a small part of another orb.
+- **The Exalted Orb** has no offer from half to twice its price in Divine Orbs (one search more, the same day).
+- **The English names are the ones to search**: the list of the items (`/api/trade2/data/items`, read once in each language the same day) holds those of the 633 currencies priced by poe2scout, and lacks the French names of 14 of them, most for a space at the end of the name in the list. It lacks 18 of the 805 items of the exchange embedded, none priced: their search would be refused.
+- Not measured: a currency under one Exalted Orb, 26 of the 633, none of the 100 most exchanged.
 
 The data endpoints (`/api/trade2/data/*`, the item names and the stat templates) announce no limit: one `GET /api/trade2/data/static` on 2026-11-20 answered without `X-Rate-Limit-*` nor `Retry-After`, from the cache of Cloudflare (`cf-cache-status: HIT`, `cache-control: public, max-age=14400`). The application still spaces them a second apart (`PACE` in `src/trade/site.rs`) and reads the `Retry-After` of a refusal of theirs.
 

@@ -44,7 +44,7 @@ fn desk_showing(text: &str) -> Desk {
 fn answer(kind: SearchKind, language: Language) -> Answer {
     let now = Instant::now();
     let outcome = match kind {
-        SearchKind::Items => Outcome::Items {
+        SearchKind::Items | SearchKind::Currency => Outcome::Items {
             offers: every_item_offer(language),
             total: 1234,
             rest: Rest::new(language, "Q1", &["k"]),
@@ -94,7 +94,7 @@ struct Drawn {
     with_a_tooltip: usize,
     with_a_fixed_price: usize,
     with_offers_of_items: usize,
-    with_offers_of_the_exchange: usize,
+    with_offers_of_a_currency: usize,
     /// The frames whose price block wrote an estimated price, those where it wrote the
     /// dashes of an item to estimate, and those where it wrote the line that asks for a
     /// modifier to be checked.
@@ -194,9 +194,13 @@ impl Scene {
         let check = self.i18n.text(Message::CheckToEstimate);
         drawn.with_a_check_hint += wrote(&check);
         match self.desk.search.offers.state() {
-            OffersState::Items(_) => drawn.with_offers_of_items += 1,
-            OffersState::Exchange { .. } => drawn.with_offers_of_the_exchange += 1,
-            OffersState::Idle
+            OffersState::Items(items) => match items.search.query {
+                Query::Items(_) => drawn.with_offers_of_items += 1,
+                Query::Currency(_) => drawn.with_offers_of_a_currency += 1,
+                Query::Exchange(_) => {}
+            },
+            OffersState::Exchange { .. }
+            | OffersState::Idle
             | OffersState::Searching
             | OffersState::Failed(_)
             | OffersState::Limited(_) => {}
@@ -271,7 +275,7 @@ impl Scene {
         assert!(matches!(
             (&search.query, self.desk.search_kind()),
             (Query::Items(_), Some(SearchKind::Items))
-                | (Query::Exchange(_), Some(SearchKind::Exchange))
+                | (Query::Currency(_), Some(SearchKind::Currency))
         ));
         let order = self.desk.search.offers.search(search, Instant::now());
         assert!(order.is_some(), "the search is allowed");
@@ -308,7 +312,7 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
     }
     // No offer at all.
     let none = match kind {
-        SearchKind::Items => Outcome::Items {
+        SearchKind::Items | SearchKind::Currency => Outcome::Items {
             offers: Vec::new(),
             total: 0,
             rest: Rest::new(interface, "Q2", &[]),
@@ -399,7 +403,7 @@ fn draw_every_test_item(interface: Language) {
         drawn.with_offers_of_items
     );
     assert!(
-        drawn.with_offers_of_the_exchange > 0,
+        drawn.with_offers_of_a_currency > 0,
         "an item of the currency exchange among the test items"
     );
     assert!(drawn.with_a_tooltip > items, "{}", drawn.with_a_tooltip);

@@ -4,6 +4,7 @@
 //! copied in French, with the templates of its stats.
 
 mod client;
+pub mod currency_offers;
 #[cfg(test)]
 mod fixtures;
 mod kept_wait;

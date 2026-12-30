@@ -881,7 +881,7 @@ fn waystone_query(
         crate::trade::query::Sellers::default(),
     ) {
         crate::trade::query::Query::Items(items) => items.to_json(),
-        crate::trade::query::Query::Exchange(_) => panic!("an item search"),
+        _ => panic!("an item search"),
     }
 }
 

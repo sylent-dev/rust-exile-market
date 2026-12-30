@@ -13,6 +13,7 @@ pub mod fixed;
 mod history;
 #[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 pub mod in_orbs;
+pub mod offers_floor;
 
 use std::time::{Duration, SystemTime};
 
@@ -275,6 +276,13 @@ impl PriceList {
             (Some(history), Some(orb)) => history.in_orb(orb).collect(),
             _ => Vec::new(),
         }
+    }
+
+    /// The usual price of `price` in `orb`, which one wrong price doesn't move: the median of the
+    /// last 7 days in that orb; none without a day where both are known.
+    #[must_use]
+    pub fn usual_in(&self, price: &Price, orb: Orb) -> Option<f64> {
+        history::median(self.days_in(price, orb), WEEK_DAYS)
     }
 
     /// The number of priced items, for the log.

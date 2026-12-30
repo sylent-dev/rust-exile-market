@@ -1,4 +1,5 @@
 use super::*;
+use crate::price::Orb;
 
 #[test]
 fn a_category_is_searched_among_the_type_filters() {
@@ -461,6 +462,46 @@ fn the_level_and_the_sockets_of_a_gem_share_the_misc_filters_with_its_states() {
             "quality": { "min": 16.0 }
         } })
     );
+}
+
+/// The query answered with 267 gems on 2026-12-30, but for its status, `available`.
+#[test]
+fn a_currency_is_searched_among_the_items_in_one_orb_from_its_floor() {
+    let query = |floor| {
+        Query::Currency(CurrencyQuery {
+            name: "Uncut Spirit Gem (Level 19)".to_owned(),
+            floor,
+        })
+    };
+    let floor = OffersFloor {
+        orb: Orb::Chaos,
+        amount: 1.2,
+    };
+
+    assert_eq!(
+        query(Some(floor)).to_json(),
+        json!({
+            "query": {
+                "status": { "option": "online" },
+                "type": "Uncut Spirit Gem (Level 19)",
+                "filters": { "trade_filters": { "filters": {
+                    "price": { "option": "chaos", "min": 1.2 }
+                } } }
+            },
+            "sort": { "price": "asc" }
+        })
+    );
+    assert_eq!(
+        query(None).to_json(),
+        json!({
+            "query": {
+                "status": { "option": "online" },
+                "type": "Uncut Spirit Gem (Level 19)"
+            },
+            "sort": { "price": "asc" }
+        })
+    );
+    assert_eq!(query(None).sellers(), Sellers::InPerson);
 }
 
 #[test]

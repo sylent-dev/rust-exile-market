@@ -381,7 +381,7 @@ impl Offers {
             // fetch of more offers are already in those of the searches of items.
             let (items, exchange) = match pending.map(|pending| &pending.order) {
                 Some(PendingOrder::Search(search)) => match search.query.kind() {
-                    SearchKind::Items => (true, false),
+                    SearchKind::Items | SearchKind::Currency => (true, false),
                     SearchKind::Exchange => (false, true),
                 },
                 Some(PendingOrder::More) => (false, false),

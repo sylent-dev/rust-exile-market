@@ -1,5 +1,6 @@
 use super::*;
 use crate::files::TestDirectory;
+use crate::price::Orb;
 use crate::trade::fixtures::{
     FakeSite, SEARCH, assert_about, fetch_answer, leave_file, policy_headers,
     refusal_launched_with, ring,
@@ -65,8 +66,22 @@ fn search_ring() -> Order {
     Order::Search(Search {
         language: Language::English,
         league: League::new("Standard"),
-        query: Query::Items(ring()),
+        query: ring(),
     })
+}
+
+fn search_currency() -> Search {
+    Search {
+        language: Language::English,
+        league: League::new("Standard"),
+        query: Query::Currency(CurrencyQuery {
+            name: "Divine Orb".to_owned(),
+            floor: Some(OffersFloor {
+                orb: Orb::Chaos,
+                amount: 6.9,
+            }),
+        }),
+    }
 }
 
 fn ids(offers: &[ItemOffer]) -> Vec<&str> {
@@ -172,6 +187,47 @@ fn a_refusal_that_names_no_limit_is_told_apart_from_a_limit() {
         "{:?}",
         refused.outcome
     );
+}
+
+#[test]
+fn a_currency_is_searched_among_the_items() {
+    let site = FakeSite::default();
+    site.answer(200, LimitHeaders::default(), SEARCH);
+    site.answer(200, LimitHeaders::default(), &fetch_answer(&["a", "b"]));
+    let (mut search, wakes) = start(&site);
+
+    search.order(Order::Search(search_currency()));
+    let found = answer(&mut search, &wakes).outcome;
+
+    let Outcome::Items { offers, total, .. } = found else {
+        panic!("offers: {found:?}");
+    };
+    assert_eq!(ids(&offers), ["a", "b"]);
+    assert_eq!(total, 13);
+    let sent = &site.requests()[0];
+    assert_eq!(
+        sent.url,
+        "https://www.pathofexile.com/api/trade2/search/poe2/Standard"
+    );
+    assert_eq!(
+        sent.body,
+        Some(search_currency().query.to_json().to_string())
+    );
+}
+
+#[test]
+fn the_log_tells_what_was_searched() {
+    let any_price = Query::Currency(CurrencyQuery {
+        name: "Divine Orb".to_owned(),
+        floor: None,
+    });
+
+    assert_eq!(log_text(&ring()), "stat filters: 0");
+    assert_eq!(
+        log_text(&search_currency().query),
+        "Divine Orb from 6.9 chaos"
+    );
+    assert_eq!(log_text(&any_price), "Divine Orb at any price");
 }
 
 #[test]

@@ -405,7 +405,7 @@ fn a_unique_is_searched_with_its_stats_and_the_other_items_with_all_their_filter
         let target = target(item, None, None).expect("a target");
         match super::query(item, &target, filters(any_base), Sellers::default()) {
             Query::Items(items) => items,
-            Query::Exchange(_) => panic!("a search of items"),
+            Query::Currency(_) | Query::Exchange(_) => panic!("a search of items"),
         }
     };
 
@@ -451,7 +451,7 @@ fn queried_base(item: &Item, any_base: bool, item_level: Option<f64>) -> Searche
     };
     match super::query(item, &target, filters, Sellers::default()) {
         Query::Items(items) => items.base,
-        Query::Exchange(_) => panic!("a search of items"),
+        Query::Currency(_) | Query::Exchange(_) => panic!("a search of items"),
     }
 }
 
@@ -497,7 +497,7 @@ fn a_magic_item_is_searched_by_the_category_of_the_base_its_name_holds() {
 
     match super::query(&mace, &target, filters, Sellers::default()) {
         Query::Items(items) => assert_eq!(items.base, SearchedBase::Category("weapon.twomace")),
-        Query::Exchange(_) => panic!("a search of items"),
+        Query::Currency(_) | Query::Exchange(_) => panic!("a search of items"),
     }
 }
 
@@ -546,7 +546,7 @@ fn a_base_the_game_data_doesnt_know_is_searched_when_nothing_else_narrows_the_se
         };
         match super::query(&rare, &target, filters, Sellers::default()) {
             Query::Items(items) => items.base,
-            Query::Exchange(_) => panic!("a search of items"),
+            Query::Currency(_) | Query::Exchange(_) => panic!("a search of items"),
         }
     };
     assert_eq!(base_with(RulesOut::OfTheLeague), SearchedBase::Any);

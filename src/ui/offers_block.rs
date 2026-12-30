@@ -26,7 +26,7 @@ use crate::offers_state::{ItemOffers, NextOffers, Offers, OffersState};
 use crate::price::estimate::{Reference, Worth};
 use crate::roll_difference::CopiedLines;
 use crate::trade::offers::{ExchangeOffer, ItemOffer};
-use crate::trade::query::{EXCHANGE_SELLERS, SearchKind, Sellers};
+use crate::trade::query::{CURRENCY_SELLERS, SearchKind, Sellers};
 use crate::trade::search::Failure;
 use head::{
     Block, Head, block, failure_lines, failure_message, limited_lines, long_wait_line, search_hint,
@@ -338,7 +338,7 @@ impl<'a> List<'a> {
             },
             more_failed: None,
             searched,
-            sellers: EXCHANGE_SELLERS,
+            sellers: CURRENCY_SELLERS,
         }
     }
 

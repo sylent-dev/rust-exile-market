@@ -1,17 +1,21 @@
-//! The queries of the trade site: a search of items, among the sellers of the setting Sellers,
-//! or of the currency exchange, among the sellers in person. The links opened in the browser
-//! and the searches of the application send the same queries.
+//! The queries of the trade site: a search of items, among the sellers of the setting Sellers; a
+//! search of a currency among the items, or of the currency exchange, among the sellers in
+//! person. The links opened in the browser and the searches of the application send the same
+//! queries, but for a currency, whose link opens its page of the currency exchange.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::filters::Property;
 use crate::item::{Defence, ItemState, Rarity, WaystoneProperty};
+use crate::price::offers_floor::OffersFloor;
 
 /// What a search looks for.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Query {
     Items(ItemQuery),
+    /// The offers of an item of the currency exchange, listed among the items.
+    Currency(CurrencyQuery),
     /// The offers of an item of the currency exchange, by its id (`divine`).
     Exchange(String),
 }
@@ -22,7 +26,18 @@ impl Query {
     pub fn kind(&self) -> SearchKind {
         match self {
             Self::Items(_) => SearchKind::Items,
+            Self::Currency(_) => SearchKind::Currency,
             Self::Exchange(_) => SearchKind::Exchange,
+        }
+    }
+
+    /// The query as the trade site reads it, the cheapest offers first.
+    #[must_use]
+    pub fn to_json(&self) -> Value {
+        match self {
+            Self::Items(query) => query.to_json(),
+            Self::Currency(query) => query.to_json(),
+            Self::Exchange(want) => exchange_search(want),
         }
     }
 
@@ -35,7 +50,7 @@ impl Query {
                 .properties
                 .iter()
                 .any(|filter| filter.property == property && filter.limits_anything()),
-            Self::Exchange(_) => false,
+            Self::Currency(_) | Self::Exchange(_) => false,
         }
     }
 
@@ -44,7 +59,7 @@ impl Query {
     pub fn sellers(&self) -> Sellers {
         match self {
             Self::Items(query) => query.sellers,
-            Self::Exchange(_) => EXCHANGE_SELLERS,
+            Self::Currency(_) | Self::Exchange(_) => CURRENCY_SELLERS,
         }
     }
 
@@ -54,7 +69,7 @@ impl Query {
     pub fn compares_stats(&self) -> bool {
         match self {
             Self::Items(query) => compares_stats(&query.stats, &query.properties),
-            Self::Exchange(_) => false,
+            Self::Currency(_) | Self::Exchange(_) => false,
         }
     }
 }
@@ -102,15 +117,17 @@ impl Sellers {
     }
 }
 
-/// The sellers of the searches of the currency exchange, whatever the setting: its items can't
-/// be listed in the tab of the instant buyout, a Merchant's Tab (FAQ of Grinding Gear Games,
-/// 2025-08-25), and the status of its searches wasn't measured.
-pub const EXCHANGE_SELLERS: Sellers = Sellers::InPerson;
+/// The sellers of the searches of an item of the currency exchange, whatever the setting: it
+/// can't be listed in the tab of the instant buyout, a Merchant's Tab (FAQ of Grinding Gear
+/// Games, 2025-08-25).
+pub const CURRENCY_SELLERS: Sellers = Sellers::InPerson;
 
 /// The kinds of searches, whose limits differ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchKind {
     Items,
+    /// Of an item of the currency exchange, among the items.
+    Currency,
     Exchange,
 }
 
@@ -129,6 +146,15 @@ pub struct ItemQuery {
     /// `trade_filters`, "Seller Account"): the link of an offer, which the trade site can't
     /// open alone; none for a search.
     pub seller_account: Option<String>,
+}
+
+/// A search of the offers of an item of the currency exchange, the cheapest first.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CurrencyQuery {
+    /// Its name, in the language of the trade site searched.
+    pub name: String,
+    /// The orb its offers are paid in, and their least price; any price without.
+    pub floor: Option<OffersFloor>,
 }
 
 /// The base of the items searched.
@@ -450,6 +476,19 @@ impl ItemQuery {
     }
 }
 
+impl CurrencyQuery {
+    /// The query as the trade site reads it, at `/search`.
+    #[must_use]
+    pub fn to_json(&self) -> Value {
+        let mut query = json!({ "status": CURRENCY_SELLERS.status(), "type": self.name });
+        if let Some(OffersFloor { orb, amount }) = self.floor {
+            let price = json!({ "option": orb.id(), "min": amount });
+            query["filters"] = json!({ "trade_filters": { "filters": { "price": price } } });
+        }
+        json!({ "query": query, "sort": { "price": "asc" } })
+    }
+}
+
 /// The offers of the item of the currency exchange `want`, paid in Exalted Orbs, or in
 /// Divine Orbs for the Exalted Orb itself, as the links write them.
 #[must_use]
@@ -459,7 +498,7 @@ pub fn exchange(want: &str) -> Value {
     } else {
         "exalted"
     };
-    json!({ "status": EXCHANGE_SELLERS.status(), "have": [have], "want": [want] })
+    json!({ "status": CURRENCY_SELLERS.status(), "have": [have], "want": [want] })
 }
 
 /// The search of the currency exchange `want`, as `/exchange` reads it: the cheapest first.

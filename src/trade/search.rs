@@ -15,13 +15,14 @@ use std::time::{Duration, Instant};
 use super::client::{FETCH_SIZE, TradeClient, TradeError};
 use super::limits::UnreadLimits;
 use super::offers::{ExchangeOffer, ItemOffer};
-use super::query::{Query, SearchKind};
+use super::query::{CurrencyQuery, Query, SearchKind};
 use super::refusal::Refusal;
 use super::transport::{RefusalStatus, Transport};
 use crate::http::HttpError;
 use crate::language::Language;
 use crate::league::League;
 use crate::logging;
+use crate::price::offers_floor::OffersFloor;
 use crate::worker::{OnDrop, Outbox, Waited, Worker};
 
 /// The longest wait for the limits of a fetch asked by the player: a fetch that must wait
@@ -160,7 +161,7 @@ impl NextSearch {
     #[must_use]
     pub fn of(&self, kind: SearchKind) -> Instant {
         match kind {
-            SearchKind::Items => self.items,
+            SearchKind::Items | SearchKind::Currency => self.items,
             SearchKind::Exchange => self.exchange,
         }
     }
@@ -280,6 +281,22 @@ fn latest(first: Order, outbox: &Outbox<SearchEvent, Order>) -> Option<Order> {
     Some(latest)
 }
 
+/// What the log tells of `query`, whose offers were found: how many stat filters were sent, a
+/// search with the lines checked from one without; or the currency, and from what price.
+fn log_text(query: &Query) -> String {
+    match query {
+        Query::Items(query) => format!("stat filters: {}", query.stats.len()),
+        Query::Currency(CurrencyQuery { name, floor }) => {
+            let name = logging::plain(name);
+            match floor {
+                Some(OffersFloor { orb, amount }) => format!("{name} from {amount} {}", orb.id()),
+                None => format!("{name} at any price"),
+            }
+        }
+        Query::Exchange(id) => logging::plain(id),
+    }
+}
+
 /// The client of the searches.
 struct Searches<T> {
     client: TradeClient<T>,
@@ -337,14 +354,13 @@ impl<T: Transport> Searches<T> {
             Order::Search(Search {
                 language,
                 league,
-                query: Query::Items(query),
+                query: query @ (Query::Items(_) | Query::Currency(_)),
             }) => {
                 let search = self.client.search_items(language, &league, &query)?;
-                // The stat filters sent tell a search with the lines checked from one without.
                 log::info!(
-                    "Trade site: {} offers found (stat filters: {})",
+                    "Trade site: {} offers found ({})",
                     search.total,
-                    query.stats.len()
+                    log_text(&query)
                 );
                 // The player never sees a search whose first offers can't be fetched.
                 let (offers, rest) = self.fetch_next(Rest {

@@ -73,21 +73,30 @@ impl History {
         })
     }
 
-    /// The median price of the last `days` days, today included, in Exalted Orbs; none without
-    /// a price among them. Of two in the middle, the lower one: a wrong price is most often too
-    /// high. Of the 4,410 daily prices poe2scout gave for the currencies of Conquerors of
-    /// Wraeclast on 2026-12-29, 29 were five times the median of their week or more, 13 a fifth
-    /// or less.
+    /// The median price of the last `days` days, today included, in Exalted Orbs ([`median`]).
     pub fn median(&self, days: u32) -> Option<f64> {
-        let mut prices: Vec<f64> = self
-            .prices()
-            .filter(|(days_ago, _)| *days_ago < days)
-            .map(|(_, price)| price.exalted)
-            .collect();
-        prices.sort_by(f64::total_cmp);
-        let middle = prices.len().checked_sub(1)? / 2;
-        prices.get(middle).copied()
+        median(
+            self.prices()
+                .map(|(days_ago, price)| (days_ago, price.exalted)),
+            days,
+        )
     }
+}
+
+/// The median of the daily `prices` of the last `days` days, today included, each with how many
+/// days ago it was; none without a price among them. Of two in the middle, the lower one: a wrong
+/// price is most often too high. Of the 4,410 daily prices poe2scout gave for the currencies of
+/// Conquerors of Wraeclast on 2026-12-29, 29 were five times the median of their week or more, 13
+/// a fifth or less.
+pub fn median(prices: impl IntoIterator<Item = (u32, f64)>, days: u32) -> Option<f64> {
+    let mut prices: Vec<f64> = prices
+        .into_iter()
+        .filter(|(days_ago, _)| *days_ago < days)
+        .map(|(_, price)| price)
+        .collect();
+    prices.sort_by(f64::total_cmp);
+    let middle = prices.len().checked_sub(1)? / 2;
+    prices.get(middle).copied()
 }
 
 #[cfg(test)]

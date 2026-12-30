@@ -8,8 +8,7 @@ use serde_json::json;
 
 use super::host;
 use super::query::{
-    self, ItemQuery, Query, RarityFilter, SearchFilters, SearchKind, SearchedBase, Sellers,
-    StateFilters,
+    self, ItemQuery, Query, RarityFilter, SearchFilters, SearchedBase, Sellers, StateFilters,
 };
 use super::search::Search;
 use crate::game_data;
@@ -86,13 +85,6 @@ impl<'a> TradeTarget<'a> {
             Self::Base { base_type } => Some(base_type),
             Self::Unique { .. } | Self::UnidentifiedUnique { .. } | Self::Exchange { .. } => None,
         }
-    }
-
-    /// The kind of the search of the target, which the sellers don't change: that of its
-    /// query, so that the rule stays in [`Self::query`].
-    #[must_use]
-    pub fn kind(&self) -> SearchKind {
-        self.query(Sellers::default()).kind()
     }
 
     /// The search of the target, without filters, among `sellers` for a search of items.
@@ -217,7 +209,7 @@ pub fn searched_tier(item: &Item, base_type: &str) -> Option<u32> {
 pub fn url(language: Language, league: &League, query: &Query) -> String {
     let (page, query) = match query {
         Query::Exchange(id) => ("exchange", json!({ "exchange": query::exchange(id) })),
-        Query::Items(items) => ("search", items.to_json()),
+        Query::Items(_) | Query::Currency(_) => ("search", query.to_json()),
     };
     format!(
         "{}/trade2/{page}/poe2/{}?q={}",
@@ -238,8 +230,8 @@ pub fn offer_url(search: &Search, seller_account: Option<&str>) -> String {
             seller_account: seller_account.map(str::to_owned),
             ..items.clone()
         }),
-        // No tooltip: the offers of the exchange are opened by its page.
-        Query::Exchange(_) => search.query.clone(),
+        // No tooltip: the offers of a currency open nothing.
+        Query::Currency(_) | Query::Exchange(_) => search.query.clone(),
     };
     url(search.language, &search.league, &query)
 }

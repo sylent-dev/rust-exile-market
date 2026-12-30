@@ -15,7 +15,7 @@ use serde::de::DeserializeOwned;
 
 use super::limits::{Hit, Limits, Policy, UnreadLimits};
 use super::offers::{ApiExchange, ApiFetch, ApiSearch, ExchangeOffer, ItemOffer};
-use super::query::{self, ItemQuery, SearchKind};
+use super::query::{self, Query, SearchKind};
 use super::refusal::Refusal;
 use super::transport::{
     self, Answer, Attempt, Guarded, Network, RefusalStatus, Request, Transport,
@@ -141,7 +141,7 @@ impl<T: Transport> TradeClient<T> {
             .since_last_search(now)
             .map_or(now, |since| now + SEARCH_INTERVAL.saturating_sub(since));
         let policies: &[Policy] = match kind {
-            SearchKind::Items => &[Policy::Search, Policy::Fetch],
+            SearchKind::Items | SearchKind::Currency => &[Policy::Search, Policy::Fetch],
             SearchKind::Exchange => &[Policy::Exchange],
         };
         policies
@@ -171,12 +171,13 @@ impl<T: Transport> TradeClient<T> {
         self.ready_at(Policy::Fetch, now)
     }
 
-    /// Searches `query` in `league`, on the trade site of `language`.
+    /// Searches `query`, of items or of a currency among them, in `league`, on the trade site of
+    /// `language`.
     pub fn search_items(
         &mut self,
         language: Language,
         league: &League,
-        query: &ItemQuery,
+        query: &Query,
     ) -> Result<ItemSearch, TradeError> {
         self.check_search(SearchKind::Items)?;
         let request = Request {
