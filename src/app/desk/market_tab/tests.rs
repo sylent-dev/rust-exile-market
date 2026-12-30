@@ -12,6 +12,7 @@ use crate::price::fixtures::price_list;
 use crate::ui::fixtures::{click_frames, drawn_text_shapes, run_frame, wheel};
 use crate::ui::{CATEGORY_TITLE_HEIGHT, MARKET_ROW_HEIGHT};
 
+mod motion;
 mod offers;
 
 /// The height of the search field, over the list.
@@ -24,6 +25,8 @@ struct Tab {
     /// The height of its list.
     height: f32,
     time: f64,
+    /// The time between two frames, in seconds.
+    step: f64,
     /// Why the prices of the league aren't known, if they aren't.
     missing: Option<String>,
     /// What the last frame that asked something asked of the application.
@@ -39,6 +42,8 @@ impl Tab {
             i18n: Translator::new(Language::English),
             height,
             time: 0.0,
+            // Short of the longest click, long enough for the motions to end.
+            step: 0.5,
             missing: None,
             request: None,
         }
@@ -48,8 +53,7 @@ impl Tab {
     /// from top to bottom, those of a row in the order they are drawn: its change, its price, its
     /// name.
     fn frame(&mut self, desk: &mut Desk, events: Vec<Event>) -> Vec<(String, f32)> {
-        // Short of the longest click, long enough for the motions to end.
-        self.time += 0.3;
+        self.time += self.step;
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(
                 Pos2::ZERO,

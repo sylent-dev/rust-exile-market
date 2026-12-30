@@ -40,7 +40,7 @@ What comes next, in the order it is done, one version after the other, then what
   - [ ] **26d6, a currency unfolded in the market** (its split accepted by the owner on 2026-12-30, a stop after each; one hand test, in 26d6d):
     - [x] **26d6a, a currency unfolds**: (1) this split and its two decisions in `specs.md`, the title of an open currency held at the top in the mock-up; (2) what a currency unfolds drawn without an item copied; (3) a row unfolded in the list and in the results, one at a time.
     - [x] **26d6b, its offers**: (1) the offers block without an item copied; (2) the search and the next offers asked from the market; (3) an answer given to the currency that asked, even left since, with its test; its offers kept until another league.
-    - [ ] **26d6c, the motion of a category that opens**, in a file of its own, its computation tested apart from the drawing.
+    - [x] **26d6c, the motion of a category that opens**, in a file of its own, its computation tested apart from the drawing.
     - [ ] **26d6d, the end of the branch**: the guide of both tabs on Linux, whose search of a currency is the first one to confirm the price option `exalted` and the status `online`; Clippy for Windows and macOS; the code review, its fixes, the pull request.
   - [ ] **26d7, the history kept from one launch to the next**.
 - [ ] **26e, the market over the game** (Fable 5.2)

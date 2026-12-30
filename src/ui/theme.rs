@@ -495,6 +495,22 @@ pub mod motion {
     pub const BAR: f32 = 0.32;
     pub const BAR_STEP: f32 = 0.035;
 
+    /// A section of the market that opens, chosen by the owner among twelve on 2026-12-29 (`MK_LIFT`
+    /// in the mock-up): the whole motion, its title, the room of its rows, a row, and how long after
+    /// the one before it a row starts at most. The section left folds in [`OPEN`].
+    pub const SECTION: f32 = 0.46;
+    pub const SECTION_TITLE: f32 = 0.32;
+    pub const SECTION_ROOM: f32 = 0.26;
+    pub const SECTION_ROW: f32 = 0.28;
+    pub const SECTION_ROW_STEP: f32 = 0.016;
+
+    /// How far a motion of `duration` is `since` its start, from 0 to 1: it starts fast and slows
+    /// down at its end, less than [`slowing`] (a cubic ease-out, `mkOut` in the mock-up).
+    #[must_use]
+    pub fn eased_out(since: f32, duration: f32) -> f32 {
+        egui::emath::easing::cubic_out((since / duration).clamp(0.0, 1.0))
+    }
+
     /// A motion that starts fast and slows down at its end, without overshooting: the
     /// `cubic-bezier(.22, 1, .36, 1)` of the mock-up, close to a quintic ease-out.
     #[must_use]

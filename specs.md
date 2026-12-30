@@ -92,7 +92,7 @@ The single source of truth of the interface is the mock-up [docs/mockups/narrow-
 - **The icons of the offers move under the pointer**, in about 0.2 s with a slight overshoot: search grows by 15 %, refresh by 12 % with a quarter turn, the chevron of more offers slides down by 2 px.
 - **The buttons at the bottom of the tooltip of an offer** (owner, 2026-11-28): their label grows by 4 %, without a change of shade; the bolt of an offer of instant buyout lights up while **Check on trade** is under the pointer.
 - **What slides**, the mark under the tab of the settings and the white pill of the log in the bug report, takes 0.22 s and slows down at its end, without an overshoot (owner, 2026-11-04).
-- **A category of the market opens** in 0.46 s, its title first, then its rows one after the other, and the bars of a currency rise in 0.3 s, both slowing down at their end (owner, 2026-12-29).
+- **A category of the market opens** in 0.46 s, its title first, then its rows one after the other, while the one left folds in 0.15 s, and the bars of a currency rise in 0.3 s, both slowing down at their end (owner, 2026-12-29).
 - **The veil over the game** shows and goes at once: a fade would draw its window several times (owner, 2026-12-20).
 - **The keyboard focus** has no design of its own, the default of the toolkit is kept.
 

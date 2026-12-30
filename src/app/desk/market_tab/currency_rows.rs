@@ -3,17 +3,19 @@
 
 use std::time::{Instant, SystemTime};
 
-use egui::{Rect, Ui};
+use egui::{Rect, Ui, vec2};
 
 use super::Clicked;
+use super::moving::LeftSection;
 use crate::app::desk::Desk;
 use crate::app::item_view::shown_league;
 use crate::exchange_currencies::ExchangeCurrency;
 use crate::i18n::Translator;
 use crate::price::fixed::NoFixedPrice;
+use crate::ui::list::{self, Fold};
 use crate::ui::{
-    self, MARKET_ROW_HEIGHT, MarketRow, OffersAction, OffersBlock, RowState, SearchHelp,
-    ShownLeague, UnfoldedCurrency, list,
+    self, CATEGORY_TITLE_HEIGHT, MARKET_ROW_HEIGHT, MarketRow, OffersAction, OffersBlock,
+    RisingRow, RowState, SearchHelp, SectionMotion, ShownLeague, UnfoldedCurrency,
 };
 
 /// The currency unfolded, one at a time.
@@ -40,18 +42,30 @@ pub(super) struct ClickedRow {
     pub(super) scroll_to: f32,
 }
 
+/// How the rows of a section that opens rise.
+#[derive(Debug, Clone, Copy)]
+struct Rising {
+    motion: SectionMotion,
+    /// How many of them the list has room for.
+    in_view: f32,
+}
+
 /// The rows of a list, one gray out of two, drawn one after the other.
 pub(super) struct CurrencyRows<'a> {
-    /// The prices, the offers and the currency unfolded.
+    /// The prices and the offers.
     desk: &'a Desk,
     league: ShownLeague<'a>,
+    /// The currency unfolded, in these rows or not.
+    open: Option<OpenCurrency>,
     i18n: &'a Translator,
     /// The top of the list, which scrolls, and what is in view of it.
     list_top: f32,
     view: Rect,
+    /// How they rise, in a section that opens.
+    rising: Option<Rising>,
     /// How many were drawn, those out of view among them.
     drawn: usize,
-    /// The height of what is unfolded over the next one.
+    /// The height of what is unfolded over the next one, and of the section that folds over it.
     unfolded: f32,
     clicked: Option<Clicked>,
 }
@@ -63,9 +77,11 @@ impl<'a> CurrencyRows<'a> {
         Self {
             desk,
             league: shown_league(session, session.prices_state(SystemTime::now())),
+            open: desk.market.open_currency,
             i18n,
             list_top: ui.cursor().top(),
             view: ui.clip_rect(),
+            rising: None,
             drawn: 0,
             unfolded: 0.0,
             clicked: None,
@@ -77,9 +93,12 @@ impl<'a> CurrencyRows<'a> {
         let mut state = RowState::Folded {
             is_even: self.drawn.is_multiple_of(2),
         };
+        let rise = self.rising.map_or(RisingRow::ARRIVED, |rising| {
+            rising.motion.row(self.drawn, rising.in_view)
+        });
         self.drawn += 1;
         let mut row = list::allocate_row(ui, MARKET_ROW_HEIGHT);
-        let open = self.open().filter(|open| open.is(currency));
+        let open = self.open.filter(|open| open.is(currency));
         if open.is_none() && !ui.is_rect_visible(row) {
             return;
         }
@@ -107,7 +126,11 @@ impl<'a> CurrencyRows<'a> {
             snapshot,
             i18n: self.i18n,
         };
-        let show = |ui: &mut Ui| market_row.show(ui, row, state);
+        row = row.translate(vec2(0.0, rise.under));
+        let show = |ui: &mut Ui| {
+            ui.multiply_opacity(rise.opacity);
+            market_row.show(ui, row, state)
+        };
         if ui.push_id(&currency.id, show).inner {
             self.clicked = Some(Clicked::Row(ClickedRow {
                 currency,
@@ -116,9 +139,65 @@ impl<'a> CurrencyRows<'a> {
         }
     }
 
-    /// The currency unfolded, in these rows or not.
-    fn open(&self) -> Option<OpenCurrency> {
-        self.desk.market.open_currency
+    /// Draws the rows of the `currencies` of the open section, under its title.
+    pub(super) fn show_section(&mut self, ui: &mut Ui, currencies: &[&'static ExchangeCurrency]) {
+        list::under_title(ui, CATEGORY_TITLE_HEIGHT, |ui| {
+            for currency in currencies {
+                self.show(ui, currency);
+            }
+        });
+        list::allocate_row(ui, list::GAP);
+    }
+
+    /// Draws the rows of the `currencies` of the section that opens, at this moment of its `motion`:
+    /// the room they have so far, where each one rises to its place.
+    pub(super) fn rise(
+        &mut self,
+        ui: &mut Ui,
+        currencies: &[&'static ExchangeCurrency],
+        motion: SectionMotion,
+    ) {
+        #[expect(clippy::cast_precision_loss, reason = "the currencies of a category")]
+        let height = currencies.len() as f32 * MARKET_ROW_HEIGHT;
+        let view = self.view.height();
+        self.rising = Some(Rising {
+            motion,
+            in_view: (height.min(view) / MARKET_ROW_HEIGHT).ceil(),
+        });
+        let fold = Fold {
+            hidden: 0.0,
+            height: motion.unrolled((height + list::GAP).min(view)),
+        };
+        list::folded(ui, fold, |ui| {
+            let width = ui.available_width();
+            ui::fill_dark(
+                ui,
+                Rect::from_min_size(ui.cursor().min, vec2(width, height)),
+            );
+            for currency in currencies {
+                self.show(ui, currency);
+            }
+        });
+    }
+
+    /// Draws what shows of the section `left` at this moment of its `motion`, over the next rows or
+    /// under them; a click in it does nothing any more.
+    pub(super) fn fold_away(&mut self, ui: &mut Ui, left: &LeftSection, motion: SectionMotion) {
+        let fold = Fold {
+            height: motion.folded(left.rows.fold.height),
+            ..left.rows.fold
+        };
+        // The section that opens may have the same currencies.
+        ui.push_id("left", |ui| {
+            list::folded(ui, fold, |ui| {
+                let mut rows = Self::new(ui, self.desk, self.i18n);
+                rows.open = left.open_currency;
+                for currency in &left.currencies {
+                    rows.show(ui, currency);
+                }
+            });
+        });
+        self.unfolded += fold.height;
     }
 
     /// The block of the offers of `currency`; none for one that can't be searched.
@@ -148,7 +227,7 @@ impl<'a> CurrencyRows<'a> {
         let top = ui.clip_rect().top();
         self.clicked = list::under_title(ui, MARKET_ROW_HEIGHT, add).map(Clicked::Offers);
         let gap = list::allocate_row(ui, list::GAP);
-        ui::fill_gap(ui, gap);
+        ui::fill_dark(ui, gap);
         self.unfolded = gap.bottom() - row.bottom();
         list::held_title(row, top, gap.bottom())
     }
@@ -159,7 +238,7 @@ impl<'a> CurrencyRows<'a> {
         let Clicked::Row(mut clicked) = self.clicked? else {
             return self.clicked;
         };
-        if self.open().is_some_and(|open| open.is(clicked.currency)) {
+        if self.open.is_some_and(|open| open.is(clicked.currency)) {
             // Folded, the list may end before: it would jump back from there.
             let end = bottom - self.unfolded - self.view.height();
             clicked.scroll_to = clicked.scroll_to.min(end.max(title_top) - self.list_top);

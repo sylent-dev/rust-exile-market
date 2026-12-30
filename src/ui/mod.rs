@@ -34,6 +34,7 @@ mod relief;
 mod requirements;
 mod resize_edges;
 mod search_field;
+mod section_motion;
 mod settings_panel;
 mod status_bar;
 mod theme;
@@ -62,6 +63,7 @@ pub use offers_block::{ComparedItem, OffersAction, OffersBlock, SearchHelp};
 pub use price_block::{BlockPrice, PriceBlock, ShownLeague};
 pub use resize_edges::ResizeEdges;
 pub use search_field::SearchField;
+pub use section_motion::{RisingRow, SectionMotion};
 pub use settings_panel::{SettingsAction, SettingsPanel, SettingsTab};
 pub use status_bar::{KeyboardOwner, StatusBar, TradeStatus};
 pub use title_bar::{TitleBar, TitleBarAction};
@@ -71,9 +73,10 @@ pub use warning_band::WarningBand;
 /// The height of a row of the item history.
 pub const HISTORY_ROW_HEIGHT: f32 = title_row::HEIGHT;
 
-/// Fills `rect`, the space that closes what an open row unfolds ([`list::GAP`]): darker than the row
-/// after it, whose ground may be that of the offers above.
-pub fn fill_gap(ui: &egui::Ui, rect: egui::Rect) {
+/// Fills `rect` darker than the rows of a list: the space that closes what an open row unfolds
+/// ([`list::GAP`]), whose ground may be that of the row after it, and what the rows of a section rise
+/// over.
+pub fn fill_dark(ui: &egui::Ui, rect: egui::Rect) {
     ui.painter().rect_filled(rect, 0.0, theme::color::BAND_A);
 }
 

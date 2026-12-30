@@ -1,7 +1,7 @@
 //! What the lists of the main window share, the item history and the market: rows one under the other,
 //! the title of what is open held at the top while its content scrolls under it.
 
-use egui::{Frame, Label, Margin, Rect, RichText, Sense, Ui, pos2, vec2};
+use egui::{Frame, Label, Margin, Rect, RichText, Sense, Ui, UiBuilder, pos2, vec2};
 
 use super::theme::{color, size, text};
 use super::widgets;
@@ -71,6 +71,43 @@ pub fn under_title<R>(ui: &mut Ui, title_height: f32, add: impl FnOnce(&mut Ui) 
     .inner
 }
 
+/// What shows of the rows under a title.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fold {
+    /// The first ones left out, scrolled out under the title.
+    pub hidden: f32,
+    /// What shows after them.
+    pub height: f32,
+}
+
+impl Fold {
+    /// What shows in `view` of the rows between the title at `row` and `bottom`, that title held at
+    /// the top while they scroll under it.
+    #[must_use]
+    pub fn in_view(row: Rect, bottom: f32, view: Rect) -> Self {
+        let whole = (bottom - row.bottom()).max(0.0);
+        let hidden = (view.top() - row.top()).clamp(0.0, whole);
+        Self {
+            hidden,
+            height: (whole - hidden).min(view.height()),
+        }
+    }
+}
+
+/// Draws by `add` the rows under a title that opens or folds, what shows of them in `fold` alone, if
+/// anything.
+pub fn folded(ui: &mut Ui, fold: Fold, add: impl FnOnce(&mut Ui)) {
+    if fold.height <= 0.0 {
+        return;
+    }
+    let room = allocate_row(ui, fold.height);
+    let rows = room.translate(vec2(0.0, -fold.hidden));
+    // Its widgets are those of `under_title`, so that a click may start in the motion and end after.
+    let mut ui = ui.new_child(UiBuilder::new().max_rect(rows));
+    ui.set_clip_rect(room.intersect(ui.clip_rect()));
+    add(&mut ui);
+}
+
 /// Where the title at `row` is drawn: held at `top`, the top of what is in view, while its content
 /// scrolls under it, until they end at `bottom`.
 #[must_use]
@@ -84,9 +121,40 @@ pub fn held_title(row: Rect, top: f32, bottom: f32) -> Rect {
 mod tests {
     use super::*;
 
+    /// A title whose top is at `top`.
+    fn row(top: f32) -> Rect {
+        Rect::from_min_size(pos2(0.0, top), vec2(420.0, 46.0))
+    }
+
+    #[test]
+    fn what_shows_of_the_rows_under_a_title_leaves_out_those_scrolled_under_it() {
+        let view = Rect::from_min_size(pos2(0.0, 100.0), vec2(420.0, 600.0));
+        let fold = |top, bottom| Fold::in_view(row(top), bottom, view);
+
+        let whole = Fold {
+            hidden: 0.0,
+            height: 200.0,
+        };
+        assert_eq!(fold(150.0, 396.0), whole);
+        // Its title held at the top, 80 points over its place.
+        let scrolled = Fold {
+            hidden: 80.0,
+            height: 120.0,
+        };
+        assert_eq!(fold(20.0, 266.0), scrolled);
+        // As high as the list at most, and all scrolled out.
+        assert_eq!(fold(150.0, 5000.0).height, 600.0);
+        assert_eq!(
+            fold(-300.0, -54.0),
+            Fold {
+                hidden: 200.0,
+                height: 0.0
+            }
+        );
+    }
+
     #[test]
     fn a_title_stays_at_the_top_until_its_content_ends() {
-        let row = |top| Rect::from_min_size(pos2(0.0, top), vec2(420.0, 46.0));
         let title = |top, bottom| held_title(row(top), 100.0, bottom).top();
         let close = |one: f32, other: f32| (one - other).abs() < f32::EPSILON;
 

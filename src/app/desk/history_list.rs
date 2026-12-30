@@ -74,7 +74,7 @@ impl Desk {
                 request =
                     list::under_title(ui, HISTORY_ROW_HEIGHT, |ui| self.blocks(ui, i18n, around));
                 let gap = list::allocate_row(ui, list::GAP);
-                ui::fill_gap(ui, gap);
+                ui::fill_dark(ui, gap);
                 row = list::held_title(row, view.top(), gap.bottom());
             }
             if !ui.is_rect_visible(row) {

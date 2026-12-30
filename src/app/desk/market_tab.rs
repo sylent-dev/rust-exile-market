@@ -15,12 +15,14 @@ use crate::price::currency_search::Found;
 use crate::price::{Orb, PriceList};
 use crate::ui::{MarketSection, MissingPrices, OffersAction, SearchField, list};
 use currency_rows::{ClickedRow, CurrencyRows, OpenCurrency};
+use moving::{LeftSection, Moving};
 use offers::MarketOffers;
 use rows::MarketRows;
 use search::Search;
 use sections::{ClickedTitle, sections, titles_height};
 
 mod currency_rows;
+mod moving;
 mod offers;
 mod rows;
 mod search;
@@ -41,8 +43,17 @@ pub(super) struct Market {
     /// The currency unfolded among those of the open section, or among the results of the search.
     open_currency: Option<OpenCurrency>,
     offers: MarketOffers,
-    /// Where the list scrolls to at the next frame.
-    scroll_to: Option<f32>,
+    /// None while the player alone scrolls the list.
+    scroll: Option<Scroll>,
+}
+
+/// What scrolls the list.
+#[derive(Debug)]
+enum Scroll {
+    /// At the next frame, to this place, in points from the top.
+    To(f32),
+    /// Until its end, the motion of the title clicked.
+    With(Moving),
 }
 
 impl Default for Market {
@@ -54,7 +65,7 @@ impl Default for Market {
             clicked_at: 0.0,
             open_currency: None,
             offers: MarketOffers::default(),
-            scroll_to: None,
+            scroll: None,
         }
     }
 }
@@ -91,7 +102,31 @@ impl Market {
         self.open_currency = None;
         let open = self.open_section.filter(|_| !self.search.is_on());
         let place = open.and_then(|open| sections(language).position(|section| section == open));
-        self.scroll_to = Some(titles_height(place.unwrap_or(0)));
+        self.scroll = Some(Scroll::To(titles_height(place.unwrap_or(0))));
+    }
+
+    /// The title that moves, if any.
+    fn moving(&self) -> Option<&Moving> {
+        match self.scroll.as_ref()? {
+            Scroll::To(_) => None,
+            Scroll::With(moving) => Some(moving),
+        }
+    }
+
+    /// Where the list scrolls to in the frame of `now`, in points from its top; a motion that is over
+    /// ends there.
+    fn scroll_at(&mut self, now: f64) -> Option<f32> {
+        let (place, is_last) = match self.scroll.as_ref()? {
+            Scroll::To(place) => (*place, true),
+            Scroll::With(moving) => {
+                let motion = moving.motion(now);
+                (moving.scroll_to(motion), motion.is_over())
+            }
+        };
+        if is_last {
+            self.scroll = None;
+        }
+        Some(place)
     }
 
     /// Follows the `prices` of the league: the rows and what the search finds keep their place while
@@ -126,27 +161,39 @@ impl Market {
                 since: Instant::now(),
             })
         };
-        self.scroll_to = Some(clicked.scroll_to);
+        self.scroll = Some(Scroll::To(clicked.scroll_to));
     }
 
-    /// Opens the section of the title `clicked`, which goes up to the top of the list, wherever it
-    /// was, or folds it: its title goes back to where it was clicked.
-    fn toggle_section(&mut self, clicked: ClickedTitle) {
+    /// Opens the section of the title `clicked` at `now`, in seconds of `egui::InputState::time`: it
+    /// goes up to the top of the list, wherever it was. Or folds it: its title goes back to where it
+    /// was clicked.
+    fn toggle_section(&mut self, clicked: ClickedTitle, now: f64) {
+        let left = self.open_section.zip(clicked.open);
+        let left = left.map(|(section, rows)| LeftSection {
+            rows,
+            currencies: self.currencies(section),
+            open_currency: self.open_currency,
+        });
         self.open_currency = None;
-        // One section is open at a time: those over it are folded, or about to be.
-        let top = titles_height(clicked.place);
-        let scroll_to = if self.open_section == Some(clicked.section) {
+        let to = if self.open_section == Some(clicked.section) {
             self.open_section = None;
             // Without its rows, the list may end before: it would jump back from there.
+            let top = titles_height(clicked.place);
             let last = titles_height(clicked.count) - clicked.view;
-            (top - self.clicked_at).min(last)
+            top - (top - self.clicked_at).min(last).max(0.0)
         } else {
             self.open_section = Some(clicked.section);
             self.clicked_at = clicked.in_view;
             self.rows.renew();
-            top
+            0.0
         };
-        self.scroll_to = Some(scroll_to.max(0.0));
+        self.scroll = Some(Scroll::With(Moving {
+            clicked_at: now,
+            place: clicked.place,
+            from: clicked.in_view,
+            to,
+            left,
+        }));
     }
 }
 
@@ -171,15 +218,18 @@ impl Desk {
         if let Some(prices) = self.session.complete_prices() {
             self.market.follow(prices, i18n.language());
         }
-        let scroll_to = self.market.scroll_to.take();
+        let now = ui.input(|input| input.time);
+        let scroll_to = self.market.scroll_at(now);
         let (clicked, _) = list::show(ui, scroll_to, |ui| match self.market.search.found() {
             Some(found) => self.results(ui, found, i18n),
             None => self.sections(ui, i18n),
         });
+        if clicked.is_some() || self.market.moving().is_some() {
+            ui.ctx().request_repaint();
+        }
         let clicked = clicked?;
-        ui.ctx().request_repaint();
         match clicked {
-            Clicked::Title(title) => self.market.toggle_section(title),
+            Clicked::Title(title) => self.market.toggle_section(title, now),
             Clicked::Row(row) => self.market.toggle_currency(row),
             Clicked::Offers(action) => return self.act_on_offers(action, Instant::now()),
         }

@@ -45,8 +45,7 @@ fn heights(prices: [Option<f64>; DAYS as usize]) -> [Option<f32>; DAYS as usize]
 /// little after the one before it, fast, then slows down.
 fn risen(column: u8, since_shown: Duration) -> f32 {
     let start = f32::from(column) * motion::BAR_STEP;
-    let through = ((since_shown.as_secs_f32() - start) / motion::BAR).clamp(0.0, 1.0);
-    1.0 - (1.0 - through).powi(3)
+    motion::eased_out(since_shown.as_secs_f32() - start, motion::BAR)
 }
 
 /// The bars of the days of a currency.
