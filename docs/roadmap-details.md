@@ -18,9 +18,8 @@ What it changes: a Ctrl+D on an empty cell opens nothing today, the copy waited 
 
 The skill gems, which no currency list prices, are out of it ([backlog.md](../backlog.md), Features; 26f until 2026-12-24).
 
-After 26c, under way in the [roadmap](../roadmap.md), two sub-steps, each split again at its start, their hand tests counted then (the opening over the game is tried in each setup of the players):
+After 26d, under way in the [roadmap](../roadmap.md), one sub-step, split again at its start, its hand tests counted then (the opening over the game is tried in each setup of the players):
 
-- **26d, the tabs Item History and Market of the main window** (model: Opus 5.6), the history of 50 items kept from one launch to the next in a sub-step of its own ([Technical choices](technical-choices.md#item-history-step-26d)); the block of a currency copied in the window over the game too, the words that count trades, and the link to the exchange page of the trade site, which goes with its code.
 - **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own (two keys of the application are never the same: refused in the settings, before any grab); the one shorter line of the status bar, for a field edited and an item on a single screen too, with the hand tests that quote the earlier ones.
 
 ## 21a, the Windows executable signed

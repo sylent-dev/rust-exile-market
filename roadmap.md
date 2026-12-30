@@ -22,13 +22,20 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26b2, the mock-up of the tabs Item History and Market** (#388).
   - [x] **26b3, the mock-up of the window over the game** (#389).
   - [x] **26b4, a copied currency** (#389).
-- [x] **26c, the search of the currencies** (#393, #394).
+- [x] **26c, the search of the currencies** (#393 to #395).
   - [x] **26c1, the days of a price** (#393).
   - [x] **26c2, the categories** (#393).
   - [x] **26c3, the search** (#394).
   - [x] **26c4, the price of a row** (#394).
-  - [x] **26c5, the offers of a currency among the items** (Opus 5.6; owner, 2026-12-30; its own pull request, one code review, no hand test): the trade site refuses the searches of its currency exchange sent without an account, and answers those of the same currency among the items. After the approval of the mock-up: (1) the search by its name, in the orb its price reads best in, from half that price; (2) its rows, the price of one and the size of the stack; (3) the search of the currency exchange taken out, its page still opened by Check on trade.
-- [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6)
+  - [x] **26c5, the offers of a currency among the items** (#395).
+- [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6; its split of 2026-12-30 accepted by the owner; four pull requests, one code review each, the first on Fable 5.2 for the guardrails of the trade site; one hand test, a short guide of both tabs): nothing half built is on `main` between two of them, the band of the tabs coming with the market.
+  - [ ] **26d1, an answer goes to the item that asked for it**: (1) `src/session.rs` split, the item shown and what the trade site can do with it in files of their own; (2) the gate of the searches (the waits, the order awaited, the refusals) apart from the offers of one item, so that a search left before its answer keeps it.
+  - [ ] **26d2, the block of a currency copied**, in both windows: (1) the bars of its 7 days; (2) its price in the other orbs, its volume, its stack; (3) Check on trade and the page of the currency exchange taken out for a currency, and the words that count trades.
+  - [ ] **26d3, 50 items remembered** instead of 10, with the time and the price of their copy.
+  - [ ] **26d4, the list of Item History**: first the mock-up of an item that can't be read and of an item without its offers after a launch; then the rows, the item unfolded in place, Clear history and Undo.
+  - [ ] **26d5, the tabs and the list of the market**: the search, Popular, the categories, the tooltips.
+  - [ ] **26d6, a currency unfolded in the market**: its offers, and the motion of a category that opens.
+  - [ ] **26d7, the history kept from one launch to the next**.
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0**, then **Release v0.7.0** (Opus 5.6)
 - [ ] **The post on Reddit** (the owner; one big shot, with the window that closes by itself and the market: owner, 2026-12-19 and 2026-12-24)

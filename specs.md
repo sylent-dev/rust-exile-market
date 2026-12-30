@@ -226,7 +226,9 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 #### Item History
 
 - **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone. An item to estimate, not searched yet, reads "Not searched".
-- **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters. Not the offers, out of date by then.
+- **The price is that of the copy** (owner, 2026-12-30), for a unique as for a currency, or the first one known after it: the age on the row tells when, and a new copy or a new search brings it up to date.
+  - **Another league chosen** prices the open item again; the others keep the price of their copy, without a word on their league (owner, 2026-12-30).
+- **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
 - **A currency** unfolds as in the Market tab, with its price, its days and its volume at the time of the copy.
@@ -242,7 +244,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **The categories**: Currency, the most looked at, then the others from A to Z in the language of the player (owner, 2026-12-29): Abyss, Atziri's Temple, Breach, Conquerors, Delirium, Essences, Expedition (with Verisium), Fragments, Idols, Lineage Gems, Ritual, Runes, Soul Cores and Uncut Gems.
 - **The title of a category**: its name on one gray out of two, into which fades a band of the art of its mechanic, on the right ([Images](docs/images.md)).
 - **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked (owner, 2026-12-29).
-- **A category open** shows its currencies from the most exchanged, without a sort menu: the units exchanged in the last hour, at the median price of the last 7 days, so that one wrong price moves no row (owner, 2026-12-29). The rows keep their place when the prices refresh, until it is opened again, so that none moves under a click (owner, 2026-12-29).
+- **A category open** shows its currencies from the most exchanged, without a sort menu: the units exchanged in the last hour, at the median price of the last 7 days, so that one wrong price moves no row (owner, 2026-12-29). The rows keep their place when the prices refresh, until it is opened again, so that none moves under a click (owner, 2026-12-29); the results of a search too, until the text changes (owner, 2026-12-30).
 - **The search**, "Search a currency or a category", a flat band as wide as the window, looks in every category, and its results take the place of the list. It finds a name whatever the accents, the case and the punctuation ("jewellers" finds the Jeweller's Orbs), but two words that a hyphen or a French apostrophe separates are typed apart: "uul netol", not "uulnetol".
   - **Their order**: the names that start with the text typed, then those with a word that does, then the others, a name found in the other language among them, each from the most exchanged.
   - **A category** (owner, 2026-12-29), found by the start of a word of its name, in either language: the rest of its currencies come after the names, under its own in weak text. No currency of Ritual or Delirium has the name of its category in its own, and a single one of Abyss.
@@ -714,7 +716,7 @@ The price-check hotkey starts the first search of the item it copies, so that th
 
 - **No offer**: "No offer with these filters." ("No offer online with these filters." when every seller searched is online or away), then "Uncheck a stat or lower a minimum, then search again.", only when none is left to fetch. For a currency, which has no filter: "No offer online near its price." alone, cheaper ones being left out, or "No offer online for this item." when it has no price (owner, 2026-12-30).
 - **An item copied again** among the last 10 ([Item detection](#item-detection)) shows its last offers, with their age ("searched 5m ago"), and the double chevron loads the next ones of its own search, even after the search of another item; fewer come when the trade site withdrew some since.
-  - A search left before its answer came, failed or refused isn't kept: the item comes back as before its first search, the waiting time still counted.
+  - A search left before its answer came keeps it, for the item that asked. One that failed or was refused isn't kept: the item comes back as before its first search, the waiting time still counted.
   - The offers of every item are forgotten when the league changes.
 - **An unidentified unique**: "Identify the item to search its offers.", without a search block, its offers being searched by the name it doesn't show yet.
 
