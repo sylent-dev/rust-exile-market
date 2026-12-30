@@ -184,9 +184,10 @@ fn the_hardcore_league_is_told() {
 
 #[test]
 fn the_address_opens_the_form_with_its_fields_filled() {
-    let item = JoinedItem {
+    let item = ReportedItem {
         text: "Item Class: Belts\nRarity: Unique\nHeadhunter\nHeavy Belt".to_owned(),
         name: Some("Headhunter".to_owned()),
+        is_joined: true,
     };
     let report = Report::new(
         "Exile Market 0.1.0".to_owned(),
@@ -232,9 +233,10 @@ fn the_address_keeps_the_last_lines_of_the_log_that_fit() {
 
 #[test]
 fn leaving_the_item_out_leaves_room_for_more_lines_of_the_log() {
-    let item = JoinedItem {
+    let item = ReportedItem {
         text: "Item Class: Belts\n".repeat(60),
         name: Some("Headhunter".to_owned()),
+        is_joined: true,
     };
     let mut report = Report::new("Exile Market 0.1.0".to_owned(), Some(item), Some(log(500)));
     let with_item = report.log_sent().expect("log").len();
@@ -246,14 +248,34 @@ fn leaving_the_item_out_leaves_room_for_more_lines_of_the_log() {
 }
 
 #[test]
+fn an_item_left_out_from_the_start_is_sent_once_the_player_joins_it() {
+    let item = ReportedItem {
+        text: "Item Class: Belts".to_owned(),
+        name: Some("Headhunter".to_owned()),
+        is_joined: false,
+    };
+    let mut report = Report::new("Exile Market 0.1.0".to_owned(), Some(item), None);
+    assert!(!report.joins_item() && !report.sends_item());
+    assert_eq!(field(report.address(), "item"), None);
+
+    report.join_item(true);
+
+    assert_eq!(
+        field(report.address(), "item").as_deref(),
+        Some("Item Class: Belts")
+    );
+}
+
+#[test]
 fn an_item_too_long_for_the_address_keeps_its_first_lines() {
     let text = (0..400)
         .map(|index| format!("+{index} to maximum Life"))
         .collect::<Vec<_>>()
         .join("\n");
-    let item = JoinedItem {
+    let item = ReportedItem {
         text: text.clone(),
         name: None,
+        is_joined: true,
     };
     let report = Report::new("Exile Market 0.1.0".to_owned(), Some(item), Some(log(10)));
     let sent = field(report.address(), "item").expect("item");
@@ -316,9 +338,10 @@ fn the_address_keeps_the_characters_a_query_may_hold() {
 
 #[test]
 fn an_item_that_doesnt_fit_at_all_isnt_sent() {
-    let item = JoinedItem {
+    let item = ReportedItem {
         text: "x".repeat(ADDRESS_BUDGET),
         name: Some("Headhunter".to_owned()),
+        is_joined: true,
     };
     let report = Report::new("Exile Market 0.1.0".to_owned(), Some(item), Some(log(3)));
 

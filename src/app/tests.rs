@@ -56,6 +56,16 @@ fn the_state_of_the_clipboard_keeps_the_view_and_the_tab() {
     assert_eq!(tab, MainTab::Market);
 }
 
+/// The item is that of another tab; the window over the game shows its own, whatever the tab.
+#[test]
+fn a_bug_report_opened_from_the_market_leaves_the_item_out() {
+    assert!(!joins_item(Window::Main, MainTab::Market));
+    assert!(joins_item(Window::Main, MainTab::ItemHistory));
+    for tab in [MainTab::ItemHistory, MainTab::Market] {
+        assert!(joins_item(Window::OverTheGame, tab), "{tab:?}");
+    }
+}
+
 #[test]
 fn the_application_quits_when_the_game_closes_once_close_with_the_game_is_checked() {
     use game_window::Change;

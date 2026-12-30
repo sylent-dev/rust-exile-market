@@ -78,13 +78,21 @@ pub struct GameOnlySettings {
     pub hotkey: HotkeySetting,
 }
 
-/// The item the window shows, which the report may join.
+/// The item the player most likely reports, which the report may join.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct JoinedItem {
+pub struct ReportedItem {
     /// Its text as copied from the game.
     pub text: String,
     /// Its name, as the window shows it; none for an item that couldn't be read.
     pub name: Option<String>,
+    /// Whether the report joins it: its checkbox.
+    pub is_joined: bool,
+}
+
+/// What the report sends of the `item`; nothing when the player leaves it out.
+fn joined_text(item: Option<&ReportedItem>) -> Option<&str> {
+    let joined = item.filter(|item| item.is_joined)?;
+    Some(&joined.text)
 }
 
 /// The session whose log the report sends, one at a time: both would halve the lines of each in
@@ -99,14 +107,13 @@ pub enum LogSession {
 #[derive(Debug, Clone)]
 pub struct Report {
     summary: String,
-    item: Option<JoinedItem>,
+    item: Option<ReportedItem>,
     /// The log of this session; none when it can't be read.
     log: Option<Vec<LogLine>>,
     /// The log of the previous session; none in the first session, when it couldn't be kept at
     /// the start, when it is empty, or when it can't be read.
     previous_log: Option<Vec<LogLine>>,
     session: LogSession,
-    join_item: bool,
     /// The session whose log the player copied last.
     copied: Option<LogSession>,
     /// The session whose log the system refused last.
@@ -130,10 +137,9 @@ struct Sent {
 
 impl Report {
     /// The report, with the system read now, the log of this session and the one of the previous
-    /// session, chosen at once when that session ended without closing (a crash); the item joined
-    /// by default.
+    /// session, chosen at once when that session ended without closing (a crash).
     #[must_use]
-    pub fn read(facts: &Facts<'_>, item: Option<JoinedItem>) -> Self {
+    pub fn read(facts: &Facts<'_>, item: Option<ReportedItem>) -> Self {
         let home = BaseDirs::new().map(|directories| directories.home_dir().display().to_string());
         let short = |log: String| short_log::short_lines(&log, home.as_deref());
         let report = Self::new(
@@ -167,11 +173,11 @@ impl Report {
     }
 
     /// The report of `summary`, `item` and `log`, the log of this session, without the log of the
-    /// previous one; the item joined by default.
-    fn new(summary: String, item: Option<JoinedItem>, log: Option<Vec<LogLine>>) -> Self {
+    /// previous one.
+    fn new(summary: String, item: Option<ReportedItem>, log: Option<Vec<LogLine>>) -> Self {
         let sent = sent(
             &summary,
-            item.as_ref().map(|item| item.text.as_str()),
+            joined_text(item.as_ref()),
             log.as_deref().unwrap_or_default(),
             ADDRESS_BUDGET,
         );
@@ -181,7 +187,6 @@ impl Report {
             log,
             previous_log: None,
             session: LogSession::This,
-            join_item: true,
             copied: None,
             copy_failed: None,
             sent,
@@ -211,14 +216,14 @@ impl Report {
 
     /// The item the window shows, if any.
     #[must_use]
-    pub fn item(&self) -> Option<&JoinedItem> {
+    pub fn item(&self) -> Option<&ReportedItem> {
         self.item.as_ref()
     }
 
     /// Whether the player joins the item shown to the report: its checkbox.
     #[must_use]
     pub fn joins_item(&self) -> bool {
-        self.join_item && self.item.is_some()
+        self.item.as_ref().is_some_and(|item| item.is_joined)
     }
 
     /// Whether the address holds the item, or its first lines.
@@ -249,7 +254,9 @@ impl Report {
     /// Joins the item shown to the report, or leaves it out; the lines of the log that fit
     /// change with it.
     pub fn join_item(&mut self, join: bool) {
-        self.join_item = join;
+        if let Some(item) = &mut self.item {
+            item.is_joined = join;
+        }
         self.send();
     }
 
@@ -271,10 +278,7 @@ impl Report {
     fn send(&mut self) {
         self.sent = sent(
             &self.summary,
-            self.item
-                .as_ref()
-                .filter(|_| self.join_item)
-                .map(|item| item.text.as_str()),
+            joined_text(self.item.as_ref()),
             self.log().unwrap_or_default(),
             ADDRESS_BUDGET,
         );

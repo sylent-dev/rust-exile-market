@@ -16,7 +16,7 @@ use egui::{Context, Key, OpenUrl, Ui, ViewportCommand};
 use self::desk::{Desk, DeskRequest, DrawnItem, EMPTY_HEIGHT, Surroundings};
 use self::open_lists::{OpenList, OpenLists};
 use self::overlay_window::OverlayWindow;
-use crate::bug_report::{Facts, GameOnlySettings, JoinedItem, LogSession, Report};
+use crate::bug_report::{Facts, GameOnlySettings, LogSession, Report, ReportedItem};
 use crate::clipboard::{self, ClipboardEvent, ClipboardWatch};
 use crate::files;
 use crate::filters::Window;
@@ -179,7 +179,7 @@ impl ExileMarketApp {
                     self.view = View::Item;
                     self.lists.close_all();
                 } else {
-                    self.open_bug_report();
+                    self.open_bug_report(Window::Main);
                 }
             }
             TitleBarAction::Settings => {
@@ -191,15 +191,15 @@ impl ExileMarketApp {
         }
     }
 
-    /// Opens the bug report of what the window shows now, in place of its content.
-    fn open_bug_report(&mut self) {
-        self.view = View::BugReport(Box::new(self.new_bug_report()));
+    /// Opens the bug report asked from `window`, in place of the content of the main one.
+    fn open_bug_report(&mut self, window: Window) {
+        self.view = View::BugReport(Box::new(self.new_bug_report(window)));
         self.lists.close_all();
     }
 
-    /// The bug report of what the window shows now: the summary, the log of this session or of
-    /// the previous one after a crash, and the item it is about, joined by default.
-    fn new_bug_report(&self) -> Report {
+    /// The bug report of what `window` shows now: the summary, the log of this session or of the
+    /// previous one after a crash, and the item it is most likely about.
+    fn new_bug_report(&self, window: Window) -> Report {
         let copied = self.desk.reported_copy();
         let session = self.desk.session();
         let facts = Facts {
@@ -215,12 +215,13 @@ impl ExileMarketApp {
             sellers: self.settings.sellers(),
             unread_limits: self.desk.unread_limits(),
         };
-        let item = copied.map(|copied| JoinedItem {
+        let item = copied.map(|copied| ReportedItem {
             text: copied.text().to_owned(),
             name: self
                 .desk
                 .reported_item()
                 .map(|item| item.name().unwrap_or(item.base_type()).to_owned()),
+            is_joined: joins_item(window, self.main_tab),
         });
         Report::read(&facts, item)
     }
@@ -306,12 +307,12 @@ impl ExileMarketApp {
         warnings
     }
 
-    /// Acts on what the item asks of the application: a search to send, or the bug report,
-    /// which the hint of a failed search opens.
-    fn act_on_request(&mut self, request: Option<DeskRequest>) {
+    /// Acts on what the content of `window` asks of the application: a search to send, or the bug
+    /// report, which the hint of a failed search opens.
+    fn act_on_request(&mut self, window: Window, request: Option<DeskRequest>) {
         match request {
             Some(DeskRequest::Search(order)) => self.search.order(order),
-            Some(DeskRequest::BugReport) => self.open_bug_report(),
+            Some(DeskRequest::BugReport) => self.open_bug_report(window),
             None => {}
         }
     }
@@ -328,7 +329,7 @@ impl ExileMarketApp {
                     .show(ui);
                 page.show(ui, desk, around)
             });
-        self.act_on_request(request);
+        self.act_on_request(Window::OverTheGame, request);
     }
 
     /// Draws the edges that resize the window and the title bar, acts on a click of the title
@@ -364,7 +365,7 @@ impl ExileMarketApp {
                 let request = ui
                     .push_id(self.main_tab, |ui| self.show_main_tab(ui, main))
                     .inner;
-                self.act_on_request(request);
+                self.act_on_request(Window::Main, request);
             }
             View::Settings => {
                 let action = SettingsPanel::new(&self.settings, &self.i18n, self.hotkey.state())
@@ -426,7 +427,9 @@ impl ExileMarketApp {
         }
         self.view.take_in(&event, &mut self.main_tab);
         let order = self.desk.apply_clipboard_event(event, now, &self.settings);
-        self.act_on_request(order.map(DeskRequest::Search));
+        if let Some(order) = order {
+            self.search.order(order);
+        }
     }
 
     /// Takes in what the player copied and did in the game since the last frame, read at `now`:
@@ -674,6 +677,15 @@ fn random_quote() -> usize {
     // Each `RandomState` has its own keys: enough to draw a sentence.
     let [byte, ..] = RandomState::new().hash_one(()).to_le_bytes();
     usize::from(byte) % DOWNLOAD_QUOTE_COUNT
+}
+
+/// Whether a bug report opened from `window`, the main one on its tab `tab`, joins the item at once:
+/// the market doesn't show it, and what goes wrong there has nothing to do with it.
+fn joins_item(window: Window, tab: MainTab) -> bool {
+    match (window, tab) {
+        (Window::OverTheGame, _) | (Window::Main, MainTab::ItemHistory) => true,
+        (Window::Main, MainTab::Market) => false,
+    }
 }
 
 /// Whether the `changes` of the game close the window over the game: once its windows are gone,
