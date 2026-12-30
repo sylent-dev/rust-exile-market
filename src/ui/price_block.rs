@@ -57,7 +57,7 @@ enum PriceView<'a> {
         rates: Rates,
     },
     /// The price of a rare, magic or normal item, from its similar offers.
-    Estimated(Estimate<'a>),
+    Estimated(Estimate),
     /// A rare, magic or normal item, or a skill gem, priced from similar offers, before an
     /// estimate: what to do to get one.
     ToEstimate,
@@ -96,7 +96,7 @@ fn low_reliability(view: &PriceView) -> Option<LowReliability> {
 /// ([`list_currency`]) chosen by the estimate; none from one offer, nor when both ends are
 /// written the same.
 fn written_range(estimate: &Estimate) -> Option<WrittenRange> {
-    let rates = estimate.reference.worth.rates;
+    let rates = estimate.rates;
     let currency = list_currency(estimate.exalted, rates);
     let (cheapest, abbreviation) = in_currency(estimate.cheapest, currency, rates);
     let (dearest, _) = in_currency(estimate.dearest, currency, rates);
@@ -225,7 +225,7 @@ pub(super) fn no_price_line(
 /// the prices of the `league` shown.
 fn view<'a>(
     price: &'a Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
-    estimate: Option<Estimate<'a>>,
+    estimate: Option<Estimate>,
     league: ShownLeague<'a>,
 ) -> PriceView<'a> {
     match price {
@@ -250,7 +250,7 @@ pub struct PriceBlock<'a> {
     pub price: Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
     /// The estimated price of an item without a fixed price, from its similar offers, or why
     /// it has none.
-    pub estimate: Result<Estimate<'a>, NoEstimate>,
+    pub estimate: Result<Estimate, NoEstimate>,
     /// Whether the filters of the item, as the player left them, compare its stats.
     pub checks: StatChecks,
     pub league: ShownLeague<'a>,
@@ -350,12 +350,7 @@ impl PriceBlock<'_> {
     /// The estimated price in the three currencies, then how it is made, with the range of its
     /// offers.
     fn estimated(&self, ui: &mut Ui, estimate: Estimate) {
-        amounts(
-            ui,
-            estimate.exalted,
-            estimate.reference.worth.rates,
-            self.i18n,
-        );
+        amounts(ui, estimate.exalted, estimate.rates, self.i18n);
         let counted = estimate.counted;
         let range = written_range(&estimate);
         let note = if counted == MOST_COUNTED {

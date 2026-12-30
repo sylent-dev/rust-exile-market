@@ -2,16 +2,12 @@ use super::*;
 use crate::game_data::UniqueModifiers;
 use crate::item::CopiedItem;
 use crate::price::Price;
-use crate::price::estimate::{self, Reference, Worth};
+use crate::price::estimate;
 use std::time::Duration;
 
 const RATES: Rates = Rates {
     chaos: 75.0,
     divine: 750.0,
-};
-const WORTH: Worth = Worth {
-    rates: RATES,
-    currencies: &[],
 };
 const KNOWN: PricesState = PricesState::Known {
     age: Duration::ZERO,
@@ -152,17 +148,15 @@ fn before_a_search_the_line_asks_for_one_exactly_where_it_would_estimate_the_ite
 }
 
 /// An estimate of `exalted` Exalted Orbs from `counted` offers, from `cheapest` to `dearest`.
-fn estimate(exalted: f64, counted: usize, (cheapest, dearest): (f64, f64)) -> Estimate<'static> {
+fn estimate(exalted: f64, counted: usize, (cheapest, dearest): (f64, f64)) -> Estimate {
     Estimate {
         exalted,
         counted,
         cheapest,
         dearest,
         total: 18,
-        reference: Reference {
-            exalted: 1925.0,
-            worth: WORTH,
-        },
+        rates: RATES,
+        page_median: 1925.0,
         searched_catalyst: None,
     }
 }

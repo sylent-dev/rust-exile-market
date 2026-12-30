@@ -244,12 +244,12 @@ fn answer(
 }
 
 /// The estimate of `item` from its `offers`, as the window reads it.
-fn estimate_of<'a>(
+fn estimate_of(
     offers: &OffersState,
     item: &Item,
     fixed_price: &Result<(FixedPrice, Rates), NoFixedPrice>,
-    worth: Option<Worth<'a>>,
-) -> Option<Estimate<'a>> {
+    worth: Option<Worth>,
+) -> Option<Estimate> {
     shown_estimate(
         offers,
         item,

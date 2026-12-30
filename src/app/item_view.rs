@@ -120,7 +120,7 @@ impl<'a> ItemView<'a> {
         let price = ShownPrice::of(self.session, self.item, self.offers);
         // Without a fixed price, the estimate tells the suspicious offers.
         let reference = reference(&price.fixed, self.session.worth())
-            .or(price.estimate.ok().map(|estimate| estimate.reference));
+            .or_else(|| Some(price.estimate.ok()?.reference(price.estimate_worth?)));
         let (action, help, asks_first_search) = match Priced::of(&trade, &price.fixed) {
             Priced::Currency {
                 id,
@@ -200,7 +200,7 @@ impl<'a> ItemView<'a> {
     fn price_block(
         &self,
         unique: Result<(FoundUnique<'a>, Rates), NoFixedPrice>,
-        estimate: Result<Estimate<'a>, NoEstimate>,
+        estimate: Result<Estimate, NoEstimate>,
         checks: StatChecks,
     ) -> PriceBlock<'a> {
         PriceBlock {
@@ -293,7 +293,7 @@ struct ShownPrice<'a> {
     /// What the currencies are worth to its estimate, when it is priced by its offers.
     estimate_worth: Option<Worth<'a>>,
     /// Its estimate from its offers, or why it has none.
-    estimate: Result<Estimate<'a>, NoEstimate>,
+    estimate: Result<Estimate, NoEstimate>,
     /// Its offers block shows no search of it ([`shows_no_search`]).
     shows_no_search: bool,
 }
@@ -382,11 +382,11 @@ fn estimate_worth<'a>(
 /// The estimated price of `item`, the item shown, from the first page of the `offers` of its
 /// search, with the `estimate_worth` of the currencies when it is priced by its offers; or why
 /// it has none, a search under way first, whatever it will find.
-fn shown_estimate<'a>(
+fn shown_estimate(
     offers: &OffersState,
     item: &Item,
-    estimate_worth: Option<Worth<'a>>,
-) -> Result<Estimate<'a>, NoEstimate> {
+    estimate_worth: Option<Worth>,
+) -> Result<Estimate, NoEstimate> {
     let items = match offers {
         OffersState::Found(items) => items,
         OffersState::Searching(_) => return Err(NoEstimate::Searching),
