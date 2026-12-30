@@ -58,6 +58,7 @@ The next ones are about the copies of the in-game trade, which name no modifier:
 ### The trade site and the prices
 
 - **A currency a patch adds is out of the Market tab** (2026-12-29) until `tools/exchange-icons` runs and a version ships, even priced by poe2scout. List it under its English name, without icon nor category; about 20 lines, the search first.
+- **A wrong price of poe2scout shows without a warning** (2026-12-30): 47 currencies exchanged by 10 units or more stood at twice their usual price. First measure which are errors, a true rise looking the same; then the mock-up.
 - **No price between two leagues** (2026-12-10): for two or three days around 1.0, poe2scout marked none current. Show the permanent leagues (five lines), read the leagues of the trade site, or leave it: the owner's choice, before the next league.
 - **The sleep of the computer and the limits** (2026-11-22, medium): the requests sent before it are counted as more recent. First check on Linux that `Instant` stops; critical code.
 - **The line a refused search names isn't told to the player** (2026-12-14). Mock-up first.
