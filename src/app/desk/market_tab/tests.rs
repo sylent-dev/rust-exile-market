@@ -9,8 +9,8 @@ use crate::language::Language;
 use crate::market::MarketEvent;
 use crate::price::PriceList;
 use crate::price::fixtures::price_list;
-use crate::ui::MARKET_ROW_HEIGHT;
 use crate::ui::fixtures::{click_frames, drawn_text_shapes, run_frame, wheel};
+use crate::ui::{CATEGORY_TITLE_HEIGHT, MARKET_ROW_HEIGHT};
 
 mod offers;
 
