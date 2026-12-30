@@ -142,6 +142,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             STATUS_TRADE,
             STATUS_TRADE_WAIT,
             OFFERS_SEARCHED,
+            OFFERS_FORGOTTEN,
             OFFERS_COUNT,
             OFFERS_COUNT_ONLINE,
             OFFERS_NEXT_SEARCH_TOOLTIP,
@@ -428,6 +429,7 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         assert_holds(&translator.no_price_found("League"), &["League"]);
         assert_holds(&translator.status_trade("age"), &["age"]);
         assert_holds(&translator.offers_searched("age"), &["age"]);
+        assert_holds(&translator.offers_forgotten("age"), &["age"]);
         for wait in [Duration::from_secs(8), Duration::from_mins(5)] {
             let written = translator.wait(wait);
             for sentence in [

@@ -8,7 +8,7 @@ use fluent_bundle::FluentArgs;
 
 use super::ids::{
     GOLD_FEE, OFFER_QUALITY_KIND, OFFERS_COUNT, OFFERS_COUNT_ONLINE, OFFERS_FORBIDDEN,
-    OFFERS_LIMIT, OFFERS_NEXT_SEARCH_TOOLTIP, OFFERS_REFUSED_HINT, OFFERS_REPORT,
+    OFFERS_FORGOTTEN, OFFERS_LIMIT, OFFERS_NEXT_SEARCH_TOOLTIP, OFFERS_REFUSED_HINT, OFFERS_REPORT,
     OFFERS_REPORT_HINT, OFFERS_REPORT_START, OFFERS_SEARCHED, OFFERS_UNREADABLE_HINT, STATUS_TRADE,
     STATUS_TRADE_WAIT,
 };
@@ -50,6 +50,13 @@ impl Translator {
     #[must_use]
     pub fn offers_searched(&self, age: &str) -> String {
         self.format_with(OFFERS_SEARCHED, "age", age)
+    }
+
+    /// The age of a search whose offers aren't kept with its estimate: "Searched 1d ago. Search
+    /// again to see its offers."
+    #[must_use]
+    pub fn offers_forgotten(&self, age: &str) -> String {
+        self.format_with(OFFERS_FORGOTTEN, "age", age)
     }
 
     /// The offers shown, of those found among `sellers`: "10 of 3797", or "10 of 13 online"

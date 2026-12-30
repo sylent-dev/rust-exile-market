@@ -471,6 +471,8 @@ offers-search-tooltip = Search the offers
 offers-searching = Searching the trade site…
 # Under the title, e.g. "searched 2m ago".
 offers-searched = searched { $age }
+# In its place, beside the search block, when only the estimate of an older search is kept, not its offers, e.g. "1d ago".
+offers-forgotten = Searched { $age }. Search again to see its offers.
 # On the right of the title: the offers shown, of those found.
 offers-count = { $shown } of { $total }
 # The same, when the sellers searched are those in person, all online or away.

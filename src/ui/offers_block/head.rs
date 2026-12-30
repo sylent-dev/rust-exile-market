@@ -239,6 +239,18 @@ pub(super) fn search_hint(
     (i18n.text(message), color::FAINT)
 }
 
+/// The line of the title row, in its color, while the offers of a search made `age` ago aren't kept
+/// with the estimate they gave, `wait` left before the next one: how old it is, and how to see its
+/// offers. A long wait tells its own line first ([`long_wait_line`]).
+pub(super) fn forgotten_line(
+    i18n: &Translator,
+    wait: Duration,
+    age: Duration,
+) -> (String, Color32) {
+    long_wait_line(i18n, wait)
+        .unwrap_or_else(|| (i18n.offers_forgotten(&i18n.age(age)), color::FAINT))
+}
+
 /// What a search, or the fetch of its next offers, that failed for `failure` says.
 pub(super) fn failure_message(failure: Failure) -> Message {
     match failure {

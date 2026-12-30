@@ -148,14 +148,38 @@ impl HistoryItem {
     fn copy_again(&mut self, now: SystemTime) {
         self.copied_at = now;
         self.price = CopyPrice::Unknown;
+        self.offers = match std::mem::take(&mut self.offers) {
+            // They can't give its estimate again.
+            OffersState::Forgotten(_) => OffersState::Idle,
+            offers @ (OffersState::Idle
+            | OffersState::Searching(_)
+            | OffersState::Found(_)
+            | OffersState::Failed(_)
+            | OffersState::Limited(_)) => offers,
+        };
     }
 
-    /// Its price, if any, is settled: the prices that come are those of another league.
-    fn keep_price(&mut self) {
+    /// Another league is shown while the item isn't: its price, if any, is settled, the prices
+    /// that come being those of that league, and its offers are forgotten, but for the age of the
+    /// search that gave an estimate.
+    fn leave_league(&mut self) {
         self.price = match std::mem::take(&mut self.price) {
             CopyPrice::Unknown => CopyPrice::Unknown,
             CopyPrice::Provisional(price) | CopyPrice::Kept(price) => CopyPrice::Kept(price),
         };
+        self.offers = match self.price() {
+            Some(ItemPrice::Estimated(_)) => self
+                .offers
+                .searched()
+                .map_or(OffersState::Idle, OffersState::Forgotten),
+            Some(ItemPrice::Currency { .. } | ItemPrice::Unique(_)) | None => OffersState::Idle,
+        };
+    }
+
+    /// Another league is shown with the item: it is priced and searched again.
+    fn start_again(&mut self) {
+        self.price = CopyPrice::Unknown;
+        self.offers = OffersState::Idle;
     }
 
     /// The item is left for another one: a number being typed is settled, as leaving its field
@@ -240,11 +264,10 @@ impl ItemHistory {
     pub fn change_league(&mut self) {
         let shows_an_item = self.unreadable.is_none();
         for (place, item) in self.items.iter_mut().enumerate() {
-            item.offers = OffersState::Idle;
             if place == 0 && shows_an_item {
-                item.price = CopyPrice::Unknown;
+                item.start_again();
             } else {
-                item.keep_price();
+                item.leave_league();
             }
         }
     }

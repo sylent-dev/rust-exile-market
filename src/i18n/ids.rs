@@ -440,6 +440,8 @@ pub(super) const PSEUDO_UNREVEALED_MODIFIERS: &str = "pseudo-unrevealed-modifier
 pub(super) const STATUS_TRADE: &str = "status-trade";
 pub(super) const STATUS_TRADE_WAIT: &str = "status-trade-wait";
 pub(super) const OFFERS_SEARCHED: &str = "offers-searched";
+/// Under the title of the offers, when those of the search aren't kept with its estimate.
+pub(super) const OFFERS_FORGOTTEN: &str = "offers-forgotten";
 pub(super) const OFFERS_COUNT: &str = "offers-count";
 pub(super) const OFFERS_COUNT_ONLINE: &str = "offers-count-online";
 pub(super) const OFFERS_NEXT_SEARCH_TOOLTIP: &str = "offers-next-search-tooltip";

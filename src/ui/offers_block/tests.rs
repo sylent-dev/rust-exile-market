@@ -194,6 +194,25 @@ fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_on
     );
 }
 
+/// The mock-up section "The special rows of Item History (26d4)".
+#[test]
+fn an_estimate_whose_offers_arent_kept_tells_the_age_of_its_search() {
+    let day = Duration::from_hours(24);
+    let line = |language, wait, age| forgotten_line(&Translator::new(language), wait, age);
+
+    let (english, tint) = line(Language::English, Duration::ZERO, day);
+    assert_eq!(english, "Searched 1d ago. Search again to see its offers.");
+    assert_eq!(tint, color::FAINT);
+    assert_eq!(
+        line(Language::French, Duration::from_secs(8), day).0,
+        "Cherché il y a 1j. Relancez pour voir ses offres."
+    );
+    // When to come back first.
+    let (limit, tint) = line(Language::English, Duration::from_mins(4), day);
+    assert_eq!(limit, "Trade site limit reached: next search in 4m.");
+    assert_eq!(tint, color::WARNING);
+}
+
 /// The offers of a search of items among `sellers` that found `total`, none of them fetched.
 fn found_among(sellers: Sellers, total: u64) -> ItemOffers {
     found_by(item_search_among(sellers), total)

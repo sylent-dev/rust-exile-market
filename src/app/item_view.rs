@@ -394,7 +394,8 @@ fn shows_no_search(offers: &OffersState) -> bool {
         OffersState::Searching(_)
         | OffersState::Found(_)
         | OffersState::Failed(_)
-        | OffersState::Limited(_) => false,
+        | OffersState::Limited(_)
+        | OffersState::Forgotten(_) => false,
     }
 }
 
@@ -447,7 +448,10 @@ fn offers_estimate(
     let items = match offers {
         OffersState::Found(items) => items,
         OffersState::Searching(_) => return Err(NoEstimate::Searching),
-        OffersState::Idle | OffersState::Failed(_) | OffersState::Limited(_) => {
+        OffersState::Idle
+        | OffersState::Failed(_)
+        | OffersState::Limited(_)
+        | OffersState::Forgotten(_) => {
             return Err(NoEstimate::NotSearched);
         }
     };

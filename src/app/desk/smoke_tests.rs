@@ -198,7 +198,8 @@ impl Scene {
             OffersState::Idle
             | OffersState::Searching(_)
             | OffersState::Failed(_)
-            | OffersState::Limited(_) => {}
+            | OffersState::Limited(_)
+            | OffersState::Forgotten(_) => {}
         }
         shown.height
     }

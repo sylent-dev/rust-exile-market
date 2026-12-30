@@ -1157,6 +1157,45 @@ fn an_answer_prices_the_item_left_that_asked_for_it_and_outlives_its_offers() {
     assert_eq!(player.kept_prices(), [None, Some(800.0)]);
 }
 
+/// Left in the league before, an item to estimate keeps the age of the search its estimate comes
+/// from; a search without an estimate and the offers of a unique leave nothing to tell.
+#[test]
+fn another_league_keeps_the_age_of_an_estimate_until_its_item_is_copied_again() {
+    let now = Instant::now();
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.prices(10.0, clock, TEN_MINUTES);
+    let answers = [
+        (andvarius(), found_at(&[2.0])),
+        (rare_ring("Doom Band"), no_offers()),
+        (rare_ring("Woe Loop"), found_at(&[2.0])),
+    ];
+    for (item, outcome) in answers {
+        player.copies(&item, clock);
+        assert!(player.click(now).is_some());
+        player.site_answers(outcome, now);
+    }
+    let searched = player.offers().searched().expect("found");
+    player.copies(&vaal_orb(), clock);
+
+    player.desk.choose_league(League::new("Hardcore"));
+    player.desk.choose_league(league());
+
+    let offers: Vec<_> = player
+        .desk
+        .history
+        .offers_mut()
+        .map(|offers| offers.clone())
+        .collect();
+    let forgotten = OffersState::Forgotten(searched);
+    let none = OffersState::Idle;
+    assert_eq!(offers, [none.clone(), forgotten, none.clone(), none]);
+    assert_eq!(player.kept_prices(), [None, Some(800.0), None, Some(10.0)]);
+
+    // Its estimate goes with the age: the hotkey searches it again.
+    assert!(player.press(&rare_ring("Woe Loop"), now).is_some());
+}
+
 /// The names of the trade site find the price of a French unique.
 #[test]
 fn an_item_left_before_the_names_of_the_trade_site_is_priced_when_they_come() {

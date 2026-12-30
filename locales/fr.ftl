@@ -483,6 +483,9 @@ offers-search-tooltip = Chercher les offres
 offers-searching = Recherche sur le site d'échange…
 # Sous le titre, par exemple « recherche il y a 2m ».
 offers-searched = recherche { $age }
+# À sa place, à côté du bloc de recherche, quand seule l'estimation d'une recherche plus ancienne est gardée, pas ses offres,
+# par exemple « il y a 1j ».
+offers-forgotten = Cherché { $age }. Relancez pour voir ses offres.
 # À droite du titre : les offres affichées, parmi celles trouvées.
 offers-count = { $shown } sur { $total }
 # La même chose, quand les vendeurs cherchés sont ceux en personne, tous en ligne ou absents.
