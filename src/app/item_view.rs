@@ -17,7 +17,7 @@ use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
 use crate::price::fixed::{Candidate, FixedPrice, FoundUnique, NoFixedPrice};
 use crate::price::item_price::{ItemPrice, UniqueSnapshot};
 use crate::search_gate::SearchGate;
-use crate::session::{ItemTrade, PricesState, Session, ShownItem};
+use crate::session::{ItemTrade, PricesState, ReadItem, Session};
 use crate::settings::FilterSettings;
 use crate::trade::query::{SearchFilters, Sellers};
 use crate::trade::stat_checks::StatChecks;
@@ -27,35 +27,33 @@ use crate::ui::{
     PriceBlock, SearchHelp, ShownLeague, Stats,
 };
 
-/// The filters of the search of the item of `trade`, the item `shown`: as the player set
+/// The filters of the search of the item of `trade`, as `read`: as the player set
 /// them, or else by default, shaped by the `settings`.
 pub(super) fn search_filters(
     trade: &ItemTrade,
-    shown: &ShownItem,
+    read: &ReadItem,
     filters: &Filters,
     settings: FilterSettings,
 ) -> SearchFilters {
-    let stats = shown_stats(trade, shown, settings);
-    let (_, search) = every_filter(&stats, shown.line_stats(), filters);
+    let stats = item_stats(trade, read, settings);
+    let (_, search) = every_filter(&stats, read.line_stats(), filters);
     search
 }
 
-/// Whether the first search of the item shown by `session` is asked for
-/// ([`LivePrice::asks_first_search`]), with its filters as they are in the item history
-/// (`entry`), shaped by the `settings`: an item whose offers block shows no search yet and that
-/// its search would estimate. The price-check hotkey searches by itself there, and nowhere else.
-pub(super) fn shown_item_asks_first_search(
+/// Whether the first search of the item `entry` is asked for ([`LivePrice::asks_first_search`]),
+/// with its filters as the player left them, shaped by the `settings`: an item whose offers block
+/// shows no search yet and that its search would estimate. The price-check hotkey searches by
+/// itself there, and nowhere else.
+pub(super) fn asks_first_search(
     session: &Session,
     entry: &HistoryItem,
     settings: FilterSettings,
 ) -> bool {
-    let Some(shown) = session.item() else {
+    let Some(item) = entry.item() else {
         return false;
     };
-    let Ok(item) = shown.parsed() else {
-        return false;
-    };
-    let searched = search_filters(&session.trade(item), shown, &entry.filters, settings);
+    let trade = session.trade(item);
+    let searched = search_filters(&trade, entry.read(), &entry.filters, settings);
     LivePrice::of(session, item, &entry.offers).asks_first_search(searched.compares_stats())
 }
 
@@ -72,17 +70,13 @@ pub(super) fn known_price(
     }
 }
 
-/// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:
-/// built once a frame, for the item block and for the search alike.
-fn shown_stats<'a>(
-    trade: &ItemTrade<'a>,
-    shown: &ShownItem,
-    settings: FilterSettings,
-) -> Stats<'a> {
+/// The stats of the item of `trade`, as `read`, its filters shaped by the `settings`: built once a
+/// frame, for the item block and for the search alike.
+fn item_stats<'a>(trade: &ItemTrade<'a>, read: &ReadItem, settings: FilterSettings) -> Stats<'a> {
     let facts = LineFacts {
-        copied_lines: shown.lines(),
-        line_stats: shown.line_stats(),
-        tier_rolls: shown.tiers(),
+        copied_lines: read.lines(),
+        line_stats: read.line_stats(),
+        tier_rolls: read.tiers(),
     };
     Stats::new(trade.item(), facts, trade.filtered_base_type(), settings)
 }
@@ -107,7 +101,8 @@ fn every_filter(
 /// the block of a currency, then its offers when it can be searched.
 pub(super) struct ItemView<'a> {
     pub(super) session: &'a Session,
-    pub(super) shown: &'a ShownItem,
+    pub(super) read: &'a ReadItem,
+    /// The item read.
     pub(super) item: &'a Item,
     /// Its price at its copy, which its blocks show; none while it isn't known.
     pub(super) kept_price: Option<ItemPrice>,
@@ -169,7 +164,7 @@ impl<'a> ItemView<'a> {
             reference,
             estimate_worth: live.estimate_worth,
             item: self.item,
-            lines: self.shown.lines(),
+            lines: self.read.lines(),
             has_bug_report: self.has_bug_report,
             first_search_asked_since_copy: asks_first_search.then_some(self.since_copy),
             hotkey_searches: self.hotkey_searches,
@@ -186,14 +181,14 @@ impl<'a> ItemView<'a> {
         ui: &mut Ui,
         trade: &ItemTrade<'a>,
     ) -> (Option<ItemBlockAction>, BlockSearch) {
-        let stats = shown_stats(trade, self.shown, self.filter_settings);
+        let stats = item_stats(trade, self.read, self.filter_settings);
         let action = ItemBlock::new(&stats, self.filters, self.i18n)
             // The pill shows only when its link can be opened: the league and the search known.
             .tradable(trade.is_tradable())
             .stats_open(self.stats_open)
             .show(ui);
         // With the filters as the player just left them.
-        let line_stats = self.shown.line_stats();
+        let line_stats = self.read.line_stats();
         let (all, searched) = every_filter(&stats, line_stats, self.filters);
         let block_search = BlockSearch {
             checks: StatChecks::of(&searched, line_stats, &all),
@@ -383,7 +378,7 @@ impl<'a> LivePrice<'a> {
     /// it, and its search, which `compares_stats` or not, would estimate it
     /// ([`estimate::is_estimated_by_search`]), as the line under the dashes of its price block
     /// asks. The search block beats there, and the price-check hotkey searches by itself there
-    /// ([`shown_item_asks_first_search`]).
+    /// ([`asks_first_search`]).
     fn asks_first_search(&self, compares_stats: bool) -> bool {
         let Err(no_price) = self.fixed else {
             return false;

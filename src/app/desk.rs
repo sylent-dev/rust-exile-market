@@ -6,17 +6,17 @@ use std::time::{Instant, SystemTime};
 
 use egui::Ui;
 
-use super::item_view::{ItemView, known_price, search_filters, shown_item_asks_first_search};
+use super::item_view::{ItemView, asks_first_search, known_price, search_filters};
 use crate::clipboard::ClipboardEvent;
 use crate::filters::Window;
 use crate::i18n::Translator;
-use crate::item::CopiedItem;
-use crate::item_history::{CopyPrice, HistoryItem, ItemHistory};
+use crate::item::{CopiedItem, Item};
+use crate::item_history::{CopyPrice, HistoryItem, ItemHistory, ItemParts};
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::market::MarketEvent;
 use crate::search_gate::{SearchGate, is_long_wait};
-use crate::session::{LeagueChange, PricesState, Session, ShownItem};
+use crate::session::{LeagueChange, PricesState, Session};
 use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
@@ -57,8 +57,7 @@ pub(super) struct DrawnItem {
     pub(super) request: Option<DeskRequest>,
 }
 
-/// The session that reads the item shown, and the items copied with what the player did with
-/// them.
+/// The session that reads the items copied, and these items with what the player did with them.
 pub(super) struct Desk {
     session: Session,
     /// The items copied, the item shown first, with their filters and their offers.
@@ -88,21 +87,20 @@ impl Desk {
         }
     }
 
-    /// The leagues, their prices, the names of the trade site and the item copied
-    /// ([`Session`]); the filters and the offers of the item are in `history`.
+    /// The leagues, their prices, the names of the trade site and the clipboard ([`Session`]).
     pub(super) fn session(&self) -> &Session {
         &self.session
     }
 
-    /// The last item copied, as it was copied.
-    pub(super) fn copied(&self) -> Option<&CopiedItem> {
-        self.history.shown().map(HistoryItem::copied)
+    /// The last item copied.
+    pub(super) fn last_copied(&self) -> Option<&HistoryItem> {
+        self.history.shown()
     }
 
     /// Takes in an event of the clipboard watching, received at `now` ([`Self::take_in`]). The
     /// order of the first search of the item it copied, when the price-check hotkey copied it
     /// and the `settings` let the hotkey search (`specs.md`, The first search started by the
-    /// hotkey): only where its search block would beat ([`shown_item_asks_first_search`]), and
+    /// hotkey): only where its search block would beat ([`asks_first_search`]), and
     /// through the gate of the searches no click asked ([`SearchGate::search_by_hotkey`]), so that
     /// a wait left or an answer awaited leaves it to a click or to the hotkey pressed again,
     /// and a failure or a refusal of the trade site to a click alone. Never for a Ctrl+C,
@@ -125,7 +123,7 @@ impl Desk {
             return None;
         }
         let filters = settings.filter_settings();
-        if !shown_item_asks_first_search(&self.session, self.history.shown()?, filters) {
+        if !asks_first_search(&self.session, self.history.shown()?, filters) {
             return None;
         }
         // The search of a click, built by its function: the two can't differ.
@@ -144,30 +142,21 @@ impl Desk {
     /// history keeps it. The item shown, copied again, keeps its filters and offers; another item
     /// copied leaves them to the items remembered, and shows its own. Either is priced again.
     fn take_in(&mut self, event: ClipboardEvent, now: Instant, clock: SystemTime) {
-        let mut back = None;
-        if let ClipboardEvent::Copied { item, hotkey } = &event {
-            self.copied_at = now;
-            // The clipboard watching alone tells the copy of the hotkey.
-            let stays = copied_again(*hotkey, self.copied(), item);
-            let shape = self
-                .session
-                .item()
-                .map(ShownItem::shape)
-                .unwrap_or_default();
-            back = self.history.show(item, shape, clock);
-            if stays {
-                // Its filters and offers stay.
-                self.price_items();
-                return;
-            }
+        let (item, hotkey) = match event {
+            ClipboardEvent::Copied { item, hotkey } => (item, hotkey),
+            ClipboardEvent::Unreadable => return self.session.set_clipboard_readable(false),
+            ClipboardEvent::Readable => return self.session.set_clipboard_readable(true),
+        };
+        self.copied_at = now;
+        // The clipboard watching alone tells the copy of the hotkey.
+        let last = self.last_copied().map(HistoryItem::copied);
+        let stays = copied_again(hotkey, last, &item);
+        self.history.show(&item, clock, &self.session);
+        if !stays {
             self.scroll_to_top = true;
-        }
-        self.session.apply(event);
-        // Read again with the names of the trade site arrived since it was left, its lines may
-        // have moved, the filters set on them no longer falling on the same lines.
-        let shown = self.session.item().map(ShownItem::shape);
-        if lines_moved(back.as_deref(), shown.as_deref()) {
-            self.forget_stats();
+            if let Some(shown) = self.history.shown() {
+                self.session.log_copy(shown.read());
+            }
         }
         self.price_items();
     }
@@ -192,11 +181,16 @@ impl Desk {
         }
     }
 
-    /// Forgets the filters the player set on the lines of the item shown: they no longer fall on
-    /// the same lines.
-    fn forget_stats(&mut self) {
-        if let Some(shown) = self.history.shown_mut() {
-            shown.filters.forget_stats();
+    /// Reads the uniques copied from the in-game trade again, whose ranges come from the prices of
+    /// the league shown; they keep those they have until some are known.
+    fn read_ranges_again(&mut self) {
+        if !self.session.has_prices() {
+            return;
+        }
+        for entry in self.history.items_mut() {
+            if entry.item().is_some_and(Item::has_rolls_from_prices) {
+                entry.read_again(&self.session);
+            }
         }
     }
 
@@ -217,15 +211,17 @@ impl Desk {
         if let Some(LeagueChange::Shown(_)) = change {
             self.history.change_league();
         }
+        self.read_ranges_again();
         self.price_items();
         change
     }
 
-    /// Takes in the names of the items given by the trade site, which may price the items: the item
-    /// shown, read again, forgets the filters of its lines when they moved.
+    /// Takes in the names of the items given by the trade site, which every item is read again
+    /// with, and which may price them.
     pub(super) fn apply_item_names(&mut self, names: ItemNames) {
-        if self.session.apply_item_names(names) {
-            self.forget_stats();
+        self.session.apply_item_names(names);
+        for entry in self.history.items_mut() {
+            entry.read_again(&self.session);
         }
         self.price_items();
     }
@@ -284,11 +280,9 @@ impl Desk {
     /// The search of the offers of the item shown, with its filters as they are (shaped by the
     /// `settings` where the player left them), among `sellers`, when it can be searched.
     fn shown_search(&self, settings: FilterSettings, sellers: Sellers) -> Option<Search> {
-        let shown = self.session.item()?;
-        let item = shown.parsed().ok()?;
-        let trade = self.session.trade(item);
-        let filters = &self.history.shown()?.filters;
-        let filters = search_filters(&trade, shown, filters, settings);
+        let shown = self.history.shown()?;
+        let trade = self.session.trade(shown.item()?);
+        let filters = search_filters(&trade, shown.read(), &shown.filters, settings);
         trade.search(filters, sellers)
     }
 
@@ -326,23 +320,27 @@ impl Desk {
         i18n: &Translator,
         around: Surroundings,
     ) -> Option<DrawnItem> {
-        let shown = self.session.item()?;
-        let Ok(item) = shown.parsed() else {
+        let ItemParts {
+            read,
+            price,
+            offers,
+            filters,
+        } = self.history.shown_mut()?.parts();
+        let Ok(item) = read.parsed() else {
             UnreadableItem::new(i18n).show(ui);
             return Some(DrawnItem {
                 height: EMPTY_HEIGHT,
                 request: None,
             });
         };
-        let entry = self.history.shown_mut()?;
         let view = ItemView {
             session: &self.session,
-            shown,
+            read,
             item,
-            kept_price: entry.price().cloned(),
-            offers: &entry.offers,
+            kept_price: price.cloned(),
+            offers,
             gate: &self.gate,
-            filters: &mut entry.filters,
+            filters,
             stats_open: self.stats_open,
             filter_settings: around.filter_settings,
             sellers: around.sellers,
@@ -373,12 +371,6 @@ impl Desk {
 /// The height of the window over the game for the empty state and for an item that can't be
 /// read, in points.
 pub(super) const EMPTY_HEIGHT: f32 = 160.0;
-
-/// The item shown came back with the shape `back` of its modifiers when it was left, and has the
-/// shape `shown` now: read again with the names of the trade site arrived since, its lines moved.
-fn lines_moved(back: Option<&[usize]>, shown: Option<&[usize]>) -> bool {
-    back.is_some_and(|back| shown != Some(back))
-}
 
 /// `item` copied by the `hotkey` again: the item already shown, which stays as it is. Copied
 /// with Ctrl+C after another text, it is read again with the latest known price, its filters

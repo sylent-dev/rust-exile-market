@@ -63,8 +63,9 @@ struct Player {
 }
 
 impl Player {
-    fn copy(&mut self, item: &CopiedItem) -> Option<Vec<usize>> {
-        self.history.show(item, vec![1, 2], SystemTime::now())
+    fn copy(&mut self, item: &CopiedItem) {
+        self.history
+            .show(item, SystemTime::now(), &Session::new(None));
     }
 
     /// The item shown.
@@ -103,16 +104,16 @@ impl Player {
 fn an_item_copied_again_after_another_comes_back_as_the_player_left_it() {
     let now = Instant::now();
     let mut player = Player::default();
-    assert_eq!(player.copy(&ring("Woe Loop")), None, "not remembered");
+    player.copy(&ring("Woe Loop"));
     set_item_level(&mut player.shown().filters, "80");
     player.searched(3, now);
 
-    assert_eq!(player.copy(&ring("Doom Loop")), None, "not remembered");
+    player.copy(&ring("Doom Loop"));
     assert_eq!(item_level(&player.shown().filters), None, "its own filters");
     assert_eq!(player.shown().offers, OffersState::Idle, "no offers yet");
     set_item_level(&mut player.shown().filters, "75");
 
-    assert_eq!(player.copy(&ring("Woe Loop")), Some(vec![1, 2]));
+    player.copy(&ring("Woe Loop"));
     assert_eq!(item_level(&player.shown().filters).as_deref(), Some("80"));
     assert_eq!(total(&player.shown().offers), Some(3));
     assert_eq!(
@@ -132,7 +133,7 @@ fn the_item_shown_copied_again_keeps_its_filters_and_offers() {
     set_item_level(&mut player.shown().filters, "80");
     player.searched(3, now);
 
-    assert_eq!(player.copy(&ring("Woe Loop")), None);
+    player.copy(&ring("Woe Loop"));
 
     assert_eq!(item_level(&player.shown().filters).as_deref(), Some("80"));
     assert_eq!(total(&player.shown().offers), Some(3));

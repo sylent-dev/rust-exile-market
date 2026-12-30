@@ -6,9 +6,10 @@ use std::collections::VecDeque;
 use std::time::SystemTime;
 
 use crate::filters::{Filters, Window};
-use crate::item::{CopiedItem, Item, ParseError};
+use crate::item::{CopiedItem, Item};
 use crate::offers_state::OffersState;
 use crate::price::item_price::ItemPrice;
+use crate::session::{ReadItem, Session};
 
 /// The items remembered, the item shown among them: one item more makes the oldest one forgotten.
 pub const REMEMBERED: usize = 50;
@@ -26,12 +27,22 @@ pub enum CopyPrice {
     Kept(ItemPrice),
 }
 
+impl CopyPrice {
+    /// The price, settled or not.
+    fn known(&self) -> Option<&ItemPrice> {
+        match self {
+            Self::Unknown => None,
+            Self::Provisional(price) | Self::Kept(price) => Some(price),
+        }
+    }
+}
+
 /// An item copied, known by its exact copied text, as the player left it.
 #[derive(Debug)]
 pub struct HistoryItem {
     copied: CopiedItem,
-    /// The item read from its copy, which its price is found by.
-    item: Result<Item, ParseError>,
+    /// The item read from its copy, with what the services gave since.
+    read: ReadItem,
     /// When it was copied last.
     copied_at: SystemTime,
     price: CopyPrice,
@@ -39,23 +50,27 @@ pub struct HistoryItem {
     pub filters: Filters,
     /// Its last offers, which an answer awaited when it was left still comes to.
     pub offers: OffersState,
-    /// The number of lines of each of its modifiers when it was left: the filters of its lines
-    /// are kept by their places, which hold while the item read again keeps this shape. Empty
-    /// until it is left.
-    shape: Vec<usize>,
+}
+
+/// What the blocks of an item are drawn from, its filters to change.
+pub struct ItemParts<'a> {
+    pub read: &'a ReadItem,
+    pub price: Option<&'a ItemPrice>,
+    pub offers: &'a OffersState,
+    pub filters: &'a mut Filters,
 }
 
 impl HistoryItem {
-    /// The item `copied` for the first time, at `now`: its filters by default, no offers.
-    fn new(copied: CopiedItem, now: SystemTime) -> Self {
+    /// The item `copied` for the first time, at `now`, and `read`: its filters by default, no
+    /// offers.
+    fn new(copied: CopiedItem, read: ReadItem, now: SystemTime) -> Self {
         Self {
-            item: Item::parse(&copied),
             copied,
+            read,
             copied_at: now,
             price: CopyPrice::default(),
             filters: Filters::default(),
             offers: OffersState::default(),
-            shape: Vec::new(),
         }
     }
 
@@ -65,10 +80,24 @@ impl HistoryItem {
         &self.copied
     }
 
+    /// The item read from its copy, or why it can't be read, with what its lines search.
+    #[must_use]
+    pub fn read(&self) -> &ReadItem {
+        &self.read
+    }
+
     /// The item read from its copy; none for one that can't be read.
     #[must_use]
     pub fn item(&self) -> Option<&Item> {
-        self.item.as_ref().ok()
+        self.read.parsed().ok()
+    }
+
+    /// Reads its lines again with what `session` knows now; the filters the player set on them are
+    /// forgotten when they no longer fall on the same lines.
+    pub fn read_again(&mut self, session: &Session) {
+        if session.read_again(&mut self.read) {
+            self.filters.forget_stats();
+        }
     }
 
     /// When it was copied last.
@@ -80,9 +109,16 @@ impl HistoryItem {
     /// Its price at its copy; none while it isn't known.
     #[must_use]
     pub fn price(&self) -> Option<&ItemPrice> {
-        match &self.price {
-            CopyPrice::Unknown => None,
-            CopyPrice::Provisional(price) | CopyPrice::Kept(price) => Some(price),
+        self.price.known()
+    }
+
+    /// What its blocks are drawn from.
+    pub fn parts(&mut self) -> ItemParts<'_> {
+        ItemParts {
+            read: &self.read,
+            price: self.price.known(),
+            offers: &self.offers,
+            filters: &mut self.filters,
         }
     }
 
@@ -122,12 +158,11 @@ impl HistoryItem {
         };
     }
 
-    /// The item is left for another one, its modifiers of `shape`.
-    fn leave(&mut self, shape: Vec<usize>) {
-        // A number being typed is settled, as leaving its field does.
+    /// The item is left for another one: a number being typed is settled, as leaving its field
+    /// does.
+    fn leave(&mut self) {
         self.filters.settle_edited(Window::Main);
         self.filters.settle_edited(Window::OverTheGame);
-        self.shape = shape;
     }
 
     /// The item comes back.
@@ -155,36 +190,27 @@ impl ItemHistory {
     }
 
     /// Shows `item`, copied at `now`, at the first place, as the player left it when it is
-    /// remembered, but for its price, read again: the item shown, whose modifiers have `shape`, is
-    /// left as it is. The item shown copied again stays.
-    ///
-    /// Returns the shape of the modifiers of `item` when it was left, when it comes back: read
-    /// again with another shape, the filters of its lines no longer fall on the same lines.
-    /// `None` for an item not remembered, and for the item shown copied again.
-    pub fn show(
-        &mut self,
-        item: &CopiedItem,
-        shape: Vec<usize>,
-        now: SystemTime,
-    ) -> Option<Vec<usize>> {
+    /// remembered, but for its price, read again; otherwise read by `session`. The item shown is
+    /// left as it is; copied again, it stays.
+    pub fn show(&mut self, item: &CopiedItem, now: SystemTime, session: &Session) {
         if let Some(shown) = self.items.front_mut() {
             if shown.copied == *item {
                 shown.copy_again(now);
-                return None;
+                return;
             }
-            shown.leave(shape);
+            shown.leave();
         }
         let place = self.items.iter().position(|left| left.copied == *item);
         if let Some(mut back) = place.and_then(|place| self.items.remove(place)) {
             back.come_back();
             back.copy_again(now);
-            let shape = std::mem::take(&mut back.shape);
             self.items.push_front(back);
-            return Some(shape);
+        } else {
+            let read = session.read(item);
+            self.items
+                .push_front(HistoryItem::new(item.clone(), read, now));
+            self.items.truncate(REMEMBERED);
         }
-        self.items.push_front(HistoryItem::new(item.clone(), now));
-        self.items.truncate(REMEMBERED);
-        None
     }
 
     /// Another league is shown: the offers of every item, searched in the previous one, are

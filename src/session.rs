@@ -3,9 +3,8 @@
 
 use std::time::{Duration, SystemTime};
 
-use crate::clipboard::ClipboardEvent;
 use crate::game_data::TradeStats;
-use crate::item::{Item, Rarity};
+use crate::item::{CopiedItem, Item, Rarity};
 use crate::item_names::ItemNames;
 use crate::language::PerLanguage;
 use crate::league::{League, Leagues};
@@ -18,28 +17,20 @@ use crate::price::{CurrencyPrice, PriceList, Rates};
 
 mod item_trade;
 mod line_notes;
-mod shown_item;
+mod read_item;
 
 pub use item_trade::ItemTrade;
-use shown_item::ServiceData;
-pub use shown_item::ShownItem;
+pub use read_item::ReadItem;
+use read_item::ServiceData;
 
 /// `prices` are those of `league`, the league shown.
 fn is_of_league(prices: &PriceList, league: Option<&League>) -> bool {
     league == Some(&prices.league)
 }
 
-/// `prices` if they are those of `league`, the league shown: the borrows of the fields of the
-/// session, apart, let it read them while it changes the item shown.
-fn shown_prices<'a>(
-    prices: Option<&'a LeaguePrices>,
-    league: Option<&League>,
-) -> Option<&'a LeaguePrices> {
-    prices.filter(|prices| is_of_league(&prices.list, league))
-}
-
-/// What the window shows of the leagues, the prices, the names of the trade site and the
-/// item copied, built from the events of the threads.
+/// What the window knows of the leagues, the prices, the names of the trade site and the
+/// clipboard, built from the events of the threads: what the items copied are read and priced
+/// with.
 #[derive(Debug)]
 pub struct Session {
     /// The leagues of the price database, once they arrived.
@@ -60,8 +51,6 @@ pub struct Session {
     /// a modifier line the game data don't know yet, and the ids it lists, by which alone a
     /// line is searched.
     trade_stats: Option<TradeStats>,
-    /// Shown until another item is copied.
-    item: Option<ShownItem>,
     /// The clipboard can be read, as its watcher last told.
     is_clipboard_readable: bool,
 }
@@ -110,7 +99,6 @@ impl Session {
             prices_failure: None,
             item_names: None,
             trade_stats: None,
-            item: None,
             is_clipboard_readable: true,
         }
     }
@@ -183,18 +171,6 @@ impl Session {
             return;
         }
         self.prices = Some(LeaguePrices { list, downloading });
-        // A unique copied from the in-game trade takes its ranges from them; the shape of its
-        // modifiers never changes.
-        if let Some(shown) = &mut self.item
-            && shown.parsed().is_ok_and(Item::has_rolls_from_prices)
-        {
-            shown.read_lines(ServiceData::new(
-                self.trade_stats.as_ref(),
-                self.item_names.as_ref(),
-                self.prices.as_ref(),
-                self.league.as_ref(),
-            ));
-        }
     }
 
     /// Shows `league`, chosen by the player.
@@ -208,48 +184,40 @@ impl Session {
         self.new_league.take()
     }
 
-    /// Takes in the names of the items given by the trade site. True when the modifiers of the
-    /// item shown changed shape, read again with them: the filters the player changed on its
-    /// lines no longer fall on the same lines.
-    #[must_use]
-    pub fn apply_item_names(&mut self, mut names: ItemNames) -> bool {
+    /// Takes in the names of the items given by the trade site: an item read before them may have
+    /// a line only the trade site knows, or be a magic item whose base type they tell
+    /// ([`Self::read_again`]).
+    pub fn apply_item_names(&mut self, mut names: ItemNames) {
         // The names are already in the cache, with their templates.
         let PerLanguage { english, french } = names.take_stat_templates();
         self.trade_stats = Some(TradeStats::new(&english, &french));
         self.item_names = Some(names);
-        // An item copied before them may have a line only the trade site knows, or be a
-        // magic item whose base type they tell.
-        let service_data = ServiceData::new(
-            self.trade_stats.as_ref(),
-            self.item_names.as_ref(),
-            self.prices.as_ref(),
-            self.league.as_ref(),
-        );
-        self.item
-            .as_mut()
-            .is_some_and(|shown| shown.read_lines(service_data))
     }
 
-    /// Takes in what the clipboard watcher sent: the item copied, read with what the services
-    /// gave so far, or a change of readability.
-    pub fn apply(&mut self, event: ClipboardEvent) {
-        match event {
-            ClipboardEvent::Copied { item: copied, .. } => {
-                let service_data = ServiceData::new(
-                    self.trade_stats.as_ref(),
-                    self.item_names.as_ref(),
-                    self.prices.as_ref(),
-                    self.league.as_ref(),
-                );
-                let shown = ShownItem::new(&copied, service_data);
-                if let Ok(item) = shown.parsed() {
-                    self.log_price(item);
-                    line_notes::write_to_log(item, self.trade_stats.as_ref());
-                }
-                self.item = Some(shown);
-            }
-            ClipboardEvent::Unreadable => self.is_clipboard_readable = false,
-            ClipboardEvent::Readable => self.is_clipboard_readable = true,
+    /// Takes in whether the clipboard can be read, as its watcher tells.
+    pub fn set_clipboard_readable(&mut self, is_readable: bool) {
+        self.is_clipboard_readable = is_readable;
+    }
+
+    /// Reads the item `copied` with what the services gave so far.
+    #[must_use]
+    pub fn read(&self, copied: &CopiedItem) -> ReadItem {
+        ReadItem::new(copied, self.service_data())
+    }
+
+    /// Reads the lines of `item` again with what the services gave since. True when its modifiers
+    /// changed shape: the filters the player changed on its lines no longer fall on the same lines.
+    #[must_use]
+    pub fn read_again(&self, item: &mut ReadItem) -> bool {
+        item.read_lines(self.service_data())
+    }
+
+    /// What the services gave so far.
+    fn service_data(&self) -> ServiceData<'_> {
+        ServiceData {
+            trade_stats: self.trade_stats.as_ref(),
+            names: self.item_names.as_ref(),
+            prices: self.league_prices().map(|prices| &prices.list),
         }
     }
 
@@ -265,7 +233,22 @@ impl Session {
         self.leagues.as_ref()
     }
 
-    /// Logs what the prices say of `item` when it is copied.
+    /// Logs what was read of `item`, just copied, and what the prices say of it.
+    pub fn log_copy(&self, item: &ReadItem) {
+        match item.parsed() {
+            Ok(item) => {
+                log::debug!("{item:#?}");
+                for warning in item.warnings() {
+                    log::warn!("A part of a copied item couldn't be read: {warning}");
+                }
+                self.log_price(item);
+                line_notes::write_to_log(item, self.trade_stats.as_ref());
+            }
+            Err(error) => log::warn!("A copied item couldn't be read: {error}"),
+        }
+    }
+
+    /// Logs what the prices say of `item`.
     fn log_price(&self, item: &Item) {
         let names = self.item_names.as_ref();
         if item.rarity() == Rarity::Magic
@@ -351,9 +334,17 @@ impl Session {
         )
     }
 
+    /// Whether some prices of the league shown are known, complete or still downloading.
+    #[must_use]
+    pub fn has_prices(&self) -> bool {
+        self.league_prices().is_some()
+    }
+
     /// The prices of the league shown, complete or still downloading.
     fn league_prices(&self) -> Option<&LeaguePrices> {
-        shown_prices(self.prices.as_ref(), self.league.as_ref())
+        self.prices
+            .as_ref()
+            .filter(|prices| is_of_league(&prices.list, self.league.as_ref()))
     }
 
     /// The state of the prices of the league shown, at `now`.
@@ -389,12 +380,6 @@ impl Session {
     #[must_use]
     pub fn new_league(&self) -> Option<&League> {
         self.new_league.as_ref()
-    }
-
-    /// The item shown, until another item is copied.
-    #[must_use]
-    pub fn item(&self) -> Option<&ShownItem> {
-        self.item.as_ref()
     }
 
     /// Whether the clipboard can be read, as its watcher last told.

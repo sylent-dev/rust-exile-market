@@ -1,6 +1,6 @@
-//! The session, event by event: the copied item shown, the leagues and their bubble, the
-//! prices downloaded or cached, the lines read again once the stats and the names of the trade
-//! site arrive (with the tiers of an item copied from the in-game trade), and the offers.
+//! The session, event by event: an item read, the leagues and their bubble, the prices downloaded
+//! or cached, the lines read again once the stats and the names of the trade site arrive (with the
+//! tiers of an item copied from the in-game trade), and the offers.
 
 use super::*;
 use crate::item::{Affix, CopiedItem, ModifierKind, ParseError};
@@ -17,80 +17,58 @@ fn leagues(ids: &[&str]) -> MarketEvent {
 }
 
 const RING: &str = "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring";
-const AMULET: &str = "Item Class: Amulets\nRarity: Magic\nJade Amulet";
 
 fn session() -> Session {
     Session::new(Some(League::new("Forbidden Rites")))
 }
 
-fn copy(session: &mut Session, text: &str) {
-    let copied = CopiedItem::from_text(text).expect("an item");
-    session.apply(ClipboardEvent::Copied {
-        item: copied,
-        hotkey: None,
-    });
+/// The item copied as `text`, read by `session`.
+fn read(session: &Session, text: &str) -> ReadItem {
+    session.read(&CopiedItem::from_text(text).expect("an item"))
 }
 
-/// The base type of the item shown.
-fn shown_base(session: &Session) -> Option<&str> {
-    let item = session.item()?.parsed().ok()?;
-    Some(item.base_type())
+/// The item of `read`, which can be read.
+fn parsed(read: &ReadItem) -> &Item {
+    read.parsed().expect("an item the parser reads")
 }
 
-#[test]
-fn shows_the_last_copied_item_read_by_the_parser() {
-    let mut session = session();
-    assert!(session.item().is_none());
-
-    copy(&mut session, RING);
-    copy(&mut session, AMULET);
-
-    assert_eq!(shown_base(&session), Some("Jade Amulet"));
+/// The number of lines of each modifier of `read`.
+fn shape(read: &ReadItem) -> Vec<usize> {
+    let modifiers = parsed(read).modifiers().iter();
+    modifiers.map(|modifier| modifier.lines.len()).collect()
 }
 
 #[test]
 fn keeps_an_item_that_can_t_be_read_with_its_error() {
-    let mut session = session();
+    let item = read(&session(), "Item Class: Rings\nWoe Loop");
 
-    copy(&mut session, "Item Class: Rings\nWoe Loop");
-
-    assert_eq!(
-        session.item().map(|item| item.parsed().err()),
-        Some(Some(ParseError::MissingRarity))
-    );
+    assert_eq!(item.parsed().err(), Some(ParseError::MissingRarity));
 }
 
 #[test]
-fn shows_an_item_copied_from_the_in_game_trade() {
-    let mut session = session();
-
-    copy(
-        &mut session,
+fn reads_an_item_copied_from_the_in_game_trade() {
+    let item = read(
+        &session(),
         include_str!("../item/test-items/en-owner-trade-rare-bow-mirrored.txt"),
     );
 
-    assert_eq!(shown_base(&session), Some("Warmonger Bow"));
-    let modifiers = session
-        .item()
-        .and_then(|item| item.parsed().ok())
-        .map(|item| item.modifiers().len());
+    assert_eq!(parsed(&item).base_type(), "Warmonger Bow");
     assert_eq!(
-        modifiers,
-        Some(9),
+        parsed(&item).modifiers().len(),
+        9,
         "3 runes and 7 explicit lines, the split 258% read with the accuracy of its hybrid"
     );
 }
 
 #[test]
-fn keeps_the_item_while_the_clipboard_is_unreadable() {
+fn the_clipboard_is_readable_until_its_watcher_tells_otherwise() {
     let mut session = session();
-    copy(&mut session, RING);
+    assert!(session.is_clipboard_readable());
 
-    session.apply(ClipboardEvent::Unreadable);
+    session.set_clipboard_readable(false);
     assert!(!session.is_clipboard_readable());
-    assert_eq!(shown_base(&session), Some("Ruby Ring"));
 
-    session.apply(ClipboardEvent::Readable);
+    session.set_clipboard_readable(true);
     assert!(session.is_clipboard_readable());
 }
 
@@ -410,7 +388,7 @@ fn an_unreachable_database_changes_nothing() {
 }
 
 #[test]
-fn the_lines_of_the_item_shown_are_read_again_with_the_stats_of_the_trade_site() {
+fn the_lines_of_an_item_are_read_again_with_the_stats_of_the_trade_site() {
     use crate::filters::StatKey;
     use crate::item_names::{ItemNames, Names, StatTemplate};
     use crate::trade::stat_filters::LineStat;
@@ -418,8 +396,8 @@ fn the_lines_of_the_item_shown_are_read_again_with_the_stats_of_the_trade_site()
     let mut session = session();
     // A modifier of a patch Exiled Exchange 2 doesn't know yet, copied before the names
     // of the trade site arrive.
-    copy(
-        &mut session,
+    let mut item = read(
+        &session,
         "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring\n--------\n\
          Item Level: 80\n--------\n{ Unique Modifier }\n20% reduced Damage per Patch",
     );
@@ -427,8 +405,8 @@ fn the_lines_of_the_item_shown_are_read_again_with_the_stats_of_the_trade_site()
         modifier: 0,
         line: 0,
     };
-    let stat = |session: &Session| session.item().unwrap().line_stats().get(line).cloned();
-    assert_eq!(stat(&session), Some(LineStat::Unsearchable));
+    let stat = |item: &ReadItem| item.line_stats().get(line).cloned();
+    assert_eq!(stat(&item), Some(LineStat::Unsearchable));
 
     let names = |stats| Names {
         exchange: std::collections::HashMap::new(),
@@ -439,18 +417,19 @@ fn the_lines_of_the_item_shown_are_read_again_with_the_stats_of_the_trade_site()
         id: "explicit.stat_1000000001".to_owned(),
         text: "#% reduced Damage per Patch".to_owned(),
     };
-    let reshaped = session.apply_item_names(ItemNames::new(
+    session.apply_item_names(ItemNames::new(
         SystemTime::UNIX_EPOCH,
         names(vec![template]),
         names(Vec::new()),
         Vec::new(),
     ));
+    let reshaped = session.read_again(&mut item);
     assert!(!reshaped, "a unique: its lines stay as they were");
 
     assert!(
-        matches!(stat(&session), Some(LineStat::Searched(_))),
+        matches!(stat(&item), Some(LineStat::Searched(_))),
         "{:?}",
-        stat(&session)
+        stat(&item)
     );
 }
 
@@ -458,23 +437,24 @@ fn the_lines_of_the_item_shown_are_read_again_with_the_stats_of_the_trade_site()
 fn the_base_type_among_the_filters_of_a_magic_item_comes_with_the_names() {
     const MACE: &str = include_str!("../item/test-items/en-magic-mace.txt");
     let mut session = session();
-    let base_type = |session: &Session| {
-        let item = session.item()?.parsed().ok()?;
-        session.trade(item).filtered_base_type().map(str::to_owned)
+    let base_type = |session: &Session, item: &ReadItem| {
+        let trade = session.trade(parsed(item));
+        trade.filtered_base_type().map(str::to_owned)
     };
+    let mut mace = read(&session, MACE);
 
-    copy(&mut session, MACE);
-    assert_eq!(base_type(&session), None, "the names aren't known yet");
-    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
-    assert_eq!(base_type(&session).as_deref(), Some("Temple Maul"));
-    copy(&mut session, RING);
-    assert_eq!(base_type(&session).as_deref(), Some("Ruby Ring"));
+    assert_eq!(base_type(&session, &mace), None, "the names aren't known");
+    session.apply_item_names(item_names());
+    assert!(!session.read_again(&mut mace));
+    assert_eq!(base_type(&session, &mace).as_deref(), Some("Temple Maul"));
+    let ring = read(&session, RING);
+    assert_eq!(base_type(&session, &ring).as_deref(), Some("Ruby Ring"));
     // A unique is searched by its name, without a filter of its base type.
-    copy(
-        &mut session,
+    let unique = read(
+        &session,
         "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring",
     );
-    assert_eq!(base_type(&session), None);
+    assert_eq!(base_type(&session, &unique), None);
 }
 
 #[test]
@@ -483,45 +463,40 @@ fn a_magic_item_gets_the_rolls_of_every_tier_once_the_names_tell_its_base() {
     let mut session = session();
     // The line of its strength suffix: its added lightning damage was copied before a
     // patch changed its ranges, and no tier rolls them any more.
-    let strength = |session: &Session| {
+    let strength = |item: &ReadItem| {
         let key = crate::filters::StatKey {
             modifier: 1,
             line: 0,
         };
-        session.item()?.tiers().get(key).cloned()
+        item.tiers().get(key).cloned()
     };
 
-    copy(&mut session, MACE);
-    assert_eq!(strength(&session), None, "the names aren't known yet");
-    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
-    assert!(strength(&session).is_some_and(|rolls| rolls.tiers.is_some()));
+    let mut mace = read(&session, MACE);
+    assert_eq!(strength(&mace), None, "the names aren't known yet");
+    session.apply_item_names(item_names());
+    assert!(!session.read_again(&mut mace));
+    assert!(strength(&mace).is_some_and(|rolls| rolls.tiers.is_some()));
     // Copied once the names are known: at once.
-    copy(&mut session, MACE);
-    assert!(strength(&session).is_some_and(|rolls| rolls.tiers.is_some()));
+    let mace = read(&session, MACE);
+    assert!(strength(&mace).is_some_and(|rolls| rolls.tiers.is_some()));
 }
 
 #[test]
 fn an_item_copied_from_the_in_game_trade_gets_the_tiers_found_from_its_values() {
     const TIARA: &str = include_str!("../item/test-items/en-owner-trade-rare-helmet-fractured.txt");
     use Affix::{Prefix, Suffix};
-    let mut session = session();
-    let explicit = |session: &Session| -> Vec<(usize, Option<Affix>, Option<u32>)> {
-        let Some(Ok(item)) = session.item().map(ShownItem::parsed) else {
-            return Vec::new();
-        };
-        item.modifiers()
-            .iter()
-            .filter_map(|modifier| match modifier.kind {
-                ModifierKind::Explicit(affix) => Some((modifier.lines.len(), affix, modifier.tier)),
-                _ => None,
-            })
-            .collect()
-    };
+    let tiara = read(&session(), TIARA);
 
-    copy(&mut session, TIARA);
-
+    let explicit: Vec<(usize, Option<Affix>, Option<u32>)> = parsed(&tiara)
+        .modifiers()
+        .iter()
+        .filter_map(|modifier| match modifier.kind {
+            ModifierKind::Explicit(affix) => Some((modifier.lines.len(), affix, modifier.tier)),
+            _ => None,
+        })
+        .collect();
     assert_eq!(
-        explicit(&session),
+        explicit,
         [
             // The fractured hybrid of `41% increased Energy Shield` and `+34 to maximum
             // Mana`, its lines joined.
@@ -533,15 +508,12 @@ fn an_item_copied_from_the_in_game_trade_gets_the_tiers_found_from_its_values() 
             (1, Some(Prefix), Some(1)),
         ]
     );
-    let hybrid = session.item().and_then(|item| {
-        let key = crate::filters::StatKey {
-            modifier: 5,
-            line: 1,
-        };
-        item.tiers().get(key).cloned()
-    });
+    let key = crate::filters::StatKey {
+        modifier: 5,
+        line: 1,
+    };
     assert!(
-        hybrid.is_some(),
+        tiara.tiers().get(key).is_some(),
         "the rolls over every tier of its second line, after the enchantment and the runes"
     );
 }
@@ -550,19 +522,17 @@ fn an_item_copied_from_the_in_game_trade_gets_the_tiers_found_from_its_values() 
 fn an_item_copied_from_the_in_game_trade_is_read_again_from_its_copy() {
     const TIARA: &str = include_str!("../item/test-items/en-owner-trade-rare-helmet-fractured.txt");
     let mut session = session();
-    let modifiers = |session: &Session| {
-        let item = session.item()?.parsed().ok()?;
-        Some(item.modifiers().to_vec())
-    };
-    copy(&mut session, TIARA);
-    let read = modifiers(&session);
+    let mut tiara = read(&session, TIARA);
+    let modifiers = parsed(&tiara).modifiers().to_vec();
 
     // Read again from the copy as the parser read it, not from its tiers found: the same.
-    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
-    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
+    for _ in 0..2 {
+        session.apply_item_names(item_names());
+        assert!(!session.read_again(&mut tiara));
+    }
 
-    assert!(read.as_ref().is_some_and(|read| read.len() == 11));
-    assert_eq!(modifiers(&session), read);
+    assert_eq!(modifiers.len(), 11);
+    assert_eq!(parsed(&tiara).modifiers(), modifiers);
 }
 
 /// The prices of Forbidden Rites with Soul Tether and the modifiers poe2scout writes for it.
@@ -594,10 +564,9 @@ fn soul_tether_prices() -> PriceList {
     }
 }
 
-/// The range of the first value of the line of the item shown that starts with `start`.
-fn shown_range(session: &Session, start: &str) -> Option<(f64, f64)> {
-    let item = session.item()?.parsed().ok()?;
-    let line = item
+/// The range of the first value of the line of `item` that starts with `start`.
+fn range(item: &ReadItem, start: &str) -> Option<(f64, f64)> {
+    let line = parsed(item)
         .modifiers()
         .iter()
         .flat_map(|modifier| &modifier.lines)
@@ -609,11 +578,11 @@ fn shown_range(session: &Session, start: &str) -> Option<(f64, f64)> {
 #[test]
 fn a_unique_copied_from_the_in_game_trade_gets_its_rolls_once_its_prices_arrive() {
     let mut session = session();
-    copy(
-        &mut session,
+    let mut belt = read(
+        &session,
         include_str!("../item/test-items/en-owner-trade-unique-belt-mutated.txt"),
     );
-    assert_eq!(shown_range(&session, "+51 to maximum Energy Shield"), None);
+    assert_eq!(range(&belt, "+51 to maximum Energy Shield"), None);
 
     session.apply_market(
         MarketEvent::PartialPrices {
@@ -622,13 +591,17 @@ fn a_unique_copied_from_the_in_game_trade_gets_its_rolls_once_its_prices_arrive(
         },
         &[],
     );
+    assert!(
+        !session.read_again(&mut belt),
+        "its modifiers keep their shape"
+    );
 
     assert_eq!(
-        shown_range(&session, "+51 to maximum Energy Shield"),
+        range(&belt, "+51 to maximum Energy Shield"),
         Some((40.0, 60.0))
     );
     assert_eq!(
-        shown_range(&session, "16% increased Charm Effect Duration"),
+        range(&belt, "16% increased Charm Effect Duration"),
         Some((15.0, 20.0))
     );
 }
@@ -642,13 +615,13 @@ fn a_unique_copied_in_another_league_doesnt_read_the_prices_of_the_league_left()
     session.apply_market(MarketEvent::Prices(soul_tether_prices()), &[]);
 
     session.choose_league(League::new("HC Forbidden Rites"));
-    copy(&mut session, belt);
-    assert_eq!(shown_range(&session, "+51 to maximum Energy Shield"), None);
+    let copied = read(&session, belt);
+    assert_eq!(range(&copied, "+51 to maximum Energy Shield"), None);
 
     session.choose_league(League::new("Forbidden Rites"));
-    copy(&mut session, belt);
+    let copied = read(&session, belt);
     assert_eq!(
-        shown_range(&session, "+51 to maximum Energy Shield"),
+        range(&copied, "+51 to maximum Energy Shield"),
         Some((40.0, 60.0)),
         "its league again"
     );
@@ -660,12 +633,12 @@ fn a_french_unique_copied_from_the_in_game_trade_gets_its_rolls_once_the_names_a
 
     let mut session = session();
     session.apply_market(MarketEvent::Prices(soul_tether_prices()), &[]);
-    copy(
-        &mut session,
+    let mut belt = read(
+        &session,
         include_str!("../item/test-items/fr-trade-unique-belt-mutated.txt"),
     );
     // Its English name isn't known yet.
-    assert_eq!(shown_range(&session, "+40 de Bouclier"), None);
+    assert_eq!(range(&belt, "+40 de Bouclier"), None);
 
     let names = || Names {
         exchange: std::collections::HashMap::new(),
@@ -676,7 +649,7 @@ fn a_french_unique_copied_from_the_in_game_trade_gets_its_rolls_once_the_names_a
         name: name.to_owned(),
         base_type: base_type.to_owned(),
     };
-    let reshaped = session.apply_item_names(ItemNames::new(
+    session.apply_item_names(ItemNames::new(
         SystemTime::UNIX_EPOCH,
         names(),
         names(),
@@ -686,9 +659,12 @@ fn a_french_unique_copied_from_the_in_game_trade_gets_its_rolls_once_the_names_a
         }],
     ));
 
-    assert!(!reshaped, "its modifiers keep their shape");
-    assert_eq!(shown_range(&session, "+40 de Bouclier"), Some((40.0, 60.0)));
-    assert_eq!(shown_range(&session, "+20 d'Intelligence"), None);
+    assert!(
+        !session.read_again(&mut belt),
+        "its modifiers keep their shape"
+    );
+    assert_eq!(range(&belt, "+40 de Bouclier"), Some((40.0, 60.0)));
+    assert_eq!(range(&belt, "+20 d'Intelligence"), None);
 }
 
 #[test]
@@ -697,31 +673,17 @@ fn a_magic_hybrid_joined_once_the_names_arrive_reshapes_the_modifiers() {
         Crackling Temple Maul of the Brute\n--------\nItem Level: 32\n--------\n\
         30% increased Physical Damage\n+60 to Accuracy Rating\n+8 to Strength";
     let mut session = session();
-    let shape = |session: &Session| session.item().map(ShownItem::shape);
-    copy(&mut session, MACE);
-    assert_eq!(
-        shape(&session),
-        Some(vec![1, 1, 1]),
-        "its base isn't known yet"
-    );
+    let mut mace = read(&session, MACE);
+    assert_eq!(shape(&mace), [1, 1, 1], "its base isn't known yet");
 
     // The filters the player changed on its lines no longer fall on the same lines.
-    assert!(session.apply_item_names(crate::item_names::fixtures::item_names()));
+    session.apply_item_names(item_names());
+    assert!(session.read_again(&mut mace));
 
-    assert_eq!(shape(&session), Some(vec![2, 1]));
-    let hybrid = session
-        .item()
-        .and_then(|item| item.parsed().ok())
-        .and_then(|item| {
-            Some((
-                item.modifiers().first()?.kind,
-                item.modifiers().first()?.tier,
-            ))
-        });
-    assert_eq!(
-        hybrid,
-        Some((ModifierKind::Explicit(Some(Affix::Prefix)), Some(6)))
-    );
+    assert_eq!(shape(&mace), [2, 1]);
+    let hybrid = &parsed(&mace).modifiers()[0];
+    assert_eq!(hybrid.kind, ModifierKind::Explicit(Some(Affix::Prefix)));
+    assert_eq!(hybrid.tier, Some(6));
 
     // Names that don't know its base: read again from its copy, its lines apart again.
     let unknown = || crate::item_names::Names {
@@ -729,13 +691,14 @@ fn a_magic_hybrid_joined_once_the_names_arrive_reshapes_the_modifiers() {
         base_types: Vec::new(),
         stats: Vec::new(),
     };
-    assert!(session.apply_item_names(ItemNames::new(
+    session.apply_item_names(ItemNames::new(
         SystemTime::UNIX_EPOCH,
         unknown(),
         unknown(),
         Vec::new(),
-    )));
-    assert_eq!(shape(&session), Some(vec![1, 1, 1]));
+    ));
+    assert!(session.read_again(&mut mace));
+    assert_eq!(shape(&mace), [1, 1, 1]);
 }
 
 #[test]
@@ -744,29 +707,26 @@ fn a_magic_item_copied_from_the_in_game_trade_gets_its_tiers_once_the_names_tell
         Crackling Temple Maul of the Brute\n--------\nItem Level: 32\n--------\n\
         Adds 1 to 50 Lightning Damage\n+8 to Strength";
     let mut session = session();
-    let strength = |session: &Session| {
-        let item = session.item()?.parsed().ok()?;
-        let modifier = item.modifiers().get(1)?;
-        Some((modifier.kind, modifier.tier.is_some()))
+    let strength = |item: &ReadItem| {
+        let modifier = &parsed(item).modifiers()[1];
+        (modifier.kind, modifier.tier.is_some())
     };
 
-    copy(&mut session, MACE);
+    let mut mace = read(&session, MACE);
     assert_eq!(
-        strength(&session),
-        Some((ModifierKind::Explicit(None), false)),
+        strength(&mace),
+        (ModifierKind::Explicit(None), false),
         "the names aren't known yet"
     );
-    assert!(!session.apply_item_names(crate::item_names::fixtures::item_names()));
+    session.apply_item_names(item_names());
+    assert!(!session.read_again(&mut mace));
     assert_eq!(
-        strength(&session),
-        Some((ModifierKind::Explicit(Some(Affix::Suffix)), true))
+        strength(&mace),
+        (ModifierKind::Explicit(Some(Affix::Suffix)), true)
     );
     // Its added lightning damage was copied before a patch changed its ranges: no tier.
-    let damage = session
-        .item()
-        .and_then(|item| item.parsed().ok())
-        .and_then(|item| Some(item.modifiers().first()?.kind));
-    assert_eq!(damage, Some(ModifierKind::Explicit(None)));
+    let damage = parsed(&mace).modifiers()[0].kind;
+    assert_eq!(damage, ModifierKind::Explicit(None));
 }
 
 /// The trade site asks for an account on its currency exchange, and a currency is bought at once at
@@ -774,16 +734,15 @@ fn a_magic_item_copied_from_the_in_game_trade_gets_its_tiers_once_the_names_tell
 #[test]
 fn a_currency_copied_in_french_is_searched_among_the_items_by_its_english_name() {
     let mut session = session();
-    let _ = session.apply_item_names(item_names());
+    session.apply_item_names(item_names());
     let mut league = prices("Forbidden Rites", now());
     league.currencies = price_list(&[("transmute", 40.0)]).currencies;
     session.apply_market(MarketEvent::Prices(league), &[]);
-    copy(
-        &mut session,
+    let stack = read(
+        &session,
         include_str!("../item/test-items/fr-currency-stack.txt"),
     );
-    let stack = session.item().unwrap().parsed().unwrap().clone();
-    let trade = session.trade(&stack);
+    let trade = session.trade(parsed(&stack));
 
     let search = trade
         .search(SearchFilters::default(), Sellers::InstantBuyout)
@@ -818,12 +777,11 @@ fn the_exalted_orb_has_no_search() {
     league.currencies = price_list(&[("exalted", 1.0)]).currencies;
     league.currencies[0].name = "Exalted Orb".to_owned();
     session.apply_market(MarketEvent::Prices(league), &[]);
-    copy(
-        &mut session,
+    let orb = read(
+        &session,
         "Item Class: Stackable Currency\nRarity: Currency\nExalted Orb",
     );
-    let orb = session.item().unwrap().parsed().unwrap().clone();
-    let trade = session.trade(&orb);
+    let trade = session.trade(parsed(&orb));
 
     assert_eq!(
         trade.search(SearchFilters::default(), Sellers::default()),
@@ -839,14 +797,14 @@ fn the_exalted_orb_has_no_search() {
 fn the_exalted_orb_copied_in_french_has_no_search_before_the_names() {
     let mut session = session();
     session.apply_market(MarketEvent::Prices(prices("Forbidden Rites", now())), &[]);
-    copy(
-        &mut session,
+    let orb = read(
+        &session,
         "Classe d'objet: Objets monétaires empilables\nRareté: Objet monétaire\nOrbe exalté",
     );
-    let orb = session.item().unwrap().parsed().unwrap();
 
-    assert_eq!(session.trade(orb).search_kind(), None);
-    assert_eq!(session.trade(orb).exchange_id(), Some("exalted"));
+    let trade = session.trade(parsed(&orb));
+    assert_eq!(trade.search_kind(), None);
+    assert_eq!(trade.exchange_id(), Some("exalted"));
 }
 
 /// Before its price is known, the cheapest offers would be bait.
@@ -861,13 +819,13 @@ fn a_currency_is_searched_once_its_price_is_known_or_the_prices_have_none() {
         progress: 0.5,
     };
     let mut session = session();
-    copy(
-        &mut session,
+    let orb = read(
+        &session,
         "Item Class: Stackable Currency\nRarity: Currency\nDivine Orb",
     );
     // Whether it is searched, and then whether from a floor.
     let searched = |session: &Session| {
-        let trade = session.trade(session.item().unwrap().parsed().unwrap());
+        let trade = session.trade(parsed(&orb));
         let search = trade.search(SearchFilters::default(), Sellers::default());
         assert_eq!(
             trade.search_kind(),
@@ -893,11 +851,9 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
     const UNIQUE: &str = "Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring";
     const UNIDENTIFIED: &str =
         "Item Class: Rings\nRarity: Unique\nGold Ring\n--------\nUnidentified";
-    let parsed = |session: &Session| -> Item { session.item().unwrap().parsed().unwrap().clone() };
-    let mut unknown_league = Session::new(None);
-    copy(&mut unknown_league, UNIQUE);
-    let unknown = parsed(&unknown_league);
-    let trade = unknown_league.trade(&unknown);
+    let unknown_league = Session::new(None);
+    let unique = read(&unknown_league, UNIQUE);
+    let trade = unknown_league.trade(parsed(&unique));
     assert_eq!(
         trade.search(SearchFilters::default(), Sellers::default()),
         None,
@@ -910,10 +866,9 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
         None
     );
 
-    let mut session = session();
-    copy(&mut session, UNIQUE);
-    let unique = parsed(&session);
-    let trade = session.trade(&unique);
+    let session = session();
+    let unique = read(&session, UNIQUE);
+    let trade = session.trade(parsed(&unique));
     let search = trade
         .search(SearchFilters::default(), Sellers::default())
         .expect("a search");
@@ -929,9 +884,8 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
     assert_eq!(trade.search_kind(), Some(SearchKind::Items));
     assert!(trade.is_tradable());
 
-    copy(&mut session, UNIDENTIFIED);
-    let unidentified = parsed(&session);
-    let trade = session.trade(&unidentified);
+    let unidentified = read(&session, UNIDENTIFIED);
+    let trade = session.trade(parsed(&unidentified));
     assert_eq!(
         trade.search(SearchFilters::default(), Sellers::default()),
         None

@@ -124,8 +124,8 @@ impl Scene {
 
     /// The item shown, read: every test item is.
     fn item(&self) -> &Item {
-        let shown = self.desk.session.item().expect("an item shown");
-        shown.parsed().expect("an item the parser reads")
+        let shown = self.desk.last_copied().expect("an item shown");
+        shown.item().expect("an item the parser reads")
     }
 
     /// The kind of the search of the item, when it can be searched.

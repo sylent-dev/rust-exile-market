@@ -35,15 +35,6 @@ fn copied_again_holds_only_for_the_item_shown_copied_by_the_hotkey() {
 }
 
 #[test]
-fn an_item_that_comes_back_forgets_its_stat_filters_only_when_its_lines_moved() {
-    // The hybrid of a magic mace joined by the names arrived since it was left.
-    assert!(lines_moved(Some(&[1, 1, 1]), Some(&[2, 1])));
-    assert!(!lines_moved(Some(&[2, 1]), Some(&[2, 1])));
-    // An item not remembered, or the item shown copied again.
-    assert!(!lines_moved(None, Some(&[2, 1])));
-}
-
-#[test]
 fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
     let now = Instant::now();
     let clock = SystemTime::UNIX_EPOCH + Duration::from_secs(600);
@@ -125,11 +116,7 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
         let mut desk = Desk::new(Some(League::new("Standard")));
 
         desk.take_in(copied(&first), Instant::now(), SystemTime::now());
-        assert!(
-            desk.session
-                .item()
-                .is_some_and(|shown| shown.parsed().is_ok())
-        );
+        assert!(desk.last_copied().and_then(HistoryItem::item).is_some());
         filters(&mut desk).set(life, filter(true, "25"));
         desk.take_in(copied(&second), Instant::now(), SystemTime::now());
         let on_second = filters(&mut desk).get(life, by_default);
@@ -142,7 +129,7 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
             filter(true, "25"),
             "{hotkey:?}"
         );
-        assert_eq!(desk.copied(), Some(&first));
+        assert_eq!(desk.last_copied().map(HistoryItem::copied), Some(&first));
         assert!(
             desk.take_scroll_to_top(),
             "{hotkey:?}: back to its name and its price"
@@ -1155,6 +1142,77 @@ fn an_item_left_before_the_names_of_the_trade_site_is_priced_when_they_come() {
     player.desk.apply_item_names(item_names());
 
     assert_eq!(player.kept_prices(), [Some(10.0), Some(10.0)]);
+}
+
+/// The names join the hybrid of the magic mace, shown or left: the filters of its lines no longer
+/// fall on them, but its item level is where it was. Those of a ring stay on its lines.
+#[test]
+fn the_names_of_the_trade_site_read_every_item_again() {
+    let mace = "Item Class: Two Hand Maces\nRarity: Magic\nCrackling Temple Maul of the Brute\n\
+        --------\nItem Level: 32\n--------\n30% increased Physical Damage\n\
+        +60 to Accuracy Rating\n+8 to Strength";
+    let mace = CopiedItem::from_text(mace).expect("an item");
+    let ring = rare_ring("Woe Loop");
+    let line = FilterKey::Stat(StatKey {
+        modifier: 0,
+        line: 0,
+    });
+    let level = FilterKey::Property(crate::filters::Property::ItemLevel);
+    let clock = SystemTime::now();
+    for [left, shown] in [[&mace, &ring], [&ring, &mace]] {
+        let mut player = Player::new();
+        for item in [left, shown] {
+            player.copies(item, clock);
+            for key in [line, level] {
+                filters(&mut player.desk).set(key, filter(true, "25"));
+            }
+        }
+
+        player.desk.apply_item_names(item_names());
+
+        let kept = |desk: &mut Desk| {
+            let filters = filters(desk);
+            [line, level].map(|key| filters.get(key, || filter(false, "")).checked)
+        };
+        for item in [shown, left] {
+            player.copies(item, clock);
+            let expected = [item == &ring, true];
+            assert_eq!(kept(&mut player.desk), expected, "{}", item.text());
+        }
+    }
+}
+
+/// Its ranges come from the prices of the league shown: a league whose prices aren't known yet
+/// takes them away from no item.
+#[test]
+fn the_prices_write_the_ranges_of_every_unique_copied_from_the_in_game_trade() {
+    let belt = include_str!("../../item/test-items/en-owner-trade-unique-belt-mutated.txt");
+    let clock = SystemTime::now();
+    let mut player = Player::new();
+    player.copies(&CopiedItem::from_text(belt).expect("an item"), clock);
+    player.copies(&vaal_orb(), clock);
+    let has_ranges = |player: &mut Player| {
+        let belt = player.desk.history.items_mut().last().expect("the belt");
+        let modifiers = belt.item().expect("read").modifiers().iter();
+        let mut rolls = modifiers
+            .flat_map(|modifier| &modifier.lines)
+            .flat_map(|line| &line.rolls);
+        rolls.any(|roll| roll.range.is_some())
+    };
+    assert!(!has_ranges(&mut player));
+
+    let mut prices = market_of(&league(), 10.0, clock);
+    let unique = &mut prices.uniques[0];
+    "Soul Tether".clone_into(&mut unique.name);
+    "Long Belt".clone_into(&mut unique.base_type);
+    unique.modifiers.explicit = vec!["+(40-60) to maximum Energy Shield".to_owned()];
+    let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+    assert!(has_ranges(&mut player));
+
+    player.desk.choose_league(League::new("Hardcore"));
+    let late = market_of(&league(), 10.0, clock);
+    let _ = player.desk.apply_market(MarketEvent::Prices(late), &[]);
+    assert!(has_ranges(&mut player));
 }
 
 /// Two uniques have its base: neither price is its own.

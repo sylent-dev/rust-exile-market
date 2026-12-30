@@ -1,5 +1,6 @@
 use super::*;
 use crate::bug_report::fixtures::report_of_two_sessions;
+use crate::item::CopiedItem;
 
 /// The preview of a bug report.
 fn bug_report() -> View {

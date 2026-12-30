@@ -1,34 +1,37 @@
 use std::time::{Instant, SystemTime};
 
 use super::*;
-use crate::clipboard::ClipboardEvent;
 use crate::item::CopiedItem;
 use crate::offers_state::fixtures::SearchedItem;
 use crate::price::fixtures::price_list;
 use crate::settings::PseudoTotals;
 use crate::trade::search::Search;
 
+/// A rare ring with three pseudo totals.
+fn breach_ring() -> CopiedItem {
+    CopiedItem::from_text(include_str!(
+        "../../item/test-items/en-owner-rare-ring-breach.txt"
+    ))
+    .expect("an item")
+}
+
 #[test]
 fn a_lit_state_tag_reaches_the_search() {
     use crate::item::ItemState;
     use crate::trade::query::Query;
 
-    let mut session = Session::new(Some(League::new("Standard")));
-    session.apply(ClipboardEvent::Copied {
-        item: CopiedItem::from_text(
-            "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\n\
-             Item Level: 80\n--------\nCorrupted",
-        )
-        .unwrap(),
-        hotkey: None,
-    });
-    let shown = session.item().expect("an item");
-    let item = shown.parsed().expect("read");
+    let session = Session::new(Some(League::new("Standard")));
+    let ring = CopiedItem::from_text(
+        "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\n\
+         Item Level: 80\n--------\nCorrupted",
+    );
+    let read = session.read(&ring.expect("an item"));
+    let item = read.parsed().expect("read");
     let corrupted = |filters: &Filters| {
         let trade = session.trade(item);
         let search = trade
             .search(
-                search_filters(&trade, shown, filters, FilterSettings::default()),
+                search_filters(&trade, &read, filters, FilterSettings::default()),
                 Sellers::default(),
             )
             .expect("a search");
@@ -48,23 +51,16 @@ fn a_lit_state_tag_reaches_the_search() {
 /// is kept, to come back as they left it with the group.
 #[test]
 fn hidden_pseudo_totals_are_not_searched_and_come_back_as_the_player_left_them() {
-    let mut session = Session::new(Some(League::new("Standard")));
-    session.apply(ClipboardEvent::Copied {
-        item: CopiedItem::from_text(include_str!(
-            "../../item/test-items/en-owner-rare-ring-breach.txt"
-        ))
-        .unwrap(),
-        hotkey: None,
-    });
-    let shown = session.item().expect("an item");
-    let trade = session.trade(shown.parsed().expect("read"));
+    let session = Session::new(Some(League::new("Standard")));
+    let read = session.read(&breach_ring());
+    let trade = session.trade(read.parsed().expect("read"));
     let totals = |filters: &Filters, pseudo_totals| {
         let settings = FilterSettings {
             pseudo_totals,
             ..FilterSettings::default()
         };
-        let stats = shown_stats(&trade, shown, settings);
-        let (all, search) = every_filter(&stats, shown.line_stats(), filters);
+        let stats = item_stats(&trade, &read, settings);
+        let (all, search) = every_filter(&stats, read.line_stats(), filters);
         let searched = search
             .stats
             .iter()
@@ -102,24 +98,17 @@ fn hidden_pseudo_totals_are_not_searched_and_come_back_as_the_player_left_them()
 fn a_new_share_starts_the_filters_left_again_and_keeps_those_the_player_changed() {
     use crate::settings::FilterStart;
 
-    let mut session = Session::new(Some(League::new("Standard")));
-    session.apply(ClipboardEvent::Copied {
-        item: CopiedItem::from_text(include_str!(
-            "../../item/test-items/en-owner-rare-ring-breach.txt"
-        ))
-        .unwrap(),
-        hotkey: None,
-    });
-    let shown = session.item().expect("an item");
-    let trade = session.trade(shown.parsed().expect("read"));
+    let session = Session::new(Some(League::new("Standard")));
+    let read = session.read(&breach_ring());
+    let trade = session.trade(read.parsed().expect("read"));
     // The minimums of the pseudo totals, the filters starting at `percent`.
     let minimums = |filters: &Filters, percent| -> Vec<String> {
         let settings = FilterSettings {
             start: FilterStart::try_from(percent).expect("a share"),
             ..FilterSettings::default()
         };
-        let stats = shown_stats(&trade, shown, settings);
-        let (all, _) = every_filter(&stats, shown.line_stats(), filters);
+        let stats = item_stats(&trade, &read, settings);
+        let (all, _) = every_filter(&stats, read.line_stats(), filters);
         all.into_iter()
             .filter(|(key, _)| matches!(key, FilterKey::Pseudo(_)))
             .map(|(_, filter)| filter.minimum)
@@ -131,8 +120,8 @@ fn a_new_share_starts_the_filters_left_again_and_keeps_those_the_player_changed(
     assert_eq!(minimums(&filters, 90), ["16", "68", "18"]);
     assert_eq!(minimums(&filters, 100), ["18", "76", "20"]);
 
-    let stats = shown_stats(&trade, shown, FilterSettings::default());
-    let (all, _) = every_filter(&stats, shown.line_stats(), &filters);
+    let stats = item_stats(&trade, &read, FilterSettings::default());
+    let (all, _) = every_filter(&stats, read.line_stats(), &filters);
     let (key, filter) = all
         .into_iter()
         .find(|(key, _)| matches!(key, FilterKey::Pseudo(_)))
