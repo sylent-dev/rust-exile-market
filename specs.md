@@ -210,7 +210,7 @@ From the top: the title bar, the band of the warnings when there are any, the it
 
 ### Item History and Market
 
-The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until the market comes with the tabs, the main window shows the item history alone. The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
+The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Item History is the one shown at the launch (owner, 2026-12-30). The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
 
 #### What both tabs share
 
@@ -250,6 +250,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 #### Market
 
 - **From the top**: the search, **Popular**, then the categories of the currency exchange of the game, each with the number of its currencies. They aren't always the groups of the trade site: Omen of Light is of Abyss, not of Ritual. Popular alone is open at the opening; one category is open at a time.
+- **Without the prices of the league yet** (owner, 2026-12-30), their download shows in place of the list, or "Prices unavailable, retrying…", as in [the market over the game](#the-market-over-the-game).
 - **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in their category too. Its ground is slightly orange, since it isn't a category of the game (owner, 2026-12-29).
 - **The categories**: Currency, the most looked at, then the others from A to Z in the language of the player (owner, 2026-12-29): Abyss, Atziri's Temple, Breach, Conquerors, Delirium, Essences, Expedition (with Verisium), Fragments, Idols, Lineage Gems, Ritual, Runes, Soul Cores and Uncut Gems.
 - **The title of a category**: its name on one gray out of two, into which fades a band of the art of its mechanic, on the right ([Images](docs/images.md)).
