@@ -28,7 +28,6 @@ mod logging;
 mod market;
 mod offers_state;
 mod overlay;
-#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 mod plain_text;
 mod price;
 mod roll_difference;

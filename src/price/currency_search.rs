@@ -113,7 +113,7 @@ impl SearchedText {
 mod tests {
     use super::*;
     use crate::exchange_currencies;
-    use crate::price::fixtures::translated_categories;
+    use crate::i18n::categories;
 
     /// The currencies `ids`, without a price, in this order.
     fn listed(ids: &[&str]) -> Vec<ListedCurrency<'static>> {
@@ -137,7 +137,7 @@ mod tests {
     ) -> (Vec<&'static str>, Vec<(Category, Vec<&'static str>)>) {
         let found = SearchedText::new(typed).expect("a text").find(
             &listed(ids),
-            &translated_categories(language),
+            categories(language),
             language,
         );
         let ids = |rows: Vec<ListedCurrency<'static>>| {

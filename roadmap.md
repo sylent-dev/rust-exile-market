@@ -35,7 +35,7 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26d4a, what the list draws** (#397).
   - [x] **26d4b, the list drawn** (#397).
   - [x] **26d5a, the tabs and the rows of the market**: (1) this split and its two decisions in `specs.md`; (2) the sentence of low reliability written once, read aloud in the block of a currency too; (3) the row of a currency, with its tooltip; (4) the band of the tabs, Popular under Market, a copy bringing Item History back.
-  - [ ] **26d5b, the categories**: (1) the order of the rows, kept while the prices refresh, made again for another league or at the first prices; (2) the title of a category over its art, whose JPEG decoder is turned on (a PNG weighs seven times more, a WebP saves 92 KB for one more dependency: measured on 2026-12-30); (3) one category open at a time, its title at the top, back to its place once folded.
+  - [x] **26d5b, the categories**: (1) the order of the rows, kept while the prices refresh, made again for another league or at the first prices; (2) the title of a category over its art, whose JPEG decoder is turned on (a PNG weighs seven times more, a WebP saves 92 KB for one more dependency: measured on 2026-12-30); (3) one category open at a time, its title at the top, back to its place once folded.
   - [ ] **26d5c, the search**: (1) its field and its cross; (2) the results, those of a category under its name, and none; (3) the tab without the prices of the league.
   - [ ] **26d6, a currency unfolded in the market**: its offers, which an answer reaches too, with a test, and the motion of a category that opens.
   - [ ] **26d7, the history kept from one launch to the next**.

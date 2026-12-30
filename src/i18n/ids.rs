@@ -53,6 +53,8 @@ messages! {
     PricesUnreadableRetrying => "prices-unreadable-retrying",
     ItemUnreadable => "item-unreadable",
     ItemUnreadableHint => "item-unreadable-hint",
+    /// The title of the orbs every price is in, over the categories.
+    MarketPopular => "market-popular",
     CategoryCurrency => "category-currency",
     CategoryAbyss => "category-abyss",
     CategoryAtzirisTemple => "category-atziris-temple",

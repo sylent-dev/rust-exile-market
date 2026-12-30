@@ -127,6 +127,10 @@ pub mod color {
     pub const BAR_LIT: Color32 = Color32::from_rgba_premultiplied(22, 22, 22, 23);
     /// Every other row of the offers, on band B.
     pub const ROW_ALT: Color32 = Color32::from_rgb(0x1a, 0x20, 0x28);
+    /// The title of Popular in the market, slightly orange since it isn't a category of the game
+    /// (owner, 2026-12-29), and lit.
+    pub const POPULAR: Color32 = Color32::from_rgb(0x2b, 0x21, 0x19);
+    pub const POPULAR_LIT: Color32 = Color32::from_rgb(0x3f, 0x2d, 0x1e);
     /// Every other row of a list on band A: a light veil.
     pub const ROW_VEIL: Color32 = Color32::from_rgba_premultiplied(8, 8, 8, 8);
 }
@@ -334,6 +338,18 @@ pub mod text {
         fonts::text(12.0, Weight::Regular)
     }
 
+    /// The name of a category of the market, in its title.
+    #[must_use]
+    pub fn category() -> FontId {
+        fonts::text(13.5, Weight::SemiBold)
+    }
+
+    /// The number of the currencies of a category.
+    #[must_use]
+    pub fn category_count() -> FontId {
+        fonts::text(12.0, Weight::Regular)
+    }
+
     /// The uppercase label over a value at the right of the bars of a currency, fainter than its
     /// value, which stands out.
     #[must_use]
@@ -461,6 +477,8 @@ pub mod size {
 pub mod motion {
     /// A list that opens or closes, and its chevron.
     pub const OPEN: f32 = 0.15;
+    /// The art of a category of the market, which lights up.
+    pub const ART: f32 = 0.18;
     /// The bar of a download, from one step to the next.
     pub const PROGRESS: f32 = 0.3;
     /// The white pill of two pills joined, sliding to the other one at a click, and the mark under

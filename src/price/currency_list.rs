@@ -92,13 +92,14 @@ pub fn listed(prices: &PriceList) -> Vec<ListedCurrency<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::price::fixtures::{history, price_list, translated_categories};
+    use crate::i18n::categories;
+    use crate::price::fixtures::{history, price_list};
 
     #[test]
     fn the_categories_go_from_a_to_z_in_the_language_of_the_player_after_currency() {
         let order = |language| {
-            translated_categories(language)
-                .into_iter()
+            categories(language)
+                .iter()
                 .map(|named| named.names.of(language).clone())
                 .collect::<Vec<String>>()
         };

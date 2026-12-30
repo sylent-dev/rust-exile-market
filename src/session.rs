@@ -349,6 +349,14 @@ impl Session {
             .filter(|prices| is_of_league(&prices.list, self.league.as_ref()))
     }
 
+    /// The prices of the league shown, with the share downloaded, from 0 to 1, while they are
+    /// partial.
+    #[must_use]
+    pub fn prices(&self) -> Option<(&PriceList, Option<f32>)> {
+        self.league_prices()
+            .map(|prices| (&prices.list, prices.downloading))
+    }
+
     /// The state of the prices of the league shown, at `now`.
     #[must_use]
     pub fn prices_state(&self, now: SystemTime) -> PricesState {

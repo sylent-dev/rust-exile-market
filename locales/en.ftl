@@ -625,6 +625,8 @@ date = { $month ->
 price-on-date = { $date }: { $price }
 
 ## Market
+# The title of the orbs every price is in, over the categories.
+market-popular = Popular
 # The categories of the currency exchange of the game.
 category-currency = Currency
 category-abyss = Abyss

@@ -28,13 +28,19 @@ impl ListRow {
         Self { response, state }
     }
 
-    /// Its ground: lit under the pointer, with the focus of the keyboard, and while it is open.
+    /// Whether it is lit: under the pointer, with the focus of the keyboard, and while it is open.
+    pub(super) fn is_lit(&self) -> bool {
+        self.state == RowState::Open || widgets::is_hovered_or_focused(&self.response)
+    }
+
+    /// Its ground.
     pub(super) fn fill(&self) -> Color32 {
-        match self.state {
-            _ if widgets::is_hovered_or_focused(&self.response) => color::CONTROL_LINE,
-            RowState::Folded { is_even: true } => color::ROW_ALT,
-            RowState::Folded { is_even: false } => color::BAND_B,
-            RowState::Open => color::CONTROL_LINE,
+        if self.is_lit() {
+            color::CONTROL_LINE
+        } else if self.state == (RowState::Folded { is_even: true }) {
+            color::ROW_ALT
+        } else {
+            color::BAND_B
         }
     }
 

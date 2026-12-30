@@ -12,7 +12,7 @@ The images in `currencies/` and `exchange/` are Path of Exile 2 icons, © Grindi
 
 The images in `exchange/` are the icons of the items of the currency exchange, the currencies an offer may be priced in, taken from the trade site (`/api/trade2/data/static`) and the CDN `web.poecdn.com` by `tools/exchange-icons`, shrunk to 36 px; each is named by the id of its item on the trade site (`vaal.png`).
 
-The images in `categories/` stand behind the titles of the categories of the Market tab, for now in its mock-up alone.
+The images in `categories/` stand behind the titles of the categories of the Market tab.
 
 | File | Cut out of |
 |---|---|

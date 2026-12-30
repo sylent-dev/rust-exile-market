@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use egui::accesskit::Role;
-use egui::vec2;
+use egui::{Rect, pos2, vec2};
 
 use super::*;
 use crate::app::desk::fixtures::{
@@ -104,18 +104,6 @@ fn the_window_over_the_game_shows_the_last_item_alone() {
     for of_the_list in ["2 items", "Woe Loop", "<1m"] {
         assert!(!texts.contains(&of_the_list.to_owned()), "{texts:?}");
     }
-}
-
-#[test]
-fn the_title_of_the_open_item_stays_at_the_top_until_its_blocks_end() {
-    let row = |top| Rect::from_min_size(pos2(0.0, top), vec2(420.0, 46.0));
-    let title = |top, bottom| kept_in_view(row(top), 100.0, bottom).top();
-    let close = |one: f32, other: f32| (one - other).abs() < f32::EPSILON;
-
-    // At its place, then held at the top, then pushed out by the end of its blocks.
-    assert!(close(title(150.0, 600.0), 150.0));
-    assert!(close(title(-200.0, 250.0), 100.0));
-    assert!(close(title(-300.0, 120.0), 74.0));
 }
 
 /// The rows end at the edges of the window: nothing runs out of it, nor over another text.

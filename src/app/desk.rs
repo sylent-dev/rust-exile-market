@@ -22,6 +22,7 @@ use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 use crate::trade::search::{Order, Search, SearchEvent};
 use crate::ui::{self, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem};
+use market_tab::Market;
 
 mod history_list;
 mod market_tab;
@@ -74,6 +75,8 @@ pub(super) struct Desk {
     /// The list of the main window scrolls there once, so that the row clicked stays under the
     /// pointer, in points from its top.
     scroll_to: Option<f32>,
+    /// The category of the market open in the main window, and the order of its rows.
+    market: Market,
     /// When the last item was copied, the same one by the hotkey too, which the search block of the
     /// window over the game beats from.
     copied_at: Instant,
@@ -93,6 +96,7 @@ impl Desk {
             stats_open: false,
             scroll_to_top: false,
             scroll_to: None,
+            market: Market::default(),
             copied_at: Instant::now(),
             opened_at: Instant::now(),
         }

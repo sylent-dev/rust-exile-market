@@ -1,11 +1,36 @@
 //! The texts of a currency: its block, and its category.
 
+use std::sync::LazyLock;
+
 use fluent_bundle::FluentArgs;
 
 use super::ids::{DATE, PRICE_EACH, PRICE_ON_DATE, STACK_OF};
 use super::{Message, Translator};
 use crate::dates::Day;
 use crate::exchange_currencies::Category;
+use crate::language::{Language, PerLanguage};
+use crate::price::currency_list::{NamedCategory, named_categories};
+
+/// The categories in the order of the Market tab for a player who reads `language`, with their names
+/// in each: worked out once, at the first call.
+#[must_use]
+pub fn categories(language: Language) -> &'static [NamedCategory] {
+    static CATEGORIES: LazyLock<PerLanguage<Vec<NamedCategory>>> = LazyLock::new(|| {
+        let english = Translator::new(Language::English);
+        let french = Translator::new(Language::French);
+        let order = |language| {
+            named_categories(language, |category| PerLanguage {
+                english: english.category(category),
+                french: french.category(category),
+            })
+        };
+        PerLanguage {
+            english: order(Language::English),
+            french: order(Language::French),
+        }
+    });
+    CATEGORIES.of(language)
+}
 
 impl Translator {
     /// The size of a copied stack, under its name: "Stack of 7".

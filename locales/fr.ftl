@@ -643,6 +643,8 @@ date = { $day ->
 price-on-date = { $date } : { $price }
 
 ## Marché
+# Le titre des orbes dans lesquels tous les prix sont donnés, au-dessus des catégories.
+market-popular = Populaire
 # Les catégories de la bourse aux monnaies du jeu.
 category-currency = Monnaie
 category-abyss = Abysse

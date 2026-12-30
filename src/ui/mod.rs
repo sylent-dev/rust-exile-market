@@ -5,6 +5,7 @@
 
 mod bubble;
 mod bug_report_panel;
+mod category_title;
 mod currency_block;
 mod empty_state;
 #[cfg(test)]
@@ -20,6 +21,7 @@ mod item_block;
 mod item_stats;
 mod keys;
 mod league_list;
+pub mod list;
 mod list_row;
 mod main_tabs;
 mod market_row;
@@ -44,6 +46,7 @@ use std::time::Duration;
 
 pub use bubble::{Bubble, BubbleAction};
 pub use bug_report_panel::{BugReportAction, BugReportPanel};
+pub use category_title::{CategoryTitle, HEIGHT as CATEGORY_TITLE_HEIGHT, MarketSection};
 pub use currency_block::CurrencyBlock;
 pub use empty_state::{EmptyState, PriceDownload};
 pub use history_band::{ClearedNotice, HistoryBand};
@@ -63,20 +66,13 @@ pub use title_bar::{TitleBar, TitleBarAction};
 pub use unreadable_item::UnreadableItem;
 pub use warning_band::WarningBand;
 
-/// The height of a row of the item history, and the space that closes the blocks of the item open.
+/// The height of a row of the item history.
 pub const HISTORY_ROW_HEIGHT: f32 = title_row::HEIGHT;
-pub const HISTORY_GAP: f32 = 8.0;
 
-/// Fills `rect`, the space that closes the blocks of the item open ([`HISTORY_GAP`]): darker than
+/// Fills `rect`, the space that closes the blocks of the item open ([`list::GAP`]): darker than
 /// the row after it, whose ground may be that of the offers above.
 pub fn fill_gap(ui: &egui::Ui, rect: egui::Rect) {
     ui.painter().rect_filled(rect, 0.0, theme::color::BAND_A);
-}
-
-/// The next `height` points of a list, across its width.
-pub fn allocate_row(ui: &mut egui::Ui, height: f32) -> egui::Rect {
-    let size = egui::vec2(ui.available_width(), height);
-    ui.allocate_exact_size(size, egui::Sense::hover()).0
 }
 
 /// Where the name of an item shown is written, with its base or its category.
