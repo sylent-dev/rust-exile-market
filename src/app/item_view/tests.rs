@@ -232,7 +232,7 @@ fn answer(
     use crate::trade::search::{Answer, Outcome};
 
     Answer {
-        outcome: Outcome::Items {
+        outcome: Outcome::Found {
             offers,
             total,
             rest: rest(more),
@@ -549,7 +549,7 @@ fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
             cause: WaitCause::Limits,
             until: now,
         },
-        Outcome::Items {
+        Outcome::Found {
             offers: divines(&[1.0]),
             total: 1,
             rest: rest(false),

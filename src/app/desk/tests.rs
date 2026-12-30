@@ -44,7 +44,7 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
     let mut desk = Desk::new(None);
     let mut searched = |seconds, at| {
         let _ = desk.search.offers.search(currency_search(), now);
-        let outcome = Outcome::Items {
+        let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 0,
             rest: Rest::new(Language::English, "Q1", &[]),
@@ -247,7 +247,7 @@ impl Player {
 
 /// The answer to a search of items that found nothing.
 fn no_offers() -> Outcome {
-    Outcome::Items {
+    Outcome::Found {
         offers: Vec::new(),
         total: 0,
         rest: Rest::new(Language::English, "Q1", &[]),
@@ -396,7 +396,7 @@ fn an_item_remembered_with_its_offers_shows_them_and_isnt_searched_again() {
     assert_eq!(player.press(&first, now), None);
 
     assert!(
-        matches!(player.offers(), OffersState::Items(_)),
+        matches!(player.offers(), OffersState::Found(_)),
         "{:?}",
         player.offers()
     );

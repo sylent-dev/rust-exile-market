@@ -119,7 +119,7 @@ mod tests {
     fn listed(ids: &[&str]) -> Vec<ListedCurrency<'static>> {
         ids.iter()
             .map(|id| {
-                let currency = exchange_currencies::shown(id).expect("a currency");
+                let currency = exchange_currencies::currency(id).expect("a currency");
                 ListedCurrency {
                     currency,
                     category: currency.category.expect("a category"),
@@ -218,7 +218,7 @@ mod tests {
 
     #[test]
     fn a_name_in_another_language_is_found_after_those_of_the_player() {
-        let annulment = exchange_currencies::shown("annul").expect("the Orb of Annulment");
+        let annulment = exchange_currencies::currency("annul").expect("the Orb of Annulment");
         let place = |typed, language| {
             SearchedText::new(typed)
                 .expect("a text")

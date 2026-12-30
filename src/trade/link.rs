@@ -12,6 +12,7 @@ use super::query::{
     StateFilters,
 };
 use super::search::Search;
+use crate::exchange_currencies;
 use crate::game_data;
 use crate::http;
 use crate::item::{self, Item, ItemState, Rarity};
@@ -41,8 +42,8 @@ pub enum ItemTarget<'a> {
 }
 
 /// What the link of `item` opens; `names` and `prices` give the id of an item of the
-/// currency exchange and the base type of a magic item. `None` for a magic item whose base
-/// type isn't known.
+/// currency exchange ([`exchange_id`]), and `names` the base type of a magic item. `None` for a
+/// magic item whose base type isn't known.
 #[must_use]
 pub fn target<'a>(
     item: &'a Item,
@@ -58,30 +59,35 @@ pub fn target<'a>(
         },
         // Never on the exchange: priced from its similar offers ([`Item::is_skill_gem`]).
         Rarity::Gem if item.is_skill_gem() => ItemTarget::Base { base_type },
-        Rarity::Currency | Rarity::Gem => {
-            let id = match (names, language) {
-                // Missing from them, it isn't on the exchange of the trade site, even priced: a
-                // lineage gem since Path of Exile 2 1.0.
-                (Some(names), _) => names.exchange_id(language, base_type),
-                (None, Language::English) => prices
-                    .and_then(|prices| prices.currency_named(base_type))
-                    .map(|currency| currency.exchange_id.as_str()),
-                // The prices only know the English names: a French name needs the names of the
-                // trade site.
-                (None, Language::French) => None,
-            };
-            match id {
-                Some(id) => return Some(TradeTarget::Exchange { id }),
-                // A gem without level missing from the exchange, or another item missing
-                // from it.
-                None => ItemTarget::Base { base_type },
-            }
-        }
+        Rarity::Currency | Rarity::Gem => match exchange_id(language, base_type, names, prices) {
+            Some(id) => return Some(TradeTarget::Exchange { id }),
+            // A gem without level missing from the exchange, or another item missing from it.
+            None => ItemTarget::Base { base_type },
+        },
         Rarity::Magic => ItemTarget::Base {
             base_type: names?.magic_base_type(language, base_type)?,
         },
         Rarity::Normal | Rarity::Rare => ItemTarget::Base { base_type },
     }))
+}
+
+/// The id on the currency exchange of the item named `name` in `language`: that of the `names` of
+/// the trade site, from which a lineage gem is missing since Path of Exile 2 1.0, even priced.
+/// Until they are downloaded, that of the names embedded with the icons, then of the `prices`, in
+/// English only, for an item added since.
+fn exchange_id<'a>(
+    language: Language,
+    name: &str,
+    names: Option<&'a ItemNames>,
+    prices: Option<&'a PriceList>,
+) -> Option<&'a str> {
+    if let Some(names) = names {
+        return names.exchange_id(language, name);
+    }
+    match exchange_currencies::named(language, name) {
+        Some(currency) => (!currency.is_gone).then_some(currency.id.as_str()),
+        None => Some(prices?.currency_named(name)?.exchange_id.as_str()),
+    }
 }
 
 impl<'a> TradeTarget<'a> {
@@ -252,18 +258,18 @@ fn page_url(language: Language, page: &str, league: &League, query: &Value) -> S
 /// The link of an offer found by `search`, which the trade site can't open alone: `search`
 /// narrowed to the offers of the account of its seller (`seller_account`), which most often
 /// holds this offer alone (a Headhunter of 3,743, measured on 2026-11-28); `search` itself
-/// when the trade site didn't give the account.
+/// when the trade site didn't give the account. None for an offer of a currency, which opens
+/// nothing.
 #[must_use]
-pub fn offer_url(search: &Search, seller_account: Option<&str>) -> String {
+pub fn offer_url(search: &Search, seller_account: Option<&str>) -> Option<String> {
     let query = match &search.query {
         Query::Items(items) => Query::Items(ItemQuery {
             seller_account: seller_account.map(str::to_owned),
             ..items.clone()
         }),
-        // No tooltip: the offers of a currency open nothing.
-        Query::Currency(_) => search.query.clone(),
+        Query::Currency(_) => return None,
     };
-    url(search.language, &search.league, &query)
+    Some(url(search.language, &search.league, &query))
 }
 
 #[cfg(test)]

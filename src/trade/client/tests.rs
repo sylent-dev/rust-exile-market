@@ -1,5 +1,6 @@
 use super::*;
 use crate::files::TestDirectory;
+use crate::offers_state::fixtures::currency_search;
 use crate::trade::fixtures::{
     FakeSite, SEARCH, assert_about, fetch_answer, policy_headers, retry_after, ring,
 };
@@ -89,7 +90,7 @@ fn a_second_search_waits_ten_seconds_whatever_the_item() {
         .search(Language::English, &league, &ring())
         .expect("an answer");
 
-    let second = client.search(Language::French, &league, &ring());
+    let second = client.search(Language::English, &league, &currency_search().query);
 
     assert!(matches!(second, Err(TradeError::Wait(_))));
     assert_eq!(site.requests().len(), 1, "not sent");

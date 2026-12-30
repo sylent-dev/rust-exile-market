@@ -77,7 +77,7 @@ impl Rest {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
     /// The first offers of a search, the cheapest first.
-    Items {
+    Found {
         offers: Vec<ItemOffer>,
         total: u64,
         /// The offers left to fetch.
@@ -335,7 +335,7 @@ impl<T: Transport> Searches<T> {
                     search_id: search.id,
                     offers: search.offers,
                 })?;
-                Ok(Outcome::Items {
+                Ok(Outcome::Found {
                     offers,
                     total: search.total,
                     rest,

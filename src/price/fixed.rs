@@ -1,7 +1,7 @@
 //! The price of a copied item among the prices of the price database. For now, the
 //! fixed-name items: the items of the currency exchange and the uniques, found by their
-//! English name, or, for an item copied in French, through the names of the trade site, then
-//! those embedded with the icons for an item of the currency exchange it no longer lists.
+//! English name, or, for an item copied in French, through the names of the trade site, then, for
+//! an item of the currency exchange, those embedded with the icons.
 
 use crate::exchange_currencies;
 use crate::item::{Item, Rarity};
@@ -38,8 +38,9 @@ pub enum NoFixedPrice {
     /// Missing from the prices: no offer lately, a name the prices don't know, or a
     /// category not downloaded yet.
     NotPriced,
-    /// The item needs the names of the trade site, which aren't known yet: an item copied in
-    /// French, or an unidentified unique.
+    /// The item needs the names of the trade site, which aren't known yet: a unique copied in
+    /// French, a currency too when the application has no name of its own for it, or an
+    /// unidentified unique.
     NamesUnknown,
 }
 
@@ -55,7 +56,7 @@ pub fn price_of<'a>(
         return Err(NoFixedPrice::NotFixedName);
     }
     let prices = prices.ok_or(NoFixedPrice::PricesUnknown)?;
-    let names = || names.ok_or(NoFixedPrice::NamesUnknown);
+    let known_names = || names.ok_or(NoFixedPrice::NamesUnknown);
     let language = item.language();
     let name = item.base_type();
     match (rarity, item.name()) {
@@ -65,11 +66,17 @@ pub fn price_of<'a>(
             let currency = match language {
                 // The price database has the English names of the trade site.
                 Language::English => prices.currency_named(name),
-                Language::French => names()?
-                    .exchange_id(language, name)
-                    // An item the trade site no longer lists, but the game still has.
-                    .or_else(|| exchange_currencies::id_named(language, name))
-                    .and_then(|id| prices.currency(id)),
+                Language::French => {
+                    let listed = names.and_then(|names| names.exchange_id(language, name));
+                    // An item the trade site no longer lists, but the game still has, or any of
+                    // them before the names of the trade site are downloaded.
+                    let embedded = || Some(exchange_currencies::named(language, name)?.id.as_str());
+                    let Some(id) = listed.or_else(embedded) else {
+                        known_names()?;
+                        return Err(NoFixedPrice::NotPriced);
+                    };
+                    prices.currency(id)
+                }
             };
             currency
                 .map(FixedPrice::Currency)
@@ -78,14 +85,14 @@ pub fn price_of<'a>(
         (_, Some(unique)) => {
             let english = match language {
                 Language::English => Some(unique),
-                Language::French => names()?.english_unique(language, unique),
+                Language::French => known_names()?.english_unique(language, unique),
             };
             english
                 .and_then(|english| prices.unique(english))
                 .map(FixedPrice::Unique)
                 .ok_or(NoFixedPrice::NotPriced)
         }
-        (_, None) => unidentified(name, language, prices, names()?),
+        (_, None) => unidentified(name, language, prices, known_names()?),
     }
 }
 
@@ -229,7 +236,23 @@ mod tests {
 
         assert_eq!(found(stack, Some(&names)), ok("transmute"));
         assert_eq!(found(crossbow, Some(&names)), ok("Mist Whisper"));
-        assert_eq!(found(stack, None), Err(NoFixedPrice::NamesUnknown));
+        assert_eq!(found(crossbow, None), Err(NoFixedPrice::NamesUnknown));
+    }
+
+    /// The first launch, before the names of the trade site are downloaded: its offers are searched
+    /// from half its price already.
+    #[test]
+    fn a_french_currency_is_found_by_its_embedded_name_before_those_of_the_trade_site() {
+        let stack = include_str!("../item/test-items/fr-currency-stack.txt");
+        let new =
+            "Classe d'objet: Objets monétaires empilables\nRareté: Objet monétaire\nOrbe neuf";
+
+        assert_eq!(found(stack, None), ok("transmute"));
+        assert_eq!(found(new, None), Err(NoFixedPrice::NamesUnknown));
+        assert_eq!(
+            found(new, Some(&item_names())),
+            Err(NoFixedPrice::NotPriced)
+        );
     }
 
     #[test]

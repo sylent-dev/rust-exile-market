@@ -9,7 +9,7 @@ use super::{CurrencyPrice, Orb, PriceList};
 /// to 87 %.
 const LEAST_PART: f64 = 0.5;
 
-/// The least price searched, in the orb the offers are paid in.
+/// The least price searched, in the orb the offers are paid in, to three digits.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OffersFloor {
     pub orb: Orb,
@@ -18,8 +18,9 @@ pub struct OffersFloor {
 
 /// The floor of the offers of one unit of `currency`, whose price is among `prices`: half the
 /// lower of its price and its usual one, in the orb that one reads best in. A price wrong for an
-/// hour is most often too high, and half of it would hide the honest offers: 61 of 630
-/// currencies stood at twice their usual price or more on 2026-12-30.
+/// hour is most often too high, and half of it would hide the honest offers: 29 to 61 of 630
+/// currencies stood at twice their usual price or more on 2026-12-30
+/// (`docs/trade-site-usage.md`).
 #[must_use]
 pub fn offers_floor(prices: &PriceList, currency: &CurrencyPrice) -> OffersFloor {
     let own = Orb::of(&currency.exchange_id);
@@ -40,8 +41,14 @@ pub fn offers_floor(prices: &PriceList, currency: &CurrencyPrice) -> OffersFloor
     let orb = best_orb(lowest);
     OffersFloor {
         orb,
-        amount: LEAST_PART * prices.rates.amount_in(orb, lowest),
+        amount: to_three_digits(LEAST_PART * prices.rates.amount_in(orb, lowest)),
     }
+}
+
+/// `amount` to three digits, however small, the closest number a query writes as such: 6.88 for
+/// 6.881118881118881.
+fn to_three_digits(amount: f64) -> f64 {
+    format!("{amount:.2e}").parse().unwrap_or(amount)
 }
 
 #[cfg(test)]
@@ -68,6 +75,14 @@ mod tests {
             (0.5, (Orb::Exalted, 0.25)),
         ] {
             assert_eq!(floor(exalted, &[], &[]), expected, "{exalted}");
+        }
+    }
+
+    /// The Divine Orb of 2026-12-30 was searched from 6.881118881118881 Chaos Orbs.
+    #[test]
+    fn the_floor_has_three_digits_at_most() {
+        for (exalted, amount) in [(137.62, 3.44), (0.00254, 0.00127), (399.9, 10.0)] {
+            assert_eq!(floor(exalted, &[], &[]).1, amount, "{exalted}");
         }
     }
 

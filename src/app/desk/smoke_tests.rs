@@ -48,7 +48,7 @@ fn answer(kind: SearchKind, language: Language) -> Answer {
         SearchKind::Currency => every_currency_offer(),
     };
     Answer {
-        outcome: Outcome::Items {
+        outcome: Outcome::Found {
             offers,
             total: 1234,
             rest: Rest::new(language, "Q1", &["k"]),
@@ -185,7 +185,7 @@ impl Scene {
         let check = self.i18n.text(Message::CheckToEstimate);
         drawn.with_a_check_hint += wrote(&check);
         match self.desk.search.offers.state() {
-            OffersState::Items(items) => match items.search.query {
+            OffersState::Found(items) => match items.search.query {
                 Query::Items(_) => drawn.with_offers_of_items += 1,
                 Query::Currency(_) => drawn.with_offers_of_a_currency += 1,
             },
@@ -300,7 +300,7 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
         scene.draw_each_way(ctx, drawn);
     }
     // No offer at all.
-    let none = Outcome::Items {
+    let none = Outcome::Found {
         offers: Vec::new(),
         total: 0,
         rest: Rest::new(interface, "Q2", &[]),

@@ -15,7 +15,7 @@ fn offer(id: &str) -> ItemOffer {
 }
 
 fn items(ids: &[&str], more: bool) -> Outcome {
-    Outcome::Items {
+    Outcome::Found {
         offers: ids.iter().map(|id| offer(id)).collect(),
         total: 13,
         rest: rest(more),
@@ -164,7 +164,7 @@ fn the_quality_searched_lasts_with_its_offers_until_the_next_search() {
 
 fn ids(offers: &Offers) -> Vec<String> {
     match offers.state() {
-        OffersState::Items(ItemOffers { offers, .. }) => {
+        OffersState::Found(ItemOffers { offers, .. }) => {
             offers.iter().map(|offer| offer.id.clone()).collect()
         }
         state => panic!("no offers of items: {state:?}"),
@@ -215,7 +215,7 @@ fn more_offers_of_items_are_fetched_and_added_to_the_list() {
     assert_eq!(offers.more(), None, "once at a time");
     assert!(matches!(
         offers.state(),
-        OffersState::Items(ItemOffers {
+        OffersState::Found(ItemOffers {
             next: NextOffers::Loading,
             ..
         })
@@ -229,13 +229,13 @@ fn more_offers_of_items_are_fetched_and_added_to_the_list() {
     assert_eq!(ids(&offers), ["a", "b", "c"]);
     assert!(matches!(
         offers.state(),
-        OffersState::Items(ItemOffers { rest, next: NextOffers::NotAwaited, searched, .. })
+        OffersState::Found(ItemOffers { rest, next: NextOffers::NotAwaited, searched, .. })
             if rest.is_empty() && *searched == SystemTime::UNIX_EPOCH
     ));
     assert!(
         matches!(
             offers.state(),
-            OffersState::Items(ItemOffers { first_page: 2, .. })
+            OffersState::Found(ItemOffers { first_page: 2, .. })
         ),
         "the next offers aren't in the answer to the search"
     );
@@ -261,7 +261,7 @@ fn more_offers_that_cant_come_keep_the_list_to_ask_them_again() {
     assert_eq!(ids(&offers), ["a"]);
     assert!(matches!(
         offers.state(),
-        OffersState::Items(ItemOffers {
+        OffersState::Found(ItemOffers {
             next: NextOffers::Failed(Failure::Unreadable),
             ..
         })
@@ -270,7 +270,7 @@ fn more_offers_that_cant_come_keep_the_list_to_ask_them_again() {
     assert!(
         matches!(
             offers.state(),
-            OffersState::Items(ItemOffers {
+            OffersState::Found(ItemOffers {
                 next: NextOffers::Loading,
                 ..
             })
@@ -439,7 +439,7 @@ fn refused_more_offers_wait_as_the_limits_of_the_fetch_tell() {
     assert!(
         matches!(
             offers.state(),
-            OffersState::Items(ItemOffers {
+            OffersState::Found(ItemOffers {
                 next: NextOffers::NotAwaited,
                 ..
             })
@@ -534,7 +534,7 @@ fn the_offers_of_an_item_left_keep_its_list_but_not_a_failure_nor_a_search_under
 
     assert!(matches!(
         &left,
-        OffersState::Items(ItemOffers {
+        OffersState::Found(ItemOffers {
             next: NextOffers::NotAwaited,
             rest,
             ..
@@ -569,7 +569,7 @@ fn the_offers_keep_the_sellers_their_search_asked_for() {
     let now = Instant::now();
     let at = SystemTime::UNIX_EPOCH;
     let sellers = |offers: &Offers| match offers.state() {
-        OffersState::Items(items) => Some(items.search.query.sellers()),
+        OffersState::Found(items) => Some(items.search.query.sellers()),
         _ => None,
     };
     let mut offers = Offers::default();

@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use super::{Answer, Search};
 use crate::language::Language;
 use crate::league::League;
+use crate::price::offers_floor::OffersFloor;
 use crate::trade::UnreadLimits;
 use crate::trade::query::{CurrencyQuery, ItemQuery, Query, SearchedBase, Sellers, StateFilters};
 use crate::trade::search::{Outcome, WaitsAtLaunch};
@@ -39,12 +40,17 @@ pub fn item_search_among(sellers: Sellers) -> Search {
 
 /// A search of the Divine Orb at any price, on the English trade site of Standard.
 pub fn currency_search() -> Search {
+    currency_search_from(None)
+}
+
+/// The same search, from `floor`.
+pub fn currency_search_from(floor: Option<OffersFloor>) -> Search {
     Search {
         language: Language::English,
         league: League::new("Standard"),
         query: Query::Currency(CurrencyQuery {
             name: "Divine Orb".to_owned(),
-            floor: None,
+            floor,
         }),
     }
 }

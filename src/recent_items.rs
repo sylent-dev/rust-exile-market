@@ -142,14 +142,14 @@ mod tests {
     /// How many offers were found, when some are shown.
     fn total(offers: &Offers) -> Option<u64> {
         match offers.state() {
-            OffersState::Items(items) => Some(items.total),
+            OffersState::Found(items) => Some(items.total),
             _ => None,
         }
     }
 
     /// The offers of a search, `total` of them found, none shown.
     fn found(total: u64) -> Outcome {
-        Outcome::Items {
+        Outcome::Found {
             offers: Vec::new(),
             total,
             rest: Rest::new(Language::English, "Q1", &[]),
@@ -279,7 +279,7 @@ mod tests {
         shown.copy(&ring("Woe Loop"));
         let woe = Rest::new(Language::English, "Q1", &["k"]);
         let _ = shown.search.offers.search(item_search(), now);
-        let outcome = Outcome::Items {
+        let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 11,
             rest: woe.clone(),
@@ -302,7 +302,7 @@ mod tests {
             .offers
             .apply(answer(more, after(now, 0)), SystemTime::now());
         let _ = shown.search.offers.search(item_search(), now);
-        let doom = Outcome::Items {
+        let doom = Outcome::Found {
             offers: Vec::new(),
             total: 12,
             rest: Rest::new(Language::English, "Q2", &["x"]),
@@ -315,7 +315,7 @@ mod tests {
         shown.copy(&ring("Woe Loop"));
         assert!(matches!(
             shown.search.offers.state(),
-            OffersState::Items(ItemOffers {
+            OffersState::Found(ItemOffers {
                 total: 11,
                 next: NextOffers::NotAwaited,
                 ..

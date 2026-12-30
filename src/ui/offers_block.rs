@@ -152,21 +152,23 @@ impl OffersBlock<'_> {
                 let line = (i18n.text(Message::OffersSearching), color::FAINT);
                 self.title_row(ui, &Head::of(line, Block::Searching), None)
             }
-            OffersState::Items(items) if items.search.query.kind() == SearchKind::Currency => {
-                let rows = currency_rows(&items.offers, now);
-                self.results(ui, &List::of_currency(items, &rows), wait)
-            }
-            OffersState::Items(items) => {
-                let counting = Counting {
-                    reference: self.reference,
-                    estimate_worth: self.estimate_worth,
-                    searched_catalyst: self.offers.searched_catalyst(self.item),
-                };
-                let facts = OfferFacts::of(self.item);
-                let rows = item_rows(&items.offers, counting, facts, now);
-                let list = List::of_items(items, &rows, facts.compared_level);
-                self.results(ui, &list, wait)
-            }
+            OffersState::Found(found) => match found.search.query.kind() {
+                SearchKind::Currency => {
+                    let rows = currency_rows(&found.offers, now);
+                    self.results(ui, &List::of_currency(found, &rows), wait)
+                }
+                SearchKind::Items => {
+                    let counting = Counting {
+                        reference: self.reference,
+                        estimate_worth: self.estimate_worth,
+                        searched_catalyst: self.offers.searched_catalyst(self.item),
+                    };
+                    let facts = OfferFacts::of(self.item);
+                    let rows = item_rows(&found.offers, counting, facts, now);
+                    let list = List::of_items(found, &rows, facts.compared_level);
+                    self.results(ui, &list, wait)
+                }
+            },
         }
     }
 
@@ -221,7 +223,11 @@ fn results_messages(i18n: &Translator, list: &List, wait: Duration) -> Vec<(Stri
                 i18n.text(Message::OffersNoneHint),
             ],
             // A currency has no filter to change.
-            Shown::Currency { .. } => vec![i18n.text(Message::OffersNoneCurrency)],
+            Shown::Currency { has_floor, .. } => vec![i18n.text(if has_floor {
+                Message::OffersNoneNearPrice
+            } else {
+                Message::OffersNoneCurrency
+            })],
         };
         messages.extend(lines.into_iter().map(|line| (line, color::WEAK)));
     }
@@ -274,9 +280,9 @@ enum Shown<'a> {
         offers: &'a [ItemOffer],
         has_levels: bool,
     },
-    /// Offers of a currency, whose rows open nothing; with the sizes of their stacks when it
-    /// has stacks.
-    Currency { has_stacks: bool },
+    /// Offers of a currency, whose rows open nothing: with the sizes of their stacks when it
+    /// has stacks, and searched from a floor of its price when it has one.
+    Currency { has_stacks: bool, has_floor: bool },
 }
 
 /// What the list shows.
@@ -308,8 +314,11 @@ impl<'a> List<'a> {
 
     /// The list of the offers of a currency, `items`, drawn as their `rows`.
     fn of_currency(items: &ItemOffers, rows: &'a [Row]) -> Self {
-        let has_stacks = rows.iter().any(|row| row.middle.is_some());
-        Self::of(items, rows, Shown::Currency { has_stacks })
+        let shown = Shown::Currency {
+            has_stacks: rows.iter().any(|row| row.middle.is_some()),
+            has_floor: items.search.query.has_floor(),
+        };
+        Self::of(items, rows, shown)
     }
 
     /// The list of the offers of the search `items`, drawn as their `rows`, which shows
@@ -344,8 +353,12 @@ impl<'a> List<'a> {
             Shown::Items {
                 has_levels: false, ..
             }
-            | Shown::Currency { has_stacks: false } => ColumnSet::Items,
-            Shown::Currency { has_stacks: true } => ColumnSet::Stacks,
+            | Shown::Currency {
+                has_stacks: false, ..
+            } => ColumnSet::Items,
+            Shown::Currency {
+                has_stacks: true, ..
+            } => ColumnSet::Stacks,
         }
     }
 }

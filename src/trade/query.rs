@@ -50,6 +50,15 @@ impl Query {
         }
     }
 
+    /// Whether the query leaves out the offers under a floor, which the trade site may have.
+    #[must_use]
+    pub fn has_floor(&self) -> bool {
+        match self {
+            Self::Items(_) => false,
+            Self::Currency(query) => query.floor.is_some(),
+        }
+    }
+
     /// The sellers whose offers the query asks for.
     #[must_use]
     pub fn sellers(&self) -> Sellers {
@@ -316,8 +325,8 @@ pub enum RarityFilter {
 
 impl RarityFilter {
     /// The rarity of the offers of an item of `rarity` searched among its own rarity: a
-    /// normal, magic or rare item; none for the others, searched by their name, on the currency
-    /// exchange, or among any rarity that isn't unique (a skill gem).
+    /// normal, magic or rare item; none for the others, a unique and a currency being searched
+    /// by their name, and a skill gem among any rarity that isn't unique.
     #[must_use]
     pub fn of(rarity: Rarity) -> Option<Self> {
         match rarity {
@@ -477,7 +486,8 @@ impl CurrencyQuery {
     pub fn to_json(&self) -> Value {
         let mut query = json!({ "status": CURRENCY_SELLERS.status(), "type": self.name });
         if let Some(OffersFloor { orb, amount }) = self.floor {
-            let price = json!({ "option": orb.id(), "min": amount });
+            let mut price = limits(Some(amount), None);
+            price.insert("option".to_owned(), json!(orb.id()));
             query["filters"] = json!({ "trade_filters": { "filters": { "price": price } } });
         }
         json!({ "query": query, "sort": { "price": "asc" } })

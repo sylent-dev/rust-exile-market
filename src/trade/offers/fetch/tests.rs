@@ -707,8 +707,8 @@ fn a_whisper_is_read_on_one_line_without_control_characters() {
     );
 }
 
-/// Two offers of Divine Orbs, one of a stack, and one of an uncut gem, which has none, from
-/// answers of 2026-12-30, their sellers renamed.
+/// Three offers of Divine Orbs, the first one of a stack and the last one of a seller offline, and
+/// one of an uncut gem, which has no stack, from answers of 2026-12-30, their sellers renamed.
 pub const CURRENCIES: &str = r#"{"result": [
     {"id": "d1", "listing": {
         "indexed": "2026-12-29T22:28:19Z",
@@ -729,6 +729,13 @@ pub const CURRENCIES: &str = r#"{"result": [
         "price": {"type": "~price", "amount": 18, "currency": "chaos"},
         "account": {"name": "Seller#0002", "online": {"league": "Conquerors of Wraeclast"}},
         "whisper": "@SellerTwo Hi, I would like to buy your Divine Orb"
+    }, "item": {"stackSize": 1, "maxStackSize": 10, "name": "", "typeLine": "Divine Orb",
+        "baseType": "Divine Orb", "ilvl": 0, "frameType": 5, "extended": []}},
+    {"id": "d3", "listing": {"method": "psapi",
+        "indexed": "2026-12-29T18:55:15Z",
+        "stash": {"name": "Currency", "x": 27, "y": 0},
+        "price": {"type": "~price", "amount": 21, "currency": "chaos"},
+        "account": {"name": "Seller#0004", "online": false}
     }, "item": {"stackSize": 1, "maxStackSize": 10, "name": "", "typeLine": "Divine Orb",
         "baseType": "Divine Orb", "ilvl": 0, "frameType": 5, "extended": []}},
     {"id": "g1", "listing": {
@@ -758,8 +765,29 @@ fn an_offer_of_a_currency_tells_the_size_of_its_stack_and_an_uncut_gem_has_none(
         [
             (15.0, "chaos", Some(10)),
             (18.0, "chaos", Some(1)),
+            (21.0, "chaos", Some(1)),
             (2.0, "chaos", None)
         ]
     );
     assert!(offers.iter().all(|offer| offer.item.item_level.is_none()));
+}
+
+/// The code review of the offers of the currencies: `false` where the other answers have `null`.
+#[test]
+fn an_offer_whose_seller_isnt_online_is_read() {
+    let offers = serde_json::from_str::<ApiFetch>(CURRENCIES)
+        .expect("read")
+        .offers(Language::English);
+
+    let sales: Vec<Sale> = offers.iter().map(|offer| offer.sale).collect();
+    assert_eq!(
+        sales,
+        [
+            Sale::InPerson(SellerStatus::Online),
+            Sale::InPerson(SellerStatus::Online),
+            Sale::InPerson(SellerStatus::Offline),
+            Sale::InPerson(SellerStatus::Online),
+        ]
+    );
+    assert_eq!(offers[2].whisper, "");
 }

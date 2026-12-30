@@ -1,8 +1,11 @@
 use super::*;
 use crate::language::Language;
 use crate::offers_state::fixtures::{
-    after, currency_search, item_search, item_search_among, refusal_kept_until,
+    after, currency_search, currency_search_from, item_search, item_search_among,
+    refusal_kept_until,
 };
+use crate::price::Orb;
+use crate::price::offers_floor::OffersFloor;
 use crate::trade::offers::fixtures::{every_currency_offer, item_offer};
 use crate::trade::query::Sellers;
 use crate::trade::search::{Rest, Search, WaitCause};
@@ -118,7 +121,7 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     };
     let per_click = "One search per click, within the limits of the trade site.";
     let failed = answered(vec![Outcome::Failed(Failure::Unreachable)]);
-    let found = Outcome::Items {
+    let found = Outcome::Found {
         offers: Vec::new(),
         total: 0,
         rest: Rest::new(Language::English, "Q1", &[]),
@@ -280,7 +283,7 @@ fn the_columns_follow_what_the_offers_have() {
     let items = found_among(Sellers::default(), 3);
     let currency = found_by(currency_search(), 3);
     let rows = currency_rows(&every_currency_offer(), SystemTime::UNIX_EPOCH);
-    let (stacks, gems) = rows.split_at(2);
+    let (stacks, gems) = rows.split_at(3);
 
     assert_eq!(
         [
@@ -309,24 +312,37 @@ fn only_the_rows_of_items_open_a_tooltip() {
     assert!(List::of_currency(&currency, &[]).item_offers().is_none());
 }
 
-/// The player's report of 2026-12-29: a currency has no filter to uncheck.
+/// The player's report of 2026-12-29: a currency has no filter to uncheck. Searched from a floor,
+/// it may have offers under it.
 #[test]
-fn an_empty_search_of_a_currency_advises_no_filter() {
-    let none = found_by(currency_search(), 0);
-    let list = List::of_currency(&none, &[]);
-    let messages = |language| {
+fn an_empty_search_of_a_currency_advises_no_filter_and_tells_its_floor() {
+    let messages = |floor, language| {
+        let none = found_by(currency_search_from(floor), 0);
+        let list = List::of_currency(&none, &[]);
         results_messages(&Translator::new(language), &list, Duration::ZERO)
             .into_iter()
             .map(|(message, _)| message)
             .collect::<Vec<_>>()
     };
+    let floor = Some(OffersFloor {
+        orb: Orb::Chaos,
+        amount: 6.88,
+    });
 
     assert_eq!(
-        messages(Language::English),
+        messages(floor, Language::English),
+        ["No offer online near its price."]
+    );
+    assert_eq!(
+        messages(floor, Language::French),
+        ["Aucune offre en ligne proche de son prix."]
+    );
+    assert_eq!(
+        messages(None, Language::English),
         ["No offer online for this item."]
     );
     assert_eq!(
-        messages(Language::French),
+        messages(None, Language::French),
         ["Aucune offre en ligne pour cet objet."]
     );
 }

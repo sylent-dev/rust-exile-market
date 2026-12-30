@@ -508,6 +508,8 @@ offers-none-online = No offer online with these filters.
 offers-none-hint = Uncheck a stat or lower a minimum, then search again.
 # No offer of a currency, which has no filter; its sellers are all online or away.
 offers-none-currency = No offer online for this item.
+# The same, when it was searched from half its price: cheaper offers may exist, bait most often.
+offers-none-near-price = No offer online near its price.
 offers-unreachable = The trade site can't be reached.
 # A search the trade site turned down with an error (a stat renamed by a patch, most often), then what to do under it;
 # $report is offers-report, a link that opens the bug report.

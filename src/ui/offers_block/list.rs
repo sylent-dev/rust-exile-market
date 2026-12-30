@@ -385,8 +385,10 @@ impl OffersBlock<'_> {
                     ctx.request_repaint();
                 }
                 Some(BandAction::CheckOnTrade) => {
-                    if let Some(search) = self.offers.found_by() {
-                        let url = link::offer_url(search, offer.seller_account.as_deref());
+                    let account = offer.seller_account.as_deref();
+                    if let Some(search) = self.offers.found_by()
+                        && let Some(url) = link::offer_url(search, account)
+                    {
                         ctx.open_url(OpenUrl::new_tab(url));
                     }
                 }

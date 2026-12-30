@@ -87,10 +87,13 @@ struct ApiAccount {
     online: Option<ApiOnline>,
 }
 
-/// Where a seller is online, `null` when offline: its status, `afk` when away.
+/// Where a seller is online, with its status, `afk` when away; `null` or `false` when offline
+/// (answers of 2026-10-26 and of 2026-12-30).
 #[derive(Debug, Deserialize)]
-struct ApiOnline {
-    status: Option<String>,
+#[serde(untagged)]
+enum ApiOnline {
+    Somewhere { status: Option<String> },
+    Flag(bool),
 }
 
 /// A listed item, as `/fetch` gives it.
@@ -172,7 +175,7 @@ impl ApiFetch {
                 offer
                     .price
                     .as_ref()
-                    .is_none_or(|price| exchange_currencies::shown(&price.currency).is_some())
+                    .is_none_or(|price| exchange_currencies::currency(&price.currency).is_some())
             });
         // A currency the application doesn't know was added to the trade site since the icons
         // were taken: `tools/exchange-icons` takes them again.
@@ -356,9 +359,11 @@ impl ApiAccount {
     /// online otherwise.
     fn status(&self) -> SellerStatus {
         match &self.online {
-            None => SellerStatus::Offline,
-            Some(online) if online.status.as_deref() == Some("afk") => SellerStatus::Away,
-            Some(_) => SellerStatus::Online,
+            None | Some(ApiOnline::Flag(false)) => SellerStatus::Offline,
+            Some(ApiOnline::Somewhere { status }) if status.as_deref() == Some("afk") => {
+                SellerStatus::Away
+            }
+            Some(ApiOnline::Somewhere { .. } | ApiOnline::Flag(true)) => SellerStatus::Online,
         }
     }
 }

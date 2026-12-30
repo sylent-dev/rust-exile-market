@@ -272,6 +272,7 @@ messages! {
     OffersNoneHint => "offers-none-hint",
     /// No offer of a currency, which has no filter.
     OffersNoneCurrency => "offers-none-currency",
+    OffersNoneNearPrice => "offers-none-near-price",
     OffersUnreachable => "offers-unreachable",
     /// The trade site turned the search down with an error.
     OffersRefused => "offers-refused",

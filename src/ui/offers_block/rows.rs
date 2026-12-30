@@ -134,7 +134,7 @@ pub(super) struct Counting<'a> {
 fn row_price(amount: f64, id: &str) -> RowPrice {
     RowPrice {
         amount: format::amount(amount, Orb::of(id).unwrap_or(Orb::Divine)),
-        currency: exchange_currencies::shown(id),
+        currency: exchange_currencies::currency(id),
     }
 }
 
@@ -249,7 +249,8 @@ pub(super) fn item_rows(
 }
 
 /// The rows of the offers of a currency, at `now`: the price of one unit and the size of the
-/// stack. None is told suspicious: they are searched from a floor of their price already.
+/// stack. None is told suspicious: they are searched from a floor of their price already, or have
+/// no price to compare with.
 pub(super) fn currency_rows(offers: &[ItemOffer], now: SystemTime) -> Vec<Row> {
     offers
         .iter()

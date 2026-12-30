@@ -64,7 +64,7 @@ fn an_offer_under_a_quarter_of_the_market_price_is_suspicious() {
         Row {
             price: Some(RowPrice {
                 amount: "3.2".to_owned(),
-                currency: exchange_currencies::shown("divine"),
+                currency: exchange_currencies::currency("divine"),
             }),
             is_suspicious: false,
             not_counted: None,
@@ -218,7 +218,7 @@ fn an_offer_of_a_currency_shows_the_price_of_one_unit_and_the_size_of_its_stack(
             Row {
                 price: Some(RowPrice {
                     amount: "1".to_owned(),
-                    currency: exchange_currencies::shown("chaos"),
+                    currency: exchange_currencies::currency("chaos"),
                 }),
                 is_suspicious: false,
                 not_counted: None,

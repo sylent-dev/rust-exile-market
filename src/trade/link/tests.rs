@@ -6,6 +6,7 @@ use super::*;
 use crate::filters::Property;
 use crate::item::CopiedItem;
 use crate::item_names::fixtures::item_names;
+use crate::offers_state::fixtures::currency_search;
 use crate::price::{CurrencyPrice, Price, Rates};
 use crate::trade::query::{PropertyFilter, RulesOut, SearchedBase, Sellers, StatFilter};
 use serde_json::Value;
@@ -197,17 +198,44 @@ fn prices_of(name: &str, exchange_id: &str) -> PriceList {
     }
 }
 
+/// Added by a patch: the application has no name of its own for it yet.
 #[test]
-fn an_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
-    let prices = prices_of("Exalted Orb", "exalted");
-    let orb = parse("Item Class: Stackable Currency\nRarity: Currency\nExalted Orb");
+fn a_new_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
+    let prices = prices_of("New Orb", "new-orb");
+    let orb = parse("Item Class: Stackable Currency\nRarity: Currency\nNew Orb");
 
-    let target = target(&orb, None, Some(&prices)).expect("a target");
+    assert_eq!(
+        target(&orb, None, Some(&prices)),
+        Some(TradeTarget::Exchange { id: "new-orb" })
+    );
+}
 
-    assert_eq!(target, TradeTarget::Exchange { id: "exalted" });
-    // The Exalted Orb itself is paid in Divine Orbs.
+#[test]
+fn the_exalted_orb_is_paid_in_divine_orbs_on_its_exchange_page() {
     let url = exchange_url(Language::English, &League::new("Standard"), "exalted");
     assert_eq!(query(&url)["exchange"]["have"], json!(["divine"]));
+}
+
+/// At the first launch, before the names of the trade site are downloaded: those embedded with
+/// the icons tell the items of the exchange, but for a lineage gem, which left it.
+#[test]
+fn an_item_of_the_exchange_is_known_before_the_names_and_the_prices() {
+    let french = parse(include_str!("../../item/test-items/fr-currency-stack.txt"));
+    let english = parse("Item Class: Stackable Currency\nRarity: Currency\nOrb of Transmutation");
+    let gem = parse("Classe d'objet: Gemmes de soutien\nRareté: Gemme\nDétermination de Garukhan");
+
+    for stack in [french, english] {
+        assert_eq!(
+            target(&stack, None, None),
+            Some(TradeTarget::Exchange { id: "transmute" })
+        );
+    }
+    assert_eq!(
+        target(&gem, None, None),
+        Some(TradeTarget::Items(ItemTarget::Base {
+            base_type: "Détermination de Garukhan"
+        }))
+    );
 }
 
 /// The exchange of the trade site lists no lineage gem since Path of Exile 2 1.0, while the price
@@ -702,8 +730,9 @@ fn the_link_of_an_offer_is_the_search_of_its_item_narrowed_to_its_seller() {
     };
     let searched = query(&url(search.language, &search.league, &search.query));
 
-    let link = query(&offer_url(&search, Some("Wôdinaz#6604")));
-    let unknown = query(&offer_url(&search, None));
+    let offer_query = |account| query(&offer_url(&search, account).expect("a link"));
+    let link = offer_query(Some("Wôdinaz#6604"));
+    let unknown = offer_query(None);
 
     let mut expected = searched.clone();
     expected["query"]["filters"]["trade_filters"]["filters"]["account"] =
@@ -711,4 +740,9 @@ fn the_link_of_an_offer_is_the_search_of_its_item_narrowed_to_its_seller() {
     assert_eq!(link, expected);
     assert_eq!(link["query"]["status"]["option"], "securable");
     assert_eq!(unknown, searched);
+}
+
+#[test]
+fn an_offer_of_a_currency_has_no_link() {
+    assert_eq!(offer_url(&currency_search(), Some("Wôdinaz#6604")), None);
 }

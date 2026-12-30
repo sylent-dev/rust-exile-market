@@ -548,12 +548,16 @@ impl Session {
     /// for the questions the window asks of it at each frame.
     #[must_use]
     pub fn trade<'a>(&'a self, item: &'a Item) -> ItemTrade<'a> {
-        let prices = self.league_prices().map(|prices| &prices.list);
+        let prices = self.league_prices();
         ItemTrade {
             item,
             league: self.league.as_ref(),
             prices,
-            target: link::target(item, self.item_names.as_ref(), prices),
+            target: link::target(
+                item,
+                self.item_names.as_ref(),
+                prices.map(|prices| &prices.list),
+            ),
         }
     }
 
@@ -616,8 +620,8 @@ pub struct ItemTrade<'a> {
     item: &'a Item,
     /// None before the leagues arrive at the first session.
     league: Option<&'a League>,
-    /// The prices of that league, once known.
-    prices: Option<&'a PriceList>,
+    /// The prices of that league, complete or still downloading.
+    prices: Option<&'a LeaguePrices>,
     /// What its search looks for; none for a magic item whose base type isn't known yet.
     target: Option<TradeTarget<'a>>,
 }
@@ -642,13 +646,13 @@ impl<'a> ItemTrade<'a> {
 
     /// The search for the item on the trade site with its `filters`, among `sellers`, or for an
     /// item of the currency exchange, which has neither, that of its offers
-    /// ([`currency_offers::search`]); none before the league is known, for an unidentified
-    /// unique, which is identified to be searched, and for the Exalted Orb.
+    /// ([`Self::currency_search`]); none before the league is known, and for an unidentified
+    /// unique, which is identified to be searched.
     #[must_use]
     pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
         let (league, target) = self.search_parts()?;
         match target {
-            TradeTarget::Exchange { id } => currency_offers::search(league, id, self.prices),
+            TradeTarget::Exchange { id } => self.currency_search(league, id),
             TradeTarget::Items(target) => Some(Search {
                 language: self.item.language(),
                 league: league.clone(),
@@ -657,17 +661,26 @@ impl<'a> ItemTrade<'a> {
         }
     }
 
-    /// The kind of the search of the item, without building it; none when it has no search
+    /// The kind of the search of the item, without its filters; none when it has no search
     /// ([`Self::search`]).
     #[must_use]
     pub fn search_kind(&self) -> Option<SearchKind> {
-        let (_, target) = self.search_parts()?;
+        let (league, target) = self.search_parts()?;
         match target {
-            TradeTarget::Exchange { id } => {
-                currency_offers::searched_name(id, self.prices).map(|_| SearchKind::Currency)
-            }
+            TradeTarget::Exchange { id } => Some(self.currency_search(league, id)?.query.kind()),
             TradeTarget::Items(_) => Some(SearchKind::Items),
         }
+    }
+
+    /// The search in `league` of the offers of the item of the currency exchange `id`
+    /// ([`currency_offers::search`]): once its price is downloaded, or all the prices without
+    /// one for it. Before, its cheapest offers, bait most often, would come first.
+    fn currency_search(&self, league: &League, id: &str) -> Option<Search> {
+        let LeaguePrices { list, downloading } = self.prices?;
+        if downloading.is_some() && list.currency(id).is_none() {
+            return None;
+        }
+        currency_offers::search(league, id, list)
     }
 
     /// The link of the search for the item can be opened: the league and its target known.

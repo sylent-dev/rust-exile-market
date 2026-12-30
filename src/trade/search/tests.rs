@@ -106,7 +106,7 @@ fn a_search_gives_its_first_ten_offers_then_ten_more_when_asked() {
 
     search.order(search_ring());
     let first = answer(&mut search, &wakes);
-    let Outcome::Items {
+    let Outcome::Found {
         offers,
         total,
         rest,
@@ -196,7 +196,7 @@ fn a_currency_is_searched_among_the_items() {
     search.order(Order::Search(search_currency()));
     let found = answer(&mut search, &wakes).outcome;
 
-    let Outcome::Items { offers, total, .. } = found else {
+    let Outcome::Found { offers, total, .. } = found else {
         panic!("offers: {found:?}");
     };
     assert_eq!(ids(&offers), ["a", "b"]);
@@ -275,7 +275,7 @@ fn the_orders_given_during_a_search_leave_only_the_last_search() {
         }
     }
 
-    assert!(matches!(answers[0], Outcome::Items { .. }), "{answers:?}");
+    assert!(matches!(answers[0], Outcome::Found { .. }), "{answers:?}");
     // Only the last search is answered, without the more offers asked around it: not
     // sent, 10 s after the first one.
     assert!(
