@@ -232,7 +232,7 @@ impl Side {
 
 /// The color of a change, in the title and on the bar of today: gray for a stable price, one of
 /// low reliability (`is_thin`), and one without a day before.
-fn change_tint(change: Option<Trend>, is_thin: bool) -> Color32 {
+pub(super) fn change_tint(change: Option<Trend>, is_thin: bool) -> Color32 {
     match change.map(Trend::direction) {
         Some(Direction::Rise) if !is_thin => color::RISE,
         Some(Direction::Fall) if !is_thin => color::FALL,

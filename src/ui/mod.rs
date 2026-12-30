@@ -20,6 +20,12 @@ mod item_block;
 mod item_stats;
 mod keys;
 mod league_list;
+mod list_row;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "drawn by the tab Market, in the next commit")
+)]
+mod market_row;
 mod number_field;
 mod offer_tooltip;
 mod offers_block;
@@ -44,10 +50,11 @@ pub use bug_report_panel::{BugReportAction, BugReportPanel};
 pub use currency_block::CurrencyBlock;
 pub use empty_state::{EmptyState, PriceDownload};
 pub use history_band::{ClearedNotice, HistoryBand};
-pub use history_row::{HistoryRow, RowPrice, RowState};
+pub use history_row::{HistoryRow, RowPrice};
 pub use item_block::{ItemBlock, ItemBlockAction};
 pub use item_stats::{LineFacts, Stats};
 pub use league_list::{LeagueList, LeagueListAction};
+pub use list_row::RowState;
 pub use offers_block::{OffersAction, OffersBlock, SearchHelp};
 pub use price_block::{BlockPrice, PriceBlock, ShownLeague};
 pub use resize_edges::ResizeEdges;
