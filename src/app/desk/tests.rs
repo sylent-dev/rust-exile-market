@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use super::fixtures::{league, prices_of};
 use super::*;
-use crate::filters::{Filter, FilterKey, StatKey};
+use crate::filters::{Filter, FilterKey, Filters, StatKey};
 use crate::item::Item;
 use crate::language::Language;
 use crate::league::League;
@@ -42,10 +42,9 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
     let now = Instant::now();
     let clock = SystemTime::UNIX_EPOCH + Duration::from_secs(600);
     let mut desk = Desk::new(None);
+    desk.take_in(copied(&rare_ring("Woe Loop")), now);
     let mut searched = |seconds, at| {
-        let _ = desk
-            .gate
-            .search(&mut desk.search.offers, currency_search(), now);
+        let _ = desk.search(currency_search(), now);
         let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 0,
@@ -77,6 +76,19 @@ fn rare_ring(name: &str) -> CopiedItem {
          --------\n+30 to maximum Life"
     ))
     .expect("an item")
+}
+
+/// `item` copied with Ctrl+C.
+fn copied(item: &CopiedItem) -> ClipboardEvent {
+    ClipboardEvent::Copied {
+        item: item.clone(),
+        hotkey: None,
+    }
+}
+
+/// The filters of the item `desk` shows.
+fn filters(desk: &mut Desk) -> &mut Filters {
+    &mut desk.history.shown_mut().expect("an item copied").filters
 }
 
 /// A filter of a minimum, `checked` or not.
@@ -112,15 +124,15 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
                 .item()
                 .is_some_and(|shown| shown.parsed().is_ok())
         );
-        desk.search.filters.set(life, filter(true, "25"));
+        filters(&mut desk).set(life, filter(true, "25"));
         desk.take_in(copied(&second), Instant::now());
-        let on_second = desk.search.filters.get(life, by_default);
+        let on_second = filters(&mut desk).get(life, by_default);
         let _ = desk.take_scroll_to_top();
         desk.take_in(copied(&first), Instant::now());
 
         assert_eq!(on_second, by_default(), "{hotkey:?}");
         assert_eq!(
-            desk.search.filters.get(life, by_default),
+            filters(&mut desk).get(life, by_default),
             filter(true, "25"),
             "{hotkey:?}"
         );
@@ -140,14 +152,8 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
         line: 0,
     });
     let mut desk = Desk::new(Some(League::new("Standard")));
-    desk.take_in(
-        ClipboardEvent::Copied {
-            item: ring.clone(),
-            hotkey: None,
-        },
-        Instant::now(),
-    );
-    desk.search.filters.set(life, filter(true, "25"));
+    desk.take_in(copied(&ring), Instant::now());
+    filters(&mut desk).set(life, filter(true, "25"));
     let _ = desk.take_scroll_to_top();
 
     let again = Instant::now() + Duration::from_secs(5);
@@ -160,7 +166,7 @@ fn the_item_shown_copied_again_by_the_hotkey_stays_as_it_is() {
     );
 
     assert_eq!(
-        desk.search.filters.get(life, || filter(false, "")),
+        filters(&mut desk).get(life, || filter(false, "")),
         filter(true, "25")
     );
     assert!(!desk.take_scroll_to_top(), "it stays where the player is");
@@ -192,11 +198,8 @@ impl Player {
 
     /// The order sent by itself when `item` is copied with Ctrl+C at `at`.
     fn ctrl_c(&mut self, item: &CopiedItem, at: Instant) -> Option<Order> {
-        let copied = ClipboardEvent::Copied {
-            item: item.clone(),
-            hotkey: None,
-        };
-        self.desk.apply_clipboard_event(copied, at, &self.settings)
+        self.desk
+            .apply_clipboard_event(copied(item), at, &self.settings)
     }
 
     /// The search a click on the search block of the item shown would send.
@@ -208,12 +211,7 @@ impl Player {
     /// The order sent when the search block of the item shown is clicked at `at`.
     fn click(&mut self, at: Instant) -> Option<Order> {
         let search = self.clicked_search()?;
-        let Desk {
-            gate,
-            search: shown,
-            ..
-        } = &mut self.desk;
-        gate.search(&mut shown.offers, search, at)
+        self.desk.search(search, at)
     }
 
     /// The trade site answers the order awaited with `outcome`, the next search allowed at
@@ -248,7 +246,7 @@ impl Player {
     }
 
     fn offers(&self) -> &OffersState {
-        &self.desk.search.offers
+        &self.desk.history.shown().expect("an item copied").offers
     }
 }
 
@@ -491,11 +489,7 @@ fn the_hotkey_reads_the_filters_as_the_player_left_them() {
     // wouldn't estimate it.
     let mut player = player_shown_the_ring(&[]);
     let total_of_life = FilterKey::Pseudo(Pseudo::Life);
-    player
-        .desk
-        .search
-        .filters
-        .set(total_of_life, filter(false, "30"));
+    filters(&mut player.desk).set(total_of_life, filter(false, "30"));
     assert_eq!(player.press(&ring, now), None);
     assert_eq!(player.offers(), &OffersState::Idle);
     let clicked = player.clicked_search().expect("an item to search");
@@ -506,7 +500,7 @@ fn the_hotkey_reads_the_filters_as_the_player_left_them() {
         modifier: 0,
         line: 0,
     });
-    player.desk.search.filters.set(life, filter(true, "25"));
+    filters(&mut player.desk).set(life, filter(true, "25"));
     let order = player.press(&ring, now);
     let clicked = player.clicked_search().expect("an item to search");
     assert!(
@@ -589,7 +583,7 @@ fn the_hotkey_sends_the_search_a_click_would_with_the_settings_and_the_filters_o
         modifier: 0,
         line: 0,
     });
-    player.desk.search.filters.set(life, filter(true, "25"));
+    filters(&mut player.desk).set(life, filter(true, "25"));
 
     let order = player.press(&ring, now);
 
@@ -705,7 +699,7 @@ fn a_change_of_league_forgets_the_offers_of_every_item_but_not_their_filters() {
     });
     for name in ["Woe Loop", "Doom Band"] {
         let _ = player.ctrl_c(&rare_ring(name), now);
-        player.desk.search.filters.set(life, filter(true, "25"));
+        filters(&mut player.desk).set(life, filter(true, "25"));
         assert!(player.click(now).is_some());
         player.site_answers(no_offers(), now);
     }
@@ -721,7 +715,7 @@ fn a_change_of_league_forgets_the_offers_of_every_item_but_not_their_filters() {
         assert_eq!(player.offers(), &OffersState::Idle, "{name}");
     }
     assert_eq!(
-        player.desk.search.filters.get(life, || filter(false, "")),
+        filters(&mut player.desk).get(life, || filter(false, "")),
         filter(true, "25")
     );
 }
@@ -771,13 +765,9 @@ fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
     .map(|outcome| {
         let now = Instant::now();
         let mut desk = Desk::new(Some(league()));
-        let copied = CopiedItem::from_text(text).expect("an item");
-        let item = Item::parse(&copied).expect("read");
-        let copied = ClipboardEvent::Copied {
-            item: copied,
-            hotkey: None,
-        };
-        desk.take_in(copied, now);
+        let text = CopiedItem::from_text(text).expect("an item");
+        let item = Item::parse(&text).expect("read");
+        desk.take_in(copied(&text), now);
         let mut prices = prices_of(&item, 40);
         prices.uniques.clear();
         match exchange_id {
@@ -793,7 +783,7 @@ fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
             .shown_search(FilterSettings::default(), Sellers::default())
             .expect("a search");
         assert!(matches!(search.query, Query::Items(_)));
-        let order = desk.gate.search(&mut desk.search.offers, search, now);
+        let order = desk.search(search, now);
         assert!(order.is_some(), "the search is allowed");
         let answered = SearchEvent::Answered(answer(outcome, now));
         desk.apply_search_event(answered, SystemTime::now());

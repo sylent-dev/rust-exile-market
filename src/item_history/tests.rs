@@ -1,0 +1,263 @@
+use std::time::{Instant, SystemTime};
+
+use super::*;
+use crate::filters::{Filter, FilterKey, Half, Property};
+use crate::language::Language;
+use crate::offers_state::ItemOffers;
+use crate::offers_state::fixtures::{after, answer, currency_search, item_search};
+use crate::search_gate::SearchGate;
+use crate::trade::search::{Failure, Order, Outcome, Rest, Search};
+
+fn ring(name: &str) -> CopiedItem {
+    CopiedItem::from_text(&format!(
+        "Item Class: Rings\nRarity: Rare\n{name}\nRuby Ring"
+    ))
+    .expect("an item")
+}
+
+fn filter(checked: bool, minimum: &str) -> Filter {
+    Filter {
+        checked,
+        minimum: minimum.to_owned(),
+        maximum: String::new(),
+        bounds: None,
+    }
+}
+
+/// The item level searched: its minimum, or `None` when the player didn't set it.
+fn item_level(filters: &Filters) -> Option<String> {
+    let unset = || filter(false, "unset");
+    let level = filters.get(FilterKey::Property(Property::ItemLevel), unset);
+    (level.minimum != "unset").then_some(level.minimum)
+}
+
+fn set_item_level(filters: &mut Filters, minimum: &str) {
+    filters.set(
+        FilterKey::Property(Property::ItemLevel),
+        filter(true, minimum),
+    );
+}
+
+/// How many offers were found, when some are shown.
+fn total(offers: &OffersState) -> Option<u64> {
+    match offers {
+        OffersState::Found(items) => Some(items.total),
+        _ => None,
+    }
+}
+
+/// The offers of a search, `total` of them found, none shown.
+fn found(total: u64) -> Outcome {
+    Outcome::Found {
+        offers: Vec::new(),
+        total,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    }
+}
+
+/// The items copied, and the gate of their searches.
+#[derive(Default)]
+struct Player {
+    history: ItemHistory,
+    gate: SearchGate,
+}
+
+impl Player {
+    fn copy(&mut self, item: &CopiedItem) -> Option<Vec<usize>> {
+        self.history.show(item, vec![1, 2])
+    }
+
+    /// The item shown.
+    fn shown(&mut self) -> &mut HistoryItem {
+        self.history.shown_mut().expect("an item copied")
+    }
+
+    /// Asks `search` at `now` for the item shown.
+    fn search(&mut self, search: Search, now: Instant) {
+        let shown = self.history.shown_mut().expect("an item copied");
+        let order = self.gate.search(&mut shown.offers, search, now);
+        assert!(order.is_some(), "allowed");
+    }
+
+    /// Asks the next offers of the item shown.
+    fn more(&mut self) -> Option<Order> {
+        let shown = self.history.shown_mut()?;
+        self.gate.more(&mut shown.offers)
+    }
+
+    /// The answer of the last order comes at `now`.
+    fn answered(&mut self, outcome: Outcome, now: Instant) {
+        let offers = self.history.offers_mut();
+        self.gate
+            .apply(answer(outcome, after(now, 0)), SystemTime::now(), offers);
+    }
+
+    /// The item shown is searched, `total` offers found.
+    fn searched(&mut self, total: u64, now: Instant) {
+        self.search(currency_search(), now);
+        self.answered(found(total), now);
+    }
+}
+
+#[test]
+fn an_item_copied_again_after_another_comes_back_as_the_player_left_it() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    assert_eq!(player.copy(&ring("Woe Loop")), None, "not remembered");
+    set_item_level(&mut player.shown().filters, "80");
+    player.searched(3, now);
+
+    assert_eq!(player.copy(&ring("Doom Loop")), None, "not remembered");
+    assert_eq!(item_level(&player.shown().filters), None, "its own filters");
+    assert_eq!(player.shown().offers, OffersState::Idle, "no offers yet");
+    set_item_level(&mut player.shown().filters, "75");
+
+    assert_eq!(player.copy(&ring("Woe Loop")), Some(vec![1, 2]));
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("80"));
+    assert_eq!(total(&player.shown().offers), Some(3));
+    assert_eq!(
+        player.history.shown().map(HistoryItem::copied),
+        Some(&ring("Woe Loop"))
+    );
+
+    player.copy(&ring("Doom Loop"));
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("75"));
+}
+
+#[test]
+fn the_item_shown_copied_again_keeps_its_filters_and_offers() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    set_item_level(&mut player.shown().filters, "80");
+    player.searched(3, now);
+
+    assert_eq!(player.copy(&ring("Woe Loop")), None);
+
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("80"));
+    assert_eq!(total(&player.shown().offers), Some(3));
+}
+
+#[test]
+fn the_last_fifty_items_copied_are_remembered() {
+    let mut player = Player::default();
+    // One item more, the first one the oldest.
+    for index in 0..=REMEMBERED {
+        player.copy(&ring(&format!("Ring {index}")));
+        set_item_level(&mut player.shown().filters, &index.to_string());
+    }
+
+    // The oldest item remembered, then the one copied before it.
+    player.copy(&ring("Ring 1"));
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("1"));
+    player.copy(&ring("Ring 0"));
+    assert_eq!(item_level(&player.shown().filters), None, "forgotten");
+}
+
+#[test]
+fn an_item_copied_again_goes_back_to_the_first_place() {
+    let mut player = Player::default();
+    for index in 0..REMEMBERED {
+        player.copy(&ring(&format!("Ring {index}")));
+        set_item_level(&mut player.shown().filters, &index.to_string());
+    }
+
+    // The oldest copied again, then one more item: the next oldest is forgotten.
+    player.copy(&ring("Ring 0"));
+    player.copy(&ring(&format!("Ring {REMEMBERED}")));
+
+    player.copy(&ring("Ring 0"));
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("0"));
+    player.copy(&ring("Ring 1"));
+    assert_eq!(item_level(&player.shown().filters), None, "forgotten");
+}
+
+#[test]
+fn a_number_being_typed_is_settled_when_the_item_is_left() {
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    let key = FilterKey::Property(Property::ItemLevel);
+    player.shown().filters.set(
+        key,
+        Filter {
+            bounds: Some(crate::item::Range {
+                min: 1.0,
+                max: 100.0,
+            }),
+            ..filter(true, "120")
+        },
+    );
+    player
+        .shown()
+        .filters
+        .edit(Window::Main, key, Half::Minimum);
+
+    player.copy(&ring("Doom Loop"));
+    player.copy(&ring("Woe Loop"));
+
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("100"));
+}
+
+#[test]
+fn a_list_of_offers_that_comes_back_loads_the_rest_of_its_own_search() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    let left = |search_id, offers: &[&str]| Rest::new(Language::English, search_id, offers);
+    let outcome = |total, rest| Outcome::Found {
+        offers: Vec::new(),
+        total,
+        rest,
+    };
+    player.copy(&ring("Woe Loop"));
+    player.search(item_search(), now);
+    player.answered(outcome(11, left("Q1", &["k"])), now);
+    player.copy(&ring("Doom Loop"));
+    player.search(item_search(), now);
+    player.answered(outcome(12, left("Q2", &["x"])), now);
+
+    player.copy(&ring("Woe Loop"));
+
+    assert_eq!(total(&player.shown().offers), Some(11));
+    assert_eq!(player.more(), Some(Order::More(left("Q1", &["k"]))));
+    // Left before they came, its next offers still come to it.
+    player.copy(&ring("Doom Loop"));
+    let more = Outcome::More {
+        offers: Vec::new(),
+        rest: left("Q1", &[]),
+    };
+    player.answered(more, now);
+    player.copy(&ring("Woe Loop"));
+    assert!(matches!(
+        &player.shown().offers,
+        OffersState::Found(ItemOffers { total: 11, rest, .. }) if rest.is_empty()
+    ));
+}
+
+#[test]
+fn a_search_left_before_its_answer_comes_back_with_its_offers() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.search(currency_search(), now);
+
+    player.copy(&ring("Doom Loop"));
+    player.answered(found(3), now);
+    assert_eq!(player.shown().offers, OffersState::Idle, "not its answer");
+    player.copy(&ring("Woe Loop"));
+
+    assert_eq!(total(&player.shown().offers), Some(3));
+}
+
+#[test]
+fn a_search_left_before_it_failed_comes_back_as_never_asked() {
+    let now = Instant::now();
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.search(currency_search(), now);
+
+    player.copy(&ring("Doom Loop"));
+    player.answered(Outcome::Failed(Failure::Unreachable), now);
+    player.copy(&ring("Woe Loop"));
+
+    assert_eq!(player.shown().offers, OffersState::Idle);
+}

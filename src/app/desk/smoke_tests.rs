@@ -188,7 +188,7 @@ impl Scene {
         drawn.with_dashes += wrote("—");
         let check = self.i18n.text(Message::CheckToEstimate);
         drawn.with_a_check_hint += wrote(&check);
-        match &self.desk.search.offers {
+        match &self.desk.history.shown().expect("an item shown").offers {
             OffersState::Found(items) => match items.search.query {
                 Query::Items(_) => drawn.with_offers_of_items += 1,
                 Query::Currency(_) => drawn.with_offers_of_a_currency += 1,
@@ -276,22 +276,12 @@ impl Scene {
 
     /// Sends `search`, as a click on the search block does.
     fn click(&mut self, search: Search) -> Option<Order> {
-        let Desk {
-            gate,
-            search: shown,
-            ..
-        } = &mut self.desk;
-        gate.search(&mut shown.offers, search, Instant::now())
+        self.desk.search(search, Instant::now())
     }
 
     /// Asks the next offers, as a click on the double chevron does.
     fn more(&mut self) -> Option<Order> {
-        let Desk {
-            gate,
-            search: shown,
-            ..
-        } = &mut self.desk;
-        gate.more(&mut shown.offers)
+        self.desk.more()
     }
 
     /// Takes `answer` in, that of the order awaited.

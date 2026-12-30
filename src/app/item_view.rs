@@ -8,12 +8,12 @@ use egui::{OpenUrl, Ui};
 use crate::filters::{Filter, FilterKey, Filters};
 use crate::i18n::Translator;
 use crate::item::Item;
+use crate::item_history::HistoryItem;
 use crate::league::League;
 use crate::offers_state::OffersState;
 use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
 use crate::price::fixed::{FixedPrice, FoundUnique, NoFixedPrice};
 use crate::price::{CurrencyPrice, Rates};
-use crate::recent_items::ShownSearch;
 use crate::search_gate::SearchGate;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
@@ -39,12 +39,12 @@ pub(super) fn search_filters(
 }
 
 /// Whether the first search of the item shown by `session` is asked for
-/// ([`ShownPrice::asks_first_search`]), with the filters of `search` as they are, shaped by the
-/// `settings`: an item whose offers block shows no search yet and that its search would
-/// estimate. The price-check hotkey searches by itself there, and nowhere else.
+/// ([`ShownPrice::asks_first_search`]), with its filters as they are in the item history
+/// (`entry`), shaped by the `settings`: an item whose offers block shows no search yet and that
+/// its search would estimate. The price-check hotkey searches by itself there, and nowhere else.
 pub(super) fn shown_item_asks_first_search(
     session: &Session,
-    search: &ShownSearch,
+    entry: &HistoryItem,
     settings: FilterSettings,
 ) -> bool {
     let Some(shown) = session.item() else {
@@ -53,8 +53,8 @@ pub(super) fn shown_item_asks_first_search(
     let Ok(item) = shown.parsed() else {
         return false;
     };
-    let searched = search_filters(&session.trade(item), shown, &search.filters, settings);
-    ShownPrice::of(session, item, &search.offers).asks_first_search(searched.compares_stats())
+    let searched = search_filters(&session.trade(item), shown, &entry.filters, settings);
+    ShownPrice::of(session, item, &entry.offers).asks_first_search(searched.compares_stats())
 }
 
 /// The stats of the item of `trade`, the item `shown`, its filters shaped by the `settings`:

@@ -1,5 +1,5 @@
-//! The item shown and what the player did with it: its filters, its offers, the items copied
-//! before it, and the drawing of its blocks. Without egui state nor thread, so that a test
+//! The items copied and what the player did with them: their filters, their offers, and the
+//! drawing of the blocks of the item shown. Without egui state nor thread, so that a test
 //! builds it.
 
 use std::time::{Instant, SystemTime};
@@ -11,11 +11,11 @@ use crate::clipboard::ClipboardEvent;
 use crate::filters::Window;
 use crate::i18n::Translator;
 use crate::item::CopiedItem;
+use crate::item_history::{HistoryItem, ItemHistory};
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::market::MarketEvent;
 use crate::offers_state::OffersState;
-use crate::recent_items::{RecentItems, ShownSearch};
 use crate::search_gate::{SearchGate, is_long_wait};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::{FilterSettings, Settings};
@@ -58,15 +58,12 @@ pub(super) struct DrawnItem {
     pub(super) request: Option<DeskRequest>,
 }
 
-/// The item shown and what the player did with it: the session that reads it, its filters
-/// and its offers, and the items copied before it, as the player left them.
+/// The session that reads the item shown, and the items copied with what the player did with
+/// them.
 pub(super) struct Desk {
     session: Session,
-    /// The item shown, the last one copied, and the items copied before it, with their filters
-    /// and offers as the player left them.
-    recent: RecentItems,
-    /// The search of the item shown: its filters and its offers.
-    search: ShownSearch,
+    /// The items copied, the item shown first, with their filters and their offers.
+    history: ItemHistory,
     /// The orders to the trade site, one at a time whatever the item, and the waits between them.
     gate: SearchGate,
     /// The stats of the item are unfolded, for every item copied until the player folds them.
@@ -84,8 +81,7 @@ impl Desk {
     pub(super) fn new(league: Option<League>) -> Self {
         Self {
             session: Session::new(league),
-            recent: RecentItems::default(),
-            search: ShownSearch::default(),
+            history: ItemHistory::default(),
             gate: SearchGate::default(),
             stats_open: false,
             scroll_to_top: false,
@@ -94,15 +90,14 @@ impl Desk {
     }
 
     /// The leagues, their prices, the names of the trade site and the item copied
-    /// ([`Session`]); the filters and the offers of the item are in `search`, the items
-    /// remembered in `recent`.
+    /// ([`Session`]); the filters and the offers of the item are in `history`.
     pub(super) fn session(&self) -> &Session {
         &self.session
     }
 
     /// The last item copied, as it was copied.
     pub(super) fn copied(&self) -> Option<&CopiedItem> {
-        self.recent.shown()
+        self.history.shown().map(HistoryItem::copied)
     }
 
     /// Takes in an event of the clipboard watching, received at `now` ([`Self::take_in`]). The
@@ -131,14 +126,13 @@ impl Desk {
             return None;
         }
         let filters = settings.filter_settings();
-        if !shown_item_asks_first_search(&self.session, &self.search, filters) {
+        if !shown_item_asks_first_search(&self.session, self.history.shown()?, filters) {
             return None;
         }
         // The search of a click, built by its function: the two can't differ.
         let first_search = self.shown_search(filters, settings.sellers())?;
-        let order = self
-            .gate
-            .search_by_hotkey(&mut self.search.offers, first_search, now);
+        let offers = &mut self.history.shown_mut()?.offers;
+        let order = self.gate.search_by_hotkey(offers, first_search, now);
         if order.is_some() {
             // In the log of a bug report, it tells a search the player didn't click. Asked,
             // not sent: the thread of the searches may still hold it back, and says so.
@@ -155,7 +149,7 @@ impl Desk {
         if let ClipboardEvent::Copied { item, hotkey } = &event {
             self.copied_at = now;
             // The clipboard watching alone tells the copy of the hotkey.
-            if copied_again(*hotkey, self.recent.shown(), item) {
+            if copied_again(*hotkey, self.copied(), item) {
                 // Its filters and offers stay.
                 return;
             }
@@ -165,14 +159,22 @@ impl Desk {
                 .item()
                 .map(ShownItem::shape)
                 .unwrap_or_default();
-            back = self.recent.show(item, shape, &mut self.search);
+            back = self.history.show(item, shape);
         }
         self.session.apply(event);
         // Read again with the names of the trade site arrived since it was left, its lines may
         // have moved, the filters set on them no longer falling on the same lines.
         let shown = self.session.item().map(ShownItem::shape);
         if lines_moved(back.as_deref(), shown.as_deref()) {
-            self.search.filters.forget_stats();
+            self.forget_stats();
+        }
+    }
+
+    /// Forgets the filters the player set on the lines of the item shown: they no longer fall on
+    /// the same lines.
+    fn forget_stats(&mut self) {
+        if let Some(shown) = self.history.shown_mut() {
+            shown.filters.forget_stats();
         }
     }
 
@@ -200,7 +202,7 @@ impl Desk {
     /// forgets the filters of its lines when they moved.
     pub(super) fn apply_item_names(&mut self, names: ItemNames) {
         if self.session.apply_item_names(names) {
-            self.search.filters.forget_stats();
+            self.forget_stats();
         }
     }
 
@@ -217,10 +219,9 @@ impl Desk {
         self.session.close_new_league()
     }
 
-    /// Forgets the offers of the item shown and of the items remembered: they were searched in
-    /// the previous league.
+    /// Forgets the offers of every item: they were searched in the previous league.
     fn forget_offers(&mut self) {
-        for offers in every_offers(&mut self.search, &mut self.recent) {
+        for offers in self.history.offers_mut() {
             *offers = OffersState::Idle;
         }
     }
@@ -231,8 +232,7 @@ impl Desk {
         match event {
             SearchEvent::Started(waits) => self.gate.apply_waits_at_launch(waits),
             SearchEvent::Answered(answer) => {
-                let offers = every_offers(&mut self.search, &mut self.recent);
-                self.gate.apply(answer, clock, offers);
+                self.gate.apply(answer, clock, self.history.offers_mut());
             }
         }
     }
@@ -246,18 +246,21 @@ impl Desk {
     /// The thread of the searches ended, known at `clock`: a search waiting for its answer never
     /// gets it.
     pub(super) fn search_thread_lost(&mut self, clock: SystemTime) {
-        let offers = every_offers(&mut self.search, &mut self.recent);
-        self.gate.thread_lost(clock, offers);
+        self.gate.thread_lost(clock, self.history.offers_mut());
     }
 
     /// Settles the number typed in a field of `window`, as leaving it does.
     pub(super) fn settle_edited(&mut self, window: Window) {
-        self.search.filters.settle_edited(window);
+        if let Some(shown) = self.history.shown_mut() {
+            shown.filters.settle_edited(window);
+        }
     }
 
     /// No field of `window` is edited any more.
     pub(super) fn forget_edited(&mut self, window: Window) {
-        self.search.filters.forget_edited(window);
+        if let Some(shown) = self.history.shown_mut() {
+            shown.filters.forget_edited(window);
+        }
     }
 
     /// The search of the offers of the item shown, with its filters as they are (shaped by the
@@ -266,8 +269,21 @@ impl Desk {
         let shown = self.session.item()?;
         let item = shown.parsed().ok()?;
         let trade = self.session.trade(item);
-        let filters = search_filters(&trade, shown, &self.search.filters, settings);
+        let filters = &self.history.shown()?.filters;
+        let filters = search_filters(&trade, shown, filters, settings);
         trade.search(filters, sellers)
+    }
+
+    /// Asks `search` at `now` for the item shown, on a click; the order to send, when it is
+    /// allowed.
+    fn search(&mut self, search: Search, now: Instant) -> Option<Order> {
+        let shown = self.history.shown_mut()?;
+        self.gate.search(&mut shown.offers, search, now)
+    }
+
+    /// Asks the next offers of the item shown, on a click; the order to send, when it is allowed.
+    fn more(&mut self) -> Option<Order> {
+        self.gate.more(&mut self.history.shown_mut()?.offers)
     }
 
     /// The state of the trade site in the status bar, at `now`: the long wait before the next
@@ -298,13 +314,14 @@ impl Desk {
                 request: None,
             });
         };
+        let entry = self.history.shown_mut()?;
         let view = ItemView {
             session: &self.session,
             shown,
             item,
-            offers: &self.search.offers,
+            offers: &entry.offers,
             gate: &self.gate,
-            filters: &mut self.search.filters,
+            filters: &mut entry.filters,
             stats_open: self.stats_open,
             filter_settings: around.filter_settings,
             sellers: around.sellers,
@@ -322,29 +339,14 @@ impl Desk {
             // Built at the click, with the filters as the player just left them.
             Some(OffersAction::Search) => self
                 .shown_search(around.filter_settings, around.sellers)
-                .and_then(|search| {
-                    self.gate
-                        .search(&mut self.search.offers, search, Instant::now())
-                })
+                .and_then(|search| self.search(search, Instant::now()))
                 .map(DeskRequest::Search),
-            Some(OffersAction::More) => self
-                .gate
-                .more(&mut self.search.offers)
-                .map(DeskRequest::Search),
+            Some(OffersAction::More) => self.more().map(DeskRequest::Search),
             Some(OffersAction::ReportBug) => Some(DeskRequest::BugReport),
             None => None,
         };
         Some(DrawnItem { height, request })
     }
-}
-
-/// The offers of the item shown, of `search`, then those of the items left, of `recent`: one of
-/// them at most awaits an answer.
-fn every_offers<'a>(
-    search: &'a mut ShownSearch,
-    recent: &'a mut RecentItems,
-) -> impl Iterator<Item = &'a mut OffersState> {
-    std::iter::once(&mut search.offers).chain(recent.offers_mut())
 }
 
 /// The height of the window over the game for the empty state and for an item that can't be
