@@ -413,6 +413,12 @@ low-reliability-offers = { $count ->
     [one] Fiabilité faible : { $count } offre
    *[other] Fiabilité faible : { $count } offres
 }
+# Dans l'infobulle d'une monnaie au prix gris dans une liste : moins de 10 unités échangées dans la dernière heure.
+low-reliability-exchanged = { $count ->
+    [0] Fiabilité faible : aucun échangé en une heure
+    [one] Fiabilité faible : { $count } échangé en une heure
+   *[other] Fiabilité faible : { $count } échangés en une heure
+}
 # À droite du titre d'un prix estimé : les offres similaires trouvées.
 similar = { $count ->
     [one] { $count } similaire

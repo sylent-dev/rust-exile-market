@@ -323,3 +323,42 @@ fn a_copy_after_clear_history_starts_another_one() {
     assert!(texts.iter().any(|(text, _)| text == "1 item"), "{texts:?}");
     assert!(!texts.iter().any(|(text, _)| text == "Undo"), "{texts:?}");
 }
+
+/// In a narrow window, the name of a magic item is cut: its row shows it whole, once the pointer
+/// stays there for a moment.
+#[test]
+fn a_row_shows_its_name_whole_under_the_pointer_when_it_is_cut() {
+    let name = "Glimmering Sapphire Ring of the Longest Lynx Ever Named";
+    let magic = format!("Item Class: Rings\nRarity: Magic\n{name}");
+    let mut player = Player::new();
+    let magic = CopiedItem::from_text(&magic).expect("an item");
+    player.copies(&magic, SystemTime::now());
+    player.copies(&rare_ring("Doom Band"), SystemTime::now());
+    let mut window = DrawnWindow::new(Window::Main, vec2(360.0, 900.0));
+    let desk = &mut player.desk;
+    let texts = window.frame(desk, Vec::new());
+    let row = room_of(&texts, "Rings").center();
+    let shown = |texts: &[(String, Rect)]| {
+        let rooms = texts.iter().filter(|(text, _)| text == name);
+        rooms.map(|(_, room)| *room).collect::<Vec<_>>()
+    };
+    // The text of the row is cut where it is drawn, not in what it holds.
+    let in_its_row = shown(&texts).len();
+
+    let _ = window.frame(desk, vec![egui::Event::PointerMoved(row)]);
+    let texts = window.frame(desk, Vec::new());
+    assert_eq!(shown(&texts).len(), in_its_row, "too soon");
+    for _ in 0..8 {
+        let _ = window.frame(desk, Vec::new());
+    }
+    let texts = window.frame(desk, Vec::new());
+    let rooms = shown(&texts);
+    assert_eq!(rooms.len(), in_its_row + 1, "{texts:?}");
+    // Under the row, in the window.
+    let tooltip = rooms.last().expect("the tooltip is drawn last");
+    assert!(tooltip.top() > row.y, "{tooltip}");
+    assert!(
+        tooltip.left() >= 0.0 && tooltip.right() <= 360.0,
+        "{tooltip}"
+    );
+}

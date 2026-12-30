@@ -178,3 +178,41 @@ fn a_screen_reader_reads_the_row_from_left_to_right() {
     let open = title(&belt, RowPrice::NoPriceYet, RowState::Open);
     assert_eq!(open.spoken(&i18n), "Headhunter, Heavy Belt, 14m");
 }
+
+#[test]
+fn the_tooltip_tells_what_the_row_doesnt() {
+    let i18n = Translator::new(Language::English);
+    let belt = item(BELT);
+    let untold = |price: &ItemPrice, state, cut: &[&str]| {
+        let row = HistoryRow {
+            item: &belt,
+            exchange_id: None,
+            price: RowPrice::Known(price),
+            age: Duration::ZERO,
+            i18n: &i18n,
+        };
+        let cut_lines = cut.iter().map(|line| (Rect::ZERO, (*line).to_owned()));
+        row.untold(state, cut_lines.collect())
+    };
+    let currency = |quantity: u32| {
+        let mut prices = price_list(&[("vaal", 5.0)]);
+        prices.currencies[0].price.quantity = quantity;
+        ItemPrice::Currency {
+            id: "vaal".to_owned(),
+            snapshot: Box::new(CurrencySnapshot::of(&prices.currencies[0], &prices)),
+        }
+    };
+
+    // A reliable price, its name whole: nothing.
+    assert_eq!(untold(&unique(400.0, 30), FOLDED, &[]), [""; 0]);
+    let cut = "Glimmering Sapphire Ring of the Lynx";
+    for (price, why) in [
+        (unique(400.0, 1), "Low reliability: 1 offer"),
+        (currency(3), "Low reliability: 3 exchanged in an hour"),
+        (currency(0), "Low reliability: none exchanged in an hour"),
+    ] {
+        assert_eq!(untold(&price, FOLDED, &[cut]), [cut, why]);
+        // Open, its blocks say why.
+        assert_eq!(untold(&price, RowState::Open, &[cut]), [cut]);
+    }
+}

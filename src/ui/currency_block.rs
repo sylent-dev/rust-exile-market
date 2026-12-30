@@ -118,10 +118,8 @@ impl CurrencyBlock<'_> {
             ui.interact(line, response.id.with(&written), Sense::hover())
                 .on_hover_text(written);
         }
-        if let (Some(room), Some(priced), TitleWorth::Price(price)) =
-            (painted.price, priced, &title.worth)
-        {
-            priced.orb_tooltip(ui, room, price.orb);
+        if let (Some((room, orb)), Some(priced)) = (painted.price, priced) {
+            priced.orb_tooltip(ui, room, orb);
         }
         response.widget_info(|| WidgetInfo::labeled(Role::Label, true, title.spoken(self.i18n)));
     }

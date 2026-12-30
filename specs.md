@@ -210,7 +210,7 @@ From the top: the title bar, the band of the warnings when there are any, the it
 
 ### Item History and Market
 
-The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until then, the main window shows the last item copied alone. The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
+The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until the market comes with the tabs, the main window shows the item history alone. The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
 
 #### What both tabs share
 
@@ -836,7 +836,7 @@ The preview shows what the report carries, exactly as it will be sent:
 - **Sent with the report**: the version, the system, the languages of the interface and of the last item, the league and the settings. A line more when the trade site told its limits, since the launch, in a way the application couldn't read, with what the trade site wrote: the reading can then be fixed from the issue alone, the last lines of the log soon no longer holding it (owner, 2026-11-29).
 - **Log**: its last lines, each with its time, its level and its message, in a box that scrolls. The windows other than the game are written "another window": their names never help with a bug, and tell what the player runs.
   - **Two pills choose the session**, "This session" or "The previous one", one at a time, both halving the lines of each in the address. The previous one is chosen at once when it ended without closing (a crash), the player opening the application again to report it. No choice without a log of the previous session.
-- **Join the item shown: Headhunter**, checked by default: its text as copied from the game joins the report. For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item.
+- **Join the item shown: Headhunter**, checked by default: its text as copied from the game joins the report. It is the item open in the main window, or else the last one copied. For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item.
 
 #### Open on GitHub and Copy the log
 

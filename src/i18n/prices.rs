@@ -5,10 +5,11 @@ use fluent_bundle::{FluentArgs, FluentValue};
 
 use super::ids::{
     DOWNLOAD_QUOTE_COUNT, DOWNLOAD_QUOTES, DOWNLOAD_TITLE, ESTIMATE_NOTE, ESTIMATE_NOTE_RANGE,
-    EstimateNote, LOW_RELIABILITY_OFFERS, LOW_RELIABILITY_SIMILAR, MEDIAN, MEDIAN_CHEAPEST,
-    NO_PRICE_FOUND, OFFERS, ORB_RATE_FOR_DIVINE, ORB_RATE_IN_EXALTED, PRICES_DOWNLOADING,
-    PRICES_UNREACHABLE, PRICES_UNREADABLE, QUALITY_OF_KIND, SIMILAR, STATUS_PRICES,
-    STATUS_PRICES_OFFLINE, STATUS_PRICES_UNREADABLE, TREND_FALL, TREND_RISE, TREND_STABLE,
+    EstimateNote, LOW_RELIABILITY_EXCHANGED, LOW_RELIABILITY_OFFERS, LOW_RELIABILITY_SIMILAR,
+    MEDIAN, MEDIAN_CHEAPEST, NO_PRICE_FOUND, OFFERS, ORB_RATE_FOR_DIVINE, ORB_RATE_IN_EXALTED,
+    PRICES_DOWNLOADING, PRICES_UNREACHABLE, PRICES_UNREADABLE, QUALITY_OF_KIND, SIMILAR,
+    STATUS_PRICES, STATUS_PRICES_OFFLINE, STATUS_PRICES_UNREADABLE, TREND_FALL, TREND_RISE,
+    TREND_STABLE,
 };
 use super::{CutSentence, Message, Translator, catalyst_id};
 use crate::item::Catalyst;
@@ -132,6 +133,12 @@ impl Translator {
     #[must_use]
     pub fn low_reliability_offers(&self, count: u32) -> String {
         self.format_with(LOW_RELIABILITY_OFFERS, "count", count)
+    }
+
+    /// Why the price of a currency is of low reliability: `count` of it exchanged in the hour.
+    #[must_use]
+    pub fn low_reliability_exchanged(&self, count: u32) -> String {
+        self.format_with(LOW_RELIABILITY_EXCHANGED, "count", count)
     }
 
     /// The similar offers found, on the right of the title of an estimated price: "18 similar".

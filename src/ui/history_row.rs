@@ -66,9 +66,22 @@ impl HistoryRow<'_> {
             RowState::Folded { is_even: false } => color::BAND_B,
             RowState::Open => color::CONTROL_LINE,
         };
-        title.paint(ui, rect, fill);
+        let painted = title.paint(ui, rect, fill);
         ui.ctx().request_repaint_after(until_next_minute(self.age));
         let is_open = state == RowState::Open;
+        let mut is_over_orb = false;
+        if let (true, Some((room, orb)), Some(priced)) =
+            (is_open, painted.price, self.priced_currency())
+        {
+            priced.orb_tooltip(ui, room, orb);
+            is_over_orb = ui.rect_contains_pointer(room);
+        }
+        let untold = self.untold(state, painted.cut_lines);
+        let response = if untold.is_empty() || is_over_orb {
+            response
+        } else {
+            response.on_hover_text(untold.join("\n"))
+        };
         response.widget_info(|| {
             WidgetInfo::selected(
                 Role::DisclosureTriangle,
@@ -78,6 +91,33 @@ impl HistoryRow<'_> {
             )
         });
         response.clicked()
+    }
+
+    /// What the row in this `state` doesn't tell, for its tooltip: the whole text of its lines cut,
+    /// and why its price is gray, unless its blocks say it.
+    fn untold(&self, state: RowState, cut_lines: Vec<(Rect, String)>) -> Vec<String> {
+        let cut = cut_lines.into_iter().map(|(_, written)| written);
+        let why = self.low_reliability().filter(|_| state != RowState::Open);
+        cut.chain(why).collect()
+    }
+
+    /// What a price of low reliability stands on.
+    fn low_reliability(&self) -> Option<String> {
+        let RowPrice::Known(price) = self.price else {
+            return None;
+        };
+        let i18n = self.i18n;
+        match price {
+            ItemPrice::Currency { snapshot, .. } => snapshot
+                .is_thin()
+                .then(|| i18n.low_reliability_exchanged(snapshot.hourly_units())),
+            ItemPrice::Unique(unique) => unique
+                .is_thin()
+                .then(|| i18n.low_reliability_offers(unique.offers)),
+            ItemPrice::Estimated(estimate) => estimate
+                .is_thin()
+                .then(|| i18n.low_reliability_similar(estimate.counted)),
+        }
     }
 
     /// What the row writes in this `state`.

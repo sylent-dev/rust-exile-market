@@ -374,6 +374,7 @@ pub(super) const TREND_RISE: &str = "trend-rise";
 pub(super) const TREND_FALL: &str = "trend-fall";
 pub(super) const TREND_STABLE: &str = "trend-stable";
 pub(super) const LOW_RELIABILITY_OFFERS: &str = "low-reliability-offers";
+pub(super) const LOW_RELIABILITY_EXCHANGED: &str = "low-reliability-exchanged";
 pub(super) const SIMILAR: &str = "similar";
 pub(super) const LOW_RELIABILITY_SIMILAR: &str = "low-reliability-similar";
 pub(super) const ESTIMATE_NOTE: &str = "estimate-note";

@@ -59,6 +59,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             SHORT_AGE_DAYS,
             HISTORY_COUNT,
             HISTORY_CLEARED,
+            LOW_RELIABILITY_EXCHANGED,
             POSSIBLE_COUNT,
             DOWNLOAD_TITLE,
             TAG_QUALITY,
@@ -404,6 +405,7 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         for count in [1, 4, 23] {
             let written = count.to_string();
             assert_holds(&translator.low_reliability_offers(count), &[&written]);
+            assert_holds(&translator.low_reliability_exchanged(count), &[&written]);
         }
         for count in [1, 3, 5, 18] {
             assert_holds(&translator.similar(count), &[&count.to_string()]);

@@ -401,6 +401,11 @@ low-reliability-offers = { $count ->
     [one] Low reliability: { $count } offer
    *[other] Low reliability: { $count } offers
 }
+# In the tooltip of a currency whose price is gray in a list: fewer than 10 units exchanged in the last hour.
+low-reliability-exchanged = { $count ->
+    [0] Low reliability: none exchanged in an hour
+   *[other] Low reliability: { $count } exchanged in an hour
+}
 # On the right of the title of an estimated price: the similar offers found.
 similar = { $count ->
     [one] { $count } similar

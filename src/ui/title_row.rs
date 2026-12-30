@@ -135,8 +135,8 @@ pub(super) struct TitleRow {
 
 /// Where the parts of a title were painted.
 pub(super) struct PaintedTitle {
-    /// The price with its orb, the whole height of the title; none without a price.
-    pub(super) price: Option<Rect>,
+    /// The price with its orb, the whole height of the title, and which orb; none without a price.
+    pub(super) price: Option<(Rect, Orb)>,
     /// The lines cut with "…", with their whole text.
     pub(super) cut_lines: Vec<(Rect, String)>,
 }
@@ -161,13 +161,16 @@ impl TitleRow {
         if end_room > 0.0 {
             room.max.x -= end_room + COLUMN_GAP;
         }
-        let price = self.paint_worth(ui, room);
-        if let Some(worth) = price {
+        let worth = self.paint_worth(ui, room);
+        if let Some(worth) = worth {
             room.max.x = worth.left() - COLUMN_GAP;
         }
-        let is_priced = matches!(self.worth, TitleWorth::Price(_));
+        let orb = match &self.worth {
+            TitleWorth::Price(price) => Some(price.orb),
+            TitleWorth::Reason(_) | TitleWorth::InItsBlock => None,
+        };
         PaintedTitle {
-            price: price.filter(|_| is_priced),
+            price: worth.zip(orb),
             cut_lines: self.paint_name(ui, room),
         }
     }
