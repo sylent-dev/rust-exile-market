@@ -22,11 +22,11 @@
 .mk-clear[hidden] { display: none; }
 .mk-clear:hover { color: var(--accent); }
 
-/* A category: its name on one gray out of two, the number of its currencies and the chevron over its art, which fades into
-   that gray. Open, it stays lit as a currency, at the top while its rows scroll. */
+/* A category: its name, the number of its currencies and the chevron on one gray out of two. Open, it stays lit as a
+   currency, at the top while its rows scroll. */
 .mk-category {
-  position: relative; display: grid; grid-template-columns: 1fr auto 14px; gap: 10px; align-items: center; height: 42px; padding: 0 14px;
-  overflow: hidden; background: var(--bg-b); color: var(--text); font-weight: 600; cursor: pointer;
+  display: grid; grid-template-columns: 1fr auto 14px; gap: 10px; align-items: center; height: 42px; padding: 0 14px;
+  background: var(--bg-b); color: var(--text); font-weight: 600; cursor: pointer;
 }
 .mk-category.is-even { background: var(--row-alt); }
 .mk-category:is(:hover, .is-open) { background: var(--control-line); }
@@ -34,11 +34,7 @@
 .mk-category.is-popular { background: #2b2119; }
 .mk-category.is-popular:is(:hover, .is-open) { background: #3f2d1e; }
 .mk-category.is-open { position: sticky; top: 0; z-index: 1; }
-.mk-category > :is(span, em) { position: relative; }
 .mk-category em { font: 500 12px var(--font-body); }
-.mk-category :is(em, .mk-chevron) { color: var(--text); text-shadow: 0 0 4px #000, 0 0 8px #000; }
-.mk-art { position: absolute; inset: 0 0 0 26%; background-position: center; background-size: cover; opacity: .55; mask-image: linear-gradient(90deg, transparent, #000 75%); transition: opacity .18s ease; }
-.mk-category:is(:hover, .is-open) .mk-art { opacity: .95; }
 .mk-chevron { display: grid; place-items: center; transition: transform .15s ease; }
 .is-open > .mk-chevron { transform: rotate(90deg); }
 /* The space under the rows of an open category, before the next one. */

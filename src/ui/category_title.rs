@@ -1,14 +1,11 @@
-//! The title of a category of the market: its name on a plain ground, into which fades a band of the
-//! art of its mechanic, then the number of its currencies and its chevron over that art.
+//! The title of a category of the market: its name, the number of its currencies and its chevron.
 
-use egui::epaint::Vertex;
-use egui::load::TexturePoll;
-use egui::{Color32, Mesh, Pos2, Rect, Shadow, Shape, Ui, Vec2, lerp, pos2, vec2};
+use egui::{Color32, Rect, Ui, Vec2, pos2, vec2};
 
 use super::list_row::{ListRow, RowState};
 use super::theme::{color, motion, size, text};
 use super::title_row::SPOKEN_SEPARATOR;
-use super::{icons, images, widgets};
+use super::{icons, widgets};
 use crate::exchange_currencies::Category;
 use crate::i18n::{Message, Translator};
 
@@ -18,20 +15,6 @@ pub const HEIGHT: f32 = 42.0;
 const CHEVRON_ROOM: f32 = 14.0;
 const CHEVRON: f32 = 6.0;
 const COUNT_GAP: f32 = 10.0;
-/// Where the art starts in the width of the title, and how much of its own width it takes to appear.
-const ART_START: f32 = 0.26;
-const ART_FADE: f32 = 0.75;
-/// How much of the art shows, and how much under the pointer and while the category is open.
-const ART_OPACITY: f32 = 0.55;
-const ART_LIT_OPACITY: f32 = 0.95;
-/// The dark halo that keeps the number and the chevron readable over the art: egui draws no shadow
-/// around the letters themselves.
-const HALO: Shadow = Shadow {
-    offset: [0, 0],
-    blur: 12,
-    spread: 2,
-    color: Color32::from_black_alpha(120),
-};
 
 /// What a title of the market opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -53,42 +36,26 @@ impl CategoryTitle<'_> {
     /// Draws the title across `rect`; whether the player clicked it, to open the category or fold it.
     pub fn show(&self, ui: &Ui, rect: Rect, state: RowState) -> bool {
         let row = ListRow::sense(ui, rect, state);
-        let painter = ui.painter();
-        painter.rect_filled(rect, 0.0, self.ground(&row));
-        let lit =
-            ui.ctx()
-                .animate_bool_with_time(ui.scope_id().with("art"), row.is_lit(), motion::ART);
-        paint_art(
-            ui,
-            self.section,
-            rect,
-            lerp(ART_OPACITY..=ART_LIT_OPACITY, lit),
-        );
-
+        ui.painter().rect_filled(rect, 0.0, self.ground(&row));
         let inside = rect.shrink2(vec2(size::BAND_PADDING, 0.0));
         let name = widgets::text_line(ui, self.name(), text::category());
         widgets::paint_in_line(ui, name, inside, color::TEXT);
+
+        let count = widgets::text_line(ui, self.count.to_string(), text::category_count());
+        let mut count_room = inside;
+        count_room.min.x = inside.right() - CHEVRON_ROOM - COUNT_GAP - count.size().x;
+        widgets::paint_in_line(ui, count, count_room, color::TEXT);
 
         let chevron = Rect::from_center_size(
             pos2(inside.right() - CHEVRON_ROOM / 2.0, inside.center().y),
             Vec2::splat(CHEVRON),
         );
-        let count = widgets::text_line(ui, self.count.to_string(), text::category_count());
-        let count_right = inside.right() - CHEVRON_ROOM - COUNT_GAP;
-        let count_room = Rect::from_center_size(
-            pos2(count_right - count.size().x / 2.0, inside.center().y),
-            vec2(count.size().x, CHEVRON),
-        );
-        for over_art in [count_room, chevron] {
-            painter.add(HALO.as_shape(over_art, 4.0));
-        }
-        widgets::paint_in_line(ui, count, count_room, color::TEXT);
         let turn = ui.ctx().animate_bool_with_time(
             ui.scope_id().with("chevron"),
             state == RowState::Open,
             motion::OPEN,
         );
-        icons::chevron(painter, chevron, turn, color::TEXT);
+        icons::chevron(ui.painter(), chevron, turn, color::TEXT);
         row.end(&[], || {
             [self.name(), self.count.to_string()].join(SPOKEN_SEPARATOR)
         })
@@ -113,42 +80,37 @@ impl CategoryTitle<'_> {
     }
 }
 
-/// Paints the art of `section` at the right of its title, `rect`: from nothing to `opacity`, over the
-/// ground. Nothing until its image is read, a frame or two after it first shows.
-fn paint_art(ui: &Ui, section: MarketSection, rect: Rect, opacity: f32) {
-    let left = lerp(rect.x_range(), ART_START);
-    let room = Rect::from_min_max(pos2(left, rect.top()), rect.max);
-    let image = images::category_art(section);
-    let Ok(TexturePoll::Ready { texture }) = image.load_for_size(ui.ctx(), room.size()) else {
-        return;
-    };
-    let part = covering_part(texture.size, room.size());
-    let mut mesh = Mesh::with_texture(texture.id);
-    for (across, opacity) in [(0.0, 0.0), (ART_FADE, opacity), (1.0, opacity)] {
-        for down in [0.0, 1.0] {
-            let at = |rect: Rect| -> Pos2 {
-                pos2(lerp(rect.x_range(), across), lerp(rect.y_range(), down))
-            };
-            mesh.vertices.push(Vertex {
-                pos: at(room),
-                uv: at(part),
-                color: Color32::WHITE.gamma_multiply(opacity),
-            });
-        }
-    }
-    for corner in 0..4 {
-        mesh.add_triangle(corner, corner + 1, corner + 2);
-    }
-    ui.painter().add(Shape::mesh(mesh));
-}
-
-/// The part of an image of `size` that covers `room` without a change of its proportions, from its
-/// middle, in shares of the image.
-fn covering_part(size: Vec2, room: Vec2) -> Rect {
-    let shares = room / size;
-    let shown = shares / shares.max_elem();
-    Rect::from_center_size(pos2(0.5, 0.5), shown)
-}
-
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::*;
+    use crate::language::Language;
+    use crate::ui::fixtures::{drawn_texts, run_frame};
+
+    #[test]
+    fn a_title_says_its_name_and_the_number_of_its_currencies() {
+        let title = |section, language| {
+            let i18n = Translator::new(language);
+            let ctx = egui::Context::default();
+            crate::ui::install(&ctx);
+            let output = run_frame(&ctx, egui::RawInput::default(), |ui| {
+                let rect = Rect::from_min_size(egui::Pos2::ZERO, vec2(420.0, HEIGHT));
+                let title = CategoryTitle {
+                    section,
+                    count: 38,
+                    i18n: &i18n,
+                };
+                title.show(ui, rect, RowState::Folded { is_even: false });
+            });
+            drawn_texts(&output.shapes)
+        };
+
+        assert_eq!(
+            title(MarketSection::Of(Category::SoulCores), Language::English),
+            ["Soul Cores", "38"]
+        );
+        assert_eq!(
+            title(MarketSection::Popular, Language::French),
+            ["Populaire", "38"]
+        );
+    }
+}

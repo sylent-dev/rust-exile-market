@@ -32,10 +32,10 @@ eframe = { version = "0.38", default-features = false, features = ["accesskit", 
 egui = { version = "0.38", default-features = false }
 egui_extras = { version = "0.38", default-features = false, features = ["svg", "image"] }
 fluent-bundle = "0.16"
-# Enables the decoders of the image loader of egui_extras, which depends on the same version of
-# image (Cargo merges the features of a crate): PNG for the orbs of assets/currencies and the icons
-# of assets/exchange, JPEG for the art of assets/categories.
-image = { workspace = true, features = ["jpeg"] }
+# Enables the PNG decoder of the image loader of egui_extras, which depends on the same
+# version of image (Cargo merges the features of a crate), for the orbs of assets/currencies
+# and the icons of assets/exchange.
+image.workspace = true
 log = "0.4"
 serde.workspace = true
 serde_json.workspace = true
