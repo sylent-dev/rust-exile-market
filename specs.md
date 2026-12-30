@@ -225,7 +225,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 
 #### Item History
 
-- **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone; the class of an item named by its base ("Rings"); "Unidentified" for one that is. An item copied less than a minute ago is "<1m" old.
+- **The last 50 items copied** (owner, 2026-12-29), the last one first, each on two lines: its name, then its base, since the name of a rare says nothing alone; the class of an item named by its base ("Rings"), with the level of a skill gem, which its block loses with its title ("Skill Gems · Level 19"; owner, 2026-12-30); "Unidentified" for one that is. An item copied less than a minute ago is "<1m" old.
 - **Without a price, a row says why** (owner, 2026-12-30): "Not searched", then "Searching…" or "No estimate" for an item to estimate; "No price yet" for another one; "3 possible" for an unidentified unique, whose base has several (57 of 421 on 2026-12-28), without the range of their prices, which says nothing.
 - **An item that can't be read** (owner, 2026-12-30) has its message over the list until the next copy: neither kept nor counted, so that a change of the game never fills the list with them.
 - **An estimate whose offers aren't kept** (owner, 2026-12-30), after a launch or another league, tells its age in the offers block: "Searched 1d ago. Search again to see its offers."
@@ -234,6 +234,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **The uniques an unidentified item can be** (owner, 2026-12-30) have the latest known prices: none of them is its price.
   - **Another league chosen** prices the open item again; the others keep the price of their copy, without a word on their league (owner, 2026-12-30).
 - **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
+- **A price of low reliability** is gray on the row of an item too (owner, 2026-12-30): a unique or an estimate on fewer than 5 offers, in the words of the [price block](#price-block) in the tooltip.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
 - **A currency** unfolds as in the Market tab, with its price, its days and its volume at the time of the copy; under its name, its category in the language of the interface, or its class when the application doesn't know it yet.
@@ -242,6 +243,8 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **An orb under the pointer**, or its amount, has the tooltip of the [price block](#price-block).
   - **Without its effect** (owner, 2026-12-29): the game shows it on the item.
 - **Clear history** (owner, 2026-12-28) is in a band over the list, across from the number of items ("24 items"), always in view: red under the pointer, without a question nor a tooltip. The invitation of the first launch comes back, with a bubble: "24 items cleared.", **Undo**.
+  - **The bubble stays until the next copy read** (owner, 2026-12-30), without a cross nor a delay: that copy forgets the items cleared for good; one that can't be read, which isn't kept, leaves them.
+  - **The item still in the clipboard**, copied again with Ctrl + C right after, stays cleared (owner, 2026-12-30): nothing changes in the clipboard, and reading it again would bring the item back at once, without its Undo. The hotkey copies it.
 - **Before the first item**, the tab shows the invitation of the [window layout](#window-layout).
 
 #### Market
@@ -377,7 +380,7 @@ Under the base type, the facts the item has, in this order.
 #### Stats
 
 - **Show 6 stats**, a pill that counts the modifiers (**Show filters** for an item without modifiers), unfolds the stats and then reads **Hide stats** (**Hide filters**). They stay unfolded for the next items copied, until the player folds them, not from one launch to the next.
-- **On its row**, the number of active filters ("3 filters"), when the row has room for it; with the stats unfolded, **Uncheck all** and **Reset** at the right end, each only when it has something to do ([Changing the filters](#changing-the-filters-and-local-stats)).
+- **On its row**, the number of active filters ("3 filters"), when the row has room for it; with the stats unfolded, **Uncheck all** and **Reset** at the right end, before **Check on trade** in the item history, or together on a row of their own under it when the window has no room for all (French; owner, 2026-12-30), each only when it has something to do ([Changing the filters](#changing-the-filters-and-local-stats)).
 
 ##### Groups and layout of the stats
 

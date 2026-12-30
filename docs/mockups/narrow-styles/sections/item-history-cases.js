@@ -85,12 +85,12 @@ Object.assign(MK_WINDOWS, {
   hcLow: { ...MK_START, tab: 0, item: null, low: true, items: hcRows },
 });
 SECTIONS.splice(1, 0, ["The special rows of Item History (26d4)", [
-  ["Live · to look at · the stats unfolded: the buttons of the filters before Check on trade", mkSlot("hcFilters")],
-  ["Live · to look at · the same in French, without room for the four: under it", mkSlot("hcFiltersFrench")],
   ["Live · an item that can't be read, just copied", mkSlot("hcUnread")],
   ["Live · searched yesterday, the application launched again", mkSlot("hcYesterday")],
-  ["Live · the rows: unidentified items, then items without a price; to look at, the level of a skill gem", mkSlot("hcRows")],
+  ["Live · the rows: unidentified items, then items without a price", mkSlot("hcRows")],
   ["Live · an unidentified unique open, as its blocks show it today", mkSlot("hcOpen")],
+  ["Live · the stats unfolded: the buttons of the filters before Check on trade", mkSlot("hcFilters")],
+  ["Live · the same in French, without room for the four: under it", mkSlot("hcFiltersFrench")],
   ["Live · en français", mkSlot("hcFrench")],
   ["Live · the lowest and narrowest window (360 × 420)", mkSlot("hcLow")],
 ]]);
