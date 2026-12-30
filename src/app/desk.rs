@@ -14,8 +14,9 @@ use crate::item::CopiedItem;
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::market::MarketEvent;
-use crate::offers_state::is_long_wait;
+use crate::offers_state::OffersState;
 use crate::recent_items::{RecentItems, ShownSearch};
+use crate::search_gate::{SearchGate, is_long_wait};
 use crate::session::{LeagueChange, PricesState, Session, ShownItem};
 use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
@@ -68,6 +69,8 @@ pub(super) struct Desk {
     recent: RecentItems,
     /// The search of the item shown: its filters and its offers.
     search: ShownSearch,
+    /// The orders to the trade site, one at a time whatever the item, and the waits between them.
+    gate: SearchGate,
     /// The stats of the item are unfolded, for every item copied until the player folds them.
     stats_open: bool,
     /// An item was copied: the content scrolls back to the top, to its name and its price.
@@ -85,6 +88,7 @@ impl Desk {
             session: Session::new(league),
             recent: RecentItems::default(),
             search: ShownSearch::default(),
+            gate: SearchGate::default(),
             stats_open: false,
             scroll_to_top: false,
             copied_at: Instant::now(),
@@ -107,12 +111,10 @@ impl Desk {
     /// order of the first search of the item it copied, when the price-check hotkey copied it
     /// and the `settings` let the hotkey search (`specs.md`, The first search started by the
     /// hotkey): only where its search block would beat ([`shown_item_asks_first_search`]), and
-    /// through the gate of the searches no click asked ([`Offers::search_by_hotkey`]), so that
+    /// through the gate of the searches no click asked ([`SearchGate::search_by_hotkey`]), so that
     /// a wait left or an answer awaited leaves it to a click or to the hotkey pressed again,
     /// and a failure or a refusal of the trade site to a click alone. Never for a Ctrl+C,
     /// which may be no request at all.
-    ///
-    /// [`Offers::search_by_hotkey`]: crate::offers_state::Offers::search_by_hotkey
     #[must_use = "the order is awaited from now on: unsent, it holds every later search back"]
     pub(super) fn apply_clipboard_event(
         &mut self,
@@ -136,7 +138,9 @@ impl Desk {
         }
         // The search of a click, built by its function: the two can't differ.
         let first_search = self.shown_search(filters, settings.sellers())?;
-        let order = self.search.offers.search_by_hotkey(first_search, now);
+        let order = self
+            .gate
+            .search_by_hotkey(&mut self.search.offers, first_search, now);
         if order.is_some() {
             // In the log of a bug report, it tells a search the player didn't click. Asked,
             // not sent: the thread of the searches may still hold it back, and says so.
@@ -218,28 +222,34 @@ impl Desk {
     /// Forgets the offers of the item shown and of the items remembered: they were searched in
     /// the previous league.
     fn forget_offers(&mut self) {
-        self.search.offers.clear();
-        self.recent.forget_offers();
+        for offers in every_offers(&mut self.search, &mut self.recent) {
+            *offers = OffersState::Idle;
+        }
     }
 
     /// Takes in what the thread of the searches tells, at `clock`: the waits the last launch
-    /// kept, then the answer of each search of the trade site.
+    /// kept, then the answer of each order, for the item that asked, shown or left since.
     pub(super) fn apply_search_event(&mut self, event: SearchEvent, clock: SystemTime) {
         match event {
-            SearchEvent::Started(waits) => self.search.offers.apply_waits_at_launch(waits),
-            SearchEvent::Answered(answer) => self.search.offers.apply(answer, clock),
+            SearchEvent::Started(waits) => self.gate.apply_waits_at_launch(waits),
+            SearchEvent::Answered(answer) => {
+                let offers = every_offers(&mut self.search, &mut self.recent);
+                self.gate.apply(answer, clock, offers);
+            }
         }
     }
 
     /// What the trade site told of its limits that the searches couldn't read, since the
     /// launch.
     pub(super) fn unread_limits(&self) -> &UnreadLimits {
-        self.search.offers.unread_limits()
+        self.gate.unread_limits()
     }
 
-    /// The thread of the searches ended: a search waiting for its answer never gets it.
-    pub(super) fn search_thread_lost(&mut self) {
-        self.search.offers.thread_lost();
+    /// The thread of the searches ended, known at `clock`: a search waiting for its answer never
+    /// gets it.
+    pub(super) fn search_thread_lost(&mut self, clock: SystemTime) {
+        let offers = every_offers(&mut self.search, &mut self.recent);
+        self.gate.thread_lost(clock, offers);
     }
 
     /// Settles the number typed in a field of `window`, as leaving it does.
@@ -271,10 +281,7 @@ impl Desk {
     /// The state of the trade site in the status bar, at `now`: the long wait before the next
     /// search, or else the age of the last search.
     pub(super) fn trade_status(&self, now: Instant, clock: SystemTime) -> TradeStatus {
-        match (
-            self.search.offers.wait(now),
-            self.search.offers.last_search(),
-        ) {
+        match (self.gate.wait(now), self.gate.last_search()) {
             (wait, _) if is_long_wait(wait) => TradeStatus::Waiting(wait),
             (_, Some(searched)) => {
                 TradeStatus::Searched(clock.duration_since(searched).unwrap_or_default())
@@ -304,6 +311,7 @@ impl Desk {
             shown,
             item,
             offers: &self.search.offers,
+            gate: &self.gate,
             filters: &mut self.search.filters,
             stats_open: self.stats_open,
             filter_settings: around.filter_settings,
@@ -323,14 +331,29 @@ impl Desk {
             // Built at the click, with the filters as the player just left them.
             Some(OffersAction::Search) => self
                 .shown_search(around.filter_settings, around.sellers)
-                .and_then(|search| self.search.offers.search(search, Instant::now()))
+                .and_then(|search| {
+                    self.gate
+                        .search(&mut self.search.offers, search, Instant::now())
+                })
                 .map(DeskRequest::Search),
-            Some(OffersAction::More) => self.search.offers.more().map(DeskRequest::Search),
+            Some(OffersAction::More) => self
+                .gate
+                .more(&mut self.search.offers)
+                .map(DeskRequest::Search),
             Some(OffersAction::ReportBug) => Some(DeskRequest::BugReport),
             None => None,
         };
         Some(DrawnItem { height, request })
     }
+}
+
+/// The offers of the item shown, of `search`, then those of the items left, of `recent`: one of
+/// them at most awaits an answer.
+fn every_offers<'a>(
+    search: &'a mut ShownSearch,
+    recent: &'a mut RecentItems,
+) -> impl Iterator<Item = &'a mut OffersState> {
+    std::iter::once(&mut search.offers).chain(recent.offers_mut())
 }
 
 /// The height of the window over the game for the empty state and for an item that can't be

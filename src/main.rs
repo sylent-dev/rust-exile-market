@@ -32,6 +32,7 @@ mod plain_text;
 mod price;
 mod recent_items;
 mod roll_difference;
+mod search_gate;
 mod session;
 mod settings;
 mod single_instance;

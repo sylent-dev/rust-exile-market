@@ -43,7 +43,9 @@ fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
     let clock = SystemTime::UNIX_EPOCH + Duration::from_secs(600);
     let mut desk = Desk::new(None);
     let mut searched = |seconds, at| {
-        let _ = desk.search.offers.search(currency_search(), now);
+        let _ = desk
+            .gate
+            .search(&mut desk.search.offers, currency_search(), now);
         let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 0,
@@ -206,7 +208,12 @@ impl Player {
     /// The order sent when the search block of the item shown is clicked at `at`.
     fn click(&mut self, at: Instant) -> Option<Order> {
         let search = self.clicked_search()?;
-        self.desk.search.offers.search(search, at)
+        let Desk {
+            gate,
+            search: shown,
+            ..
+        } = &mut self.desk;
+        gate.search(&mut shown.offers, search, at)
     }
 
     /// The trade site answers the order awaited with `outcome`, the next search allowed at
@@ -241,7 +248,7 @@ impl Player {
     }
 
     fn offers(&self) -> &OffersState {
-        self.desk.search.offers.state()
+        &self.desk.search.offers
     }
 }
 
@@ -265,7 +272,7 @@ fn the_hotkey_starts_the_first_search_of_an_item_to_estimate() {
     let clicked = player.clicked_search().expect("an item to search");
     assert!(clicked.query.compares_stats(), "not its base alone");
     assert_eq!(order, Some(Order::Search(clicked)));
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
 }
 
 #[test]
@@ -322,7 +329,7 @@ fn a_wait_holds_the_search_of_the_hotkey_back_until_the_next_press() {
     // Its block white again, the item copied again is searched.
     let order = player.press(&second, after(10));
     assert_eq!(order, player.clicked_search().map(Order::Search));
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
 }
 
 /// The mock-up section "The wait at the launch (22ag)": a limit of the trade site, 4m left.
@@ -377,9 +384,11 @@ fn an_answer_awaited_holds_the_search_of_the_hotkey_back() {
     assert_eq!(player.press(&rare_ring("Doom Band"), now), None);
 
     assert_eq!(player.offers(), &OffersState::Idle);
-    // The answer of the item left starts nothing for the item shown.
+    // The answer goes to the item left, and starts nothing for the item shown.
     player.site_answers(no_offers(), now);
     assert_eq!(player.offers(), &OffersState::Idle);
+    assert_eq!(player.press(&rare_ring("Woe Loop"), now), None);
+    assert!(matches!(player.offers(), OffersState::Found(_)));
 }
 
 #[test]
@@ -459,7 +468,7 @@ fn the_hotkey_searches_a_rare_that_only_a_line_of_a_tier_checked_compares() {
     let clicked = player.clicked_search().expect("an item to search");
     assert!(clicked.query.compares_stats(), "not its base alone");
     assert_eq!(order, Some(Order::Search(clicked)));
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
 }
 
 #[test]
@@ -557,7 +566,7 @@ fn the_item_shown_copied_again_while_its_search_runs_isnt_searched_twice() {
 
     assert_eq!(player.press(&ring, now), None);
 
-    assert_eq!(player.offers(), &OffersState::Searching);
+    assert!(matches!(player.offers(), OffersState::Searching(_)));
     // Nor once its offers came.
     player.site_answers(no_offers(), now);
     assert_eq!(player.press(&ring, now), None);
@@ -684,4 +693,35 @@ fn a_change_of_league_after_a_failure_still_leaves_the_searches_to_a_click() {
     assert!(player.click(now).is_some());
     player.site_answers(no_offers(), now);
     assert!(player.press(&rare_ring("Grim Coil"), now).is_some());
+}
+
+#[test]
+fn a_change_of_league_forgets_the_offers_of_every_item_but_not_their_filters() {
+    let now = Instant::now();
+    let mut player = Player::new();
+    let life = FilterKey::Stat(StatKey {
+        modifier: 0,
+        line: 0,
+    });
+    for name in ["Woe Loop", "Doom Band"] {
+        let _ = player.ctrl_c(&rare_ring(name), now);
+        player.desk.search.filters.set(life, filter(true, "25"));
+        assert!(player.click(now).is_some());
+        player.site_answers(no_offers(), now);
+    }
+    // The answer of a search of the league left belongs to no item any more.
+    let _ = player.ctrl_c(&rare_ring("Grim Coil"), now);
+    assert!(player.click(now).is_some());
+
+    player.desk.choose_league(League::new("Hardcore"));
+    player.site_answers(no_offers(), now);
+
+    for name in ["Grim Coil", "Woe Loop", "Doom Band"] {
+        let _ = player.ctrl_c(&rare_ring(name), now);
+        assert_eq!(player.offers(), &OffersState::Idle, "{name}");
+    }
+    assert_eq!(
+        player.desk.search.filters.get(life, || filter(false, "")),
+        filter(true, "25")
+    );
 }

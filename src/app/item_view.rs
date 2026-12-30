@@ -9,11 +9,12 @@ use crate::filters::{Filter, FilterKey, Filters};
 use crate::i18n::Translator;
 use crate::item::Item;
 use crate::league::League;
-use crate::offers_state::{Offers, OffersState};
+use crate::offers_state::OffersState;
 use crate::price::Rates;
 use crate::price::estimate::{self, Estimate, NoEstimate, Reference, Worth};
 use crate::price::fixed::{FixedPrice, NoFixedPrice};
 use crate::recent_items::ShownSearch;
+use crate::search_gate::SearchGate;
 use crate::session::{ItemTrade, PricesState, Session, ShownItem};
 use crate::settings::FilterSettings;
 use crate::trade::query::{SearchFilters, SearchKind, Sellers};
@@ -93,7 +94,8 @@ pub(super) struct ItemView<'a> {
     pub(super) session: &'a Session,
     pub(super) shown: &'a ShownItem,
     pub(super) item: &'a Item,
-    pub(super) offers: &'a Offers,
+    pub(super) offers: &'a OffersState,
+    pub(super) gate: &'a SearchGate,
     pub(super) filters: &'a mut Filters,
     pub(super) stats_open: bool,
     pub(super) filter_settings: FilterSettings,
@@ -120,6 +122,7 @@ impl ItemView<'_> {
             shown,
             item,
             offers,
+            gate,
             filters,
             stats_open,
             filter_settings,
@@ -166,6 +169,7 @@ impl ItemView<'_> {
         let offers_action = if let Some(kind) = kind {
             OffersBlock {
                 offers,
+                gate,
                 kind,
                 reference,
                 estimate_worth: price.estimate_worth,
@@ -204,7 +208,7 @@ struct ShownPrice<'a> {
 impl<'a> ShownPrice<'a> {
     /// The price of `item`, the item shown, with the prices of the league of `session` and its
     /// `offers`.
-    fn of(session: &'a Session, item: &'a Item, offers: &Offers) -> Self {
+    fn of(session: &'a Session, item: &'a Item, offers: &OffersState) -> Self {
         let fixed = session.fixed_price(item);
         let estimate_worth = estimate_worth(offers, item, &fixed, session.worth());
         let estimate = shown_estimate(offers, item, estimate_worth);
@@ -234,10 +238,10 @@ impl<'a> ShownPrice<'a> {
 /// Whether the offers block shows no search of the item of `offers` ([`OffersState::Idle`]).
 /// Once a search is shown, the search block of a failure or of a wait beats no more, nor the
 /// refresh block of its offers.
-fn shows_no_search(offers: &Offers) -> bool {
-    match offers.state() {
+fn shows_no_search(offers: &OffersState) -> bool {
+    match offers {
         OffersState::Idle => true,
-        OffersState::Searching
+        OffersState::Searching(_)
         | OffersState::Found(_)
         | OffersState::Failed(_)
         | OffersState::Limited(_) => false,
@@ -268,7 +272,7 @@ fn reference<'a>(
 /// priced by its `offers`: when the search they answer estimates it
 /// ([`estimate::is_estimated_by_search`]); none otherwise.
 fn estimate_worth<'a>(
-    offers: &Offers,
+    offers: &OffersState,
     item: &Item,
     fixed_price: &Result<(FixedPrice, Rates), NoFixedPrice>,
     worth: Option<Worth<'a>>,
@@ -286,13 +290,13 @@ fn estimate_worth<'a>(
 /// search, with the `estimate_worth` of the currencies when it is priced by its offers; or why
 /// it has none, a search under way first, whatever it will find.
 fn shown_estimate<'a>(
-    offers: &Offers,
+    offers: &OffersState,
     item: &Item,
     estimate_worth: Option<Worth<'a>>,
 ) -> Result<Estimate<'a>, NoEstimate> {
-    let items = match offers.state() {
+    let items = match offers {
         OffersState::Found(items) => items,
-        OffersState::Searching => return Err(NoEstimate::Searching),
+        OffersState::Searching(_) => return Err(NoEstimate::Searching),
         OffersState::Idle | OffersState::Failed(_) | OffersState::Limited(_) => {
             return Err(NoEstimate::NotSearched);
         }

@@ -3,6 +3,7 @@ use std::time::{Instant, SystemTime};
 use super::*;
 use crate::clipboard::ClipboardEvent;
 use crate::item::CopiedItem;
+use crate::offers_state::fixtures::SearchedItem;
 use crate::settings::PseudoTotals;
 use crate::trade::search::Search;
 
@@ -244,7 +245,7 @@ fn answer(
 
 /// The estimate of `item` from its `offers`, as the window reads it.
 fn estimate_of<'a>(
-    offers: &Offers,
+    offers: &OffersState,
     item: &Item,
     fixed_price: &Result<(FixedPrice, Rates), NoFixedPrice>,
     worth: Option<Worth<'a>>,
@@ -264,10 +265,10 @@ fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price
     let amulet = amulet();
     let now = Instant::now();
     let rare = Err(NoFixedPrice::NotFixedName);
-    let mut offers = Offers::default();
-    let _ = offers.search(searched(Vec::new()), now);
+    let mut item = SearchedItem::default();
+    let _ = item.search(searched(Vec::new()), now);
     // One offer of the first ten was gone since the search.
-    offers.apply(
+    item.apply(
         answer(
             divines(&[1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8]),
             30,
@@ -276,10 +277,10 @@ fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price
         ),
         SystemTime::now(),
     );
-    let first = estimate_of(&offers, &amulet, &rare, Some(WORTH)).unwrap();
-    let _ = offers.more();
+    let first = estimate_of(&item.offers, &amulet, &rare, Some(WORTH)).unwrap();
+    let _ = item.more();
     // Counted, the first of them would lower the estimate to 1.1 div.
-    offers.apply(
+    item.apply(
         Answer {
             outcome: Outcome::More {
                 offers: divines(&[0.5; 10]),
@@ -292,25 +293,30 @@ fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price
     );
 
     assert_eq!(
-        estimate_of(&offers, &amulet, &rare, Some(WORTH)),
+        estimate_of(&item.offers, &amulet, &rare, Some(WORTH)),
         Some(first)
     );
     assert!((first.exalted - 1.2 * 700.0).abs() < 1e-9);
     assert_eq!(first.total, 30);
     assert_eq!(
-        estimate_of(&offers, &amulet, &rare, None),
+        estimate_of(&item.offers, &amulet, &rare, None),
         None,
         "no rates yet"
     );
     assert_eq!(
-        estimate_of(&offers, &amulet, &Err(NoFixedPrice::NotPriced), Some(WORTH)),
+        estimate_of(
+            &item.offers,
+            &amulet,
+            &Err(NoFixedPrice::NotPriced),
+            Some(WORTH)
+        ),
         None,
         "a fixed-name item isn't estimated"
     );
     let rune = charging_rune(40);
     assert_eq!(
         estimate_of(
-            &offers,
+            &item.offers,
             &amulet,
             &Ok((FixedPrice::Currency(&rune), RATES)),
             Some(WORTH)
@@ -318,9 +324,9 @@ fn the_estimate_counts_the_answer_to_the_search_of_an_item_without_a_fixed_price
         None,
         "nor an item with a fixed price"
     );
-    let _ = offers.search(searched(Vec::new()), now);
+    let _ = item.search(searched(Vec::new()), now);
     assert_eq!(
-        estimate_of(&offers, &amulet, &rare, Some(WORTH)),
+        estimate_of(&item.offers, &amulet, &rare, Some(WORTH)),
         None,
         "while searching"
     );
@@ -416,18 +422,23 @@ fn a_rare_or_magic_item_searched_without_its_stats_has_no_estimate() {
 
     let amulet = amulet();
     let now = Instant::now();
-    let estimated = |item: &Item, stats: bool| {
+    let estimated = |copied: &Item, stats: bool| {
         let mut search = searched(Vec::new());
         if let (false, Query::Items(query)) = (stats, &mut search.query) {
             query.stats.clear();
         }
-        let mut offers = Offers::default();
-        let _ = offers.search(search, now);
-        offers.apply(
+        let mut item = SearchedItem::default();
+        let _ = item.search(search, now);
+        item.apply(
             answer(divines(&[1.0, 1.1, 1.2]), 3, false, now),
             SystemTime::now(),
         );
-        estimate_of(&offers, item, &Err(NoFixedPrice::NotFixedName), Some(WORTH))
+        estimate_of(
+            &item.offers,
+            copied,
+            &Err(NoFixedPrice::NotFixedName),
+            Some(WORTH),
+        )
     };
 
     // The offers of any item of its base say nothing of its price.
@@ -477,12 +488,12 @@ fn the_estimate_leaves_out_another_kind_of_quality_only_when_the_quality_is_sear
     };
 
     for (properties, counted) in [(vec![quality], 2), (Vec::new(), 3)] {
-        let mut offers = Offers::default();
+        let mut item = SearchedItem::default();
         let now = Instant::now();
-        let _ = offers.search(searched(properties), now);
-        offers.apply(answer(first_page.clone(), 3, false, now), SystemTime::now());
+        let _ = item.search(searched(properties), now);
+        item.apply(answer(first_page.clone(), 3, false, now), SystemTime::now());
         let estimate = estimate_of(
-            &offers,
+            &item.offers,
             &amulet,
             &Err(NoFixedPrice::NotFixedName),
             Some(WORTH),
@@ -496,7 +507,7 @@ fn the_estimate_leaves_out_another_kind_of_quality_only_when_the_quality_is_sear
 /// its search comparing its stats or not (`compares_stats`).
 fn asks_first_search<'a>(
     item: &'a Item,
-    offers: &Offers,
+    offers: &OffersState,
     fixed: Result<(FixedPrice<'a>, Rates), NoFixedPrice>,
     compares_stats: bool,
 ) -> bool {
@@ -518,7 +529,7 @@ fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
 
     let amulet = amulet();
     let now = Instant::now();
-    let asks = |offers: &Offers, compares_stats| {
+    let asks = |offers: &OffersState, compares_stats| {
         asks_first_search(
             &amulet,
             offers,
@@ -528,19 +539,19 @@ fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
     };
     // The offers after a search answered by `outcome`.
     let searched_with = |outcome| {
-        let mut offers = Offers::default();
-        let _ = offers.search(searched(Vec::new()), now);
-        offers.apply(answered(outcome, after(now, 0)), SystemTime::now());
-        offers
+        let mut item = SearchedItem::default();
+        let _ = item.search(searched(Vec::new()), now);
+        item.apply(answered(outcome, after(now, 0)), SystemTime::now());
+        item.offers
     };
 
-    let never_searched = Offers::default();
-    assert!(asks(&never_searched, true));
+    let never_searched = SearchedItem::default();
+    assert!(asks(&never_searched.offers, true));
     // Its price block asks for a stat first.
-    assert!(!asks(&never_searched, false));
-    let mut searching = Offers::default();
+    assert!(!asks(&never_searched.offers, false));
+    let mut searching = SearchedItem::default();
     let _ = searching.search(searched(Vec::new()), now);
-    assert!(!asks(&searching, true));
+    assert!(!asks(&searching.offers, true));
     // Searched once: the search block of a failure or of a wait beats no more, nor the refresh
     // block of its offers.
     for outcome in [
@@ -558,11 +569,10 @@ fn the_first_search_of_an_item_is_asked_for_only_before_any_search_of_it() {
         let offers = searched_with(outcome.clone());
         assert!(!asks(&offers, true), "{outcome:?}");
     }
-    // Left while it ran, for an item without offers, and shown again: the search counts as
-    // none.
-    let left = searching.swap(OffersState::Idle);
-    let _ = searching.swap(left);
-    assert!(asks(&searching, true));
+    // An item that comes back: a search still under way counts, a failed one no more.
+    assert!(!asks(&searching.offers.back(), true));
+    let failed = searched_with(Outcome::Failed(Failure::Unreachable));
+    assert!(asks(&failed.back(), true));
 }
 
 #[test]
@@ -570,7 +580,7 @@ fn the_first_search_of_an_item_with_a_fixed_name_is_never_asked_for() {
     // A rare whose search compares its stats: only its fixed price can say no.
     let amulet = amulet();
     let rune = charging_rune(40);
-    let never_searched = Offers::default();
+    let never_searched = SearchedItem::default();
 
     // Priced, or its price missing: the price block says why.
     for fixed in [
@@ -578,7 +588,7 @@ fn the_first_search_of_an_item_with_a_fixed_name_is_never_asked_for() {
         Err(NoFixedPrice::NotPriced),
     ] {
         assert!(
-            !asks_first_search(&amulet, &never_searched, fixed.clone(), true),
+            !asks_first_search(&amulet, &never_searched.offers, fixed.clone(), true),
             "{fixed:?}"
         );
     }
@@ -591,8 +601,8 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
     let amulet = amulet();
     let now = Instant::now();
     let rare = Err(NoFixedPrice::NotFixedName);
-    let mut offers = Offers::default();
-    let no_estimate = |offers: &Offers, worth| {
+    let mut item = SearchedItem::default();
+    let no_estimate = |offers: &OffersState, worth| {
         shown_estimate(
             offers,
             &amulet,
@@ -602,30 +612,30 @@ fn without_estimate_the_view_says_whether_the_offers_were_searched() {
     };
 
     assert_eq!(
-        no_estimate(&offers, Some(WORTH)),
+        no_estimate(&item.offers, Some(WORTH)),
         Some(NoEstimate::NotSearched)
     );
-    let _ = offers.search(searched(Vec::new()), now);
+    let _ = item.search(searched(Vec::new()), now);
     assert_eq!(
-        no_estimate(&offers, Some(WORTH)),
+        no_estimate(&item.offers, Some(WORTH)),
         Some(NoEstimate::Searching)
     );
     assert_eq!(
-        no_estimate(&offers, None),
+        no_estimate(&item.offers, None),
         Some(NoEstimate::Searching),
         "searching before the prices of the league are known"
     );
     // A Wombgift has no price.
-    offers.apply(
+    item.apply(
         answer(vec![item_offer(3.0, "banded-wombgift")], 1, false, now),
         SystemTime::now(),
     );
     assert_eq!(
-        no_estimate(&offers, Some(WORTH)),
+        no_estimate(&item.offers, Some(WORTH)),
         Some(NoEstimate::UnpricedCurrencies)
     );
     assert_eq!(
-        no_estimate(&offers, None),
+        no_estimate(&item.offers, None),
         Some(NoEstimate::NotSearched),
         "the prices of the league not known yet"
     );

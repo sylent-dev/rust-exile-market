@@ -444,7 +444,7 @@ impl App for ExileMarketApp {
             .search
             .receive(|event| self.desk.apply_search_event(event, SystemTime::now()))
         {
-            self.desk.search_thread_lost();
+            self.desk.search_thread_lost(SystemTime::now());
         }
         let mut shown = None;
         self.market.receive(|event| {

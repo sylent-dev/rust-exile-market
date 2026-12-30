@@ -3,7 +3,7 @@ use egui::Pos2;
 use super::*;
 use crate::item::Item;
 use crate::language::Language;
-use crate::offers_state::Offers;
+use crate::offers_state::OffersState;
 use crate::roll_difference::CopiedLines;
 use crate::trade::query::SearchKind;
 
@@ -92,7 +92,8 @@ fn the_link_of_a_hint_is_found_on_each_row_it_wraps_on() {
 /// What the offers block of a test window reads: a bow copied, nothing searched yet.
 struct CopiedBow {
     item: Item,
-    offers: Offers,
+    offers: OffersState,
+    gate: SearchGate,
     lines: CopiedLines,
     i18n: Translator,
 }
@@ -102,7 +103,8 @@ impl CopiedBow {
         let text = include_str!("../../../item/test-items/en-rare-bow-fractured.txt");
         Self {
             item: Item::parse(&crate::item::CopiedItem::from_text(text).unwrap()).unwrap(),
-            offers: Offers::default(),
+            offers: OffersState::default(),
+            gate: SearchGate::default(),
             lines: CopiedLines::default(),
             i18n: Translator::new(language),
         }
@@ -112,6 +114,7 @@ impl CopiedBow {
     fn block(&self, has_bug_report: bool) -> OffersBlock<'_> {
         OffersBlock {
             offers: &self.offers,
+            gate: &self.gate,
             kind: SearchKind::Items,
             reference: None,
             estimate_worth: None,

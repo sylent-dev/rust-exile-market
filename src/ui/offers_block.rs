@@ -22,9 +22,10 @@ use super::theme::{color, size, text};
 use super::{icons, until_next_minute, widgets};
 use crate::i18n::{Message, Translator};
 use crate::item::Item;
-use crate::offers_state::{ItemOffers, NextOffers, Offers, OffersState};
+use crate::offers_state::{ItemOffers, NextOffers, OffersState};
 use crate::price::estimate::{Reference, Worth};
 use crate::roll_difference::CopiedLines;
+use crate::search_gate::SearchGate;
 use crate::trade::offers::ItemOffer;
 use crate::trade::query::{SearchKind, Sellers};
 use crate::trade::search::Failure;
@@ -72,7 +73,9 @@ pub enum OffersAction {
 
 /// The block of the offers of a search of `kind` for `item`.
 pub struct OffersBlock<'a> {
-    pub offers: &'a Offers,
+    pub offers: &'a OffersState,
+    /// The orders to the trade site, whatever the item: the wait before the next one.
+    pub gate: &'a SearchGate,
     pub kind: SearchKind,
     /// The price that tells the suspicious offers.
     pub reference: Option<Reference<'a>>,
@@ -121,17 +124,17 @@ impl OffersBlock<'_> {
     /// The line before a search, in its color, `wait` left before it may leave
     /// ([`search_hint`]).
     fn search_hint(&self, wait: Duration) -> (String, Color32) {
-        search_hint(self.i18n, self.offers, wait, self.hotkey_searches)
+        search_hint(self.i18n, self.gate, wait, self.hotkey_searches)
     }
 
     /// Draws the block, the whole width of `ui`.
     pub fn show(self, ui: &mut Ui) -> Option<OffersAction> {
         let now = SystemTime::now();
-        let wait = self.offers.wait(Instant::now());
-        let busy = self.offers.busy();
+        let wait = self.gate.wait(Instant::now());
+        let busy = self.gate.busy();
         repaint_at_next_second(ui, wait);
         let i18n = self.i18n;
-        match self.offers.state() {
+        match self.offers {
             OffersState::Idle => {
                 let head = Head::of(self.search_hint(wait), block(Block::Search, wait, busy));
                 self.title_row(ui, &head, None)
@@ -148,7 +151,7 @@ impl OffersBlock<'_> {
                 let head = Head::of(line, block(Block::Search, wait, busy));
                 self.title_row(ui, &head, hint.as_ref())
             }
-            OffersState::Searching => {
+            OffersState::Searching(_) => {
                 let line = (i18n.text(Message::OffersSearching), color::FAINT);
                 self.title_row(ui, &Head::of(line, Block::Searching), None)
             }

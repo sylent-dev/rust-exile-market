@@ -1,7 +1,7 @@
 use super::*;
 use crate::language::Language;
 use crate::offers_state::fixtures::{
-    after, currency_search, currency_search_from, item_search, item_search_among,
+    SearchedItem, after, currency_search, currency_search_from, item_search, item_search_among,
     refusal_kept_until,
 };
 use crate::price::Orb;
@@ -106,18 +106,18 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     use crate::trade::search::{Failure, Outcome};
 
     let now = Instant::now();
-    // The offers once the trade site answered a search with each of `outcomes` in turn.
+    // The gate once the trade site answered a search with each of `outcomes` in turn.
     let answered = |outcomes: Vec<Outcome>| {
-        let mut offers = Offers::default();
+        let mut item = SearchedItem::default();
         for outcome in outcomes {
-            let _ = offers.search(item_search(), now);
-            offers.apply(answer(outcome, after(now, 0)), SystemTime::UNIX_EPOCH);
+            let _ = item.search(item_search(), now);
+            item.apply(answer(outcome, after(now, 0)), SystemTime::UNIX_EPOCH);
         }
-        offers
+        item.gate
     };
-    let line = |language, offers: &Offers, hotkey_searches| {
+    let line = |language, gate: &SearchGate, hotkey_searches| {
         let i18n = Translator::new(language);
-        search_hint(&i18n, offers, Duration::ZERO, hotkey_searches)
+        search_hint(&i18n, gate, Duration::ZERO, hotkey_searches)
     };
     let per_click = "One search per click, within the limits of the trade site.";
     let failed = answered(vec![Outcome::Failed(Failure::Unreachable)]);
@@ -128,7 +128,7 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     };
 
     assert_eq!(
-        line(Language::English, &Offers::default(), true),
+        line(Language::English, &SearchGate::default(), true),
         (per_click.to_owned(), color::FAINT)
     );
     // The last search failed: the hotkey that would search doesn't, in the same faint text.
@@ -155,14 +155,14 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
 fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_one() {
     let now = Instant::now();
     let minutes = Duration::from_mins;
-    // The offers at a launch where the wait of a refusal still runs: left to a click.
-    let mut refused = Offers::default();
+    // The gate at a launch where the wait of a refusal still runs: left to a click.
+    let mut refused = SearchGate::default();
     refused.apply_waits_at_launch(refusal_kept_until(now + minutes(28)));
-    let free = Offers::default();
-    let line = |offers: &Offers, wait, hotkey_searches| {
+    let free = SearchGate::default();
+    let line = |gate: &SearchGate, wait, hotkey_searches| {
         search_hint(
             &Translator::new(Language::English),
-            offers,
+            gate,
             wait,
             hotkey_searches,
         )

@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 
 use crate::filters::{Filters, Window};
 use crate::item::CopiedItem;
-use crate::offers_state::{Offers, OffersState};
+use crate::offers_state::OffersState;
 
 /// The items remembered, the item shown among them: an eleventh item copied makes the oldest
 /// one forgotten.
@@ -19,8 +19,8 @@ pub struct ShownSearch {
     /// The filters of the search as the player set them: those of another item copied are its
     /// own, by default or as the player left them.
     pub filters: Filters,
-    /// Its offers, and the waiting time before the next search.
-    pub offers: Offers,
+    /// Its offers.
+    pub offers: OffersState,
 }
 
 /// An item left for another one, as the player left it.
@@ -28,7 +28,7 @@ pub struct ShownSearch {
 struct Left {
     /// Its filters, as the player set them.
     filters: Filters,
-    /// Its last offers.
+    /// Its last offers, which an answer awaited when it was left still comes to.
     offers: OffersState,
     /// The number of lines of each of its modifiers when it was left: the filters of its lines
     /// are kept by their places, which hold while the item read again keeps this shape.
@@ -80,7 +80,7 @@ impl RecentItems {
         let back = back.unwrap_or_default();
         let left = Left {
             filters: std::mem::replace(&mut search.filters, back.filters),
-            offers: search.offers.swap(back.offers),
+            offers: std::mem::replace(&mut search.offers, back.offers.back()),
             shape,
         };
         if let Some(shown) = self.shown.replace(item.clone()) {
@@ -90,11 +90,9 @@ impl RecentItems {
         remembered.then_some(back.shape)
     }
 
-    /// Forgets the offers of every item left: they were searched in another league.
-    pub fn forget_offers(&mut self) {
-        for (_, left) in &mut self.left {
-            left.offers = OffersState::Idle;
-        }
+    /// The offers of every item left, one of which may await an answer.
+    pub fn offers_mut(&mut self) -> impl Iterator<Item = &mut OffersState> {
+        self.left.iter_mut().map(|(_, left)| &mut left.offers)
     }
 }
 
@@ -105,9 +103,10 @@ mod tests {
     use super::*;
     use crate::filters::{Filter, FilterKey, Half, Property};
     use crate::language::Language;
+    use crate::offers_state::ItemOffers;
     use crate::offers_state::fixtures::{after, answer, currency_search, item_search};
-    use crate::offers_state::{ItemOffers, NextOffers};
-    use crate::trade::search::{Order, Outcome, Rest};
+    use crate::search_gate::SearchGate;
+    use crate::trade::search::{Failure, Order, Outcome, Rest, Search};
 
     fn ring(name: &str) -> CopiedItem {
         CopiedItem::from_text(&format!(
@@ -140,8 +139,8 @@ mod tests {
     }
 
     /// How many offers were found, when some are shown.
-    fn total(offers: &Offers) -> Option<u64> {
-        match offers.state() {
+    fn total(offers: &OffersState) -> Option<u64> {
+        match offers {
             OffersState::Found(items) => Some(items.total),
             _ => None,
         }
@@ -156,22 +155,37 @@ mod tests {
         }
     }
 
-    /// `offers` with the answer to a search, `total` offers found.
-    fn searched(offers: &mut Offers, total: u64, now: Instant) {
-        let _ = offers.search(currency_search(), now);
-        offers.apply(answer(found(total), after(now, 0)), SystemTime::now());
-    }
-
-    /// The item shown and its search, with `recent` the items copied before it.
+    /// The item shown and its search, with `recent` the items copied before it, and the gate of
+    /// their searches.
     #[derive(Default)]
     struct Shown {
         recent: RecentItems,
         search: ShownSearch,
+        gate: SearchGate,
     }
 
     impl Shown {
         fn copy(&mut self, item: &CopiedItem) -> Option<Vec<usize>> {
             self.recent.show(item, vec![1, 2], &mut self.search)
+        }
+
+        /// Asks `search` at `now` for the item shown.
+        fn search(&mut self, search: Search, now: Instant) {
+            let order = self.gate.search(&mut self.search.offers, search, now);
+            assert!(order.is_some(), "allowed");
+        }
+
+        /// The answer of the last order comes at `now`.
+        fn answered(&mut self, outcome: Outcome, now: Instant) {
+            let offers = std::iter::once(&mut self.search.offers).chain(self.recent.offers_mut());
+            self.gate
+                .apply(answer(outcome, after(now, 0)), SystemTime::now(), offers);
+        }
+
+        /// The item shown is searched, `total` offers found.
+        fn searched(&mut self, total: u64, now: Instant) {
+            self.search(currency_search(), now);
+            self.answered(found(total), now);
         }
     }
 
@@ -181,15 +195,11 @@ mod tests {
         let mut shown = Shown::default();
         assert_eq!(shown.copy(&ring("Woe Loop")), None, "not remembered");
         set_item_level(&mut shown.search.filters, "80");
-        searched(&mut shown.search.offers, 3, now);
+        shown.searched(3, now);
 
         assert_eq!(shown.copy(&ring("Doom Loop")), None, "not remembered");
         assert_eq!(item_level(&shown.search.filters), None, "its own filters");
-        assert_eq!(
-            shown.search.offers.state(),
-            &OffersState::Idle,
-            "no offers yet"
-        );
+        assert_eq!(shown.search.offers, OffersState::Idle, "no offers yet");
         set_item_level(&mut shown.search.filters, "75");
 
         assert_eq!(shown.copy(&ring("Woe Loop")), Some(vec![1, 2]));
@@ -207,7 +217,7 @@ mod tests {
         let mut shown = Shown::default();
         shown.copy(&ring("Woe Loop"));
         set_item_level(&mut shown.search.filters, "80");
-        searched(&mut shown.search.offers, 3, now);
+        shown.searched(3, now);
 
         assert_eq!(shown.copy(&ring("Woe Loop")), None);
 
@@ -276,90 +286,66 @@ mod tests {
     fn a_list_of_offers_that_comes_back_loads_the_rest_of_its_own_search() {
         let now = Instant::now();
         let mut shown = Shown::default();
-        shown.copy(&ring("Woe Loop"));
-        let woe = Rest::new(Language::English, "Q1", &["k"]);
-        let _ = shown.search.offers.search(item_search(), now);
-        let outcome = Outcome::Found {
+        let left = |search_id, offers: &[&str]| Rest::new(Language::English, search_id, offers);
+        let outcome = |total, rest| Outcome::Found {
             offers: Vec::new(),
-            total: 11,
-            rest: woe.clone(),
+            total,
+            rest,
         };
-        shown
-            .search
-            .offers
-            .apply(answer(outcome, after(now, 0)), SystemTime::now());
-        // Its next offers asked, then left before they came.
-        assert!(shown.search.offers.more().is_some());
-
+        shown.copy(&ring("Woe Loop"));
+        shown.search(item_search(), now);
+        shown.answered(outcome(11, left("Q1", &["k"])), now);
         shown.copy(&ring("Doom Loop"));
-        // The answer to the next offers of the item left changes nothing.
+        shown.search(item_search(), now);
+        shown.answered(outcome(12, left("Q2", &["x"])), now);
+
+        shown.copy(&ring("Woe Loop"));
+
+        assert_eq!(total(&shown.search.offers), Some(11));
+        assert_eq!(
+            shown.gate.more(&mut shown.search.offers),
+            Some(Order::More(left("Q1", &["k"])))
+        );
+        // Left before they came, its next offers still come to it.
+        shown.copy(&ring("Doom Loop"));
         let more = Outcome::More {
             offers: Vec::new(),
-            rest: Rest::new(Language::English, "Q1", &[]),
+            rest: left("Q1", &[]),
         };
-        shown
-            .search
-            .offers
-            .apply(answer(more, after(now, 0)), SystemTime::now());
-        let _ = shown.search.offers.search(item_search(), now);
-        let doom = Outcome::Found {
-            offers: Vec::new(),
-            total: 12,
-            rest: Rest::new(Language::English, "Q2", &["x"]),
-        };
-        shown
-            .search
-            .offers
-            .apply(answer(doom, after(now, 0)), SystemTime::now());
-
+        shown.answered(more, now);
         shown.copy(&ring("Woe Loop"));
         assert!(matches!(
-            shown.search.offers.state(),
-            OffersState::Found(ItemOffers {
-                total: 11,
-                next: NextOffers::NotAwaited,
-                ..
-            })
+            &shown.search.offers,
+            OffersState::Found(ItemOffers { total: 11, rest, .. }) if rest.is_empty()
         ));
-        assert_eq!(shown.search.offers.more(), Some(Order::More(woe)));
     }
 
     #[test]
-    fn a_search_left_before_its_answer_comes_back_without_offers() {
+    fn a_search_left_before_its_answer_comes_back_with_its_offers() {
         let now = Instant::now();
         let mut shown = Shown::default();
         shown.copy(&ring("Woe Loop"));
-        let _ = shown.search.offers.search(currency_search(), now);
+        shown.search(currency_search(), now);
 
         shown.copy(&ring("Doom Loop"));
-        shown
-            .search
-            .offers
-            .apply(answer(found(3), after(now, 10)), SystemTime::now());
-        assert_eq!(
-            shown.search.offers.state(),
-            &OffersState::Idle,
-            "not its answer"
-        );
+        shown.answered(found(3), now);
+        assert_eq!(shown.search.offers, OffersState::Idle, "not its answer");
         shown.copy(&ring("Woe Loop"));
 
-        assert_eq!(shown.search.offers.state(), &OffersState::Idle);
-        assert!(!shown.search.offers.wait(now).is_zero());
+        assert_eq!(total(&shown.search.offers), Some(3));
     }
 
     #[test]
-    fn a_change_of_league_forgets_the_offers_but_not_the_filters() {
+    fn a_search_left_before_it_failed_comes_back_as_never_asked() {
         let now = Instant::now();
         let mut shown = Shown::default();
         shown.copy(&ring("Woe Loop"));
-        set_item_level(&mut shown.search.filters, "80");
-        searched(&mut shown.search.offers, 3, now);
-        shown.copy(&ring("Doom Loop"));
+        shown.search(currency_search(), now);
 
-        shown.recent.forget_offers();
+        shown.copy(&ring("Doom Loop"));
+        shown.answered(Outcome::Failed(Failure::Unreachable), now);
         shown.copy(&ring("Woe Loop"));
 
-        assert_eq!(shown.search.offers.state(), &OffersState::Idle);
-        assert_eq!(item_level(&shown.search.filters).as_deref(), Some("80"));
+        assert_eq!(shown.search.offers, OffersState::Idle);
     }
 }
