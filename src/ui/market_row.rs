@@ -3,10 +3,10 @@
 
 use egui::{Rect, Ui, Vec2, pos2, vec2};
 
-use super::currency_block::{change_tint, low_reliability};
+use super::currency_block::{Priced, change_tint, low_reliability};
 use super::list_row::{ListRow, RowState};
 use super::theme::{color, size, text};
-use super::title_row::{SPOKEN_SEPARATOR, TitleEnd, TitlePrice, TitleWorth, paint_right};
+use super::title_row::{PaintedRight, SPOKEN_SEPARATOR, TitleEnd, TitleWorth, paint_right};
 use super::{images, widgets};
 use crate::exchange_currencies::ExchangeCurrency;
 use crate::format;
@@ -32,10 +32,11 @@ pub struct MarketRow<'a> {
 impl MarketRow<'_> {
     /// Draws the row across `rect`; whether the player clicked it, to unfold the currency or fold it.
     pub fn show(&self, ui: &Ui, rect: Rect, state: RowState) -> bool {
-        let row = ListRow::sense(ui, rect, state);
+        let mut row = ListRow::sense(ui, rect, state);
         ui.painter().rect_filled(rect, 0.0, row.fill());
         let inside = rect.shrink2(vec2(size::BAND_PADDING, 0.0));
-        let mut room = paint_right(ui, inside, &self.worth(), &self.change()).room;
+        let PaintedRight { price, mut room } =
+            paint_right(ui, inside, &self.worth(), &self.change());
         let icon = Rect::from_min_size(
             pos2(inside.left(), inside.center().y - ICON / 2.0),
             Vec2::splat(ICON),
@@ -46,7 +47,17 @@ impl MarketRow<'_> {
         let name = widgets::truncated_line(ui, self.name(), text::body(), width);
         let is_cut = name.elided;
         widgets::paint_in_line(ui, name, room, color::TEXT);
+        row.orb_tooltip(ui, self.priced().as_ref(), price);
         row.end(&self.untold(state, is_cut), || self.spoken())
+    }
+
+    /// One unit of the currency, when it has a price.
+    fn priced(&self) -> Option<Priced<'_>> {
+        self.snapshot.as_ref().map(|snapshot| Priced {
+            snapshot,
+            stack: None,
+            i18n: self.i18n,
+        })
     }
 
     /// Its name in the language of the interface.
@@ -56,8 +67,8 @@ impl MarketRow<'_> {
 
     /// Its price, or that it has none.
     fn worth(&self) -> TitleWorth {
-        match &self.snapshot {
-            Some(snapshot) => TitleWorth::Price(TitlePrice::of_currency(snapshot, None)),
+        match self.priced() {
+            Some(priced) => TitleWorth::Price(priced.title_price()),
             None => TitleWorth::Reason(self.i18n.text(Message::RowNoPriceYet)),
         }
     }

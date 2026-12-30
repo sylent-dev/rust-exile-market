@@ -9,6 +9,7 @@ use crate::language::Language;
 use crate::market::MarketEvent;
 use crate::price::PriceList;
 use crate::price::fixtures::price_list;
+use crate::ui::MARKET_ROW_HEIGHT;
 use crate::ui::fixtures::{click_frames, drawn_text_shapes, run_frame, wheel};
 
 /// The height of the search field, over the list.
@@ -94,6 +95,15 @@ impl Tab {
         for events in click_frames(at) {
             let _ = self.frame(desk, events);
         }
+    }
+
+    /// The texts in view once the pointer stayed at `at` in the window.
+    fn hover(&mut self, desk: &mut Desk, at: Pos2) -> Vec<String> {
+        let _ = self.frame(desk, vec![Event::PointerMoved(at)]);
+        for _ in 0..3 {
+            let _ = self.frame(desk, Vec::new());
+        }
+        self.texts(desk)
     }
 
     /// Edits the search and types `text` after what it holds.
@@ -214,7 +224,7 @@ fn opening_a_category_folds_the_one_that_was_open() {
     let _ = tab.click(desk, "Currency");
 
     assert_eq!(
-        desk.market.open,
+        desk.market.open_section,
         Some(MarketSection::Of(Category::Currency))
     );
     tab.scroll(desk, -5000.0);
@@ -237,7 +247,7 @@ fn the_title_of_the_open_category_stays_at_the_top_while_its_rows_scroll() {
     assert_ne!(tab.texts(desk), rows);
     assert_close(tab.place(desk, "Currency"), AT_THE_TOP);
     let _ = tab.click(desk, "Currency");
-    assert_eq!(desk.market.open, None);
+    assert_eq!(desk.market.open_section, None);
 }
 
 #[test]
@@ -401,4 +411,166 @@ fn the_results_follow_the_language_of_the_interface() {
     tab.i18n = Translator::new(Language::French);
     let found = names(tab.texts(desk));
     assert!(found[0].contains("divin"), "{found:?}");
+}
+
+/// What the open currency unfolds, right under its row: where its first line is.
+fn unfolded_at(tab: &mut Tab, desk: &mut Desk) -> Option<f32> {
+    let texts = tab.frame(desk, Vec::new());
+    let mut unfolded = texts.iter().filter(|(text, _)| text == "EXCHANGED");
+    let place = unfolded.next().map(|(_, middle)| *middle);
+    assert!(unfolded.next().is_none(), "one at a time: {texts:?}");
+    place
+}
+
+#[test]
+fn a_click_on_a_row_unfolds_its_currency_in_place_of_the_other_and_another_one_folds_it() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(600.0);
+    let folded = tab.texts(desk);
+    assert_eq!(unfolded_at(&mut tab, desk), None);
+
+    let _ = tab.click(desk, "Divine Orb");
+    let days = unfolded_at(&mut tab, desk).expect("the days of the Divine Orb");
+    assert!(tab.place(desk, "Divine Orb") < days);
+    assert!(days < tab.place(desk, "Chaos Orb"));
+    // Its price stays on its row, and is told in the other orbs beside the bars.
+    assert_eq!(
+        tab.texts(desk)[2..9],
+        [
+            "20",
+            "Divine Orb",
+            "ALSO WORTH",
+            "400",
+            "EXCHANGED",
+            "10/h",
+            "Jan 1"
+        ]
+    );
+
+    let _ = tab.click(desk, "Chaos Orb");
+    let days = unfolded_at(&mut tab, desk).expect("the days of the Chaos Orb");
+    assert!(tab.place(desk, "Chaos Orb") < days);
+
+    let _ = tab.click(desk, "Chaos Orb");
+    assert_eq!(tab.texts(desk), folded);
+}
+
+/// In place of that of the row, whose price is on too few units.
+#[test]
+fn the_orb_of_the_price_of_the_open_currency_has_its_tooltip() {
+    let mut player = Player::new();
+    let mut prices = price_list(&[("chaos", 20.0), ("divine", 400.0)]);
+    prices.league = league();
+    for currency in &mut prices.currencies {
+        currency.price.quantity = 3;
+    }
+    let _ = player.desk.apply_market(MarketEvent::Prices(prices), &[]);
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(600.0);
+    let row = FIELD + tab.place(desk, "Divine Orb");
+    let of_the_row = "Low reliability: 3 exchanged in an hour".to_owned();
+    let of_the_orb = "1 = 20 Exalted Orbs".to_owned();
+
+    let texts = tab.hover(desk, pos2(340.0, row));
+    assert!(texts.contains(&of_the_row) && !texts.contains(&of_the_orb));
+
+    let _ = tab.click(desk, "Divine Orb");
+    let texts = tab.hover(desk, pos2(340.0, row));
+    assert!(
+        !texts.contains(&of_the_row) && texts.contains(&of_the_orb),
+        "{texts:?}"
+    );
+}
+
+#[test]
+fn a_currency_without_a_price_unfolds_why() {
+    let mut player = player();
+    let mut tab = Tab::new(600.0);
+    tab.type_text(&mut player.desk, "vaal orb");
+
+    let _ = tab.click(&mut player.desk, "Vaal Orb");
+
+    assert!(
+        tab.texts(&mut player.desk)
+            .contains(&"No price found for this item in Standard.".to_owned())
+    );
+}
+
+/// Whatever was unfolded over it, and once folded at the end of the list, which goes down with it.
+#[test]
+fn the_row_clicked_stays_under_the_pointer() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(400.0);
+    let _ = tab.click(desk, "Currency");
+    tab.scroll(desk, 60.0);
+    let shown = names(tab.texts(desk));
+    // Under the title of the category: a row, one under it, one over it, then the same one again.
+    for row in [&shown[4], &shown[6], &shown[5], &shown[5]] {
+        let clicked = tab.click(desk, row);
+        assert_close(tab.place(desk, row), clicked);
+    }
+
+    // At the end of the results.
+    tab.type_text(desk, "omen");
+    tab.scroll(desk, 50_000.0);
+    let end = names(tab.texts(desk));
+    let last = end.last().expect("an Omen");
+    let at_the_end = tab.place(desk, last);
+    let _ = tab.click(desk, last);
+    tab.scroll(desk, 50_000.0);
+    assert!(tab.place(desk, last) < at_the_end);
+    let _ = tab.click(desk, last);
+    assert_close(tab.place(desk, last), at_the_end);
+}
+
+/// Its days go under it, and a click there folds it rather than reach what is under.
+#[test]
+fn the_title_of_the_open_currency_stays_under_that_of_its_category_while_its_days_scroll() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(300.0);
+    let _ = tab.click(desk, "Currency");
+    let _ = tab.click(desk, "Divine Orb");
+    let under_the_title = CATEGORY_TITLE_HEIGHT + MARKET_ROW_HEIGHT / 2.0;
+
+    tab.scroll(desk, 100.0);
+
+    assert_close(tab.place(desk, "Currency"), AT_THE_TOP);
+    assert_close(tab.place(desk, "Divine Orb"), under_the_title);
+    let _ = tab.click(desk, "Divine Orb");
+    assert_eq!(unfolded_at(&mut tab, desk), None);
+    assert_close(tab.place(desk, "Divine Orb"), under_the_title);
+
+    // Among the results of a search, at the top.
+    tab.type_text(desk, "orb");
+    let first = names(tab.texts(desk))[0].clone();
+    let _ = tab.click(desk, &first);
+    tab.scroll(desk, 30.0);
+    assert_close(tab.place(desk, &first), MARKET_ROW_HEIGHT / 2.0);
+}
+
+#[test]
+fn another_category_or_another_text_folds_the_open_currency() {
+    let mut player = player();
+    let desk = &mut player.desk;
+    let mut tab = Tab::new(600.0);
+    let is_open = |desk: &Desk| desk.market.open_currency.is_some();
+
+    let _ = tab.click(desk, "Divine Orb");
+    assert!(is_open(desk));
+    let _ = tab.click(desk, "Currency");
+    assert!(!is_open(desk));
+
+    let _ = tab.click(desk, "Divine Orb");
+    tab.type_text(desk, "divine");
+    assert!(!is_open(desk));
+
+    let _ = tab.click(desk, "Divine Orb");
+    // A space alone searches the same thing.
+    tab.type_text(desk, " ");
+    assert!(is_open(desk));
+    tab.clear_search(desk);
+    assert!(!is_open(desk));
 }

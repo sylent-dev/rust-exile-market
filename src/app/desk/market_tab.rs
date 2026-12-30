@@ -1,6 +1,8 @@
 //! The market as the main window draws it, in its own tab: its search, then the titles of Popular and
 //! of the categories, the currencies of the open one under its own, a row each, or what the search
-//! finds in their place.
+//! finds in their place; one currency at a time unfolds its days.
+
+use std::time::Instant;
 
 use egui::Ui;
 
@@ -10,14 +12,14 @@ use crate::i18n::{self, Translator};
 use crate::language::Language;
 use crate::price::currency_search::Found;
 use crate::price::{Orb, PriceList};
-use crate::session::Session;
 use crate::ui::{
-    CATEGORY_TITLE_HEIGHT, CategoryTitle, MARKET_ROW_HEIGHT, MarketRow, MarketSection,
-    MissingPrices, RowState, SearchField, list,
+    CATEGORY_TITLE_HEIGHT, CategoryTitle, MarketSection, MissingPrices, RowState, SearchField, list,
 };
+use currency_rows::{ClickedRow, CurrencyRows, OpenCurrency};
 use rows::MarketRows;
 use search::Search;
 
+mod currency_rows;
 mod rows;
 mod search;
 
@@ -30,9 +32,11 @@ pub(super) struct Market {
     rows: MarketRows,
     search: Search,
     /// The one whose currencies are shown, Popular at the launch.
-    open: Option<MarketSection>,
+    open_section: Option<MarketSection>,
     /// How far under the top of the list the title of the open one was when it was clicked.
     clicked_at: f32,
+    /// The currency unfolded among those of the open section, or among the results of the search.
+    open_currency: Option<OpenCurrency>,
     /// Where the list scrolls to at the next frame.
     scroll_to: Option<f32>,
 }
@@ -42,11 +46,19 @@ impl Default for Market {
         Self {
             rows: MarketRows::default(),
             search: Search::default(),
-            open: Some(MarketSection::Popular),
+            open_section: Some(MarketSection::Popular),
             clicked_at: 0.0,
+            open_currency: None,
             scroll_to: None,
         }
     }
+}
+
+/// What the player clicked in the list, to open it or fold it.
+#[derive(Debug, Clone, Copy)]
+enum Clicked {
+    Title(ClickedTitle),
+    Row(ClickedRow),
 }
 
 /// A title clicked in the list.
@@ -71,14 +83,15 @@ fn sections(language: Language) -> impl Iterator<Item = MarketSection> {
 
 impl Market {
     /// Reads the text the player just changed in the search: its results start from the first one,
-    /// and the list comes back, without a text, on its open title, for a player who reads
-    /// `language`.
+    /// all folded, and the list comes back, without a text, on its open title, for a player who
+    /// reads `language`.
     fn search_typed(&mut self, language: Language) {
         if !self.search.read_typed() {
             return;
         }
         self.rows.renew();
-        let open = self.open.filter(|_| !self.search.is_on());
+        self.open_currency = None;
+        let open = self.open_section.filter(|_| !self.search.is_on());
         let place = open.and_then(|open| sections(language).position(|section| section == open));
         self.scroll_to = Some(titles_height(place.unwrap_or(0)));
     }
@@ -103,23 +116,47 @@ impl Market {
         }
     }
 
+    /// Opens what was `clicked`, or folds it.
+    fn toggle(&mut self, clicked: Clicked) {
+        self.scroll_to = Some(match clicked {
+            Clicked::Title(title) => self.toggle_section(title),
+            Clicked::Row(row) => self.toggle_currency(row),
+        });
+    }
+
+    /// Unfolds the currency of the row `clicked`, in place of the one that was, or folds it; where
+    /// the list scrolls.
+    fn toggle_currency(&mut self, clicked: ClickedRow) -> f32 {
+        let is_open = |open: OpenCurrency| open.is(clicked.currency);
+        self.open_currency = if self.open_currency.is_some_and(is_open) {
+            None
+        } else {
+            Some(OpenCurrency {
+                currency: clicked.currency,
+                since: Instant::now(),
+            })
+        };
+        clicked.scroll_to
+    }
+
     /// Opens the section of the title `clicked`, which goes up to the top of the list, wherever it
-    /// was, or folds it: its title goes back to where it was clicked.
-    fn toggle(&mut self, clicked: ClickedTitle) {
+    /// was, or folds it: its title goes back to where it was clicked. Where the list scrolls.
+    fn toggle_section(&mut self, clicked: ClickedTitle) -> f32 {
+        self.open_currency = None;
         // One section is open at a time: those over it are folded, or about to be.
         let top = titles_height(clicked.place);
-        let scroll_to = if self.open == Some(clicked.section) {
-            self.open = None;
+        let scroll_to = if self.open_section == Some(clicked.section) {
+            self.open_section = None;
             // Without its rows, the list may end before: egui would bounce back from there.
             let last = titles_height(clicked.count) - clicked.view;
             (top - self.clicked_at).min(last)
         } else {
-            self.open = Some(clicked.section);
+            self.open_section = Some(clicked.section);
             self.clicked_at = clicked.in_view;
             self.rows.renew();
             top
         };
-        self.scroll_to = Some(scroll_to.max(0.0));
+        scroll_to.max(0.0)
     }
 }
 
@@ -130,7 +167,7 @@ fn titles_height(count: usize) -> f32 {
 }
 
 impl Desk {
-    /// Draws the market under its search, and opens or folds the section whose title is clicked; or
+    /// Draws the market under its search, and opens or folds the section or the currency clicked; or
     /// what takes its place without the prices of the league, `missing`.
     pub(in crate::app) fn show_market(
         &mut self,
@@ -150,12 +187,9 @@ impl Desk {
             self.market.follow(prices, i18n.language());
         }
         let scroll_to = self.market.scroll_to.take();
-        let (clicked, _) = list::show(ui, scroll_to, |ui| {
-            if let Some(found) = self.market.search.found() {
-                self.results(ui, found, i18n);
-                return None;
-            }
-            self.sections(ui, i18n)
+        let (clicked, _) = list::show(ui, scroll_to, |ui| match self.market.search.found() {
+            Some(found) => self.results(ui, found, i18n).map(Clicked::Row),
+            None => self.sections(ui, i18n),
         });
         if let Some(clicked) = clicked {
             self.market.toggle(clicked);
@@ -163,14 +197,16 @@ impl Desk {
         }
     }
 
-    /// Draws the currencies `found`: those of the names, then those of each category, under its name.
-    fn results(&self, ui: &mut Ui, found: &Found, i18n: &Translator) {
+    /// Draws the currencies `found`: those of the names, then those of each category, under its name;
+    /// the row clicked.
+    fn results(&self, ui: &mut Ui, found: &Found, i18n: &Translator) -> Option<ClickedRow> {
         if found.is_empty() {
             let text = self.market.search.typed.trim();
             list::message(ui, &i18n.no_currency_found(text));
-            return;
+            return None;
         }
-        let mut rows = self.currency_rows(i18n);
+        let top = ui.cursor().top();
+        let mut rows = self.currency_rows(ui, i18n);
         for listed in &found.by_name {
             rows.show(ui, listed.currency);
         }
@@ -180,11 +216,13 @@ impl Desk {
                 rows.show(ui, listed.currency);
             }
         }
+        rows.clicked(top, ui.cursor().top())
     }
 
-    /// Draws the titles, the currencies of the open one under its own; the title clicked.
-    fn sections(&self, ui: &mut Ui, i18n: &Translator) -> Option<ClickedTitle> {
+    /// Draws the titles, the currencies of the open one under its own; the title or the row clicked.
+    fn sections(&self, ui: &mut Ui, i18n: &Translator) -> Option<Clicked> {
         let view = ui.clip_rect();
+        let mut rows = self.currency_rows(ui, i18n);
         let sections: Vec<MarketSection> = sections(i18n.language()).collect();
         let mut clicked = None;
         let mut open_top = None;
@@ -194,11 +232,10 @@ impl Desk {
             let mut state = RowState::Folded {
                 is_even: place % 2 == 0,
             };
-            if self.market.open == Some(section) {
+            if self.market.open_section == Some(section) {
                 state = RowState::Open;
                 open_top = Some(rect.top());
                 list::under_title(ui, CATEGORY_TITLE_HEIGHT, |ui| {
-                    let mut rows = self.currency_rows(i18n);
                     for &currency in &currencies {
                         rows.show(ui, currency);
                     }
@@ -224,49 +261,19 @@ impl Desk {
                 });
             }
         }
+        let clicked = clicked.map(Clicked::Title);
+        let Some(open_top) = open_top else {
+            return clicked;
+        };
         // Under the last title, the room the open one needs to go up to the top too.
-        if let Some(top) = open_top {
-            let drawn = ui.cursor().top() - top;
-            ui.add_space((view.height() - drawn).max(0.0));
-        }
-        clicked
+        let bottom = ui.cursor().top();
+        ui.add_space((view.height() - (bottom - open_top)).max(0.0));
+        clicked.or_else(|| rows.clicked(open_top, bottom).map(Clicked::Row))
     }
 
-    /// Rows of currencies, none drawn yet.
-    fn currency_rows<'a>(&'a self, i18n: &'a Translator) -> CurrencyRows<'a> {
-        CurrencyRows {
-            session: &self.session,
-            i18n,
-            drawn: 0,
-        }
-    }
-}
-
-/// Rows of currencies drawn one after the other, one gray out of two.
-struct CurrencyRows<'a> {
-    session: &'a Session,
-    i18n: &'a Translator,
-    /// How many were, those out of view among them.
-    drawn: usize,
-}
-
-impl CurrencyRows<'_> {
-    /// Draws the row of `currency`, if it is in view.
-    fn show(&mut self, ui: &mut Ui, currency: &'static ExchangeCurrency) {
-        let state = RowState::Folded {
-            is_even: self.drawn.is_multiple_of(2),
-        };
-        self.drawn += 1;
-        let rect = list::allocate_row(ui, MARKET_ROW_HEIGHT);
-        if !ui.is_rect_visible(rect) {
-            return;
-        }
-        let row = MarketRow {
-            currency,
-            snapshot: self.session.currency_snapshot(&currency.id),
-            i18n: self.i18n,
-        };
-        ui.push_id(&currency.id, |ui| row.show(ui, rect, state));
+    /// The rows of the list that starts at the top of `ui`, none drawn yet.
+    fn currency_rows<'a>(&'a self, ui: &Ui, i18n: &'a Translator) -> CurrencyRows<'a> {
+        CurrencyRows::new(ui, &self.session, self.market.open_currency, i18n)
     }
 }
 

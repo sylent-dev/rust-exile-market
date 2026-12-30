@@ -299,10 +299,15 @@ impl<'a> ItemView<'a> {
 
     /// The league shown, with the state of its prices.
     fn league(&self) -> ShownLeague<'a> {
-        ShownLeague {
-            name: self.session.league().map(League::name),
-            prices: self.prices,
-        }
+        shown_league(self.session, self.prices)
+    }
+}
+
+/// The league shown by `session`, with the state of its `prices`.
+pub(super) fn shown_league(session: &Session, prices: PricesState) -> ShownLeague<'_> {
+    ShownLeague {
+        name: session.league().map(League::name),
+        prices,
     }
 }
 
