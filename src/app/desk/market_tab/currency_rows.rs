@@ -1,17 +1,19 @@
 //! The rows of the currencies of the market, drawn one after the other, what the open one unfolds
-//! under its own.
+//! under its own: its days, then its offers.
 
 use std::time::{Instant, SystemTime};
 
 use egui::{Rect, Ui};
 
+use super::Clicked;
+use crate::app::desk::Desk;
 use crate::app::item_view::shown_league;
 use crate::exchange_currencies::ExchangeCurrency;
 use crate::i18n::Translator;
 use crate::price::fixed::NoFixedPrice;
-use crate::session::Session;
 use crate::ui::{
-    self, MARKET_ROW_HEIGHT, MarketRow, RowState, ShownLeague, UnfoldedCurrency, list,
+    self, MARKET_ROW_HEIGHT, MarketRow, OffersAction, OffersBlock, RowState, SearchHelp,
+    ShownLeague, UnfoldedCurrency, list,
 };
 
 /// The currency unfolded, one at a time.
@@ -40,9 +42,9 @@ pub(super) struct ClickedRow {
 
 /// The rows of a list, one gray out of two, drawn one after the other.
 pub(super) struct CurrencyRows<'a> {
-    session: &'a Session,
+    /// The prices, the offers and the currency unfolded.
+    desk: &'a Desk,
     league: ShownLeague<'a>,
-    open: Option<OpenCurrency>,
     i18n: &'a Translator,
     /// The top of the list, which scrolls, and what is in view of it.
     list_top: f32,
@@ -51,22 +53,16 @@ pub(super) struct CurrencyRows<'a> {
     drawn: usize,
     /// The height of what is unfolded over the next one.
     unfolded: f32,
-    clicked: Option<ClickedRow>,
+    clicked: Option<Clicked>,
 }
 
 impl<'a> CurrencyRows<'a> {
-    /// Rows of a list whose top is that of `ui`, none drawn yet, with the prices of `session`; the
-    /// currency `open` among them unfolds.
-    pub(super) fn new(
-        ui: &Ui,
-        session: &'a Session,
-        open: Option<OpenCurrency>,
-        i18n: &'a Translator,
-    ) -> Self {
+    /// Rows of a list whose top is that of `ui`, none drawn yet, with what `desk` knows.
+    pub(super) fn new(ui: &Ui, desk: &'a Desk, i18n: &'a Translator) -> Self {
+        let session = &desk.session;
         Self {
-            session,
+            desk,
             league: shown_league(session, session.prices_state(SystemTime::now())),
-            open,
             i18n,
             list_top: ui.cursor().top(),
             view: ui.clip_rect(),
@@ -83,13 +79,13 @@ impl<'a> CurrencyRows<'a> {
         };
         self.drawn += 1;
         let mut row = list::allocate_row(ui, MARKET_ROW_HEIGHT);
-        let open = self.open.filter(|open| open.is(currency));
+        let open = self.open().filter(|open| open.is(currency));
         if open.is_none() && !ui.is_rect_visible(row) {
             return;
         }
         // Its place once the currency open is folded.
         let place = row.top() - self.list_top - self.unfolded;
-        let snapshot = self.session.currency_snapshot(&currency.id);
+        let snapshot = self.desk.session.currency_snapshot(&currency.id);
         if let Some(open) = open {
             state = RowState::Open;
             let unfolded = UnfoldedCurrency {
@@ -100,7 +96,11 @@ impl<'a> CurrencyRows<'a> {
                 since_shown: open.since.elapsed(),
                 i18n: self.i18n,
             };
-            row = self.unfold(ui, row, &unfolded);
+            let offers_block = self.offers_block(currency);
+            row = self.unfold(ui, row, |ui| {
+                unfolded.show(ui);
+                offers_block?.show(ui)
+            });
         }
         let market_row = MarketRow {
             currency,
@@ -109,34 +109,62 @@ impl<'a> CurrencyRows<'a> {
         };
         let show = |ui: &mut Ui| market_row.show(ui, row, state);
         if ui.push_id(&currency.id, show).inner {
-            self.clicked = Some(ClickedRow {
+            self.clicked = Some(Clicked::Row(ClickedRow {
                 currency,
                 scroll_to: place - (row.top() - self.view.top()),
-            });
+            }));
         }
     }
 
-    /// Draws what is `unfolded` under its `row`; where that row is held while it scrolls, under the
-    /// title of its category if it has one.
-    fn unfold(&mut self, ui: &mut Ui, row: Rect, unfolded: &UnfoldedCurrency<'_>) -> Rect {
+    /// The currency unfolded, in these rows or not.
+    fn open(&self) -> Option<OpenCurrency> {
+        self.desk.market.open_currency
+    }
+
+    /// The block of the offers of `currency`; none for one that can't be searched.
+    fn offers_block(&self, currency: &ExchangeCurrency) -> Option<OffersBlock<'a>> {
+        self.desk.session.currency_search(&currency.id)?;
+        Some(OffersBlock {
+            offers: self.desk.market.offers.of(currency),
+            gate: &self.desk.gate,
+            help: SearchHelp::Nothing,
+            compared: None,
+            has_bug_report: true,
+            // The hotkey searches the items it copies alone.
+            first_search_asked_since_shown: None,
+            hotkey_searches: false,
+            i18n: self.i18n,
+        })
+    }
+
+    /// Draws by `add` what is unfolded under its `row`, and keeps what was clicked in its offers;
+    /// where that row is held while it scrolls, under the title of its category if it has one.
+    fn unfold(
+        &mut self,
+        ui: &mut Ui,
+        row: Rect,
+        add: impl FnOnce(&mut Ui) -> Option<OffersAction>,
+    ) -> Rect {
         let top = ui.clip_rect().top();
-        list::under_title(ui, MARKET_ROW_HEIGHT, |ui| unfolded.show(ui));
+        self.clicked = list::under_title(ui, MARKET_ROW_HEIGHT, add).map(Clicked::Offers);
         let gap = list::allocate_row(ui, list::GAP);
         ui::fill_gap(ui, gap);
         self.unfolded = gap.bottom() - row.bottom();
         list::held_title(row, top, gap.bottom())
     }
 
-    /// The row clicked, if any, once the list is drawn down to `bottom`; `title_top`, the top of the
-    /// title the rows are under, which has the room to go up to the top of the list.
-    pub(super) fn clicked(self, title_top: f32, bottom: f32) -> Option<ClickedRow> {
-        let mut clicked = self.clicked?;
-        if self.open.is_some_and(|open| open.is(clicked.currency)) {
+    /// What was clicked, if anything, once the list is drawn down to `bottom`; `title_top`, the top of
+    /// the title the rows are under, which has the room to go up to the top of the list.
+    pub(super) fn clicked(self, title_top: f32, bottom: f32) -> Option<Clicked> {
+        let Clicked::Row(mut clicked) = self.clicked? else {
+            return self.clicked;
+        };
+        if self.open().is_some_and(|open| open.is(clicked.currency)) {
             // Folded, the list may end before: egui would bounce back from there.
             let end = bottom - self.unfolded - self.view.height();
             clicked.scroll_to = clicked.scroll_to.min(end.max(title_top) - self.list_top);
         }
         clicked.scroll_to = clicked.scroll_to.max(0.0);
-        Some(clicked)
+        Some(Clicked::Row(clicked))
     }
 }

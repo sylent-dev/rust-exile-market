@@ -12,6 +12,8 @@ use crate::price::fixtures::price_list;
 use crate::ui::MARKET_ROW_HEIGHT;
 use crate::ui::fixtures::{click_frames, drawn_text_shapes, run_frame, wheel};
 
+mod offers;
+
 /// The height of the search field, over the list.
 const FIELD: f32 = 50.0;
 
@@ -24,6 +26,8 @@ struct Tab {
     time: f64,
     /// Why the prices of the league aren't known, if they aren't.
     missing: Option<String>,
+    /// What the last frame that asked something asked of the application.
+    request: Option<DeskRequest>,
 }
 
 impl Tab {
@@ -36,6 +40,7 @@ impl Tab {
             height,
             time: 0.0,
             missing: None,
+            request: None,
         }
     }
 
@@ -56,7 +61,9 @@ impl Tab {
         };
         let output = run_frame(&self.ctx, input, |ui| {
             let missing = self.missing.clone().map(MissingPrices::Why);
-            desk.show_market(ui, &self.i18n, missing);
+            if let Some(request) = desk.show_market(ui, &self.i18n, missing) {
+                self.request = Some(request);
+            }
         });
         let mut texts: Vec<(String, f32)> = drawn_text_shapes(&output.shapes)
             .into_iter()

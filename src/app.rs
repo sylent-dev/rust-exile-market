@@ -397,8 +397,7 @@ impl ExileMarketApp {
             }
             MainTab::Market => {
                 let missing = missing_prices(main.prices, quote, &self.i18n);
-                self.desk.show_market(ui, &self.i18n, missing);
-                None
+                self.desk.show_market(ui, &self.i18n, missing)
             }
         }
     }
