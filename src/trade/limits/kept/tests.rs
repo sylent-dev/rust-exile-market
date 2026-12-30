@@ -493,7 +493,7 @@ fn the_requests_no_window_counts_any_more_are_forgotten_at_the_launch() {
 #[test]
 fn the_file_keeps_the_shape_of_its_version() {
     const FILE: &str = concat!(
-        r#"{"version":2,"value":{"behind_system":{"secs":3,"nanos":0},"known":{"policies":["#,
+        r#"{"version":1,"value":{"behind_system":{"secs":3,"nanos":0},"known":{"policies":["#,
         r#"{"sent":[{"sent":{"secs":1000000000,"nanos":0},"#,
         r#""answered":{"secs":1000000001,"nanos":0},"counted":true}],"#,
         r#""windows":[{"hits":5,"period":{"secs":60,"nanos":0},"others":5,"#,
@@ -555,6 +555,37 @@ fn the_file_keeps_the_shape_of_its_version() {
     );
 }
 
+/// Up to v0.6.2, the file held the limits of the currency exchange too, after the two others:
+/// the update of the application forgets neither the requests sent, nor the last search.
+#[test]
+fn a_file_with_the_limits_of_the_currency_exchange_is_read_without_them() {
+    let policy = |sent: u64| {
+        format!(
+            r#"{{"sent":[{{"sent":{{"secs":{sent},"nanos":0}},"answered":{{"secs":{sent},"nanos":0}},"counted":true}}],"windows":[{{"hits":1,"period":{{"secs":60,"nanos":0}},"others":0,"told":{{"secs":{sent},"nanos":0}}}}],"blocked_until":null}}"#
+        )
+    };
+    let [search, fetch, exchange] = [10, 20, 25].map(|second| policy(FIRST_LAUNCH + second));
+    let last_search = FIRST_LAUNCH + 27;
+    let directory = TestDirectory::new("limits-kept-exchange");
+    fs::create_dir_all(&directory.0).expect("a directory");
+    fs::write(
+        directory.0.join(KEPT_FILE),
+        format!(
+            r#"{{"version":1,"value":{{"behind_system":{{"secs":0,"nanos":0}},"known":{{"policies":[{search},{fetch},{exchange}],"last_search":{{"secs":{last_search},"nanos":0}}}}}}}}"#
+        ),
+    )
+    .expect("a file");
+    let start = Instant::now();
+
+    let limits = launched(&directory, start, 30);
+
+    assert_eq!(limits.since_last_search(start), Some(3 * SECOND));
+    assert_eq!(
+        [Policy::Search, Policy::Fetch].map(|policy| limits.ready_at(policy, start)),
+        [40, 50].map(|seconds| start + seconds * SECOND + MARGIN)
+    );
+}
+
 #[test]
 fn a_file_that_cant_be_read_or_of_another_version_knows_nothing() {
     let directory = TestDirectory::new("limits-kept-unreadable");
@@ -569,8 +600,8 @@ fn a_file_that_cant_be_read_or_of_another_version_knows_nothing() {
 
     for contents in [
         "{",
-        r#"{"version":2,"value":{"known":"?"}}"#,
-        &written.replacen(r#""version":2"#, r#""version":3"#, 1),
+        r#"{"version":1,"value":{"known":"?"}}"#,
+        &written.replacen(r#""version":1"#, r#""version":2"#, 1),
     ] {
         fs::write(&path, contents).expect("a file");
 

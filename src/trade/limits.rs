@@ -21,6 +21,7 @@ mod kept;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize};
 
 use self::clock::{Clock, Time};
@@ -326,9 +327,22 @@ fn longest_restriction(headers: &LimitHeaders) -> Duration {
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct Known {
     /// The limits of each policy, at its [`Policy::index`].
+    #[serde(deserialize_with = "first_policies")]
     policies: [PolicyLimits; Policy::ALL.len()],
     /// When the last search left, whatever its kind.
     last_search: Option<Time>,
+}
+
+/// The limits of the policies in a file: the first ones, up to v0.6.2 those of the currency
+/// exchange coming after them.
+fn first_policies<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<[PolicyLimits; Policy::ALL.len()], D::Error> {
+    let mut policies = Vec::<PolicyLimits>::deserialize(deserializer)?;
+    policies.truncate(Policy::ALL.len());
+    policies
+        .try_into()
+        .map_err(|_| de::Error::custom("the limits of a policy are missing"))
 }
 
 /// The limits of every policy, and the time of the last search. Outside the tests, only

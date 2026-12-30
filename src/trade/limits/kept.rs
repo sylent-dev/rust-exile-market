@@ -32,8 +32,9 @@ use crate::files;
 use crate::logging;
 
 /// Changed with the shape of [`Kept`], and with the order of the policies in it: a file of
-/// another version is ignored.
-const VERSION: u32 = 2;
+/// another version is ignored, its limits forgotten. A shape that reads the files of this
+/// version too keeps it.
+const VERSION: u32 = 1;
 /// The file of the limits in the cache directory.
 const KEPT_FILE: &str = "trade-limits.json";
 /// The longest file read: a request weighs about 110 bytes, and those of the longest windows
