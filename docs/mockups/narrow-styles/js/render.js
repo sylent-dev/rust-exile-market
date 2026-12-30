@@ -26,6 +26,7 @@ function render() {
 // A slider sets its CSS variable at once, without drawing the sheet again.
 function setSlider(key, value) {
   const v = SLIDERS[key];
+  if (!v.variable) return;
   document.documentElement.style.setProperty(v.variable, v.scale ? value / v.scale : `${value}${v.unit}`);
 }
 const saveAddress = () => history.replaceState(null, "", "?" + new URLSearchParams(chosen) + location.hash);

@@ -41,7 +41,8 @@ What comes next, in the order it is done, one version after the other, then what
     - [x] **26d6a, a currency unfolds**: (1) this split and its two decisions in `specs.md`, the title of an open currency held at the top in the mock-up; (2) what a currency unfolds drawn without an item copied; (3) a row unfolded in the list and in the results, one at a time.
     - [x] **26d6b, its offers**: (1) the offers block without an item copied; (2) the search and the next offers asked from the market; (3) an answer given to the currency that asked, even left since, with its test; its offers kept until another league.
     - [x] **26d6c, the motion of a category that opens**, in a file of its own, its computation tested apart from the drawing.
-    - [ ] **26d6d, the end of the branch**: the guide of both tabs on Linux, whose search of a currency is the first one to confirm the price option `exalted` and the status `online`; Clippy for Windows and macOS; the code review, its fixes, the pull request.
+    - [ ] **26d6d, the end of the branch**: the guide of both tabs on Linux, whose search of a currency is the first one to confirm the price option `exalted` and the status `online`; Clippy for Windows and macOS; the code review, its fixes, the pull request, after 26d6e.
+    - [ ] **26d6e, the window over the game lost less easily** (owner, 2026-12-30: it closes without the player wanting it, above all just past its edge; one hand test): (1) one zone, before and after the pointer went in the window, its margin and its delay chosen on the mock-up; (2) `specs.md`, then the code; (3) an item of the history clicked near the end of the list kept under the pointer, as in the market.
   - [ ] **26d7, the history kept from one launch to the next**.
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0** (the module `market`, which downloads the prices, renamed: the word is that of the tab), then **Release v0.7.0** (Opus 5.6)
