@@ -8,6 +8,9 @@ use crate::i18n::Translator;
 use crate::price::Orb;
 use crate::ui::{self, MARKET_ROW_HEIGHT, MarketRow, RowState};
 
+#[cfg_attr(not(test), expect(dead_code, reason = "drawn with the categories"))]
+mod rows;
+
 /// The currencies of **Popular**, in its order: those every price is in.
 const POPULAR: [Orb; 3] = Orb::ALL;
 
