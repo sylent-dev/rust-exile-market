@@ -105,7 +105,7 @@ mod tests {
     use super::*;
     use crate::filters::{Filter, FilterKey, Half, Property};
     use crate::language::Language;
-    use crate::offers_state::fixtures::{after, answer, exchange_search, item_search};
+    use crate::offers_state::fixtures::{after, answer, currency_search, item_search};
     use crate::offers_state::{ItemOffers, NextOffers};
     use crate::trade::search::{Order, Outcome, Rest};
 
@@ -139,27 +139,27 @@ mod tests {
         );
     }
 
-    /// The offers of the currency exchange shown, `total` of them found.
-    fn exchange_total(offers: &Offers) -> Option<u64> {
+    /// How many offers were found, when some are shown.
+    fn total(offers: &Offers) -> Option<u64> {
         match offers.state() {
-            OffersState::Exchange { total, .. } => Some(*total),
+            OffersState::Found(items) => Some(items.total),
             _ => None,
         }
     }
 
-    /// `offers` with the answer to a search of the currency exchange, `total` offers found.
+    /// The offers of a search, `total` of them found, none shown.
+    fn found(total: u64) -> Outcome {
+        Outcome::Found {
+            offers: Vec::new(),
+            total,
+            rest: Rest::new(Language::English, "Q1", &[]),
+        }
+    }
+
+    /// `offers` with the answer to a search, `total` offers found.
     fn searched(offers: &mut Offers, total: u64, now: Instant) {
-        let _ = offers.search(exchange_search(), now);
-        offers.apply(
-            answer(
-                Outcome::Exchange {
-                    offers: Vec::new(),
-                    total,
-                },
-                after(now, 0),
-            ),
-            SystemTime::now(),
-        );
+        let _ = offers.search(currency_search(), now);
+        offers.apply(answer(found(total), after(now, 0)), SystemTime::now());
     }
 
     /// The item shown and its search, with `recent` the items copied before it.
@@ -194,7 +194,7 @@ mod tests {
 
         assert_eq!(shown.copy(&ring("Woe Loop")), Some(vec![1, 2]));
         assert_eq!(item_level(&shown.search.filters).as_deref(), Some("80"));
-        assert_eq!(exchange_total(&shown.search.offers), Some(3));
+        assert_eq!(total(&shown.search.offers), Some(3));
         assert_eq!(shown.recent.shown(), Some(&ring("Woe Loop")));
 
         shown.copy(&ring("Doom Loop"));
@@ -212,7 +212,7 @@ mod tests {
         assert_eq!(shown.copy(&ring("Woe Loop")), None);
 
         assert_eq!(item_level(&shown.search.filters).as_deref(), Some("80"));
-        assert_eq!(exchange_total(&shown.search.offers), Some(3));
+        assert_eq!(total(&shown.search.offers), Some(3));
     }
 
     #[test]
@@ -279,7 +279,7 @@ mod tests {
         shown.copy(&ring("Woe Loop"));
         let woe = Rest::new(Language::English, "Q1", &["k"]);
         let _ = shown.search.offers.search(item_search(), now);
-        let outcome = Outcome::Items {
+        let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 11,
             rest: woe.clone(),
@@ -302,7 +302,7 @@ mod tests {
             .offers
             .apply(answer(more, after(now, 0)), SystemTime::now());
         let _ = shown.search.offers.search(item_search(), now);
-        let doom = Outcome::Items {
+        let doom = Outcome::Found {
             offers: Vec::new(),
             total: 12,
             rest: Rest::new(Language::English, "Q2", &["x"]),
@@ -315,7 +315,7 @@ mod tests {
         shown.copy(&ring("Woe Loop"));
         assert!(matches!(
             shown.search.offers.state(),
-            OffersState::Items(ItemOffers {
+            OffersState::Found(ItemOffers {
                 total: 11,
                 next: NextOffers::NotAwaited,
                 ..
@@ -329,17 +329,13 @@ mod tests {
         let now = Instant::now();
         let mut shown = Shown::default();
         shown.copy(&ring("Woe Loop"));
-        let _ = shown.search.offers.search(exchange_search(), now);
+        let _ = shown.search.offers.search(currency_search(), now);
 
         shown.copy(&ring("Doom Loop"));
-        let outcome = Outcome::Exchange {
-            offers: Vec::new(),
-            total: 3,
-        };
         shown
             .search
             .offers
-            .apply(answer(outcome, after(now, 10)), SystemTime::now());
+            .apply(answer(found(3), after(now, 10)), SystemTime::now());
         assert_eq!(
             shown.search.offers.state(),
             &OffersState::Idle,
@@ -348,13 +344,7 @@ mod tests {
         shown.copy(&ring("Woe Loop"));
 
         assert_eq!(shown.search.offers.state(), &OffersState::Idle);
-        assert!(
-            !shown
-                .search
-                .offers
-                .wait(crate::trade::query::SearchKind::Exchange, now)
-                .is_zero()
-        );
+        assert!(!shown.search.offers.wait(now).is_zero());
     }
 
     #[test]

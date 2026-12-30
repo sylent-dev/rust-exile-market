@@ -8,7 +8,7 @@ fn each_column_has_its_title() {
     let i18n = Translator::new(Language::English);
     let row = Rect::from_min_size(Pos2::ZERO, vec2(400.0, 20.0));
     for column_set in [
-        ColumnSet::Exchange,
+        ColumnSet::Stacks,
         ColumnSet::Items,
         ColumnSet::ItemsWithLevels,
     ] {

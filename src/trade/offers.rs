@@ -1,5 +1,5 @@
 //! The offers of the trade site, as the application shows them: the listed items of a search,
-//! and the offers of the currency exchange, read from its answers ([`fetch`], [`exchange`]).
+//! read from its answers ([`fetch`]).
 
 use std::time::SystemTime;
 
@@ -7,12 +7,10 @@ use crate::item::{
     Catalyst, QualityKind, Rarity, Requirements, USUAL_QUALITY, WaystoneValue, whole_percent,
 };
 
-mod exchange;
 mod fetch;
 mod item_properties;
 mod markup;
 
-pub(super) use exchange::ApiExchange;
 pub(super) use fetch::{ApiFetch, ApiSearch};
 
 /// The stat of `+#% to Maximum Quality` (the Essence of the Breach, the implicit of a Breach
@@ -83,6 +81,9 @@ pub struct OfferItem {
     pub base_type: String,
     /// None for an item without item level: the trade site gives a gem 0.
     pub item_level: Option<u32>,
+    /// How many units of a currency are listed together, each at the price of the offer; none
+    /// for an item without stacks, an uncut gem among them.
+    pub stack_size: Option<u32>,
     pub corrupted: bool,
     pub quality: Option<OfferQuality>,
     /// The level of a skill gem; none for another item.
@@ -166,26 +167,6 @@ pub enum ModifierKind {
     Rune,
     Implicit,
     Explicit,
-}
-
-/// An offer of the currency exchange: `get` for `pay`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ExchangeOffer {
-    pub seller: SellerStatus,
-    pub listed: Option<SystemTime>,
-    pub pay: Price,
-    pub get: Price,
-    /// How many of the item the seller has.
-    pub stock: u64,
-    pub whisper: String,
-}
-
-impl ExchangeOffer {
-    /// The price of one item, in the currency paid.
-    #[must_use]
-    pub fn unit_price(&self) -> f64 {
-        self.pay.amount / self.get.amount
-    }
 }
 
 #[cfg(test)]

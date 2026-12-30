@@ -16,8 +16,9 @@ use crate::price::fixed::{self, FixedPrice, NoFixedPrice};
 use crate::price::{PriceList, Rates};
 use crate::roll_difference::CopiedLines;
 use crate::tier_rolls::TierRolls;
-use crate::trade::link::{self, TradeTarget};
-use crate::trade::query::{SearchFilters, SearchKind, Sellers};
+use crate::trade::currency_offers;
+use crate::trade::link::{self, ItemTarget, TradeTarget};
+use crate::trade::query::{Query, SearchFilters, SearchKind, Sellers};
 use crate::trade::search::Search;
 use crate::trade::stat_filters::LineStats;
 
@@ -547,11 +548,16 @@ impl Session {
     /// for the questions the window asks of it at each frame.
     #[must_use]
     pub fn trade<'a>(&'a self, item: &'a Item) -> ItemTrade<'a> {
-        let prices = self.league_prices().map(|prices| &prices.list);
+        let prices = self.league_prices();
         ItemTrade {
             item,
             league: self.league.as_ref(),
-            target: link::target(item, self.item_names.as_ref(), prices),
+            prices,
+            target: link::target(
+                item,
+                self.item_names.as_ref(),
+                prices.map(|prices| &prices.list),
+            ),
         }
     }
 
@@ -614,6 +620,8 @@ pub struct ItemTrade<'a> {
     item: &'a Item,
     /// None before the leagues arrive at the first session.
     league: Option<&'a League>,
+    /// The prices of that league, complete or still downloading.
+    prices: Option<&'a LeaguePrices>,
     /// What its search looks for; none for a magic item whose base type isn't known yet.
     target: Option<TradeTarget<'a>>,
 }
@@ -636,25 +644,43 @@ impl<'a> ItemTrade<'a> {
         self.target.as_ref()?.base_type()
     }
 
-    /// The search for the item on the trade site with its `filters`, among `sellers`; none
-    /// before the league is known, and for an unidentified unique, which is identified to be
-    /// searched.
+    /// The search for the item on the trade site with its `filters`, among `sellers`, or for an
+    /// item of the currency exchange, which has neither, that of its offers
+    /// ([`Self::currency_search`]), which may have none; none before the league is known, and
+    /// for an unidentified unique, which is identified to be searched.
     #[must_use]
     pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
         let (league, target) = self.search_parts()?;
-        Some(Search {
-            language: self.item.language(),
-            league: league.clone(),
-            query: link::query(self.item, target, filters, sellers),
-        })
+        match target {
+            TradeTarget::Exchange { id } => self.currency_search(league, id),
+            TradeTarget::Items(target) => Some(Search {
+                language: self.item.language(),
+                league: league.clone(),
+                query: Query::Items(link::query(self.item, target, filters, sellers)),
+            }),
+        }
     }
 
-    /// The kind of the search of the item, without building it; none when it has no search
+    /// The kind of the search of the item, without its filters; none when it has no search
     /// ([`Self::search`]).
     #[must_use]
     pub fn search_kind(&self) -> Option<SearchKind> {
-        let (_, target) = self.search_parts()?;
-        Some(target.kind())
+        let (league, target) = self.search_parts()?;
+        match target {
+            TradeTarget::Exchange { id } => Some(self.currency_search(league, id)?.query.kind()),
+            TradeTarget::Items(_) => Some(SearchKind::Items),
+        }
+    }
+
+    /// The search in `league` of the offers of the item of the currency exchange `id`
+    /// ([`currency_offers::search`]): once its price is downloaded, or all the prices without
+    /// one for it. Before, its cheapest offers, bait most often, would come first.
+    fn currency_search(&self, league: &League, id: &str) -> Option<Search> {
+        let LeaguePrices { list, downloading } = self.prices?;
+        if downloading.is_some() && list.currency(id).is_none() {
+            return None;
+        }
+        currency_offers::search(league, id, list)
     }
 
     /// The link of the search for the item can be opened: the league and its target known.
@@ -666,19 +692,26 @@ impl<'a> ItemTrade<'a> {
     /// An unidentified unique, whose offers are searched once it is identified.
     #[must_use]
     pub fn must_identify(&self) -> bool {
-        matches!(self.target, Some(TradeTarget::UnidentifiedUnique { .. }))
+        matches!(
+            self.target,
+            Some(TradeTarget::Items(ItemTarget::UnidentifiedUnique { .. }))
+        )
     }
 
     /// The link of the search for the item on the trade site with its `filters`, among
-    /// `sellers`; none before the league is known.
+    /// `sellers`, or of the page of an item of the currency exchange, which has neither; none
+    /// before the league is known.
     #[must_use]
     pub fn url(&self, filters: SearchFilters, sellers: Sellers) -> Option<String> {
         let (league, target) = self.link_parts()?;
-        Some(link::url(
-            self.item.language(),
-            league,
-            &link::query(self.item, target, filters, sellers),
-        ))
+        let language = self.item.language();
+        Some(match target {
+            TradeTarget::Exchange { id } => link::exchange_url(language, league, id),
+            TradeTarget::Items(target) => {
+                let query = Query::Items(link::query(self.item, target, filters, sellers));
+                link::url(language, league, &query)
+            }
+        })
     }
 
     /// The league and the target of the link of the item, once both are known.
@@ -689,8 +722,7 @@ impl<'a> ItemTrade<'a> {
     /// The league and the target of the search of the item: those of its link, but for an
     /// unidentified unique, which is identified to be searched.
     fn search_parts(&self) -> Option<(&'a League, &TradeTarget<'a>)> {
-        self.link_parts()
-            .filter(|(_, target)| !matches!(target, TradeTarget::UnidentifiedUnique { .. }))
+        self.link_parts().filter(|_| !self.must_identify())
     }
 }
 

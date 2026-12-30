@@ -6,12 +6,21 @@ use super::*;
 use crate::filters::Property;
 use crate::item::CopiedItem;
 use crate::item_names::fixtures::item_names;
+use crate::offers_state::fixtures::currency_search;
 use crate::price::{CurrencyPrice, Price, Rates};
 use crate::trade::query::{PropertyFilter, RulesOut, SearchedBase, Sellers, StatFilter};
 use serde_json::Value;
 
 fn parse(text: &str) -> Item {
     Item::parse(&CopiedItem::from_text(text).expect("an item")).expect("read")
+}
+
+/// What the search of `item` looks for among the items.
+fn item_target<'a>(item: &'a Item, names: Option<&'a ItemNames>) -> ItemTarget<'a> {
+    match target(item, names, None) {
+        Some(TradeTarget::Items(target)) => target,
+        target => panic!("an item searched among the items: {target:?}"),
+    }
 }
 
 /// The query of a link, decoded.
@@ -35,17 +44,17 @@ fn query(url: &str) -> Value {
 #[test]
 fn a_unique_is_searched_by_its_name_and_base_type_on_the_site_of_its_language() {
     let crossbow = parse(include_str!("../../item/test-items/fr-unique-crossbow.txt"));
-    let target = target(&crossbow, None, None).expect("a target");
+    let searched = super::query(
+        &crossbow,
+        &item_target(&crossbow, None),
+        SearchFilters::default(),
+        Sellers::default(),
+    );
 
     let url = url(
         crossbow.language(),
         &League::new("HC Forbidden Rites"),
-        &super::query(
-            &crossbow,
-            &target,
-            SearchFilters::default(),
-            Sellers::default(),
-        ),
+        &Query::Items(searched),
     );
 
     assert!(
@@ -74,16 +83,7 @@ fn an_item_of_the_currency_exchange_opens_its_exchange_page() {
     let target = target(&stack, Some(&names), None).expect("a target");
 
     assert_eq!(target, TradeTarget::Exchange { id: "transmute" });
-    let url = url(
-        Language::French,
-        &League::new("Standard"),
-        &super::query(
-            &stack,
-            &target,
-            SearchFilters::default(),
-            Sellers::default(),
-        ),
-    );
+    let url = exchange_url(Language::French, &League::new("Standard"), "transmute");
     assert!(url.starts_with("https://fr.pathofexile.com/trade2/exchange/poe2/Standard?q="));
     assert_eq!(
         query(&url),
@@ -128,7 +128,7 @@ fn an_uncut_gem_is_an_item_of_the_exchange_and_a_skill_gem_is_searched_by_its_na
     ] {
         assert_eq!(
             target(&parse(text), Some(&names), None),
-            Some(TradeTarget::Base { base_type }),
+            Some(TradeTarget::Items(ItemTarget::Base { base_type })),
             "{text}"
         );
     }
@@ -143,30 +143,32 @@ fn the_other_items_are_searched_by_their_base_type() {
 
     assert_eq!(
         target(&mace, Some(&names), None),
-        Some(TradeTarget::Base {
+        Some(TradeTarget::Items(ItemTarget::Base {
             base_type: "Temple Maul"
-        })
+        }))
     );
     assert_eq!(target(&mace, None, None), None, "its base type is unknown");
     assert_eq!(
         target(&rare, None, None),
-        Some(TradeTarget::Base {
+        Some(TradeTarget::Items(ItemTarget::Base {
             base_type: "Ruby Ring"
-        })
+        }))
     );
     assert_eq!(
         target(&unidentified, None, None),
-        Some(TradeTarget::UnidentifiedUnique {
+        Some(TradeTarget::Items(ItemTarget::UnidentifiedUnique {
             base_type: "Emerald"
-        })
+        }))
     );
     let url = url(
         Language::English,
         &League::new("Standard"),
-        &TradeTarget::Base {
-            base_type: "Ruby Ring",
-        }
-        .query(Sellers::default()),
+        &Query::Items(
+            ItemTarget::Base {
+                base_type: "Ruby Ring",
+            }
+            .query(Sellers::default()),
+        ),
     );
     assert_eq!(
         query(&url)["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"],
@@ -196,21 +198,59 @@ fn prices_of(name: &str, exchange_id: &str) -> PriceList {
     }
 }
 
+/// Added by a patch: the application has no name of its own for it yet.
 #[test]
-fn an_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
-    let prices = prices_of("Exalted Orb", "exalted");
-    let orb = parse("Item Class: Stackable Currency\nRarity: Currency\nExalted Orb");
+fn a_new_english_item_of_the_exchange_is_found_in_the_prices_without_the_names() {
+    let prices = prices_of("New Orb", "new-orb");
+    let orb = parse("Item Class: Stackable Currency\nRarity: Currency\nNew Orb");
 
-    let target = target(&orb, None, Some(&prices)).expect("a target");
-
-    assert_eq!(target, TradeTarget::Exchange { id: "exalted" });
-    // The Exalted Orb itself is paid in Divine Orbs.
-    let url = url(
-        Language::English,
-        &League::new("Standard"),
-        &target.query(Sellers::default()),
+    assert_eq!(
+        target(&orb, None, Some(&prices)),
+        Some(TradeTarget::Exchange { id: "new-orb" })
     );
+    // Before its price is downloaded, nothing tells it from an item missing from the exchange.
+    assert_eq!(
+        target(&orb, None, None),
+        Some(TradeTarget::Items(ItemTarget::Base {
+            base_type: "New Orb"
+        }))
+    );
+}
+
+#[test]
+fn the_exalted_orb_is_paid_in_divine_orbs_on_its_exchange_page() {
+    let url = exchange_url(Language::English, &League::new("Standard"), "exalted");
     assert_eq!(query(&url)["exchange"]["have"], json!(["divine"]));
+}
+
+/// At the first launch, before the names of the trade site are downloaded: those embedded with
+/// the icons tell the items of the exchange, but for a lineage gem, which left it, even priced.
+#[test]
+fn an_item_of_the_exchange_is_known_before_the_names_and_the_prices() {
+    let french = parse(include_str!("../../item/test-items/fr-currency-stack.txt"));
+    let english = parse("Item Class: Stackable Currency\nRarity: Currency\nOrb of Transmutation");
+    let gem = parse("Classe d'objet: Gemmes de soutien\nRareté: Gemme\nDétermination de Garukhan");
+
+    for stack in [french, english] {
+        assert_eq!(
+            target(&stack, None, None),
+            Some(TradeTarget::Exchange { id: "transmute" })
+        );
+    }
+    assert_eq!(
+        target(&gem, None, None),
+        Some(TradeTarget::Items(ItemTarget::Base {
+            base_type: "Détermination de Garukhan"
+        }))
+    );
+    let prices = prices_of("Garukhan's Resolve", "garukhans-resolve");
+    let gem = parse("Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve");
+    assert_eq!(
+        target(&gem, None, Some(&prices)),
+        Some(TradeTarget::Items(ItemTarget::Base {
+            base_type: "Garukhan's Resolve"
+        }))
+    );
 }
 
 /// The exchange of the trade site lists no lineage gem since Path of Exile 2 1.0, while the price
@@ -223,9 +263,9 @@ fn an_english_item_the_names_dont_list_on_the_exchange_is_searched_by_its_base_t
 
     assert_eq!(
         target(&gem, Some(&names), Some(&prices)),
-        Some(TradeTarget::Base {
+        Some(TradeTarget::Items(ItemTarget::Base {
             base_type: "Garukhan's Resolve"
-        })
+        }))
     );
 }
 
@@ -236,14 +276,12 @@ fn searched_states(rarity: &str, states: &str, lit: &[ItemState]) -> StateFilter
     let ring = parse(&format!(
         "Item Class: Rings\nRarity: {rarity}\nWoe Loop\nRuby Ring\n--------\n{states}"
     ));
-    let target = target(&ring, Some(&names), None).expect("a target");
+    let target = item_target(&ring, Some(&names));
     let filters = SearchFilters {
         states: lit.to_vec(),
         ..SearchFilters::default()
     };
-    let Query::Items(items) = super::query(&ring, &target, filters, Sellers::default()) else {
-        panic!("a search of items");
-    };
+    let items = super::query(&ring, &target, filters, Sellers::default());
     items.states
 }
 
@@ -345,13 +383,9 @@ fn a_clean_item_is_compared_with_offers_neither_sanctified_nor_mirrored() {
     let names = item_names();
     let states = |text: &str| {
         let item = parse(text);
-        let target = target(&item, Some(&names), None).expect("a target");
-        let Query::Items(items) =
-            super::query(&item, &target, SearchFilters::default(), Sellers::default())
-        else {
-            panic!("a search of items");
-        };
-        let states = items.states;
+        let target = item_target(&item, Some(&names));
+        let states =
+            super::query(&item, &target, SearchFilters::default(), Sellers::default()).states;
         (states.corrupted, states.sanctified, states.mirrored)
     };
     let ring = |rarity: &str, state: &str| {
@@ -402,11 +436,8 @@ fn a_unique_is_searched_with_its_stats_and_the_other_items_with_all_their_filter
         states: Vec::new(),
     };
     let searched = |item: &Item, any_base| {
-        let target = target(item, None, None).expect("a target");
-        match super::query(item, &target, filters(any_base), Sellers::default()) {
-            Query::Items(items) => items,
-            Query::Exchange(_) => panic!("a search of items"),
-        }
+        let target = item_target(item, None);
+        super::query(item, &target, filters(any_base), Sellers::default())
     };
 
     let unique = parse("Item Class: Rings\nRarity: Unique\nAndvarius\nGold Ring");
@@ -436,7 +467,7 @@ fn a_unique_is_searched_with_its_stats_and_the_other_items_with_all_their_filter
 /// The base `item` is searched with, its base type unchecked when `any_base`, with the filter
 /// of the item level at the minimum `item_level`, which narrows the search when set.
 fn queried_base(item: &Item, any_base: bool, item_level: Option<f64>) -> SearchedBase {
-    let target = target(item, None, None).expect("a target");
+    let target = item_target(item, None);
     let filters = SearchFilters {
         any_base,
         searches_rarity: false,
@@ -449,10 +480,7 @@ fn queried_base(item: &Item, any_base: bool, item_level: Option<f64>) -> Searche
         stats: Vec::new(),
         states: Vec::new(),
     };
-    match super::query(item, &target, filters, Sellers::default()) {
-        Query::Items(items) => items.base,
-        Query::Exchange(_) => panic!("a search of items"),
-    }
+    super::query(item, &target, filters, Sellers::default()).base
 }
 
 #[test]
@@ -489,16 +517,14 @@ fn the_base_type_unchecked_searches_its_category() {
 fn a_magic_item_is_searched_by_the_category_of_the_base_its_name_holds() {
     let names = item_names();
     let mace = parse(include_str!("../../item/test-items/en-magic-mace.txt"));
-    let target = target(&mace, Some(&names), None).expect("a target");
+    let target = item_target(&mace, Some(&names));
     let filters = SearchFilters {
         any_base: true,
         ..SearchFilters::default()
     };
 
-    match super::query(&mace, &target, filters, Sellers::default()) {
-        Query::Items(items) => assert_eq!(items.base, SearchedBase::Category("weapon.twomace")),
-        Query::Exchange(_) => panic!("a search of items"),
-    }
+    let items = super::query(&mace, &target, filters, Sellers::default());
+    assert_eq!(items.base, SearchedBase::Category("weapon.twomace"));
 }
 
 #[test]
@@ -532,7 +558,7 @@ fn a_base_the_game_data_doesnt_know_is_searched_when_nothing_else_narrows_the_se
 
     // A checked stat narrows it, an implicit too; the count of the unrevealed modifiers,
     // which any item may have, doesn't.
-    let target = target(&rare, None, None).expect("a target");
+    let target = item_target(&rare, None);
     let base_with = |rules_out| {
         let filters = SearchFilters {
             any_base: true,
@@ -544,10 +570,7 @@ fn a_base_the_game_data_doesnt_know_is_searched_when_nothing_else_narrows_the_se
             }],
             ..SearchFilters::default()
         };
-        match super::query(&rare, &target, filters, Sellers::default()) {
-            Query::Items(items) => items.base,
-            Query::Exchange(_) => panic!("a search of items"),
-        }
+        super::query(&rare, &target, filters, Sellers::default()).base
     };
     assert_eq!(base_with(RulesOut::OfTheLeague), SearchedBase::Any);
     assert_eq!(
@@ -560,13 +583,9 @@ fn a_base_the_game_data_doesnt_know_is_searched_when_nothing_else_narrows_the_se
 /// query has none.
 fn searched_rarity(item: &Item, filters: SearchFilters) -> Value {
     let names = item_names();
-    let target = target(item, Some(&names), None).expect("a target");
-    let url = url(
-        item.language(),
-        &League::new("Standard"),
-        &super::query(item, &target, filters, Sellers::default()),
-    );
-    query(&url)["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"].clone()
+    let target = item_target(item, Some(&names));
+    let query = super::query(item, &target, filters, Sellers::default()).to_json();
+    query["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"].clone()
 }
 
 /// The filter of the rarity checked, nothing else.
@@ -644,36 +663,17 @@ fn a_gem_and_a_unique_are_searched_as_before_whatever_the_filter_of_the_rarity()
 #[test]
 fn the_rarity_alone_doesnt_narrow_the_search_of_a_base_the_game_data_doesnt_know() {
     let rare = parse("Item Class: Rings\nRarity: Rare\nWoe Loop\nMystery Ring");
-    let target = target(&rare, None, None).expect("a target");
+    let target = item_target(&rare, None);
     let filters = SearchFilters {
         any_base: true,
         ..rarity_checked()
     };
 
-    let Query::Items(items) = super::query(&rare, &target, filters, Sellers::default()) else {
-        panic!("a search of items");
-    };
+    let items = super::query(&rare, &target, filters, Sellers::default());
 
     // Never every rare item of the league: by its base type, among the rares.
     assert_eq!(items.base, SearchedBase::Type("Mystery Ring".to_owned()));
     assert_eq!(items.rarity, Some(RarityFilter::Rare));
-}
-
-#[test]
-fn an_item_of_the_exchange_is_never_filtered_by_its_corrupted_state() {
-    let names = item_names();
-    let stack = parse(include_str!("../../item/test-items/fr-currency-stack.txt"));
-    let target = target(&stack, Some(&names), None).expect("a target");
-
-    assert_eq!(
-        super::query(
-            &stack,
-            &target,
-            SearchFilters::default(),
-            Sellers::default()
-        ),
-        Query::Exchange("transmute".to_owned())
-    );
 }
 
 #[test]
@@ -702,38 +702,27 @@ fn a_skill_gem_is_searched_as_an_item_even_if_its_name_were_on_the_exchange() {
     ] {
         assert_eq!(
             target(&parse(text), Some(&names), None),
-            Some(TradeTarget::Base { base_type }),
+            Some(TradeTarget::Items(ItemTarget::Base { base_type })),
             "{text}"
         );
     }
 }
 
 #[test]
-fn the_link_of_an_item_asks_for_the_sellers_of_the_setting_and_the_exchange_for_those_in_person() {
-    let names = item_names();
+fn the_link_of_an_item_asks_for_the_sellers_of_the_setting() {
     let ring =
         parse("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\nItem Level: 80");
-    let stack = parse(include_str!("../../item/test-items/fr-currency-stack.txt"));
-    let league = League::new("Standard");
-    let status = |item: &Item, sellers| {
-        let target = target(item, Some(&names), None).expect("a target");
-        let link = url(
-            item.language(),
-            &league,
-            &super::query(item, &target, SearchFilters::default(), sellers),
-        );
-        let query = query(&link);
-        let status = &query.get("query").unwrap_or(&query["exchange"])["status"];
-        status["option"].as_str().expect("a status").to_owned()
+    let target = item_target(&ring, None);
+    let status = |sellers| {
+        let searched = super::query(&ring, &target, SearchFilters::default(), sellers);
+        let league = League::new("Standard");
+        let link = url(ring.language(), &league, &Query::Items(searched));
+        query(&link)["query"]["status"]["option"].clone()
     };
 
     assert_eq!(
-        Sellers::ALL.map(|sellers| status(&ring, sellers)),
+        Sellers::ALL.map(status),
         ["available", "securable", "online"]
-    );
-    assert_eq!(
-        Sellers::ALL.map(|sellers| status(&stack, sellers)),
-        ["online"; 3]
     );
 }
 
@@ -743,21 +732,22 @@ fn the_link_of_an_item_asks_for_the_sellers_of_the_setting_and_the_exchange_for_
 fn the_link_of_an_offer_is_the_search_of_its_item_narrowed_to_its_seller() {
     let ring =
         parse("Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\nItem Level: 80");
-    let target = target(&ring, None, None).expect("a target");
+    let target = item_target(&ring, None);
     let search = Search {
         language: ring.language(),
         league: League::new("Standard"),
-        query: super::query(
+        query: Query::Items(super::query(
             &ring,
             &target,
             SearchFilters::default(),
             Sellers::InstantBuyout,
-        ),
+        )),
     };
     let searched = query(&url(search.language, &search.league, &search.query));
 
-    let link = query(&offer_url(&search, Some("Wôdinaz#6604")));
-    let unknown = query(&offer_url(&search, None));
+    let offer_query = |account| query(&offer_url(&search, account).expect("a link"));
+    let link = offer_query(Some("Wôdinaz#6604"));
+    let unknown = offer_query(None);
 
     let mut expected = searched.clone();
     expected["query"]["filters"]["trade_filters"]["filters"]["account"] =
@@ -765,4 +755,9 @@ fn the_link_of_an_offer_is_the_search_of_its_item_narrowed_to_its_seller() {
     assert_eq!(link, expected);
     assert_eq!(link["query"]["status"]["option"], "securable");
     assert_eq!(unknown, searched);
+}
+
+#[test]
+fn an_offer_of_a_currency_has_no_link() {
+    assert_eq!(offer_url(&currency_search(), Some("Wôdinaz#6604")), None);
 }

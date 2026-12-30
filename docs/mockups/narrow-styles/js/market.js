@@ -80,7 +80,7 @@ const mkStack = (currency, size, lang) => {
     others: ["div", "c", "ex"].filter(key => key !== best && whole / MK_RATES[key] >= .01).map(key => [mkOrbAmount(whole, key), key]) };
 };
 
-// The offers of a currency, made up around its price: the unit price, turned around as the row, the stock, the age.
+// The offers of a currency, made up around its price: the unit price, turned around as the row, the size of the stack, the age.
 // Their rows open nothing and no link leads to the trade site: a currency is bought at the exchange of the game (26b4).
 const mkOffers = (currency, lang) => {
   const fr = lang === "fr";
@@ -88,7 +88,7 @@ const mkOffers = (currency, lang) => {
   const ages = ["4m", "11m", "2m", "38m", "1h", "7m", "2h", "3h", "25m", "5h"];
   const price = parseFloat(currency.value) * (/K$/.test(currency.value) ? 1000 : 1);
   return offers({ count: fr ? "10 sur 64" : "10 of 64", age: fr ? "cherché à l'instant" : "searched just now",
-    columns: fr ? ["Par unité", "Stock", "Publiée"] : ["Per unit", "Stock", "Listed"],
+    columns: fr ? ["Par unité", "Pile", "Publiée"] : ["Per unit", "Stack", "Listed"],
     rows: near.map((share, index) => ({ v: currency.turned ? `${mkAmount(price / share)} <i>= 1</i>` : mkAmount(price * share), k: currency.orb === "c" ? "chaos" : currency.orb,
       stock: [12, 3, 40, 7, 1, 25, 9, 60, 2, 18][index], when: fr ? `il y a ${ages[index]}` : `${ages[index]} ago` })) }, lang);
 };

@@ -7,10 +7,10 @@ use crate::item::Item;
 use crate::language::Language;
 use crate::league::League;
 use crate::offers_state::OffersState;
-use crate::offers_state::fixtures::{answer, refusal_kept_until};
+use crate::offers_state::fixtures::{answer, currency_search, refusal_kept_until};
 use crate::settings::{CheckedTiers, FilterSettings, FilterStart, PseudoTotals, SettingChange};
 use crate::trade::query::Sellers;
-use crate::trade::search::{Failure, NextSearch, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
+use crate::trade::search::{Failure, Outcome, Rest, Search, WaitCause, WaitsAtLaunch};
 
 #[test]
 fn copied_again_holds_only_for_the_item_shown_copied_by_the_hotkey() {
@@ -39,47 +39,33 @@ fn an_item_that_comes_back_forgets_its_stat_filters_only_when_its_lines_moved() 
 
 #[test]
 fn the_status_bar_tells_a_long_wait_rather_than_the_age_of_the_last_search() {
-    use crate::trade::query::Query;
-    use crate::trade::search::{Answer, NextSearch, Outcome};
-
     let now = Instant::now();
     let clock = SystemTime::UNIX_EPOCH + Duration::from_secs(600);
     let mut desk = Desk::new(None);
-    assert_eq!(
-        desk.trade_status(SearchKind::Items, now, clock),
-        TradeStatus::Idle
-    );
-    let search = Search {
-        language: crate::language::Language::English,
-        league: League::new("Standard"),
-        query: Query::Exchange("divine".to_owned()),
-    };
-    let _ = desk.search.offers.search(search, now);
-    let answer = |seconds| Answer {
-        outcome: Outcome::Exchange {
+    let mut searched = |seconds, at| {
+        let _ = desk.search.offers.search(currency_search(), now);
+        let outcome = Outcome::Found {
             offers: Vec::new(),
             total: 0,
-        },
-        next_search: NextSearch {
-            items: now + Duration::from_secs(seconds),
-            exchange: now + Duration::from_secs(10),
-        },
-        unread_limits: crate::trade::UnreadLimits::default(),
+            rest: Rest::new(Language::English, "Q1", &[]),
+        };
+        desk.apply_search_event(
+            SearchEvent::Answered(answer(outcome, now + Duration::from_secs(seconds))),
+            SystemTime::UNIX_EPOCH + Duration::from_secs(at),
+        );
+        desk.trade_status(now, clock)
     };
-    desk.apply_search_event(
-        SearchEvent::Answered(answer(240)),
-        SystemTime::UNIX_EPOCH + Duration::from_secs(480),
-    );
 
     assert_eq!(
-        desk.trade_status(SearchKind::Items, now, clock),
-        TradeStatus::Waiting(Duration::from_secs(240))
-    );
-    assert_eq!(
-        desk.trade_status(SearchKind::Exchange, now, clock),
+        searched(10, 480),
         TradeStatus::Searched(Duration::from_secs(120)),
         "the usual 10 s aren't told"
     );
+    assert_eq!(
+        searched(240, 480),
+        TradeStatus::Waiting(Duration::from_secs(240))
+    );
+    assert_eq!(Desk::new(None).trade_status(now, clock), TradeStatus::Idle);
 }
 
 /// A rare ring named `name`, with one modifier.
@@ -226,11 +212,7 @@ impl Player {
     /// The trade site answers the order awaited with `outcome`, the next search allowed at
     /// `next`.
     fn site_answers(&mut self, outcome: Outcome, next: Instant) {
-        let next_search = NextSearch {
-            items: next,
-            exchange: next,
-        };
-        let answered = SearchEvent::Answered(answer(outcome, next_search));
+        let answered = SearchEvent::Answered(answer(outcome, next));
         self.desk.apply_search_event(answered, SystemTime::now());
     }
 
@@ -238,10 +220,7 @@ impl Player {
     /// launch hold every search back until `until`.
     fn launched_during_limit(until: Instant) -> Self {
         Self::launched_with(WaitsAtLaunch {
-            next_search: NextSearch {
-                items: until,
-                exchange: until,
-            },
+            next_search: until,
             refusal_wait_runs: false,
         })
     }
@@ -268,7 +247,7 @@ impl Player {
 
 /// The answer to a search of items that found nothing.
 fn no_offers() -> Outcome {
-    Outcome::Items {
+    Outcome::Found {
         offers: Vec::new(),
         total: 0,
         rest: Rest::new(Language::English, "Q1", &[]),
@@ -360,7 +339,7 @@ fn a_limit_kept_from_the_last_launch_holds_the_hotkey_back_until_its_end() {
     assert_eq!(player.click(now), None);
     let status = |player: &Player| {
         let clock = SystemTime::now();
-        player.desk.trade_status(SearchKind::Items, now, clock)
+        player.desk.trade_status(now, clock)
     };
     assert_eq!(status(&player), TradeStatus::Waiting(four_minutes));
 
@@ -417,7 +396,7 @@ fn an_item_remembered_with_its_offers_shows_them_and_isnt_searched_again() {
     assert_eq!(player.press(&first, now), None);
 
     assert!(
-        matches!(player.offers(), OffersState::Items(_)),
+        matches!(player.offers(), OffersState::Found(_)),
         "{:?}",
         player.offers()
     );

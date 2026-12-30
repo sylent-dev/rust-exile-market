@@ -1,21 +1,19 @@
 //! The offers the tests build, plain, which a test changes with the syntax of a struct update: an
 //! offer of an item with its price (`ItemOffer { sale, ..item_offer(1.0, "divine") }`), its item
 //! (`OfferItem { gem_level, ..offer_item("Comet") }`, since a struct update reaches the first level
-//! only), and an offer of the currency exchange; and every offer read from the answers of the tests
-//! of `/fetch` and `/exchange`, for the tests that draw offers. The answers stay beside the tests
-//! that read them: `fetch::tests` and `exchange::tests` are `pub(super)` so that this file reads
-//! them.
+//! only); and every offer read from the answers of the tests of `/fetch`, for the tests that draw
+//! offers. The answers stay beside the tests that read them: `fetch::tests` is `pub(super)` so that
+//! this file reads them.
 
 use std::time::SystemTime;
 
-use super::exchange::tests::EXCHANGE;
 use super::fetch::tests::answers_of_1_0::{
     GEMS_OF_STRENGTH, RUNES_AND_ENCHANTMENTS, WAYSTONES_OF_1_0,
 };
-use super::fetch::tests::{FETCH, FRENCH_QUALITY, GEMS_AND_ARMOURS, QUALITIES, WAYSTONES};
-use super::{
-    ApiExchange, ApiFetch, ExchangeOffer, ItemOffer, OfferItem, Price, Sale, SellerStatus,
+use super::fetch::tests::{
+    CURRENCIES, FETCH, FRENCH_QUALITY, GEMS_AND_ARMOURS, QUALITIES, WAYSTONES,
 };
+use super::{ApiFetch, ItemOffer, OfferItem, Price, Sale, SellerStatus};
 use crate::item::Requirements;
 use crate::language::Language;
 
@@ -44,6 +42,7 @@ pub fn offer_item(base_type: &str) -> OfferItem {
         name: None,
         base_type: base_type.to_owned(),
         item_level: None,
+        stack_size: None,
         corrupted: false,
         quality: None,
         gem_level: None,
@@ -52,25 +51,6 @@ pub fn offer_item(base_type: &str) -> OfferItem {
         waystone_properties: Vec::new(),
         waystone_unread: false,
         modifiers: Vec::new(),
-    }
-}
-
-/// An offer of the currency exchange of 3 Divine Orbs for 750 Exalted Orbs each, by a seller
-/// online, listed at no known time.
-pub fn exchange_offer() -> ExchangeOffer {
-    ExchangeOffer {
-        seller: SellerStatus::Online,
-        listed: None,
-        pay: Price {
-            amount: 750.0,
-            currency: "exalted".to_owned(),
-        },
-        get: Price {
-            amount: 1.0,
-            currency: "divine".to_owned(),
-        },
-        stock: 3,
-        whisper: String::new(),
     }
 }
 
@@ -97,9 +77,9 @@ pub fn every_item_offer(language: Language) -> Vec<ItemOffer> {
     .collect()
 }
 
-/// The offers of the currency exchange of the answer of the tests of `/exchange`.
-pub fn every_exchange_offer() -> Vec<ExchangeOffer> {
-    serde_json::from_str::<ApiExchange>(EXCHANGE)
+/// The offers of currencies of the answer of the tests of `/fetch`, with stacks and without.
+pub fn every_currency_offer() -> Vec<ItemOffer> {
+    serde_json::from_str::<ApiFetch>(CURRENCIES)
         .expect("read")
-        .offers()
+        .offers(Language::English)
 }

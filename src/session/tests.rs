@@ -4,9 +4,13 @@
 
 use super::*;
 use crate::item::{Affix, ModifierKind};
+use crate::item_names::fixtures::item_names;
 use crate::language::Language;
 use crate::league::LeagueMode;
-use crate::price::Rates;
+use crate::price::fixtures::price_list;
+use crate::price::offers_floor::OffersFloor;
+use crate::price::{Orb, Rates};
+use crate::trade::query::{CurrencyQuery, Query};
 
 fn leagues(ids: &[&str]) -> MarketEvent {
     MarketEvent::Leagues(Leagues::new(ids.iter().map(|&id| League::new(id))))
@@ -763,6 +767,126 @@ fn a_magic_item_copied_from_the_in_game_trade_gets_its_tiers_once_the_names_tell
         .and_then(|item| item.parsed().ok())
         .and_then(|item| Some(item.modifiers().first()?.kind));
     assert_eq!(damage, Some(ModifierKind::Explicit(None)));
+}
+
+/// The trade site asks for an account on its currency exchange, which its link still opens.
+#[test]
+fn a_currency_copied_in_french_is_searched_among_the_items_by_its_english_name() {
+    let mut session = session();
+    let _ = session.apply_item_names(item_names());
+    let mut league = prices("Forbidden Rites", now());
+    league.currencies = price_list(&[("transmute", 40.0)]).currencies;
+    session.apply_market(MarketEvent::Prices(league), &[]);
+    copy(
+        &mut session,
+        include_str!("../item/test-items/fr-currency-stack.txt"),
+    );
+    let stack = session.item().unwrap().parsed().unwrap().clone();
+    let trade = session.trade(&stack);
+
+    let search = trade
+        .search(SearchFilters::default(), Sellers::InstantBuyout)
+        .expect("a search");
+    let url = trade
+        .url(SearchFilters::default(), Sellers::default())
+        .expect("a link");
+
+    assert_eq!(search.language, Language::English);
+    assert_eq!(search.league, League::new("Forbidden Rites"));
+    assert_eq!(
+        search.query,
+        Query::Currency(CurrencyQuery {
+            name: "Orb of Transmutation".to_owned(),
+            // Half its price, 40 Exalted Orbs, less than a Chaos Orb of 75.
+            floor: Some(OffersFloor {
+                orb: Orb::Exalted,
+                amount: 20.0,
+            }),
+        })
+    );
+    assert_eq!(trade.search_kind(), Some(SearchKind::Currency));
+    assert!(
+        url.starts_with("https://fr.pathofexile.com/trade2/exchange/poe2/"),
+        "{url}"
+    );
+}
+
+#[test]
+fn the_exalted_orb_has_a_link_and_no_search() {
+    let mut session = session();
+    let mut league = prices("Forbidden Rites", now());
+    league.currencies = price_list(&[("exalted", 1.0)]).currencies;
+    league.currencies[0].name = "Exalted Orb".to_owned();
+    session.apply_market(MarketEvent::Prices(league), &[]);
+    copy(
+        &mut session,
+        "Item Class: Stackable Currency\nRarity: Currency\nExalted Orb",
+    );
+    let orb = session.item().unwrap().parsed().unwrap().clone();
+    let trade = session.trade(&orb);
+
+    assert_eq!(
+        trade.search(SearchFilters::default(), Sellers::default()),
+        None
+    );
+    assert_eq!(trade.search_kind(), None);
+    assert!(trade.is_tradable());
+    assert!(!trade.must_identify());
+}
+
+/// The first launch, in French: the Exalted Orb is known before the names of the trade site.
+#[test]
+fn the_exalted_orb_copied_in_french_has_no_search_before_the_names() {
+    let mut session = session();
+    session.apply_market(MarketEvent::Prices(prices("Forbidden Rites", now())), &[]);
+    copy(
+        &mut session,
+        "Classe d'objet: Objets monétaires empilables\nRareté: Objet monétaire\nOrbe exalté",
+    );
+    let orb = session.item().unwrap().parsed().unwrap();
+
+    assert_eq!(session.trade(orb).search_kind(), None);
+    assert!(session.trade(orb).is_tradable());
+}
+
+/// Before its price is known, the cheapest offers would be bait.
+#[test]
+fn a_currency_is_searched_once_its_price_is_known_or_the_prices_have_none() {
+    let league = |currencies: &[(&str, f64)]| PriceList {
+        currencies: price_list(currencies).currencies,
+        ..prices("Forbidden Rites", now())
+    };
+    let partial = |currencies: &[(&str, f64)]| MarketEvent::PartialPrices {
+        prices: league(currencies),
+        progress: 0.5,
+    };
+    let mut session = session();
+    copy(
+        &mut session,
+        "Item Class: Stackable Currency\nRarity: Currency\nDivine Orb",
+    );
+    // Whether it is searched, and then whether from a floor.
+    let searched = |session: &Session| {
+        let trade = session.trade(session.item().unwrap().parsed().unwrap());
+        let search = trade.search(SearchFilters::default(), Sellers::default());
+        assert_eq!(
+            trade.search_kind(),
+            search.as_ref().map(|search| search.query.kind())
+        );
+        assert!(trade.is_tradable());
+        search.map(|search| match search.query {
+            Query::Currency(query) => query.floor.is_some(),
+            query @ Query::Items(_) => panic!("a search of a currency: {query:?}"),
+        })
+    };
+
+    assert_eq!(searched(&session), None, "no price yet");
+    session.apply_market(partial(&[("chaos", 75.0)]), &[]);
+    assert_eq!(searched(&session), None, "its price isn't downloaded yet");
+    session.apply_market(partial(&[("chaos", 75.0), ("divine", 750.0)]), &[]);
+    assert_eq!(searched(&session), Some(true));
+    session.apply_market(MarketEvent::Prices(league(&[("chaos", 75.0)])), &[]);
+    assert_eq!(searched(&session), Some(false), "the prices have none");
 }
 
 #[test]

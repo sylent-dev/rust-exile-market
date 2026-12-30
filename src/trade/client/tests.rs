@@ -1,5 +1,6 @@
 use super::*;
 use crate::files::TestDirectory;
+use crate::offers_state::fixtures::currency_search;
 use crate::trade::fixtures::{
     FakeSite, SEARCH, assert_about, fetch_answer, policy_headers, retry_after, ring,
 };
@@ -12,7 +13,7 @@ fn a_search_is_posted_to_the_trade_site_of_the_language_of_the_item() {
     let mut client = TradeClient::with_transport(site.clone(), Refusal::default());
 
     let search = client
-        .search_items(
+        .search(
             Language::French,
             &League::new("HC Forbidden Rites"),
             &ring(),
@@ -86,15 +87,15 @@ fn a_second_search_waits_ten_seconds_whatever_the_item() {
     let mut client = TradeClient::with_transport(site.clone(), Refusal::default());
     let league = League::new("Standard");
     client
-        .search_items(Language::English, &league, &ring())
+        .search(Language::English, &league, &ring())
         .expect("an answer");
 
-    let exchange = client.search_exchange(Language::English, &league, "divine");
+    let second = client.search(Language::English, &league, &currency_search().query);
 
-    assert!(matches!(exchange, Err(TradeError::Wait(_))));
+    assert!(matches!(second, Err(TradeError::Wait(_))));
     assert_eq!(site.requests().len(), 1, "not sent");
     let now = Instant::now();
-    let next = client.next_search(SearchKind::Exchange, now);
+    let next = client.next_search(now);
     assert!(next + Duration::from_secs(1) > now + SEARCH_INTERVAL);
 }
 
@@ -106,20 +107,20 @@ fn the_ten_seconds_end_ten_seconds_after_the_search_whenever_asked() {
     let mut client = TradeClient::with_transport(site, Refusal::default());
     let before = Instant::now();
     client
-        .search_items(Language::English, &League::new("Standard"), &ring())
+        .search(Language::English, &League::new("Standard"), &ring())
         .expect("an answer");
     let after = Instant::now();
 
     for seconds in [0, 4, 9] {
         let now = after + Duration::from_secs(seconds);
-        let next = client.next_search(SearchKind::Exchange, now);
+        let next = client.next_search(now);
         assert!(
             before + SEARCH_INTERVAL <= next && next <= after + SEARCH_INTERVAL,
             "{seconds}"
         );
     }
     let later = after + SEARCH_INTERVAL;
-    assert_eq!(client.next_search(SearchKind::Exchange, later), later);
+    assert_eq!(client.next_search(later), later);
 }
 
 /// The client of an application launched with the cache directory `directory`.
@@ -136,15 +137,15 @@ fn a_search_makes_the_next_launch_wait_its_ten_seconds() {
     let league = League::new("Standard");
     let searched = Instant::now();
     launched_with(&directory, site)
-        .search_items(Language::English, &league, &ring())
+        .search(Language::English, &league, &ring())
         .expect("an answer");
 
     let site = FakeSite::default();
     let mut next_launch = launched_with(&directory, site.clone());
 
-    let next = next_launch.next_search(SearchKind::Exchange, Instant::now());
+    let next = next_launch.next_search(Instant::now());
     assert_about(Some(next), searched + SEARCH_INTERVAL);
-    let search = next_launch.search_items(Language::English, &league, &ring());
+    let search = next_launch.search(Language::English, &league, &ring());
     assert!(matches!(search, Err(TradeError::Wait(_))), "{search:?}");
     assert!(site.requests().is_empty(), "not sent");
 }
@@ -157,11 +158,11 @@ fn a_search_that_left_makes_the_next_launch_wait_before_its_answer_comes() {
     let directory = TestDirectory::new("client-search-left");
     let launch = || TradeClient::new(Refusal::default(), Some(directory.0.clone()));
     let searched = Instant::now();
-    launch().check_search(SearchKind::Items).expect("allowed");
+    launch().check_search().expect("allowed");
 
     let next_launch = launch();
 
-    let next = next_launch.next_search(SearchKind::Items, Instant::now());
+    let next = next_launch.next_search(Instant::now());
     assert_about(Some(next), searched + SEARCH_INTERVAL);
 }
 
@@ -206,10 +207,9 @@ fn a_request_the_limits_dont_allow_isnt_sent() {
 
     assert!(matches!(second, Err(TradeError::Wait(_))));
     assert_eq!(site.requests().len(), 1);
-    // A search of items waits for its fetch too.
+    // A search waits for its fetch too.
     let now = Instant::now();
-    assert!(client.next_search(SearchKind::Items, now) > now);
-    assert_eq!(client.next_search(SearchKind::Exchange, now), now);
+    assert!(client.next_search(now) > now);
 }
 
 #[test]
@@ -220,14 +220,14 @@ fn a_refusal_waits_for_its_delay_without_retrying() {
     site.answer(429, headers, "");
     let mut client = TradeClient::with_transport(site.clone(), Refusal::default());
 
-    let search = client.search_items(Language::English, &League::new("Standard"), &ring());
+    let search = client.search(Language::English, &League::new("Standard"), &ring());
 
     let Err(TradeError::Refused { until, .. }) = search else {
         panic!("refused: {search:?}");
     };
     assert!(until > Instant::now() + Duration::from_secs(55));
     assert_eq!(site.requests().len(), 1);
-    assert!(client.next_search(SearchKind::Items, Instant::now()) >= until);
+    assert!(client.next_search(Instant::now()) >= until);
 }
 
 /// The code review of 22k: the wait shown to the player was counted apart from the one
@@ -242,7 +242,7 @@ fn the_wait_a_refusal_shows_is_the_one_every_request_shares() {
     let mut client = TradeClient::with_transport(site, refusal.clone());
     let start = Instant::now();
 
-    let search = client.search_items(Language::English, &League::new("Standard"), &ring());
+    let search = client.search(Language::English, &League::new("Standard"), &ring());
 
     let Err(TradeError::Refused { until, .. }) = search else {
         panic!("refused: {search:?}");
@@ -261,7 +261,7 @@ fn a_refusal_without_limits_shows_the_wait_every_request_shares() {
     let mut client = TradeClient::with_transport(site, refusal.clone());
     let start = Instant::now();
 
-    let search = client.search_items(Language::English, &League::new("Standard"), &ring());
+    let search = client.search(Language::English, &League::new("Standard"), &ring());
 
     let Err(TradeError::Refused { until, .. }) = search else {
         panic!("refused: {search:?}");
@@ -287,17 +287,17 @@ fn the_windows_a_refusal_tells_still_count_after_its_wait() {
     let mut client = TradeClient::with_transport(site, refusal.clone());
     let start = Instant::now();
 
-    let search = client.search_items(Language::English, &League::new("Standard"), &ring());
+    let search = client.search(Language::English, &League::new("Standard"), &ring());
 
     let Err(TradeError::Refused { until, .. }) = search else {
         panic!("refused: {search:?}");
     };
-    // Every request waits an hour; the searches of items, the six hours of their window.
+    // Every request waits an hour; the searches, the six hours of their window.
     let shared = refusal.until(start).expect("a shared wait");
     assert!(shared < start + Duration::from_hours(2), "{shared:?}");
     assert!(until >= start + Duration::from_hours(6), "{until:?}");
-    assert!(client.next_search(SearchKind::Items, start) >= until);
-    assert!(client.next_search(SearchKind::Exchange, start) < start + Duration::from_hours(2));
+    assert!(client.next_search(start) >= until);
+    assert!(client.next_fetch(start) < start + Duration::from_hours(2));
 }
 
 /// The security audit of 2026-11-10: the download of the item names shares this wait.
@@ -312,7 +312,7 @@ fn a_refusal_makes_every_request_to_the_trade_site_wait() {
         let mut client = TradeClient::with_transport(site.clone(), refusal.clone());
         let start = Instant::now();
 
-        let search = client.search_items(Language::English, &League::new("Standard"), &ring());
+        let search = client.search(Language::English, &League::new("Standard"), &ring());
 
         assert!(
             matches!(search, Err(TradeError::Refused { .. })),
@@ -320,8 +320,7 @@ fn a_refusal_makes_every_request_to_the_trade_site_wait() {
         );
         let until = refusal.until(start).expect("a shared wait");
         assert!(until >= start + Duration::from_mins(30), "{status}");
-        // The other policies wait too: the same site refused the same address.
-        assert!(client.next_search(SearchKind::Exchange, start) >= until);
+        // The other policy waits too: the same site refused the same address.
         assert!(client.next_fetch(start) >= until);
         assert_eq!(site.requests().len(), 1, "{status}");
     }
@@ -335,7 +334,7 @@ fn a_refusal_without_delay_waits_a_minute() {
     let mut client = TradeClient::with_transport(site, refusal.clone());
     let start = Instant::now();
 
-    let search = client.search_items(Language::English, &League::new("Standard"), &ring());
+    let search = client.search(Language::English, &League::new("Standard"), &ring());
 
     let Err(TradeError::Refused { until, .. }) = search else {
         panic!("refused: {search:?}");
@@ -357,12 +356,10 @@ fn nothing_is_sent_during_the_wait_of_refused_item_names() {
     let mut client = TradeClient::with_transport(site.clone(), refusal);
     let league = League::new("Standard");
 
-    let items = client.search_items(Language::English, &league, &ring());
-    let exchange = client.search_exchange(Language::English, &league, "divine");
+    let items = client.search(Language::English, &league, &ring());
     let fetch = client.fetch(Language::English, "Q1", &["a".to_owned()]);
 
     assert!(matches!(items, Err(TradeError::Wait(wait)) if wait == until));
-    assert!(matches!(exchange, Err(TradeError::Wait(wait)) if wait == until));
     assert!(matches!(fetch, Err(TradeError::Wait(wait)) if wait == until));
     assert_eq!(site.requests(), []);
 }
@@ -379,7 +376,7 @@ fn a_refusal_whose_body_cant_be_read_waits_all_the_same() {
     });
     let mut client = TradeClient::with_transport(site, Refusal::default());
 
-    let search = client.search_items(Language::English, &League::new("Standard"), &ring());
+    let search = client.search(Language::English, &League::new("Standard"), &ring());
 
     let Err(TradeError::Refused { until, .. }) = search else {
         panic!("refused: {search:?}");

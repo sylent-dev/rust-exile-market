@@ -87,13 +87,12 @@ fn icon(id: &str) -> Option<&'static [u8]> {
         .map(|index| ICONS[index].1)
 }
 
-/// The id of the item named `name` in `language`.
+/// The item named `name` in `language`.
 #[must_use]
-pub fn id_named(language: Language, name: &str) -> Option<&'static str> {
+pub fn named(language: Language, name: &str) -> Option<&'static ExchangeCurrency> {
     CURRENCIES
         .values()
         .find(|currency| currency.name(language) == name)
-        .map(|currency| currency.id.as_str())
 }
 
 /// Whether the application knows the item `id`, a waystone among them.
@@ -108,11 +107,11 @@ pub fn all() -> impl Iterator<Item = &'static ExchangeCurrency> {
     CURRENCIES.values()
 }
 
-/// The currency `id` of a price, when the application shows its offers: one it knows, never a
-/// waystone, which isn't stackable: a price in waystones pollutes the market (owner's choice on
-/// 2026-11-01, see specifications, Offers block).
+/// The currency `id`, of a price or searched: one the application knows, never a waystone, which
+/// isn't stackable: a price in waystones pollutes the market (owner's choice on 2026-11-01, see
+/// specifications, Offers block).
 #[must_use]
-pub fn shown(id: &str) -> Option<&'static ExchangeCurrency> {
+pub fn currency(id: &str) -> Option<&'static ExchangeCurrency> {
     CURRENCIES
         .get(id)
         .filter(|currency| currency.category.is_some())
@@ -134,14 +133,14 @@ mod tests {
     }
 
     #[test]
-    fn the_orbs_of_the_prices_are_shown_with_their_names() {
+    fn the_orbs_of_the_prices_are_known_with_their_names() {
         for (id, english, french) in [
             ("exalted", "Exalted Orb", "Orbe exalté"),
             ("divine", "Divine Orb", "Orbe divin"),
             ("chaos", "Chaos Orb", "Orbe du chaos"),
             ("vaal", "Vaal Orb", "Orbe vaal"),
         ] {
-            let currency = shown(id).unwrap();
+            let currency = currency(id).unwrap();
             assert_eq!(currency.name(Language::English), english);
             assert_eq!(currency.name(Language::French), french);
         }
@@ -150,7 +149,7 @@ mod tests {
     #[test]
     fn an_id_with_an_accent_finds_its_icon() {
         // Written by build.rs from the name of its file, the path most likely to break.
-        let currency = shown("legacy-of-mjölner").unwrap();
+        let currency = currency("legacy-of-mjölner").unwrap();
         assert!(currency.icon.starts_with(b"\x89PNG"));
         assert_eq!(currency.name(Language::English), "Legacy of Mjölner");
     }
@@ -165,7 +164,7 @@ mod tests {
         }
     }
 
-    /// An item is found by its name ([`id_named`]).
+    /// An item is found by its name ([`named`]).
     #[test]
     fn no_two_items_have_the_same_name() {
         for language in Language::ALL {
@@ -175,11 +174,11 @@ mod tests {
     }
 
     #[test]
-    fn a_waystone_or_an_unknown_currency_isnt_shown() {
+    fn a_waystone_or_an_unknown_item_isnt_a_currency() {
         assert!(known("waystone-12"));
         assert!(!known("not-a-currency"));
-        assert_eq!(shown("waystone-12"), None);
-        assert_eq!(shown("not-a-currency"), None);
+        assert_eq!(currency("waystone-12"), None);
+        assert_eq!(currency("not-a-currency"), None);
     }
 
     /// Recorded on 2026-12-29, the items gone from the trade site among them: a run of the tool
@@ -254,13 +253,17 @@ mod tests {
             // Of the group Verisium.
             ("runic-alloy", Category::Expedition),
         ] {
-            assert_eq!(shown(id).expect("an item").category, Some(category), "{id}");
+            assert_eq!(
+                currency(id).expect("an item").category,
+                Some(category),
+                "{id}"
+            );
         }
     }
 
     #[test]
     fn an_item_gone_from_the_trade_site_is_known_as_such() {
-        let is_gone = |id| shown(id).expect("an item").is_gone;
+        let is_gone = |id| currency(id).expect("an item").is_gone;
 
         assert_eq!(
             [is_gone("diallas-desire"), is_gone("divine")],

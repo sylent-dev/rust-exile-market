@@ -1,5 +1,5 @@
-//! The client of the trade site API: the searches of items and their offers, and the searches
-//! of the currency exchange, within the limits the trade site announces.
+//! The client of the trade site API: the searches and their offers, within the limits the trade
+//! site announces.
 //!
 //! It never sends a request its limits don't allow, and lets [`SEARCH_INTERVAL`] pass at
 //! least between two searches, whatever the item: what the limits know and the time of the
@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 use serde::de::DeserializeOwned;
 
 use super::limits::{Hit, Limits, Policy, UnreadLimits};
-use super::offers::{ApiExchange, ApiFetch, ApiSearch, ExchangeOffer, ItemOffer};
-use super::query::{self, ItemQuery, SearchKind};
+use super::offers::{ApiFetch, ApiSearch, ItemOffer};
+use super::query::Query;
 use super::refusal::Refusal;
 use super::transport::{
     self, Answer, Attempt, Guarded, Network, RefusalStatus, Request, Transport,
@@ -70,20 +70,12 @@ impl From<HttpError> for TradeError {
     }
 }
 
-/// A search of items: the ids of its offers, the cheapest first, to fetch [`FETCH_SIZE`]
-/// at a time.
+/// The offers a search found: their ids, the cheapest first, to fetch [`FETCH_SIZE`] at a time.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ItemSearch {
+pub struct Found {
     pub id: String,
     pub offers: Vec<String>,
     /// The offers found, more than the ids given when there are many.
-    pub total: u64,
-}
-
-/// A search of the currency exchange, with its offers.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ExchangeSearch {
-    pub offers: Vec<ExchangeOffer>,
     pub total: u64,
 }
 
@@ -131,22 +123,18 @@ impl<T: Transport> TradeClient<T> {
         self.limits.unread()
     }
 
-    /// When a search of `kind` may be sent, `now` at the earliest: [`SEARCH_INTERVAL`] after
-    /// the last search, of the last launch too, once its limits allow it; for items, once
-    /// they also allow the fetch of its first offers.
+    /// When a search may be sent, `now` at the earliest: [`SEARCH_INTERVAL`] after the last
+    /// search, of the last launch too, once the limits allow it and the fetch of its first
+    /// offers.
     #[must_use]
-    pub fn next_search(&self, kind: SearchKind, now: Instant) -> Instant {
+    pub fn next_search(&self, now: Instant) -> Instant {
         let interval = self
             .limits
             .since_last_search(now)
             .map_or(now, |since| now + SEARCH_INTERVAL.saturating_sub(since));
-        let policies: &[Policy] = match kind {
-            SearchKind::Items => &[Policy::Search, Policy::Fetch],
-            SearchKind::Exchange => &[Policy::Exchange],
-        };
-        policies
-            .iter()
-            .map(|&policy| self.ready_at(policy, now))
+        [Policy::Search, Policy::Fetch]
+            .into_iter()
+            .map(|policy| self.ready_at(policy, now))
             .fold(interval, Instant::max)
     }
 
@@ -172,13 +160,13 @@ impl<T: Transport> TradeClient<T> {
     }
 
     /// Searches `query` in `league`, on the trade site of `language`.
-    pub fn search_items(
+    pub fn search(
         &mut self,
         language: Language,
         league: &League,
-        query: &ItemQuery,
-    ) -> Result<ItemSearch, TradeError> {
-        self.check_search(SearchKind::Items)?;
+        query: &Query,
+    ) -> Result<Found, TradeError> {
+        self.check_search()?;
         let request = Request {
             url: format!(
                 "{}/api/trade2/search/poe2/{}",
@@ -188,7 +176,7 @@ impl<T: Transport> TradeClient<T> {
             body: Some(query.to_json().to_string()),
         };
         let answer: ApiSearch = self.send(Policy::Search, &request)?;
-        Ok(ItemSearch {
+        Ok(Found {
             total: answer.total(),
             id: answer.id,
             offers: answer.result,
@@ -223,39 +211,12 @@ impl<T: Transport> TradeClient<T> {
         Ok(answer.at_most(ids.len()).offers(language))
     }
 
-    /// Searches the offers of the item of the currency exchange `want` in `league`, on the
-    /// trade site of `language`.
-    pub fn search_exchange(
-        &mut self,
-        language: Language,
-        league: &League,
-        want: &str,
-    ) -> Result<ExchangeSearch, TradeError> {
-        self.check_search(SearchKind::Exchange)?;
-        let request = Request {
-            url: format!(
-                "{}/api/trade2/exchange/poe2/{}",
-                super::host(language),
-                http::encode(league.id())
-            ),
-            body: Some(query::exchange_search(want).to_string()),
-        };
-        let answer: ApiExchange = self.send(Policy::Exchange, &request)?;
-        let total = answer.total;
-        let offers = answer.offers();
-        Ok(ExchangeSearch {
-            // Without the count of the trade site, at least the offers it gave.
-            total: total.unwrap_or(offers.len() as u64),
-            offers,
-        })
-    }
-
-    /// Counts a search of `kind`, unless it must wait ([`Self::next_search`]). It is counted,
+    /// Counts a search, unless it must wait ([`Self::next_search`]). It is counted,
     /// and kept in the file of the limits, before it leaves: a search the guard then holds
     /// back, for a refusal met meanwhile, still counts its interval, on the safe side.
-    fn check_search(&mut self, kind: SearchKind) -> Result<(), TradeError> {
+    fn check_search(&mut self) -> Result<(), TradeError> {
         let now = Instant::now();
-        let ready = self.next_search(kind, now);
+        let ready = self.next_search(now);
         if ready > now {
             return Err(TradeError::Wait(ready));
         }

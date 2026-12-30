@@ -269,15 +269,10 @@ impl Desk {
     }
 
     /// The state of the trade site in the status bar, at `now`: the long wait before the next
-    /// search of `kind`, or else the age of the last search.
-    pub(super) fn trade_status(
-        &self,
-        kind: SearchKind,
-        now: Instant,
-        clock: SystemTime,
-    ) -> TradeStatus {
+    /// search, or else the age of the last search.
+    pub(super) fn trade_status(&self, now: Instant, clock: SystemTime) -> TradeStatus {
         match (
-            self.search.offers.wait(kind, now),
+            self.search.offers.wait(now),
             self.search.offers.last_search(),
         ) {
             (wait, _) if is_long_wait(wait) => TradeStatus::Waiting(wait),

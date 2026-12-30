@@ -58,15 +58,12 @@ fn read_at(search: PolicyLimits, launch: u64) -> PolicyLimits {
     let kept = Kept {
         behind_system: Duration::ZERO,
         known: Known {
-            policies: [search, PolicyLimits::default(), PolicyLimits::default()],
+            policies: [search, PolicyLimits::default()],
             last_search: None,
         },
     };
-    let [search, fetch, exchange] = kept.read_at(time(launch)).known.policies;
-    assert_eq!(
-        [fetch, exchange],
-        [PolicyLimits::default(), PolicyLimits::default()]
-    );
+    let [search, fetch] = kept.read_at(time(launch)).known.policies;
+    assert_eq!(fetch, PolicyLimits::default());
     search
 }
 
@@ -171,7 +168,6 @@ fn a_time_of_the_past_after_the_launch_is_read_as_the_launch() {
                     blocked_until: None,
                 },
                 PolicyLimits::default(),
-                PolicyLimits::default(),
             ],
             last_search: Some(time(150)),
         },
@@ -196,7 +192,6 @@ fn a_time_of_the_past_after_the_launch_is_read_as_the_launch() {
                         blocked_until: None,
                     },
                     PolicyLimits::default(),
-                    PolicyLimits::default(),
                 ],
                 last_search: Some(time(100)),
             },
@@ -219,7 +214,6 @@ fn the_times_of_a_clock_behind_the_system_are_no_longer_counted_for_sure() {
                         windows: vec![window(60 * SECOND, 82)],
                         blocked_until: Some(time(90)),
                     },
-                    PolicyLimits::default(),
                     PolicyLimits::default(),
                 ],
                 last_search: Some(time(70)),
@@ -326,7 +320,7 @@ fn a_request_told_sent_after_its_answer_doesnt_hide_the_hits_of_another_tool() {
     let kept = Kept {
         behind_system: Duration::ZERO,
         known: Known {
-            policies: [search, PolicyLimits::default(), PolicyLimits::default()],
+            policies: [search, PolicyLimits::default()],
             last_search: None,
         },
     };
@@ -507,9 +501,6 @@ fn the_file_keeps_the_shape_of_its_version() {
         r#""blocked_until":{"secs":1000000062,"nanos":0}},"#,
         r#"{"sent":[{"sent":{"secs":1000000010,"nanos":0},"#,
         r#""answered":{"secs":1000000011,"nanos":0},"counted":true}],"#,
-        r#""windows":[],"blocked_until":null},"#,
-        r#"{"sent":[{"sent":{"secs":1000000020,"nanos":0},"#,
-        r#""answered":{"secs":1000000021,"nanos":0},"counted":true}],"#,
         r#""windows":[],"blocked_until":null}],"#,
         r#""last_search":{"secs":1000000000,"nanos":0}}}}"#
     );
@@ -521,8 +512,7 @@ fn the_file_keeps_the_shape_of_its_version() {
         counted: true,
     };
     let mut limits = launched(&directory, start, 0);
-    // A search, refused by a window of 5 per 60 s for 60 s; a fetch; a search of the currency
-    // exchange.
+    // A search, refused by a window of 5 per 60 s for 60 s; a fetch.
     limits.count_search(start);
     limits.count_request(Policy::Search, request(0, 1));
     limits.read_answer(
@@ -531,7 +521,6 @@ fn the_file_keeps_the_shape_of_its_version() {
         start + SECOND,
     );
     limits.count_request(Policy::Fetch, request(10, 11));
-    limits.count_request(Policy::Exchange, request(20, 21));
 
     limits.keep_behind(3 * SECOND);
 
@@ -560,10 +549,40 @@ fn the_file_keeps_the_shape_of_its_version() {
                     blocked_until: Some(time(65)),
                 },
                 requests(13, 14),
-                requests(23, 24),
             ],
             last_search: Some(time(3)),
         })
+    );
+}
+
+/// Up to v0.6.2, the file held the limits of the currency exchange too, after the two others:
+/// the update of the application forgets neither the requests sent, nor the last search.
+#[test]
+fn a_file_with_the_limits_of_the_currency_exchange_is_read_without_them() {
+    let policy = |sent: u64| {
+        format!(
+            r#"{{"sent":[{{"sent":{{"secs":{sent},"nanos":0}},"answered":{{"secs":{sent},"nanos":0}},"counted":true}}],"windows":[{{"hits":1,"period":{{"secs":60,"nanos":0}},"others":0,"told":{{"secs":{sent},"nanos":0}}}}],"blocked_until":null}}"#
+        )
+    };
+    let [search, fetch, exchange] = [10, 20, 25].map(|second| policy(FIRST_LAUNCH + second));
+    let last_search = FIRST_LAUNCH + 27;
+    let directory = TestDirectory::new("limits-kept-exchange");
+    fs::create_dir_all(&directory.0).expect("a directory");
+    fs::write(
+        directory.0.join(KEPT_FILE),
+        format!(
+            r#"{{"version":1,"value":{{"behind_system":{{"secs":0,"nanos":0}},"known":{{"policies":[{search},{fetch},{exchange}],"last_search":{{"secs":{last_search},"nanos":0}}}}}}}}"#
+        ),
+    )
+    .expect("a file");
+    let start = Instant::now();
+
+    let limits = launched(&directory, start, 30);
+
+    assert_eq!(limits.since_last_search(start), Some(3 * SECOND));
+    assert_eq!(
+        [Policy::Search, Policy::Fetch].map(|policy| limits.ready_at(policy, start)),
+        [40, 50].map(|seconds| start + seconds * SECOND + MARGIN)
     );
 }
 

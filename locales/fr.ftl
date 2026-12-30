@@ -499,7 +499,7 @@ offers-count-online = { $shown } sur { $total } en ligne
 # Les titres des colonnes des offres.
 offers-column-price = Prix
 offers-column-per-unit = Par unité
-offers-column-stock = Stock
+offers-column-stack = Pile
 offers-column-item-level = Niv.
 offers-column-listed = Publiée
 offers-again-tooltip = Chercher à nouveau
@@ -520,6 +520,9 @@ offers-none-online = Aucune offre en ligne avec ces filtres.
 offers-none-hint = Décochez une stat ou baissez un minimum, puis cherchez à nouveau.
 # Aucune offre d'une monnaie, qui n'a pas de filtre ; ses vendeurs sont tous en ligne ou absents.
 offers-none-currency = Aucune offre en ligne pour cet objet.
+# La même chose, quand elle a été cherchée à partir de la moitié de son prix : des offres moins chères peuvent
+# exister, des appâts le plus souvent.
+offers-none-near-price = Aucune offre en ligne proche de son prix.
 offers-unreachable = Le site d'échange est injoignable.
 # Une recherche que le site d'échange a refusée avec une erreur (une stat renommée par un patch, le plus souvent),
 # puis quoi faire en dessous ; $report est offers-report, un lien qui ouvre le signalement de bug.

@@ -1,4 +1,5 @@
 use super::*;
+use crate::price::Orb;
 
 #[test]
 fn a_category_is_searched_among_the_type_filters() {
@@ -463,21 +464,44 @@ fn the_level_and_the_sockets_of_a_gem_share_the_misc_filters_with_its_states() {
     );
 }
 
+/// The query answered with 267 gems on 2026-12-30, but for its status, `available`.
 #[test]
-fn the_exchange_is_searched_the_cheapest_first() {
+fn a_currency_is_searched_among_the_items_in_one_orb_from_its_floor() {
+    let query = |floor| {
+        Query::Currency(CurrencyQuery {
+            name: "Uncut Spirit Gem (Level 19)".to_owned(),
+            floor,
+        })
+    };
+    let floor = OffersFloor {
+        orb: Orb::Chaos,
+        amount: 1.2,
+    };
+
     assert_eq!(
-        exchange_search("divine"),
+        query(Some(floor)).to_json(),
         json!({
             "query": {
                 "status": { "option": "online" },
-                "have": ["exalted"],
-                "want": ["divine"]
+                "type": "Uncut Spirit Gem (Level 19)",
+                "filters": { "trade_filters": { "filters": {
+                    "price": { "option": "chaos", "min": 1.2 }
+                } } }
             },
-            "sort": { "have": "asc" },
-            "engine": "new"
+            "sort": { "price": "asc" }
         })
     );
-    assert_eq!(exchange("exalted")["have"], json!(["divine"]));
+    assert_eq!(
+        query(None).to_json(),
+        json!({
+            "query": {
+                "status": { "option": "online" },
+                "type": "Uncut Spirit Gem (Level 19)"
+            },
+            "sort": { "price": "asc" }
+        })
+    );
+    assert_eq!(query(None).sellers(), Sellers::InPerson);
 }
 
 #[test]
@@ -519,7 +543,7 @@ fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
     assert!(filters(Vec::new(), vec![stat(OfTheLeague)]).narrows());
     assert!(filters(vec![league()], Vec::new()).narrows());
 
-    // The query sent says the same; a search of the currency exchange compares nothing.
+    // The query sent says the same; a search of a currency compares nothing.
     let query = |stats| {
         Query::Items(ItemQuery {
             name: None,
@@ -534,7 +558,11 @@ fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
     };
     assert!(!query(vec![stat(OfTheLeague)]).compares_stats());
     assert!(query(vec![stat(OfTheBase)]).compares_stats());
-    assert!(!Query::Exchange("divine".to_owned()).compares_stats());
+    let currency = CurrencyQuery {
+        name: "Divine Orb".to_owned(),
+        floor: None,
+    };
+    assert!(!Query::Currency(currency).compares_stats());
 }
 
 /// The ids of the trade site measured on 2026-11-28 (`docs/trade-site-usage.md`).
@@ -588,13 +616,4 @@ fn a_seller_is_searched_by_the_account_of_the_trade_filters() {
 #[test]
 fn only_the_sellers_in_person_are_all_online() {
     assert_eq!(Sellers::ALL.map(Sellers::are_online), [false, false, true]);
-}
-
-#[test]
-fn the_currency_exchange_is_searched_among_the_sellers_in_person() {
-    assert_eq!(
-        Query::Exchange("divine".to_owned()).sellers(),
-        Sellers::InPerson
-    );
-    assert_eq!(exchange("divine")["status"], json!({ "option": "online" }));
 }

@@ -563,7 +563,7 @@ fn orb_tooltip(response: Response, currency: Orb, rates: Rates, i18n: &Translato
 /// The name of `currency` in `language`, as the trade site writes it: "Divine Orb", "Orbe
 /// divin".
 fn orb_name(currency: Orb, language: Language) -> &'static str {
-    exchange_currencies::shown(currency.id())
+    exchange_currencies::currency(currency.id())
         .expect("the three orbs are among the currencies of the exchange")
         .name(language)
 }

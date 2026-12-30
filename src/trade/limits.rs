@@ -21,6 +21,7 @@ mod kept;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize};
 
 use self::clock::{Clock, Time};
@@ -41,25 +42,22 @@ const LONGEST_HEADER_TIME: Duration = Duration::from_hours(24);
 /// The kinds of requests, each with its own limits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Policy {
-    /// A search of items, which gives the ids of the offers.
+    /// A search, which gives the ids of the offers.
     Search,
     /// The offers of a search, a few per request
     /// ([`FETCH_SIZE`](super::client::FETCH_SIZE)).
     Fetch,
-    /// A search of the currency exchange, which gives its offers.
-    Exchange,
 }
 
 impl Policy {
     /// Every policy, in the order of [`Self::index`]: as many limits are kept.
-    const ALL: [Self; 3] = [Self::Search, Self::Fetch, Self::Exchange];
+    const ALL: [Self; 2] = [Self::Search, Self::Fetch];
 
     /// The policy named in `X-Rate-Limit-Policy`.
     fn named(name: &str) -> Option<Self> {
         match name {
             "trade-search-request-limit" => Some(Self::Search),
             "trade-fetch-request-limit" => Some(Self::Fetch),
-            "trade-exchange-request-limit" => Some(Self::Exchange),
             _ => None,
         }
     }
@@ -70,7 +68,6 @@ impl Policy {
         match self {
             Self::Search => 0,
             Self::Fetch => 1,
-            Self::Exchange => 2,
         }
     }
 }
@@ -330,9 +327,22 @@ fn longest_restriction(headers: &LimitHeaders) -> Duration {
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct Known {
     /// The limits of each policy, at its [`Policy::index`].
+    #[serde(deserialize_with = "first_policies")]
     policies: [PolicyLimits; Policy::ALL.len()],
     /// When the last search left, whatever its kind.
     last_search: Option<Time>,
+}
+
+/// The limits of the policies in a file: the first ones, up to v0.6.2 those of the currency
+/// exchange coming after them.
+fn first_policies<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<[PolicyLimits; Policy::ALL.len()], D::Error> {
+    let mut policies = Vec::<PolicyLimits>::deserialize(deserializer)?;
+    policies.truncate(Policy::ALL.len());
+    policies
+        .try_into()
+        .map_err(|_| de::Error::custom("the limits of a policy are missing"))
 }
 
 /// The limits of every policy, and the time of the last search. Outside the tests, only

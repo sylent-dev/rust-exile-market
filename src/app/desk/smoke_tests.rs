@@ -14,9 +14,9 @@ use crate::item::{Item, test_items};
 use crate::language::Language;
 use crate::market::{self, MarketEvent};
 use crate::offers_state::OffersState;
-use crate::trade::offers::fixtures::{every_exchange_offer, every_item_offer};
+use crate::trade::offers::fixtures::{every_currency_offer, every_item_offer};
 use crate::trade::query::{Query, Sellers};
-use crate::trade::search::{Answer, Failure, NextSearch, Outcome, Rest, WaitCause};
+use crate::trade::search::{Answer, Failure, Outcome, Rest, WaitCause};
 
 /// The default width of the window, and the narrowest the player can give it (`main.rs`).
 const WIDTHS: [f32; 2] = [420.0, 360.0];
@@ -43,23 +43,17 @@ fn desk_showing(text: &str) -> Desk {
 /// have and more to fetch.
 fn answer(kind: SearchKind, language: Language) -> Answer {
     let now = Instant::now();
-    let outcome = match kind {
-        SearchKind::Items => Outcome::Items {
-            offers: every_item_offer(language),
+    let offers = match kind {
+        SearchKind::Items => every_item_offer(language),
+        SearchKind::Currency => every_currency_offer(),
+    };
+    Answer {
+        outcome: Outcome::Found {
+            offers,
             total: 1234,
             rest: Rest::new(language, "Q1", &["k"]),
         },
-        SearchKind::Exchange => Outcome::Exchange {
-            offers: every_exchange_offer(),
-            total: 2,
-        },
-    };
-    Answer {
-        outcome,
-        next_search: NextSearch {
-            items: now,
-            exchange: now,
-        },
+        next_search: now,
         unread_limits: crate::trade::UnreadLimits::default(),
     }
 }
@@ -69,10 +63,7 @@ fn failure(outcome: Outcome) -> Answer {
     let later = Instant::now() + Duration::from_mins(5);
     Answer {
         outcome,
-        next_search: NextSearch {
-            items: later,
-            exchange: later,
-        },
+        next_search: later,
         unread_limits: crate::trade::UnreadLimits::default(),
     }
 }
@@ -94,7 +85,7 @@ struct Drawn {
     with_a_tooltip: usize,
     with_a_fixed_price: usize,
     with_offers_of_items: usize,
-    with_offers_of_the_exchange: usize,
+    with_offers_of_a_currency: usize,
     /// The frames whose price block wrote an estimated price, those where it wrote the
     /// dashes of an item to estimate, and those where it wrote the line that asks for a
     /// modifier to be checked.
@@ -194,8 +185,10 @@ impl Scene {
         let check = self.i18n.text(Message::CheckToEstimate);
         drawn.with_a_check_hint += wrote(&check);
         match self.desk.search.offers.state() {
-            OffersState::Items(_) => drawn.with_offers_of_items += 1,
-            OffersState::Exchange { .. } => drawn.with_offers_of_the_exchange += 1,
+            OffersState::Found(items) => match items.search.query {
+                Query::Items(_) => drawn.with_offers_of_items += 1,
+                Query::Currency(_) => drawn.with_offers_of_a_currency += 1,
+            },
             OffersState::Idle
             | OffersState::Searching
             | OffersState::Failed(_)
@@ -271,7 +264,7 @@ impl Scene {
         assert!(matches!(
             (&search.query, self.desk.search_kind()),
             (Query::Items(_), Some(SearchKind::Items))
-                | (Query::Exchange(_), Some(SearchKind::Exchange))
+                | (Query::Currency(_), Some(SearchKind::Currency))
         ));
         let order = self.desk.search.offers.search(search, Instant::now());
         assert!(order.is_some(), "the search is allowed");
@@ -307,16 +300,10 @@ fn draw_the_offers(scene: &mut Scene, ctx: &Context, drawn: &mut Drawn, kind: Se
         scene.draw_each_way(ctx, drawn);
     }
     // No offer at all.
-    let none = match kind {
-        SearchKind::Items => Outcome::Items {
-            offers: Vec::new(),
-            total: 0,
-            rest: Rest::new(interface, "Q2", &[]),
-        },
-        SearchKind::Exchange => Outcome::Exchange {
-            offers: Vec::new(),
-            total: 0,
-        },
+    let none = Outcome::Found {
+        offers: Vec::new(),
+        total: 0,
+        rest: Rest::new(interface, "Q2", &[]),
     };
     scene.search_answered(Answer {
         outcome: none,
@@ -399,7 +386,7 @@ fn draw_every_test_item(interface: Language) {
         drawn.with_offers_of_items
     );
     assert!(
-        drawn.with_offers_of_the_exchange > 0,
+        drawn.with_offers_of_a_currency > 0,
         "an item of the currency exchange among the test items"
     );
     assert!(drawn.with_a_tooltip > items, "{}", drawn.with_a_tooltip);

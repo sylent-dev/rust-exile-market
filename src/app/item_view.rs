@@ -238,8 +238,7 @@ fn shows_no_search(offers: &Offers) -> bool {
     match offers.state() {
         OffersState::Idle => true,
         OffersState::Searching
-        | OffersState::Items(_)
-        | OffersState::Exchange { .. }
+        | OffersState::Found(_)
         | OffersState::Failed(_)
         | OffersState::Limited(_) => false,
     }
@@ -292,12 +291,11 @@ fn shown_estimate<'a>(
     estimate_worth: Option<Worth<'a>>,
 ) -> Result<Estimate<'a>, NoEstimate> {
     let items = match offers.state() {
-        OffersState::Items(items) => items,
+        OffersState::Found(items) => items,
         OffersState::Searching => return Err(NoEstimate::Searching),
-        OffersState::Idle
-        | OffersState::Exchange { .. }
-        | OffersState::Failed(_)
-        | OffersState::Limited(_) => return Err(NoEstimate::NotSearched),
+        OffersState::Idle | OffersState::Failed(_) | OffersState::Limited(_) => {
+            return Err(NoEstimate::NotSearched);
+        }
     };
     let Some(worth) = estimate_worth else {
         return Err(NoEstimate::NotSearched);

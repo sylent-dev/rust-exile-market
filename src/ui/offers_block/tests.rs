@@ -1,9 +1,14 @@
 use super::*;
 use crate::language::Language;
-use crate::offers_state::fixtures::{after, item_search, item_search_among, refusal_kept_until};
-use crate::trade::offers::fixtures::{exchange_offer, item_offer};
+use crate::offers_state::fixtures::{
+    after, currency_search, currency_search_from, item_search, item_search_among,
+    refusal_kept_until,
+};
+use crate::price::Orb;
+use crate::price::offers_floor::OffersFloor;
+use crate::trade::offers::fixtures::{every_currency_offer, item_offer};
 use crate::trade::query::Sellers;
-use crate::trade::search::{Rest, WaitCause};
+use crate::trade::search::{Rest, Search, WaitCause};
 
 #[test]
 fn no_offer_is_said_only_when_none_is_left_to_fetch() {
@@ -56,18 +61,6 @@ fn the_offers_of_items_show_the_chevron_while_some_are_left_and_the_spinner_whil
 
     items.next = NextOffers::NotAwaited;
     assert_eq!(More::of_items(&items), More::None);
-}
-
-#[test]
-fn the_offers_of_the_exchange_show_the_chevron_until_all_are_shown() {
-    let offers = vec![exchange_offer(); 3];
-    let rows = exchange_rows(&offers, None, SystemTime::UNIX_EPOCH);
-
-    let first = List::of_exchange(&rows[..2], &offers, 3, SystemTime::UNIX_EPOCH);
-    let all = List::of_exchange(&rows, &offers, 3, SystemTime::UNIX_EPOCH);
-
-    assert_eq!(first.more, More::Chevron);
-    assert_eq!(all.more, More::None);
 }
 
 #[test]
@@ -128,7 +121,7 @@ fn the_line_before_a_search_says_when_the_hotkey_leaves_the_searches_to_a_click(
     };
     let per_click = "One search per click, within the limits of the trade site.";
     let failed = answered(vec![Outcome::Failed(Failure::Unreachable)]);
-    let found = Outcome::Items {
+    let found = Outcome::Found {
         offers: Vec::new(),
         total: 0,
         rest: Rest::new(Language::English, "Q1", &[]),
@@ -203,13 +196,18 @@ fn a_long_wait_tells_its_own_line_before_a_search_then_gives_way_to_the_usual_on
 
 /// The offers of a search of items among `sellers` that found `total`, none of them fetched.
 fn found_among(sellers: Sellers, total: u64) -> ItemOffers {
+    found_by(item_search_among(sellers), total)
+}
+
+/// The offers `search` found, `total` of them, none shown.
+fn found_by(search: Search, total: u64) -> ItemOffers {
     ItemOffers {
         offers: Vec::new(),
         total,
         first_page: 0,
         rest: Rest::new(Language::English, "Q1", &[]),
         next: NextOffers::NotAwaited,
-        search: Box::new(item_search_among(sellers)),
+        search: Box::new(search),
         searched: SystemTime::UNIX_EPOCH,
     }
 }
@@ -251,8 +249,7 @@ fn a_long_wait_is_told_over_the_list_before_that_no_offer_is_left() {
 #[test]
 fn the_count_says_online_only_when_every_seller_searched_is_online() {
     let i18n = Translator::new(Language::English);
-    let offers = [exchange_offer()];
-    let rows = exchange_rows(&offers, None, SystemTime::UNIX_EPOCH);
+    let rows = currency_rows(&[item_offer(15.0, "chaos")], SystemTime::UNIX_EPOCH);
     let count = |list: &List| head::results_count(&i18n, list);
 
     assert_eq!(
@@ -268,12 +265,7 @@ fn the_count_says_online_only_when_every_seller_searched_is_online() {
         ]
     );
     assert_eq!(
-        count(&List::of_exchange(
-            &rows,
-            &offers,
-            48,
-            SystemTime::UNIX_EPOCH
-        )),
+        count(&List::of_currency(&found_by(currency_search(), 48), &rows)),
         Some("1 of 48 online".to_owned())
     );
     assert_eq!(
@@ -287,50 +279,70 @@ fn the_count_says_online_only_when_every_seller_searched_is_online() {
 }
 
 #[test]
-fn the_offers_of_an_item_whose_level_is_compared_have_the_column_of_the_levels() {
+fn the_columns_follow_what_the_offers_have() {
     let items = found_among(Sellers::default(), 3);
+    let currency = found_by(currency_search(), 3);
+    let rows = currency_rows(&every_currency_offer(), SystemTime::UNIX_EPOCH);
+    let (stacks, gems) = rows.split_at(3);
 
     assert_eq!(
         [
             List::of_items(&items, &[], Some(81)).column_set(),
             List::of_items(&items, &[], None).column_set(),
-            List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH).column_set(),
+            List::of_currency(&currency, &rows).column_set(),
+            List::of_currency(&currency, stacks).column_set(),
+            List::of_currency(&currency, gems).column_set(),
         ],
         [
             ColumnSet::ItemsWithLevels,
             ColumnSet::Items,
-            ColumnSet::Exchange
+            ColumnSet::Stacks,
+            ColumnSet::Stacks,
+            ColumnSet::Items,
         ]
-    );
-    assert!(
-        List::of_items(&items, &[], Some(81))
-            .item_offers()
-            .is_some()
-    );
-    assert!(
-        List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH)
-            .item_offers()
-            .is_none()
     );
 }
 
-/// The player's report of 2026-12-29: a currency has no filter to uncheck.
 #[test]
-fn an_empty_search_of_a_currency_advises_no_filter() {
-    let list = List::of_exchange(&[], &[], 0, SystemTime::UNIX_EPOCH);
-    let messages = |language| {
+fn only_the_rows_of_items_open_a_tooltip() {
+    let items = found_among(Sellers::default(), 3);
+    let currency = found_by(currency_search(), 3);
+
+    assert!(List::of_items(&items, &[], None).item_offers().is_some());
+    assert!(List::of_currency(&currency, &[]).item_offers().is_none());
+}
+
+/// The player's report of 2026-12-29: a currency has no filter to uncheck. Searched from a floor,
+/// it may have offers under it.
+#[test]
+fn an_empty_search_of_a_currency_advises_no_filter_and_tells_its_floor() {
+    let messages = |floor, language| {
+        let none = found_by(currency_search_from(floor), 0);
+        let list = List::of_currency(&none, &[]);
         results_messages(&Translator::new(language), &list, Duration::ZERO)
             .into_iter()
             .map(|(message, _)| message)
             .collect::<Vec<_>>()
     };
+    let floor = Some(OffersFloor {
+        orb: Orb::Chaos,
+        amount: 6.88,
+    });
 
     assert_eq!(
-        messages(Language::English),
+        messages(floor, Language::English),
+        ["No offer online near its price."]
+    );
+    assert_eq!(
+        messages(floor, Language::French),
+        ["Aucune offre en ligne proche de son prix."]
+    );
+    assert_eq!(
+        messages(None, Language::English),
         ["No offer online for this item."]
     );
     assert_eq!(
-        messages(Language::French),
+        messages(None, Language::French),
         ["Aucune offre en ligne pour cet objet."]
     );
 }
@@ -360,13 +372,13 @@ fn a_refused_search_of_a_currency_advises_no_filter() {
         ]
     );
     assert_eq!(
-        english(400, SearchKind::Exchange),
+        english(400, SearchKind::Currency),
         [refused, "If it happens again, report it."]
     );
-    assert_eq!(english(401, SearchKind::Exchange), account);
+    assert_eq!(english(401, SearchKind::Currency), account);
     assert_eq!(english(401, SearchKind::Items), account);
     assert_eq!(
-        lines(Language::French, 401, SearchKind::Exchange),
+        lines(Language::French, 401, SearchKind::Currency),
         [
             "Le site d'échange demande un compte.",
             "Exile Market cherche sans compte. Voyez les offres dans votre navigateur, avec \

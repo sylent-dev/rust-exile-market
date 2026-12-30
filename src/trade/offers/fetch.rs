@@ -80,17 +80,20 @@ struct ApiPrice {
     currency: String,
 }
 
-/// The account of a seller, in `/fetch` and in `/exchange`.
+/// The account of a seller.
 #[derive(Debug, Deserialize)]
-pub(super) struct ApiAccount {
+struct ApiAccount {
     name: Option<String>,
     online: Option<ApiOnline>,
 }
 
-/// Where a seller is online, `null` when offline: its status, `afk` when away.
+/// Where a seller is online, with its status, `afk` when away; `null` or `false` when offline
+/// (answers of 2026-10-26 and of 2026-12-30). `true` was never seen.
 #[derive(Debug, Deserialize)]
-struct ApiOnline {
-    status: Option<String>,
+#[serde(untagged)]
+enum ApiOnline {
+    Somewhere { status: Option<String> },
+    Told(bool),
 }
 
 /// A listed item, as `/fetch` gives it.
@@ -103,6 +106,7 @@ struct ApiItem {
     type_line: String,
     base_type: Option<String>,
     ilvl: Option<u32>,
+    stack_size: Option<u32>,
     #[serde(default)]
     corrupted: bool,
     /// `[Quality]`, `Quality (Attack Modifiers)`…, each with its values, `[["+20%", 1]]`.
@@ -171,7 +175,7 @@ impl ApiFetch {
                 offer
                     .price
                     .as_ref()
-                    .is_none_or(|price| exchange_currencies::shown(&price.currency).is_some())
+                    .is_none_or(|price| exchange_currencies::currency(&price.currency).is_some())
             });
         // A currency the application doesn't know was added to the trade site since the icons
         // were taken: `tools/exchange-icons` takes them again.
@@ -269,6 +273,7 @@ impl ApiListed {
                 name: Some(plain_text(&item.name)).filter(|name| !name.is_empty()),
                 base_type,
                 item_level: item.ilvl.filter(|&level| level > 0),
+                stack_size: item.stack_size,
                 corrupted: item.corrupted,
                 quality,
                 gem_level: item.properties.iter().find_map(ApiProperty::gem_level),
@@ -350,13 +355,15 @@ impl ApiListing {
 }
 
 impl ApiAccount {
-    /// The status of the seller: offline without `online`, away when its status is `afk`,
-    /// online otherwise.
-    pub(super) fn status(&self) -> SellerStatus {
+    /// The status of the seller: offline without `online` or with `false`, away when its status
+    /// is `afk`, online otherwise.
+    fn status(&self) -> SellerStatus {
         match &self.online {
-            None => SellerStatus::Offline,
-            Some(online) if online.status.as_deref() == Some("afk") => SellerStatus::Away,
-            Some(_) => SellerStatus::Online,
+            None | Some(ApiOnline::Told(false)) => SellerStatus::Offline,
+            Some(ApiOnline::Somewhere { status }) if status.as_deref() == Some("afk") => {
+                SellerStatus::Away
+            }
+            Some(ApiOnline::Somewhere { .. } | ApiOnline::Told(true)) => SellerStatus::Online,
         }
     }
 }
