@@ -3,14 +3,14 @@
 //! site arrive (with the tiers of an item copied from the in-game trade), and the offers.
 
 use super::*;
-use crate::item::{Affix, ModifierKind};
+use crate::item::{Affix, CopiedItem, ModifierKind, ParseError};
 use crate::item_names::fixtures::item_names;
 use crate::language::Language;
 use crate::league::LeagueMode;
 use crate::price::fixtures::price_list;
 use crate::price::offers_floor::OffersFloor;
 use crate::price::{Orb, Rates};
-use crate::trade::query::{CurrencyQuery, Query};
+use crate::trade::query::{CurrencyQuery, Query, SearchFilters, SearchKind, Sellers};
 
 fn leagues(ids: &[&str]) -> MarketEvent {
     MarketEvent::Leagues(Leagues::new(ids.iter().map(|&id| League::new(id))))

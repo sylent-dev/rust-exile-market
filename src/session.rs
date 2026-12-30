@@ -4,8 +4,8 @@
 use std::time::{Duration, SystemTime};
 
 use crate::clipboard::ClipboardEvent;
-use crate::game_data::{self, ItemBase, TradeItem, TradeStats};
-use crate::item::{CopiedItem, Item, ItemState, Modifier, ParseError, Rarity, RollsSource};
+use crate::game_data::TradeStats;
+use crate::item::{Item, Rarity};
 use crate::item_names::ItemNames;
 use crate::language::PerLanguage;
 use crate::league::{League, Leagues};
@@ -14,229 +14,14 @@ use crate::market::{Failure, MarketEvent, Source};
 use crate::price::estimate::Worth;
 use crate::price::fixed::{self, FixedPrice, NoFixedPrice};
 use crate::price::{PriceList, Rates};
-use crate::roll_difference::CopiedLines;
-use crate::tier_rolls::TierRolls;
-use crate::trade::currency_offers;
-use crate::trade::link::{self, ItemTarget, TradeTarget};
-use crate::trade::query::{Query, SearchFilters, SearchKind, Sellers};
-use crate::trade::search::Search;
-use crate::trade::stat_filters::LineStats;
 
+mod item_trade;
 mod line_notes;
+mod shown_item;
 
-/// What the parser read from the last item copied in the game.
-#[derive(Debug)]
-pub struct ShownItem {
-    /// For a rare or magic item copied from the in-game trade, with the affixes and tiers found
-    /// from the values of its lines once its base is known.
-    parsed: Result<Item, ParseError>,
-    /// The modifiers of an item copied from the in-game trade as the parser read them, without
-    /// affix, tier nor range: each reading starts from them, when the item is copied and each
-    /// time the names of the trade site arrive (they tell the base of a magic item, and their
-    /// stats the affixes a rune or an implicit allows), and for a unique when the prices arrive
-    /// (they write the ranges of its modifiers).
-    trade_copy: Option<TradeCopy>,
-    /// Its modifier lines, which the offers are compared with; none for an unreadable item.
-    lines: CopiedLines,
-    /// The stat of each modifier line on the trade site, which searches it.
-    line_stats: LineStats,
-    /// The rolls of each line of a prefix or suffix over every tier of its modifier.
-    tiers: TierRolls,
-}
-
-/// The modifiers of an item copied from the in-game trade as the parser read them, by where
-/// their rolls come from.
-#[derive(Debug)]
-enum TradeCopy {
-    /// A rare or magic item, its tiers found from its values in the modifier tables.
-    Values(Vec<Modifier>),
-    /// A unique, its ranges taken from its modifiers in the price database.
-    Prices(Vec<Modifier>),
-}
-
-impl TradeCopy {
-    /// The modifiers of `item` copied from the in-game trade; none for an item copied
-    /// otherwise.
-    fn of(item: &Item) -> Option<Self> {
-        match item.rolls_source() {
-            RollsSource::Values => Some(Self::Values(item.modifiers().to_vec())),
-            RollsSource::Prices => Some(Self::Prices(item.modifiers().to_vec())),
-            RollsSource::Headers | RollsSource::Nowhere => None,
-        }
-    }
-}
-
-/// What the services gave so far, which the lines of an item are read with.
-#[derive(Debug, Clone, Copy)]
-struct ServiceData<'a> {
-    /// The stats of the trade site, once it gave them.
-    trade_stats: Option<&'a TradeStats>,
-    /// The names of the items of the trade site, once it gave them.
-    names: Option<&'a ItemNames>,
-    /// The prices of the league shown known so far.
-    prices: Option<&'a PriceList>,
-}
-
-impl<'a> ServiceData<'a> {
-    /// What the services gave so far, with `prices` only if they are those of `league`, the
-    /// league shown.
-    fn new(
-        trade_stats: Option<&'a TradeStats>,
-        names: Option<&'a ItemNames>,
-        prices: Option<&'a LeaguePrices>,
-        league: Option<&League>,
-    ) -> Self {
-        Self {
-            trade_stats,
-            names,
-            prices: shown_prices(prices, league).map(|prices| &prices.list),
-        }
-    }
-}
-
-impl ShownItem {
-    /// The item `copied`, read with what the services gave so far.
-    fn new(copied: &CopiedItem, service_data: ServiceData) -> Self {
-        // An item that can't be read shows its message in the window.
-        let parsed = Item::parse(copied);
-        match &parsed {
-            Ok(item) => {
-                log::debug!("{item:#?}");
-                for warning in item.warnings() {
-                    log::warn!("A part of a copied item couldn't be read: {warning}");
-                }
-            }
-            Err(error) => log::warn!("A copied item couldn't be read: {error}"),
-        }
-        let trade_copy = parsed.as_ref().ok().and_then(TradeCopy::of);
-        let mut shown = Self {
-            parsed,
-            trade_copy,
-            lines: CopiedLines::default(),
-            line_stats: LineStats::default(),
-            tiers: TierRolls::default(),
-        };
-        shown.read_lines(service_data);
-        shown
-    }
-
-    /// Reads the modifier lines of the item, with the stats of the trade site, and their tiers
-    /// on its base, found among the names of the trade site for a magic item; from their
-    /// values for a rare or magic item copied from the in-game trade, and for a unique copied
-    /// that way their ranges from its modifiers among the prices, from its modifiers as the
-    /// parser read them. True when its modifiers changed shape (the lines of a hybrid joined
-    /// once the names tell the base of a magic item): the keys of their filters moved.
-    fn read_lines(&mut self, service_data: ServiceData) -> bool {
-        let trade = service_data.trade_stats;
-        let Ok(item) = &mut self.parsed else {
-            return false;
-        };
-        let base_type = link::target(item, service_data.names, None)
-            .and_then(|target| target.base_type())
-            .map(str::to_owned);
-        let mut reshaped = false;
-        if let Some(trade_copy) = &self.trade_copy {
-            let modifiers = match (trade_copy, &base_type) {
-                (TradeCopy::Prices(copied), _) => unique_rolls(item, copied, service_data),
-                (TradeCopy::Values(copied), Some(base_type)) => {
-                    value_tiers(item, copied, base_type, trade)
-                }
-                // A magic item before the names of the trade site tell its base.
-                (TradeCopy::Values(copied), None) => copied.clone(),
-            };
-            reshaped = shape(item.modifiers()) != shape(&modifiers);
-            item.set_modifiers(modifiers);
-        }
-        self.line_stats = LineStats::new(item, item.modifiers(), trade);
-        self.lines = CopiedLines::new(item.language(), item.modifiers(), &self.line_stats, trade);
-        self.tiers = TierRolls::new(
-            item.language(),
-            item.modifiers(),
-            base_type.as_deref(),
-            item.item_level(),
-        );
-        reshaped
-    }
-
-    /// The number of lines of each of its modifiers, none for an item that can't be read: the
-    /// filters of its lines are kept by their places.
-    #[must_use]
-    pub fn shape(&self) -> Vec<usize> {
-        self.parsed
-            .as_ref()
-            .map(|item| shape(item.modifiers()))
-            .unwrap_or_default()
-    }
-
-    /// The item read from its copy, or why it can't be read.
-    pub fn parsed(&self) -> Result<&Item, ParseError> {
-        self.parsed.as_ref().map_err(|&error| error)
-    }
-
-    /// Its modifier lines, which the offers are compared with.
-    #[must_use]
-    pub fn lines(&self) -> &CopiedLines {
-        &self.lines
-    }
-
-    /// The stat of each of its modifier lines on the trade site.
-    #[must_use]
-    pub fn line_stats(&self) -> &LineStats {
-        &self.line_stats
-    }
-
-    /// The rolls of each line of a prefix or suffix over every tier of its modifier.
-    #[must_use]
-    pub fn tiers(&self) -> &TierRolls {
-        &self.tiers
-    }
-}
-
-/// The modifiers `copied` of `item`, a rare or magic item copied from the in-game trade whose
-/// base is `base_type`, with the tiers found from their values in the modifier tables, the
-/// stats of the trade site `trade` telling the affixes its runes and implicits allow.
-fn value_tiers(
-    item: &Item,
-    copied: &[Modifier],
-    base_type: &str,
-    trade: Option<&TradeStats>,
-) -> Vec<Modifier> {
-    // The runes and the implicits, which tell the room, are never read again.
-    let stats = LineStats::new(item, copied, trade);
-    let trade_item = TradeItem {
-        base: ItemBase {
-            language: item.language(),
-            base_type,
-            item_level: item.item_level(),
-        },
-        limits: stats.affix_limits(item),
-        is_sanctified: item.has_state(ItemState::Sanctified),
-    };
-    game_data::with_trade_tiers(&trade_item, copied)
-}
-
-/// The modifiers `copied` of `item`, a unique copied from the in-game trade, with the ranges of
-/// its modifiers and of those of its base among the prices of `service_data`, found by its
-/// English name (through the names of the trade site for a French copy); as copied while they
-/// don't hold it.
-fn unique_rolls(item: &Item, copied: &[Modifier], service_data: ServiceData) -> Vec<Modifier> {
-    let price = fixed::price_of(item, service_data.prices, service_data.names);
-    match price {
-        Ok(FixedPrice::Unique(unique)) => game_data::with_unique_rolls(
-            item.language(),
-            copied,
-            &unique.modifiers,
-            service_data.trade_stats,
-        ),
-        Ok(FixedPrice::Currency(_) | FixedPrice::Uniques(_))
-        | Err(
-            NoFixedPrice::NotFixedName
-            | NoFixedPrice::PricesUnknown
-            | NoFixedPrice::NotPriced
-            | NoFixedPrice::NamesUnknown,
-        ) => copied.to_vec(),
-    }
-}
+pub use item_trade::ItemTrade;
+use shown_item::ServiceData;
+pub use shown_item::ShownItem;
 
 /// `prices` are those of `league`, the league shown.
 fn is_of_league(prices: &PriceList, league: Option<&League>) -> bool {
@@ -250,14 +35,6 @@ fn shown_prices<'a>(
     league: Option<&League>,
 ) -> Option<&'a LeaguePrices> {
     prices.filter(|prices| is_of_league(&prices.list, league))
-}
-
-/// The number of lines of each modifier: the filter of a line is kept by its place.
-fn shape(modifiers: &[Modifier]) -> Vec<usize> {
-    modifiers
-        .iter()
-        .map(|modifier| modifier.lines.len())
-        .collect()
 }
 
 /// What the window shows of the leagues, the prices, the names of the trade site and the
@@ -466,7 +243,7 @@ impl Session {
                 let shown = ShownItem::new(&copied, service_data);
                 if let Ok(item) = shown.parsed() {
                     self.log_price(item);
-                    line_notes::write_to_log(item, service_data.trade_stats);
+                    line_notes::write_to_log(item, self.trade_stats.as_ref());
                 }
                 self.item = Some(shown);
             }
@@ -548,17 +325,12 @@ impl Session {
     /// for the questions the window asks of it at each frame.
     #[must_use]
     pub fn trade<'a>(&'a self, item: &'a Item) -> ItemTrade<'a> {
-        let prices = self.league_prices();
-        ItemTrade {
+        ItemTrade::new(
             item,
-            league: self.league.as_ref(),
-            prices,
-            target: link::target(
-                item,
-                self.item_names.as_ref(),
-                prices.map(|prices| &prices.list),
-            ),
-        }
+            self.league.as_ref(),
+            self.league_prices(),
+            self.item_names.as_ref(),
+        )
     }
 
     /// The prices of the league shown, complete or still downloading.
@@ -611,118 +383,6 @@ impl Session {
     #[must_use]
     pub fn is_clipboard_readable(&self) -> bool {
         self.is_clipboard_readable
-    }
-}
-
-/// What the trade site can do with an item in the league shown ([`Session::trade`]).
-#[derive(Debug)]
-pub struct ItemTrade<'a> {
-    item: &'a Item,
-    /// None before the leagues arrive at the first session.
-    league: Option<&'a League>,
-    /// The prices of that league, complete or still downloading.
-    prices: Option<&'a LeaguePrices>,
-    /// What its search looks for; none for a magic item whose base type isn't known yet.
-    target: Option<TradeTarget<'a>>,
-}
-
-impl<'a> ItemTrade<'a> {
-    /// The item asked about.
-    #[must_use]
-    pub fn item(&self) -> &'a Item {
-        self.item
-    }
-
-    /// The base type of the item among its filters, which its search looks for unless the
-    /// player unchecks it: for a rare, magic or normal item, or a jewel; none for a magic item
-    /// whose base type isn't known yet.
-    #[must_use]
-    pub fn filtered_base_type(&self) -> Option<&'a str> {
-        if !self.item.rarity().has_item_filters() {
-            return None;
-        }
-        self.target.as_ref()?.base_type()
-    }
-
-    /// The search for the item on the trade site with its `filters`, among `sellers`, or for an
-    /// item of the currency exchange, which has neither, that of its offers
-    /// ([`Self::currency_search`]), which may have none; none before the league is known, and
-    /// for an unidentified unique, which is identified to be searched.
-    #[must_use]
-    pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
-        let (league, target) = self.search_parts()?;
-        match target {
-            TradeTarget::Exchange { id } => self.currency_search(league, id),
-            TradeTarget::Items(target) => Some(Search {
-                language: self.item.language(),
-                league: league.clone(),
-                query: Query::Items(link::query(self.item, target, filters, sellers)),
-            }),
-        }
-    }
-
-    /// The kind of the search of the item, without its filters; none when it has no search
-    /// ([`Self::search`]).
-    #[must_use]
-    pub fn search_kind(&self) -> Option<SearchKind> {
-        let (league, target) = self.search_parts()?;
-        match target {
-            TradeTarget::Exchange { id } => Some(self.currency_search(league, id)?.query.kind()),
-            TradeTarget::Items(_) => Some(SearchKind::Items),
-        }
-    }
-
-    /// The search in `league` of the offers of the item of the currency exchange `id`
-    /// ([`currency_offers::search`]): once its price is downloaded, or all the prices without
-    /// one for it. Before, its cheapest offers, bait most often, would come first.
-    fn currency_search(&self, league: &League, id: &str) -> Option<Search> {
-        let LeaguePrices { list, downloading } = self.prices?;
-        if downloading.is_some() && list.currency(id).is_none() {
-            return None;
-        }
-        currency_offers::search(league, id, list)
-    }
-
-    /// The link of the search for the item can be opened: the league and its target known.
-    #[must_use]
-    pub fn is_tradable(&self) -> bool {
-        self.link_parts().is_some()
-    }
-
-    /// An unidentified unique, whose offers are searched once it is identified.
-    #[must_use]
-    pub fn must_identify(&self) -> bool {
-        matches!(
-            self.target,
-            Some(TradeTarget::Items(ItemTarget::UnidentifiedUnique { .. }))
-        )
-    }
-
-    /// The link of the search for the item on the trade site with its `filters`, among
-    /// `sellers`, or of the page of an item of the currency exchange, which has neither; none
-    /// before the league is known.
-    #[must_use]
-    pub fn url(&self, filters: SearchFilters, sellers: Sellers) -> Option<String> {
-        let (league, target) = self.link_parts()?;
-        let language = self.item.language();
-        Some(match target {
-            TradeTarget::Exchange { id } => link::exchange_url(language, league, id),
-            TradeTarget::Items(target) => {
-                let query = Query::Items(link::query(self.item, target, filters, sellers));
-                link::url(language, league, &query)
-            }
-        })
-    }
-
-    /// The league and the target of the link of the item, once both are known.
-    fn link_parts(&self) -> Option<(&'a League, &TradeTarget<'a>)> {
-        Some((self.league?, self.target.as_ref()?))
-    }
-
-    /// The league and the target of the search of the item: those of its link, but for an
-    /// unidentified unique, which is identified to be searched.
-    fn search_parts(&self) -> Option<(&'a League, &TradeTarget<'a>)> {
-        self.link_parts().filter(|_| !self.must_identify())
     }
 }
 
