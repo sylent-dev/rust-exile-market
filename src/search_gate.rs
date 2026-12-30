@@ -1,9 +1,9 @@
 //! The gate of the searches on the trade site: one order at a time, the waiting time before the
-//! next search, and whether the price-check hotkey may search by itself. It applies to every
-//! item and to both ways of asking, a click or the hotkey; the offers each search found are kept
-//! with the item that asked for them ([`crate::offers_state`]).
+//! next search, and whether the price-check hotkey may search by itself. It applies to every item,
+//! to every currency of the market and to both ways of asking, a click or the hotkey; the offers
+//! each search found are kept with the item or the currency that asked ([`crate::offers_state`]).
 //!
-//! No order is sent while the answer of the previous one hasn't come, so that one item at most
+//! No order is sent while the answer of the previous one hasn't come, so that one of them at most
 //! awaits an answer: the next answer is its own, wherever the player went meanwhile.
 
 use std::time::{Duration, Instant, SystemTime};
@@ -199,8 +199,8 @@ impl SearchGate {
     }
 
     /// Takes in the answer of the last order, received at `now`, and gives it to the one of
-    /// `offers`, those of every item remembered, that awaits it: none when they were forgotten
-    /// since, their league changed or their item too old.
+    /// `offers`, those of every item remembered and of every currency of the market, that awaits
+    /// it: none when they were forgotten since, their league changed or their item too old.
     pub fn apply<'a>(
         &mut self,
         answer: Answer,

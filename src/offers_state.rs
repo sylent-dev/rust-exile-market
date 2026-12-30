@@ -1,7 +1,7 @@
-//! The offers of the trade site for one item: its search, asked by a click or by the price-check
-//! hotkey, and what its answer gave. They are remembered with their item, whose answer comes to
-//! it even once the player went to another one; the orders and the waiting time before the next
-//! search, which apply to every item, are in [`crate::search_gate`].
+//! The offers of the trade site for one item, or one currency of the market: its search, asked by
+//! a click or by the price-check hotkey, and what its answer gave. They are remembered with it, and
+//! the answer comes to it even once the player went to another one; the orders and the waiting time
+//! before the next search, which apply to all of them, are in [`crate::search_gate`].
 
 use std::time::SystemTime;
 

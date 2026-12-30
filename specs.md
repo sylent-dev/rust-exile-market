@@ -188,10 +188,10 @@ On Linux and Windows. None on macOS, on standby: the game has a client there sin
 
 ### Window layout
 
-From the top: the title bar, the band of the warnings when there are any, the item, the price and the offers in one column, and the status bar. The wider layouts are step 25 of the [roadmap](roadmap.md).
+From the top: the title bar, the band of the warnings when there are any, the band of the tabs, the content of the one shown in one column, and the status bar. The wider layouts are step 25 of the [roadmap](roadmap.md).
 
 - **Title bar**, in place of the one of the system: the emblem, the league block, then on the right the icons Report a bug, Settings, Minimize and Close. No Maximize, which a narrow window doesn't need. Its empty space moves the window, whose edges still resize it.
-  - **The emblem** goes back to the item from any screen, like the logo of a site to its home page, and closes the list of the leagues. Its tooltip: "Home".
+  - **The emblem** goes back to the tabs from any screen, like the logo of a site to its home page, and closes the list of the leagues. Its tooltip: "Home".
   - **The gear** opens and closes the [settings](#settings), **the bug** the [bug report](#bug-report).
 - **League block**: the name of the league on the color of its mode, blue for softcore, red for hardcore, the only sign of the mode on screen. Its tooltip says it: "Softcore · Change the league".
   - **The names**: a hardcore league goes without its "HC " prefix, and both permanent leagues read "Standard".
@@ -254,7 +254,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 - **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in their category too. Its ground is slightly orange, since it isn't a category of the game (owner, 2026-12-29).
 - **The categories**: Currency, the most looked at, then the others from A to Z in the language of the player (owner, 2026-12-29): Abyss, Atziri's Temple, Breach, Conquerors, Delirium, Essences, Expedition (with Verisium), Fragments, Idols, Lineage Gems, Ritual, Runes, Soul Cores and Uncut Gems.
 - **The title of a category**: its name, the number of its currencies and its chevron, on one gray out of two, without any image (owner, 2026-12-30: the two grays are enough).
-- **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked (owner, 2026-12-29).
+- **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked, as near as the list allows (owner, 2026-12-29).
 - **A category open** shows its currencies from the most exchanged, without a sort menu: the units exchanged in the last hour, at the median price of the last 7 days, so that one wrong price moves no row (owner, 2026-12-29). The rows keep their place when the prices refresh, until it is opened again, so that none moves under a click (owner, 2026-12-29); the results of a search too, until the text changes (owner, 2026-12-30).
 - **The search**, "Search a currency or a category", a flat band as wide as the window, looks in every category, and its results take the place of the list. It finds a name whatever the accents, the case and the punctuation ("jewellers" finds the Jeweller's Orbs), but two words that a hyphen or a French apostrophe separates are typed apart: "uul netol", not "uulnetol".
   - **Their order**: the names that start with the text typed, then those with a word that does, then the others, a name found in the other language among them, each from the most exchanged.

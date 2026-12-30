@@ -28,7 +28,7 @@ Les textes cités sont ceux de l'interface en français.
 ## Les tests
 
 1. **Une catégorie s'ouvre** : dans l'onglet **Marché**, clique sur **Essences**, puis sur le titre d'une autre catégorie, puis encore sur ce titre pour la replier.
-   ✅ Le titre cliqué glisse jusque sous la recherche, ses lignes montent l'une après l'autre, la catégorie quittée se replie ; le tout en une demi-seconde, sans saccade ni saut à la fin. Repliée, son titre redescend là où tu l'avais cliqué.
+   ✅ Le titre cliqué glisse jusque sous la recherche, ses lignes montent l'une après l'autre, la catégorie quittée se replie ; le tout en une demi-seconde, sans saccade ni saut à la fin. Repliée, son titre revient à sa place dans la liste, au plus près de là où tu l'avais cliqué.
    Réduis la fenêtre à sa hauteur minimale, descends tout en bas et ouvre la dernière catégorie.
    ✅ Son titre monte aussi tout en haut, et y reste.
 
@@ -36,7 +36,7 @@ Les textes cités sont ceux de l'interface en français.
    ✅ La ligne reste sous le pointeur et ses barres montent. Sous les barres, la date et le prix suivent celle qui est survolée. En défilant, le titre de la catégorie puis celui de la monnaie restent en haut.
 
 3. **Ses offres, la première vraie recherche** : dans **Populaire**, déplie l'**Orbe du chaos** et clique sur la loupe. Sans attendre la réponse, déplie l'**Orbe divin**, attends trois secondes, puis reviens à l'Orbe du chaos.
-   ✅ Aucune offre sous l'Orbe divin ; sous l'Orbe du chaos, ses offres, « 10 sur … en ligne », chacune à la moitié du prix de la ligne au moins, la plupart en Orbes exaltés. Le journal dit `Trade site: … offers found (Chaos Orb from … exalted)`.
+   ✅ Aucune offre sous l'Orbe divin ; sous l'Orbe du chaos, ses offres, « 10 sur … en ligne », la plupart en Orbes exaltés. Le journal dit `Trade site: … offers found (Chaos Orb from … exalted)`, et aucune offre n'est sous le nombre écrit après `from`.
    Clique sur le double chevron sous les offres.
    ✅ D'autres offres s'ajoutent dessous, dix au plus.
    Une fois le compte à rebours fini, cherche aussi les offres de l'**Orbe divin**.
@@ -47,7 +47,7 @@ Les textes cités sont ceux de l'interface en français.
    Clique sur **Vider l'historique**, puis sur **Annuler**.
    ✅ Les deux objets reviennent.
    Retourne sur l'onglet **Marché** et clique sur le bug de la barre de titre.
-   ✅ La case « Joindre l'objet affiché : … » n'est pas cochée.
+   ✅ La case « Joindre l'objet : … » n'est pas cochée.
 
 5. **Test libre** : la recherche du marché, l'interface en anglais, une fenêtre étroite, une gemme de lignée, tes propres scénarios.
    ✅ Rien d'étrange : note tout ce qui te surprend.
