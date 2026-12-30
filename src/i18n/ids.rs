@@ -270,8 +270,9 @@ messages! {
     OffersNone => "offers-none",
     OffersNoneOnline => "offers-none-online",
     OffersNoneHint => "offers-none-hint",
-    /// No offer of a currency, which has no filter.
+    /// No offer of a currency, which has no filter, searched at any price.
     OffersNoneCurrency => "offers-none-currency",
+    /// The same, searched from a floor of its price.
     OffersNoneNearPrice => "offers-none-near-price",
     OffersUnreachable => "offers-unreachable",
     /// The trade site turned the search down with an error.

@@ -17,9 +17,9 @@ pub struct OffersFloor {
 }
 
 /// The floor of the offers of one unit of `currency`, whose price is among `prices`: half the
-/// lower of its price and its usual one, in the orb that one reads best in. A price wrong for an
-/// hour is most often too high, and half of it would hide the honest offers: 29 to 61 of 630
-/// currencies stood at twice their usual price or more on 2026-12-30
+/// lower of its price and its usual one, in the orb that one reads best in. Half a price
+/// too high for an hour would hide the honest offers: 29 to 61 of 630 currencies stood at twice
+/// their usual price or more on 2026-12-30. Half a price too low only lets cheaper offers through
 /// (`docs/trade-site-usage.md`).
 #[must_use]
 pub fn offers_floor(prices: &PriceList, currency: &CurrencyPrice) -> OffersFloor {

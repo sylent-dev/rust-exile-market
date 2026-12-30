@@ -504,23 +504,6 @@ fn a_currency_is_searched_among_the_items_in_one_orb_from_its_floor() {
     assert_eq!(query(None).sellers(), Sellers::InPerson);
 }
 
-/// JSON writes a number that isn't finite `null`, which the trade site would refuse.
-#[test]
-fn a_floor_that_isnt_a_number_is_left_out_of_the_search() {
-    let query = CurrencyQuery {
-        name: "Divine Orb".to_owned(),
-        floor: Some(OffersFloor {
-            orb: Orb::Chaos,
-            amount: f64::INFINITY,
-        }),
-    };
-
-    assert_eq!(
-        query.to_json()["query"]["filters"]["trade_filters"]["filters"]["price"],
-        json!({ "option": "chaos" })
-    );
-}
-
 #[test]
 fn a_search_compares_the_item_by_a_filter_that_rules_out_items_of_its_base() {
     use RulesOut::{Nothing, OfTheBase, OfTheLeague};

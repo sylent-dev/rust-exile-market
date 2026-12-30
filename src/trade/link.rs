@@ -74,7 +74,8 @@ pub fn target<'a>(
 /// The id on the currency exchange of the item named `name` in `language`: that of the `names` of
 /// the trade site, from which a lineage gem is missing since Path of Exile 2 1.0, even priced.
 /// Until they are downloaded, that of the names embedded with the icons, then of the `prices`, in
-/// English only, for an item added since.
+/// English only, for an item added since: copied in French, or before its price is downloaded,
+/// nothing tells it from an item missing from the exchange, and it is searched as one.
 fn exchange_id<'a>(
     language: Language,
     name: &str,

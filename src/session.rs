@@ -646,8 +646,8 @@ impl<'a> ItemTrade<'a> {
 
     /// The search for the item on the trade site with its `filters`, among `sellers`, or for an
     /// item of the currency exchange, which has neither, that of its offers
-    /// ([`Self::currency_search`]); none before the league is known, and for an unidentified
-    /// unique, which is identified to be searched.
+    /// ([`Self::currency_search`]), which may have none; none before the league is known, and
+    /// for an unidentified unique, which is identified to be searched.
     #[must_use]
     pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
         let (league, target) = self.search_parts()?;

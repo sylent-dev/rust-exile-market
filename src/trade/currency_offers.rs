@@ -28,7 +28,8 @@ pub fn search(league: &League, id: &str, prices: &PriceList) -> Option<Search> {
     let name = searched_name(id, prices)?.to_owned();
     let floor = prices
         .currency(id)
-        .map(|currency| offers_floor(prices, currency));
+        .map(|currency| offers_floor(prices, currency))
+        .filter(|floor| floor.amount.is_finite());
     Some(Search {
         language: Language::English,
         league: league.clone(),
@@ -92,6 +93,13 @@ mod tests {
                 floor: None,
             })
         );
+    }
+
+    /// Neither in one orb, nor "near its price": JSON would write such a floor `null`.
+    #[test]
+    fn a_currency_whose_price_isnt_a_number_is_searched_at_any_price() {
+        let prices = price_list(&[("divine", f64::INFINITY)]);
+        assert_eq!(query("divine", &prices).expect("a search").floor, None);
     }
 
     #[test]

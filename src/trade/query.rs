@@ -486,8 +486,7 @@ impl CurrencyQuery {
     pub fn to_json(&self) -> Value {
         let mut query = json!({ "status": CURRENCY_SELLERS.status(), "type": self.name });
         if let Some(OffersFloor { orb, amount }) = self.floor {
-            let mut price = limits(Some(amount), None);
-            price.insert("option".to_owned(), json!(orb.id()));
+            let price = json!({ "option": orb.id(), "min": amount });
             query["filters"] = json!({ "trade_filters": { "filters": { "price": price } } });
         }
         json!({ "query": query, "sort": { "price": "asc" } })

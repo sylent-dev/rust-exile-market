@@ -33,7 +33,8 @@ use crate::logging;
 
 /// Changed with the shape of [`Kept`], and with the order of the policies in it: a file of
 /// another version is ignored, its limits forgotten. A shape that reads the files of this
-/// version too keeps it.
+/// version too keeps it; a third policy takes a new one, a file written up to v0.6.2 holding the
+/// limits of the currency exchange in its place.
 const VERSION: u32 = 1;
 /// The file of the limits in the cache directory.
 const KEPT_FILE: &str = "trade-limits.json";

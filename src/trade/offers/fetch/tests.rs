@@ -772,6 +772,28 @@ fn an_offer_of_a_currency_tells_the_size_of_its_stack_and_an_uncut_gem_has_none(
     assert!(offers.iter().all(|offer| offer.item.item_level.is_none()));
 }
 
+/// Each form in the answers kept, but for `true`, never seen.
+#[test]
+fn the_status_of_a_seller_is_read_in_each_form() {
+    for (account, expected) in [
+        ("{}", SellerStatus::Offline),
+        (r#"{"online": null}"#, SellerStatus::Offline),
+        (r#"{"online": false}"#, SellerStatus::Offline),
+        (r#"{"online": true}"#, SellerStatus::Online),
+        (
+            r#"{"online": {"league": "Standard"}}"#,
+            SellerStatus::Online,
+        ),
+        (
+            r#"{"online": {"league": "Standard", "status": "afk"}}"#,
+            SellerStatus::Away,
+        ),
+    ] {
+        let read: ApiAccount = serde_json::from_str(account).expect("read");
+        assert_eq!(read.status(), expected, "{account}");
+    }
+}
+
 /// The code review of the offers of the currencies: `false` where the other answers have `null`.
 #[test]
 fn an_offer_whose_seller_isnt_online_is_read() {

@@ -88,12 +88,12 @@ struct ApiAccount {
 }
 
 /// Where a seller is online, with its status, `afk` when away; `null` or `false` when offline
-/// (answers of 2026-10-26 and of 2026-12-30).
+/// (answers of 2026-10-26 and of 2026-12-30). `true` was never seen.
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
 enum ApiOnline {
     Somewhere { status: Option<String> },
-    Flag(bool),
+    Told(bool),
 }
 
 /// A listed item, as `/fetch` gives it.
@@ -355,15 +355,15 @@ impl ApiListing {
 }
 
 impl ApiAccount {
-    /// The status of the seller: offline without `online`, away when its status is `afk`,
-    /// online otherwise.
+    /// The status of the seller: offline without `online` or with `false`, away when its status
+    /// is `afk`, online otherwise.
     fn status(&self) -> SellerStatus {
         match &self.online {
-            None | Some(ApiOnline::Flag(false)) => SellerStatus::Offline,
+            None | Some(ApiOnline::Told(false)) => SellerStatus::Offline,
             Some(ApiOnline::Somewhere { status }) if status.as_deref() == Some("afk") => {
                 SellerStatus::Away
             }
-            Some(ApiOnline::Somewhere { .. } | ApiOnline::Flag(true)) => SellerStatus::Online,
+            Some(ApiOnline::Somewhere { .. } | ApiOnline::Told(true)) => SellerStatus::Online,
         }
     }
 }

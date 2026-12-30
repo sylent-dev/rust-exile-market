@@ -208,6 +208,13 @@ fn a_new_english_item_of_the_exchange_is_found_in_the_prices_without_the_names()
         target(&orb, None, Some(&prices)),
         Some(TradeTarget::Exchange { id: "new-orb" })
     );
+    // Before its price is downloaded, nothing tells it from an item missing from the exchange.
+    assert_eq!(
+        target(&orb, None, None),
+        Some(TradeTarget::Items(ItemTarget::Base {
+            base_type: "New Orb"
+        }))
+    );
 }
 
 #[test]
@@ -217,7 +224,7 @@ fn the_exalted_orb_is_paid_in_divine_orbs_on_its_exchange_page() {
 }
 
 /// At the first launch, before the names of the trade site are downloaded: those embedded with
-/// the icons tell the items of the exchange, but for a lineage gem, which left it.
+/// the icons tell the items of the exchange, but for a lineage gem, which left it, even priced.
 #[test]
 fn an_item_of_the_exchange_is_known_before_the_names_and_the_prices() {
     let french = parse(include_str!("../../item/test-items/fr-currency-stack.txt"));
@@ -234,6 +241,14 @@ fn an_item_of_the_exchange_is_known_before_the_names_and_the_prices() {
         target(&gem, None, None),
         Some(TradeTarget::Items(ItemTarget::Base {
             base_type: "Détermination de Garukhan"
+        }))
+    );
+    let prices = prices_of("Garukhan's Resolve", "garukhans-resolve");
+    let gem = parse("Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve");
+    assert_eq!(
+        target(&gem, None, Some(&prices)),
+        Some(TradeTarget::Items(ItemTarget::Base {
+            base_type: "Garukhan's Resolve"
         }))
     );
 }

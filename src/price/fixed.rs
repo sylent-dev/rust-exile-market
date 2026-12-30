@@ -1,7 +1,7 @@
 //! The price of a copied item among the prices of the price database. For now, the
-//! fixed-name items: the items of the currency exchange and the uniques, found by their
-//! English name, or, for an item copied in French, through the names of the trade site, then, for
-//! an item of the currency exchange, those embedded with the icons.
+//! fixed-name items: the items of the currency exchange, found by their id, which the names of
+//! the trade site give in both languages, then those embedded with the icons; and the uniques,
+//! found by their English name, through the names of the trade site when copied in French.
 
 use crate::exchange_currencies;
 use crate::item::{Item, Rarity};
@@ -63,19 +63,18 @@ pub fn price_of<'a>(
         // The lineage support gems are gems of the currency exchange; the other gems aren't
         // found there.
         (Rarity::Currency | Rarity::Gem, _) => {
-            let currency = match language {
-                // The price database has the English names of the trade site.
-                Language::English => prices.currency_named(name),
-                Language::French => {
-                    let listed = names.and_then(|names| names.exchange_id(language, name));
-                    // An item the trade site no longer lists, but the game still has, or any of
-                    // them before the names of the trade site are downloaded.
-                    let embedded = || Some(exchange_currencies::named(language, name)?.id.as_str());
-                    let Some(id) = listed.or_else(embedded) else {
-                        known_names()?;
-                        return Err(NoFixedPrice::NotPriced);
-                    };
-                    prices.currency(id)
+            let listed = names.and_then(|names| names.exchange_id(language, name));
+            // An item the trade site no longer lists, but the game still has, or any of them
+            // before the names of the trade site are downloaded.
+            let embedded = || Some(exchange_currencies::named(language, name)?.id.as_str());
+            let currency = match (listed.or_else(embedded), language) {
+                // Never by its name first: the price database may have another one.
+                (Some(id), _) => prices.currency(id),
+                // Added since the icons were taken: the price database has its English name.
+                (None, Language::English) => prices.currency_named(name),
+                (None, Language::French) => {
+                    known_names()?;
+                    None
                 }
             };
             currency
@@ -226,6 +225,29 @@ mod tests {
 
         assert_eq!(found(orb, None), ok("divine"));
         assert_eq!(found(unique, None), ok("Grand Spectrum"));
+    }
+
+    /// The Rune of Liberation of the trade site, which the price database named Rune of Acrobatics
+    /// on 2026-12-30.
+    #[test]
+    fn an_english_item_the_price_database_names_otherwise_is_found_by_its_id() {
+        let mut prices = prices();
+        prices.currencies = vec![
+            currency("Rune of Acrobatics", "rune-of-acrobatics", 22.5),
+            currency("New Orb", "new-orb", 10.0),
+        ];
+        let copied = |name| format!("Item Class: Augment\nRarity: Currency\n{name}");
+        let found = |name, names| found_in(&prices, &copied(name), names);
+        let names = item_names();
+
+        assert_eq!(found("Rune of Liberation", None), ok("rune-of-acrobatics"));
+        assert_eq!(
+            found("Rune of Liberation", Some(&names)),
+            ok("rune-of-acrobatics")
+        );
+        // Added since the icons were taken: the price database alone knows it.
+        assert_eq!(found("New Orb", None), ok("new-orb"));
+        assert_eq!(found("Newer Orb", None), Err(NoFixedPrice::NotPriced));
     }
 
     #[test]
