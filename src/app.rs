@@ -23,6 +23,7 @@ use crate::filters::Window;
 use crate::game_window::{self, GameWindowWatch};
 use crate::hotkey::PriceCheckHotkey;
 use crate::i18n::{DOWNLOAD_QUOTE_COUNT, Message, Translator};
+use crate::item::CopiedItem;
 use crate::league::League;
 use crate::market::MarketWatch;
 use crate::session::{LeagueChange, PricesState};
@@ -192,11 +193,11 @@ impl ExileMarketApp {
     /// The bug report of what the window shows now: the summary, the log of this session or of
     /// the previous one after a crash, and the item shown, joined by default.
     fn new_bug_report(&self) -> Report {
-        let copied = self.desk.last_copied();
+        let copied = self.desk.copied();
         let session = self.desk.session();
         let facts = Facts {
             interface: self.i18n.language(),
-            items: copied.map(|copied| copied.copied().language()),
+            items: copied.map(CopiedItem::language),
             league: session.league(),
             always_on_top: self.settings.always_on_top(),
             game: crate::WORKS_WITH_THE_GAME.then(|| GameOnlySettings {
@@ -208,9 +209,10 @@ impl ExileMarketApp {
             unread_limits: self.desk.unread_limits(),
         };
         let item = copied.map(|copied| JoinedItem {
-            text: copied.copied().text().to_owned(),
-            name: copied
-                .item()
+            text: copied.text().to_owned(),
+            name: self
+                .desk
+                .shown_item()
                 .map(|item| item.name().unwrap_or(item.base_type()).to_owned()),
         });
         Report::read(&facts, item)

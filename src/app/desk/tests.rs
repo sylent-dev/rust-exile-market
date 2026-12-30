@@ -116,7 +116,7 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
         let mut desk = Desk::new(Some(League::new("Standard")));
 
         desk.take_in(copied(&first), Instant::now(), SystemTime::now());
-        assert!(desk.last_copied().and_then(HistoryItem::item).is_some());
+        assert!(desk.shown_item().is_some());
         filters(&mut desk).set(life, filter(true, "25"));
         desk.take_in(copied(&second), Instant::now(), SystemTime::now());
         let on_second = filters(&mut desk).get(life, by_default);
@@ -129,12 +129,43 @@ fn an_item_copied_again_after_another_comes_back_with_its_filters() {
             filter(true, "25"),
             "{hotkey:?}"
         );
-        assert_eq!(desk.last_copied().map(HistoryItem::copied), Some(&first));
+        assert_eq!(desk.copied(), Some(&first));
         assert!(
             desk.take_scroll_to_top(),
             "{hotkey:?}: back to its name and its price"
         );
     }
+}
+
+/// Its message takes the place of the item copied before it, whose blocks come back with the next
+/// copy; the bug report joins its text.
+#[test]
+fn an_item_that_cant_be_read_has_its_message_and_starts_no_search() {
+    let broken = CopiedItem::from_text("Item Class: Rings\nWoe Loop").expect("an item");
+    let now = Instant::now();
+    let mut player = Player::new();
+    let _ = player.ctrl_c(&rare_ring("Doom Band"), now);
+
+    assert_eq!(player.press(&broken, now), None);
+
+    assert_eq!(player.desk.copied(), Some(&broken));
+    assert!(player.desk.shown_item().is_none());
+    assert!(player.clicked_search().is_none());
+    assert_eq!(
+        drawn_texts(&mut player.desk),
+        [
+            "This item couldn't be read.",
+            "Copy it again, or copy another item."
+        ]
+    );
+    // Copied again by the hotkey, it stays as it is, as any item.
+    let _ = player.desk.take_scroll_to_top();
+    let _ = player.press(&broken, now);
+    assert!(!player.desk.take_scroll_to_top());
+
+    let _ = player.ctrl_c(&rare_ring("Doom Band"), now);
+    let texts = drawn_texts(&mut player.desk);
+    assert!(texts.contains(&"Doom Band".to_owned()), "{texts:?}");
 }
 
 #[test]
@@ -1193,7 +1224,7 @@ fn the_prices_write_the_ranges_of_every_unique_copied_from_the_in_game_trade() {
     player.copies(&vaal_orb(), clock);
     let has_ranges = |player: &mut Player| {
         let belt = player.desk.history.items_mut().last().expect("the belt");
-        let modifiers = belt.item().expect("read").modifiers().iter();
+        let modifiers = belt.item().modifiers().iter();
         let mut rolls = modifiers
             .flat_map(|modifier| &modifier.lines)
             .flat_map(|line| &line.rolls);

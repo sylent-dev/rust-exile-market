@@ -49,9 +49,7 @@ pub(super) fn asks_first_search(
     entry: &HistoryItem,
     settings: FilterSettings,
 ) -> bool {
-    let Some(item) = entry.item() else {
-        return false;
-    };
+    let item = entry.item();
     let trade = session.trade(item);
     let searched = search_filters(&trade, entry.read(), &entry.filters, settings);
     LivePrice::of(session, item, &entry.offers).asks_first_search(searched.compares_stats())
@@ -102,8 +100,6 @@ fn every_filter(
 pub(super) struct ItemView<'a> {
     pub(super) session: &'a Session,
     pub(super) read: &'a ReadItem,
-    /// The item read.
-    pub(super) item: &'a Item,
     /// Its price at its copy, which its blocks show; none while it isn't known.
     pub(super) kept_price: Option<ItemPrice>,
     pub(super) offers: &'a OffersState,
@@ -128,8 +124,9 @@ impl<'a> ItemView<'a> {
     /// Draws the blocks; what the player did in the item block and in the offers block. The
     /// Check on trade pill opens its link here.
     pub(super) fn show(mut self, ui: &mut Ui) -> (Option<ItemBlockAction>, Option<OffersAction>) {
-        let trade = self.session.trade(self.item);
-        let live = LivePrice::of(self.session, self.item, self.offers);
+        let item = self.read.item();
+        let trade = self.session.trade(item);
+        let live = LivePrice::of(self.session, item, self.offers);
         // The offers are of now: compared with the price of now, whatever that of the copy.
         // Without a fixed price, the estimate tells the suspicious ones.
         let reference = reference(&live.fixed, self.session.worth())
@@ -163,7 +160,7 @@ impl<'a> ItemView<'a> {
             help,
             reference,
             estimate_worth: live.estimate_worth,
-            item: self.item,
+            item,
             lines: self.read.lines(),
             has_bug_report: self.has_bug_report,
             first_search_asked_since_copy: asks_first_search.then_some(self.since_copy),
@@ -194,7 +191,7 @@ impl<'a> ItemView<'a> {
             checks: StatChecks::of(&searched, line_stats, &all),
             compares_stats: searched.compares_stats(),
             // The tag of a state is a filter too.
-            help: if all.is_empty() && self.item.states().is_empty() {
+            help: if all.is_empty() && self.read.item().states().is_empty() {
                 SearchHelp::Link
             } else {
                 SearchHelp::FiltersAndLink
@@ -212,7 +209,7 @@ impl<'a> ItemView<'a> {
     /// stats or not (`checks`).
     fn price_block(&self, price: BlockPrice<'a>, checks: StatChecks) -> PriceBlock<'a> {
         PriceBlock {
-            item: self.item,
+            item: self.read.item(),
             price,
             checks,
             league: self.league(),
@@ -227,7 +224,7 @@ impl<'a> ItemView<'a> {
         price: Result<Box<CurrencySnapshot>, NoFixedPrice>,
     ) -> CurrencyBlock<'b> {
         CurrencyBlock {
-            item: self.item,
+            item: self.read.item(),
             id,
             price: price.map(|snapshot| *snapshot),
             league: self.league(),

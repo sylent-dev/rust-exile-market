@@ -4,7 +4,7 @@
 use std::time::{Duration, SystemTime};
 
 use crate::game_data::TradeStats;
-use crate::item::{CopiedItem, Item, Rarity};
+use crate::item::{CopiedItem, Item, ParseError, Rarity};
 use crate::item_names::ItemNames;
 use crate::language::PerLanguage;
 use crate::league::{League, Leagues};
@@ -199,10 +199,9 @@ impl Session {
         self.is_clipboard_readable = is_readable;
     }
 
-    /// Reads the item `copied` with what the services gave so far.
-    #[must_use]
-    pub fn read(&self, copied: &CopiedItem) -> ReadItem {
-        ReadItem::new(copied, self.service_data())
+    /// Reads the item `copied` with what the services gave so far, or tells why it can't be read.
+    pub fn read(&self, copied: &CopiedItem) -> Result<ReadItem, ParseError> {
+        Ok(ReadItem::new(Item::parse(copied)?, self.service_data()))
     }
 
     /// Reads the lines of `item` again with what the services gave since. True when its modifiers
@@ -235,17 +234,13 @@ impl Session {
 
     /// Logs what was read of `item`, just copied, and what the prices say of it.
     pub fn log_copy(&self, item: &ReadItem) {
-        match item.parsed() {
-            Ok(item) => {
-                log::debug!("{item:#?}");
-                for warning in item.warnings() {
-                    log::warn!("A part of a copied item couldn't be read: {warning}");
-                }
-                self.log_price(item);
-                line_notes::write_to_log(item, self.trade_stats.as_ref());
-            }
-            Err(error) => log::warn!("A copied item couldn't be read: {error}"),
+        let item = item.item();
+        log::debug!("{item:#?}");
+        for warning in item.warnings() {
+            log::warn!("A part of a copied item couldn't be read: {warning}");
         }
+        self.log_price(item);
+        line_notes::write_to_log(item, self.trade_stats.as_ref());
     }
 
     /// Logs what the prices say of `item`.

@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::time::SystemTime;
 
 use crate::filters::{Filters, Window};
-use crate::item::{CopiedItem, Item};
+use crate::item::{CopiedItem, Item, ParseError};
 use crate::offers_state::OffersState;
 use crate::price::item_price::ItemPrice;
 use crate::session::{ReadItem, Session};
@@ -80,16 +80,16 @@ impl HistoryItem {
         &self.copied
     }
 
-    /// The item read from its copy, or why it can't be read, with what its lines search.
+    /// The item read from its copy, with what its lines search.
     #[must_use]
     pub fn read(&self) -> &ReadItem {
         &self.read
     }
 
-    /// The item read from its copy; none for one that can't be read.
+    /// The item read from its copy.
     #[must_use]
-    pub fn item(&self) -> Option<&Item> {
-        self.read.parsed().ok()
+    pub fn item(&self) -> &Item {
+        self.read.item()
     }
 
     /// Reads its lines again with what `session` knows now; the filters the player set on them are
@@ -171,54 +171,77 @@ impl HistoryItem {
     }
 }
 
-/// The items copied, the last one, the item shown, first.
+/// The items copied, the last one first.
 #[derive(Debug, Default)]
 pub struct ItemHistory {
     items: VecDeque<HistoryItem>,
+    /// The last copy, when it can't be read, until the next one: neither kept nor counted among the
+    /// items, so that a change of the game never fills them with it (owner, 2026-12-30).
+    unreadable: Option<CopiedItem>,
 }
 
 impl ItemHistory {
-    /// The item shown, the last one copied; none before the first one.
+    /// The item shown, the last one copied; none before the first one, nor while the last copy
+    /// can't be read.
     #[must_use]
     pub fn shown(&self) -> Option<&HistoryItem> {
-        self.items.front()
+        let is_readable = self.unreadable.is_none();
+        self.items.front().filter(|_| is_readable)
     }
 
     /// The item shown, to change its filters or its offers.
     pub fn shown_mut(&mut self) -> Option<&mut HistoryItem> {
-        self.items.front_mut()
+        let is_readable = self.unreadable.is_none();
+        self.items.front_mut().filter(|_| is_readable)
+    }
+
+    /// The last copy, when it can't be read.
+    #[must_use]
+    pub fn unreadable(&self) -> Option<&CopiedItem> {
+        self.unreadable.as_ref()
     }
 
     /// Shows `item`, copied at `now`, at the first place, as the player left it when it is
     /// remembered, but for its price, read again; otherwise read by `session`. The item shown is
-    /// left as it is; copied again, it stays.
-    pub fn show(&mut self, item: &CopiedItem, now: SystemTime, session: &Session) {
-        if let Some(shown) = self.items.front_mut() {
+    /// left as it is; copied again, it stays. Why `item` can't be read, when it can't
+    /// ([`Self::unreadable`]).
+    pub fn show(
+        &mut self,
+        item: &CopiedItem,
+        now: SystemTime,
+        session: &Session,
+    ) -> Result<(), ParseError> {
+        if let Some(shown) = self.shown_mut() {
             if shown.copied == *item {
                 shown.copy_again(now);
-                return;
+                return Ok(());
             }
             shown.leave();
         }
+        self.unreadable = None;
         let place = self.items.iter().position(|left| left.copied == *item);
         if let Some(mut back) = place.and_then(|place| self.items.remove(place)) {
             back.come_back();
             back.copy_again(now);
             self.items.push_front(back);
         } else {
-            let read = session.read(item);
+            let read = session
+                .read(item)
+                .inspect_err(|_| self.unreadable = Some(item.clone()))?;
             self.items
                 .push_front(HistoryItem::new(item.clone(), read, now));
             self.items.truncate(REMEMBERED);
         }
+        Ok(())
     }
 
     /// Another league is shown: the offers of every item, searched in the previous one, are
     /// forgotten; the item shown is priced again, and the others keep the price of their copy.
     pub fn change_league(&mut self) {
+        let shows_an_item = self.unreadable.is_none();
         for (place, item) in self.items.iter_mut().enumerate() {
             item.offers = OffersState::Idle;
-            if place == 0 {
+            if place == 0 && shows_an_item {
                 item.price = CopyPrice::Unknown;
             } else {
                 item.keep_price();

@@ -24,25 +24,23 @@ fn session() -> Session {
 
 /// The item copied as `text`, read by `session`.
 fn read(session: &Session, text: &str) -> ReadItem {
-    session.read(&CopiedItem::from_text(text).expect("an item"))
-}
-
-/// The item of `read`, which can be read.
-fn parsed(read: &ReadItem) -> &Item {
-    read.parsed().expect("an item the parser reads")
+    let copied = CopiedItem::from_text(text).expect("an item");
+    session.read(&copied).expect("an item the parser reads")
 }
 
 /// The number of lines of each modifier of `read`.
 fn shape(read: &ReadItem) -> Vec<usize> {
-    let modifiers = parsed(read).modifiers().iter();
+    let modifiers = read.item().modifiers().iter();
     modifiers.map(|modifier| modifier.lines.len()).collect()
 }
 
 #[test]
-fn keeps_an_item_that_can_t_be_read_with_its_error() {
-    let item = read(&session(), "Item Class: Rings\nWoe Loop");
+fn tells_why_an_item_can_t_be_read() {
+    let copied = CopiedItem::from_text("Item Class: Rings\nWoe Loop").expect("an item");
 
-    assert_eq!(item.parsed().err(), Some(ParseError::MissingRarity));
+    let error = session().read(&copied).err();
+
+    assert_eq!(error, Some(ParseError::MissingRarity));
 }
 
 #[test]
@@ -52,9 +50,9 @@ fn reads_an_item_copied_from_the_in_game_trade() {
         include_str!("../item/test-items/en-owner-trade-rare-bow-mirrored.txt"),
     );
 
-    assert_eq!(parsed(&item).base_type(), "Warmonger Bow");
+    assert_eq!(item.item().base_type(), "Warmonger Bow");
     assert_eq!(
-        parsed(&item).modifiers().len(),
+        item.item().modifiers().len(),
         9,
         "3 runes and 7 explicit lines, the split 258% read with the accuracy of its hybrid"
     );
@@ -438,7 +436,7 @@ fn the_base_type_among_the_filters_of_a_magic_item_comes_with_the_names() {
     const MACE: &str = include_str!("../item/test-items/en-magic-mace.txt");
     let mut session = session();
     let base_type = |session: &Session, item: &ReadItem| {
-        let trade = session.trade(parsed(item));
+        let trade = session.trade(item.item());
         trade.filtered_base_type().map(str::to_owned)
     };
     let mut mace = read(&session, MACE);
@@ -487,7 +485,8 @@ fn an_item_copied_from_the_in_game_trade_gets_the_tiers_found_from_its_values() 
     use Affix::{Prefix, Suffix};
     let tiara = read(&session(), TIARA);
 
-    let explicit: Vec<(usize, Option<Affix>, Option<u32>)> = parsed(&tiara)
+    let explicit: Vec<(usize, Option<Affix>, Option<u32>)> = tiara
+        .item()
         .modifiers()
         .iter()
         .filter_map(|modifier| match modifier.kind {
@@ -523,7 +522,7 @@ fn an_item_copied_from_the_in_game_trade_is_read_again_from_its_copy() {
     const TIARA: &str = include_str!("../item/test-items/en-owner-trade-rare-helmet-fractured.txt");
     let mut session = session();
     let mut tiara = read(&session, TIARA);
-    let modifiers = parsed(&tiara).modifiers().to_vec();
+    let modifiers = tiara.item().modifiers().to_vec();
 
     // Read again from the copy as the parser read it, not from its tiers found: the same.
     for _ in 0..2 {
@@ -532,7 +531,7 @@ fn an_item_copied_from_the_in_game_trade_is_read_again_from_its_copy() {
     }
 
     assert_eq!(modifiers.len(), 11);
-    assert_eq!(parsed(&tiara).modifiers(), modifiers);
+    assert_eq!(tiara.item().modifiers(), modifiers);
 }
 
 /// The prices of Forbidden Rites with Soul Tether and the modifiers poe2scout writes for it.
@@ -566,7 +565,8 @@ fn soul_tether_prices() -> PriceList {
 
 /// The range of the first value of the line of `item` that starts with `start`.
 fn range(item: &ReadItem, start: &str) -> Option<(f64, f64)> {
-    let line = parsed(item)
+    let line = item
+        .item()
         .modifiers()
         .iter()
         .flat_map(|modifier| &modifier.lines)
@@ -681,7 +681,7 @@ fn a_magic_hybrid_joined_once_the_names_arrive_reshapes_the_modifiers() {
     assert!(session.read_again(&mut mace));
 
     assert_eq!(shape(&mace), [2, 1]);
-    let hybrid = &parsed(&mace).modifiers()[0];
+    let hybrid = &mace.item().modifiers()[0];
     assert_eq!(hybrid.kind, ModifierKind::Explicit(Some(Affix::Prefix)));
     assert_eq!(hybrid.tier, Some(6));
 
@@ -708,7 +708,7 @@ fn a_magic_item_copied_from_the_in_game_trade_gets_its_tiers_once_the_names_tell
         Adds 1 to 50 Lightning Damage\n+8 to Strength";
     let mut session = session();
     let strength = |item: &ReadItem| {
-        let modifier = &parsed(item).modifiers()[1];
+        let modifier = &item.item().modifiers()[1];
         (modifier.kind, modifier.tier.is_some())
     };
 
@@ -725,7 +725,7 @@ fn a_magic_item_copied_from_the_in_game_trade_gets_its_tiers_once_the_names_tell
         (ModifierKind::Explicit(Some(Affix::Suffix)), true)
     );
     // Its added lightning damage was copied before a patch changed its ranges: no tier.
-    let damage = parsed(&mace).modifiers()[0].kind;
+    let damage = mace.item().modifiers()[0].kind;
     assert_eq!(damage, ModifierKind::Explicit(None));
 }
 
@@ -742,7 +742,7 @@ fn a_currency_copied_in_french_is_searched_among_the_items_by_its_english_name()
         &session,
         include_str!("../item/test-items/fr-currency-stack.txt"),
     );
-    let trade = session.trade(parsed(&stack));
+    let trade = session.trade(stack.item());
 
     let search = trade
         .search(SearchFilters::default(), Sellers::InstantBuyout)
@@ -781,7 +781,7 @@ fn the_exalted_orb_has_no_search() {
         &session,
         "Item Class: Stackable Currency\nRarity: Currency\nExalted Orb",
     );
-    let trade = session.trade(parsed(&orb));
+    let trade = session.trade(orb.item());
 
     assert_eq!(
         trade.search(SearchFilters::default(), Sellers::default()),
@@ -802,7 +802,7 @@ fn the_exalted_orb_copied_in_french_has_no_search_before_the_names() {
         "Classe d'objet: Objets monétaires empilables\nRareté: Objet monétaire\nOrbe exalté",
     );
 
-    let trade = session.trade(parsed(&orb));
+    let trade = session.trade(orb.item());
     assert_eq!(trade.search_kind(), None);
     assert_eq!(trade.exchange_id(), Some("exalted"));
 }
@@ -825,7 +825,7 @@ fn a_currency_is_searched_once_its_price_is_known_or_the_prices_have_none() {
     );
     // Whether it is searched, and then whether from a floor.
     let searched = |session: &Session| {
-        let trade = session.trade(parsed(&orb));
+        let trade = session.trade(orb.item());
         let search = trade.search(SearchFilters::default(), Sellers::default());
         assert_eq!(
             trade.search_kind(),
@@ -853,7 +853,7 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
         "Item Class: Rings\nRarity: Unique\nGold Ring\n--------\nUnidentified";
     let unknown_league = Session::new(None);
     let unique = read(&unknown_league, UNIQUE);
-    let trade = unknown_league.trade(parsed(&unique));
+    let trade = unknown_league.trade(unique.item());
     assert_eq!(
         trade.search(SearchFilters::default(), Sellers::default()),
         None,
@@ -868,7 +868,7 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
 
     let session = session();
     let unique = read(&session, UNIQUE);
-    let trade = session.trade(parsed(&unique));
+    let trade = session.trade(unique.item());
     let search = trade
         .search(SearchFilters::default(), Sellers::default())
         .expect("a search");
@@ -885,7 +885,7 @@ fn the_offers_are_searched_in_the_league_shown_once_the_item_is_identified() {
     assert!(trade.is_tradable());
 
     let unidentified = read(&session, UNIDENTIFIED);
-    let trade = session.trade(parsed(&unidentified));
+    let trade = session.trade(unidentified.item());
     assert_eq!(
         trade.search(SearchFilters::default(), Sellers::default()),
         None

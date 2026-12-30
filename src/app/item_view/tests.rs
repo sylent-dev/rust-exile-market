@@ -25,8 +25,8 @@ fn a_lit_state_tag_reaches_the_search() {
         "Item Class: Rings\nRarity: Rare\nWoe Loop\nRuby Ring\n--------\n\
          Item Level: 80\n--------\nCorrupted",
     );
-    let read = session.read(&ring.expect("an item"));
-    let item = read.parsed().expect("read");
+    let read = session.read(&ring.expect("an item")).expect("read");
+    let item = read.item();
     let corrupted = |filters: &Filters| {
         let trade = session.trade(item);
         let search = trade
@@ -52,8 +52,8 @@ fn a_lit_state_tag_reaches_the_search() {
 #[test]
 fn hidden_pseudo_totals_are_not_searched_and_come_back_as_the_player_left_them() {
     let session = Session::new(Some(League::new("Standard")));
-    let read = session.read(&breach_ring());
-    let trade = session.trade(read.parsed().expect("read"));
+    let read = session.read(&breach_ring()).expect("read");
+    let trade = session.trade(read.item());
     let totals = |filters: &Filters, pseudo_totals| {
         let settings = FilterSettings {
             pseudo_totals,
@@ -99,8 +99,8 @@ fn a_new_share_starts_the_filters_left_again_and_keeps_those_the_player_changed(
     use crate::settings::FilterStart;
 
     let session = Session::new(Some(League::new("Standard")));
-    let read = session.read(&breach_ring());
-    let trade = session.trade(read.parsed().expect("read"));
+    let read = session.read(&breach_ring()).expect("read");
+    let trade = session.trade(read.item());
     // The minimums of the pseudo totals, the filters starting at `percent`.
     let minimums = |filters: &Filters, percent| -> Vec<String> {
         let settings = FilterSettings {

@@ -15,6 +15,11 @@ fn ring(name: &str) -> CopiedItem {
     .expect("an item")
 }
 
+/// An item the parser can't read.
+fn unreadable() -> CopiedItem {
+    CopiedItem::from_text("Item Class: Rings\nWoe Loop").expect("an item")
+}
+
 fn filter(checked: bool, minimum: &str) -> Filter {
     Filter {
         checked,
@@ -64,8 +69,24 @@ struct Player {
 
 impl Player {
     fn copy(&mut self, item: &CopiedItem) {
-        self.history
-            .show(item, SystemTime::now(), &Session::new(None));
+        let session = Session::new(None);
+        let read = self.history.show(item, SystemTime::now(), &session);
+        assert_eq!(read, Ok(()));
+    }
+
+    /// Copies an item that can't be read.
+    fn copy_unreadable(&mut self) {
+        let session = Session::new(None);
+        let read = self
+            .history
+            .show(&unreadable(), SystemTime::now(), &session);
+        assert_eq!(read, Err(ParseError::MissingRarity));
+    }
+
+    /// The names of the items kept, the last one copied first.
+    fn names(&mut self) -> Vec<String> {
+        let items = self.history.items_mut();
+        items.map(|item| item.item().title().to_owned()).collect()
     }
 
     /// The item shown.
@@ -153,6 +174,28 @@ fn the_last_fifty_items_copied_are_remembered() {
     assert_eq!(item_level(&player.shown().filters).as_deref(), Some("1"));
     player.copy(&ring("Ring 0"));
     assert_eq!(item_level(&player.shown().filters), None, "forgotten");
+}
+
+#[test]
+fn an_item_that_cant_be_read_is_told_until_the_next_copy_and_never_kept() {
+    let mut player = Player::default();
+    player.copy(&ring("Woe Loop"));
+    player.copy(&ring("Doom Loop"));
+    set_item_level(&mut player.shown().filters, "80");
+
+    player.copy_unreadable();
+    player.copy_unreadable();
+    assert_eq!(player.history.unreadable(), Some(&unreadable()));
+    assert!(
+        player.history.shown().is_none(),
+        "no other item in its place"
+    );
+    assert_eq!(player.names(), ["Doom Loop", "Woe Loop"]);
+
+    player.copy(&ring("Doom Loop"));
+    assert_eq!(player.history.unreadable(), None);
+    assert_eq!(item_level(&player.shown().filters).as_deref(), Some("80"));
+    assert_eq!(player.names(), ["Doom Loop", "Woe Loop"]);
 }
 
 #[test]

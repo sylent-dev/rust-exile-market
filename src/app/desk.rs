@@ -92,9 +92,15 @@ impl Desk {
         &self.session
     }
 
-    /// The last item copied.
-    pub(super) fn last_copied(&self) -> Option<&HistoryItem> {
-        self.history.shown()
+    /// The last item copied, as it was copied, one that can't be read too.
+    pub(super) fn copied(&self) -> Option<&CopiedItem> {
+        let shown = || self.history.shown().map(HistoryItem::copied);
+        self.history.unreadable().or_else(shown)
+    }
+
+    /// The item shown; none before the first one, nor while the last copy can't be read.
+    pub(super) fn shown_item(&self) -> Option<&Item> {
+        self.history.shown().map(HistoryItem::item)
     }
 
     /// Takes in an event of the clipboard watching, received at `now` ([`Self::take_in`]). The
@@ -149,11 +155,13 @@ impl Desk {
         };
         self.copied_at = now;
         // The clipboard watching alone tells the copy of the hotkey.
-        let last = self.last_copied().map(HistoryItem::copied);
-        let stays = copied_again(hotkey, last, &item);
-        self.history.show(&item, clock, &self.session);
+        let stays = copied_again(hotkey, self.copied(), &item);
+        let read = self.history.show(&item, clock, &self.session);
         if !stays {
             self.scroll_to_top = true;
+            if let Err(error) = read {
+                log::warn!("A copied item couldn't be read: {error}");
+            }
             if let Some(shown) = self.history.shown() {
                 self.session.log_copy(shown.read());
             }
@@ -168,8 +176,7 @@ impl Desk {
             if !entry.awaits_its_price() {
                 continue;
             }
-            let known = |item| known_price(&self.session, item, &entry.offers);
-            let Some(price) = entry.item().and_then(known) else {
+            let Some(price) = known_price(&self.session, entry.item(), &entry.offers) else {
                 continue;
             };
             let is_of_the_copy = self.session.has_prices_of_a_copy(entry.copied_at());
@@ -188,7 +195,7 @@ impl Desk {
             return;
         }
         for entry in self.history.items_mut() {
-            if entry.item().is_some_and(Item::has_rolls_from_prices) {
+            if entry.item().has_rolls_from_prices() {
                 entry.read_again(&self.session);
             }
         }
@@ -281,7 +288,7 @@ impl Desk {
     /// `settings` where the player left them), among `sellers`, when it can be searched.
     fn shown_search(&self, settings: FilterSettings, sellers: Sellers) -> Option<Search> {
         let shown = self.history.shown()?;
-        let trade = self.session.trade(shown.item()?);
+        let trade = self.session.trade(shown.item());
         let filters = search_filters(&trade, shown.read(), &shown.filters, settings);
         trade.search(filters, sellers)
     }
@@ -320,23 +327,22 @@ impl Desk {
         i18n: &Translator,
         around: Surroundings,
     ) -> Option<DrawnItem> {
+        if self.history.unreadable().is_some() {
+            UnreadableItem::new(i18n).show(ui);
+            return Some(DrawnItem {
+                height: EMPTY_HEIGHT,
+                request: None,
+            });
+        }
         let ItemParts {
             read,
             price,
             offers,
             filters,
         } = self.history.shown_mut()?.parts();
-        let Ok(item) = read.parsed() else {
-            UnreadableItem::new(i18n).show(ui);
-            return Some(DrawnItem {
-                height: EMPTY_HEIGHT,
-                request: None,
-            });
-        };
         let view = ItemView {
             session: &self.session,
             read,
-            item,
             kept_price: price.cloned(),
             offers,
             gate: &self.gate,
