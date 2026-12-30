@@ -216,7 +216,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 
 - **A row unfolds in place** at a click anywhere on it, and folds at the next one. Opening one folds the one that was open. The open one stays lit, in the gray of the hover, and a dark gap closes what it unfolds.
 - **No chevron on a row** (owner, 2026-12-28): the pointer over it tells that it opens. The title of a category alone has one, to the side while folded, down once unfolded.
-- **The title of what is open** (an item, a category) stays at the top while its content scrolls, so that it folds from anywhere.
+- **The title of what is open** (an item, a category, a currency under the title of its category) stays at the top while its content scrolls, so that it folds from anywhere.
 - **The same columns**: the name, the price, then a weak detail (the age of the copy, the change of the price). The backgrounds alternate from the first row.
 - **A price is never written twice**: an item open shows it in its block, no longer on its row.
 - **Every row is in the list**, scrolled with the wheel: the double chevron is kept for the offers, where it asks the trade site for more (owner, 2026-12-29).
@@ -266,6 +266,9 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **under the bars**, the price of the first day on the left, "Dec 22: 509 div", that of the bar under the pointer in its place, and the last date on the right. Dates, never "7 days ago" nor "now": the history keeps them for days.
   - **on the right**, "Also worth", its price in the other orbs, from a hundredth of one, and "Exchanged", the units exchanged in the last hour, "180/h", the same in every language, or, in its place, on the day of the bar under the pointer, "4.4K": the days are downloaded with the prices, where the last 24 to 72 hours would take a request for each currency.
   - **at the bottom**, the search of the offers, as under an item, whose offers come there, without **Check on trade** (owner, 2026-12-29): they give a look at the prices asked before going to Ange, whose currency exchange sells at once in the game, where the trade site takes many more steps.
+  - **Its offers are kept** (owner, 2026-12-30) when it folds, until another league or the end of the session: each search counts in the limits of the trade site, and their age is told.
+  - **A lineage gem** (owner, 2026-12-30) is searched there as the other currencies, from half its price: its offers have neither tooltip nor suspicious ones, both compared with an item copied.
+  - **Another category opened, or another text searched**, folds it.
 
 ### Window over the game
 

@@ -33,14 +33,15 @@
 /* Popular isn't a category of the game: a slightly orange ground sets it apart (owner, 2026-12-29). */
 .mk-category.is-popular { background: #2b2119; }
 .mk-category.is-popular:is(:hover, .is-open) { background: #3f2d1e; }
-.mk-category.is-open { position: sticky; top: 0; z-index: 1; }
+.mk-category.is-open { position: sticky; top: 0; z-index: 2; }
 .mk-category em { font: 500 12px var(--font-body); }
 .mk-chevron { display: grid; place-items: center; transition: transform .15s ease; }
 .is-open > .mk-chevron { transform: rotate(90deg); }
 /* The space under the rows of an open category, before the next one. */
 .mk-gap { height: 8px; }
-/* The ground on which its rows rise (js/market-opening.js). */
-.mk-fold { overflow: hidden; background: var(--bg-a); }
+/* The ground on which its rows rise (js/market-opening.js). Clipped, not hidden, which would keep the title of an open
+   currency from staying at the top. */
+.mk-fold { overflow: clip; background: var(--bg-a); }
 .mk-fold > .mk-gap { background: var(--bg-b); }
 
 /* A currency: its icon, its name, its price, its change over 7 days. Open, it stays lit as under the pointer, as an
@@ -114,7 +115,9 @@
 }
 .mk-item.is-even { background: var(--row-alt); }
 :is(.mk-row, .mk-item):is(:hover, .is-open) { background: var(--control-line); }
-.mk-item.is-open { position: sticky; top: 0; z-index: 1; }
+:is(.mk-row, .mk-item).is-open { position: sticky; top: 0; z-index: 1; }
+/* Under the title of its category. */
+.mk-fold .mk-row.is-open { top: 42px; }
 .mk-item b, .mk-item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
 .mk-item b { font-weight: 700; }
 .mk-item small { color: var(--weak); font-size: 12px; }
