@@ -32,9 +32,9 @@ use crate::trade::Refusal;
 use crate::trade::names_watch::ItemNamesWatch;
 use crate::trade::search::OfferSearch;
 use crate::ui::{
-    self, BugReportAction, BugReportPanel, EmptyState, MainTab, MainTabs, PriceDownload,
-    ResizeEdges, SettingsAction, SettingsPanel, SettingsTab, StatusBar, TitleBar, TitleBarAction,
-    TradeStatus, WarningBand,
+    self, BugReportAction, BugReportPanel, EmptyState, MainTab, MainTabs, MissingPrices,
+    PriceDownload, ResizeEdges, SettingsAction, SettingsPanel, SettingsTab, StatusBar, TitleBar,
+    TitleBarAction, TradeStatus, WarningBand,
 };
 use crate::update::{Release, UpdateCheck};
 
@@ -389,13 +389,15 @@ impl ExileMarketApp {
 
     /// Draws the content of the tab shown; what it asks of the application.
     fn show_main_tab(&mut self, ui: &mut Ui, main: Surroundings) -> Option<DeskRequest> {
+        let quote = self.download_quote.as_ref();
         match self.main_tab {
             MainTab::ItemHistory => {
-                let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
+                let page = ItemPage::of(&self.i18n, &self.hotkey, quote);
                 page.show(ui, &mut self.desk, main).request
             }
             MainTab::Market => {
-                self.desk.show_market(ui, &self.i18n);
+                let missing = missing_prices(main.prices, quote, &self.i18n);
+                self.desk.show_market(ui, &self.i18n, missing);
                 None
             }
         }
@@ -590,25 +592,49 @@ impl<'a> ItemPage<'a> {
         if let Some(drawn) = desk.show(ui, self.i18n, around) {
             return drawn;
         }
-        let empty = EmptyState::new(self.i18n, self.hotkey.state(), self.hotkey.shortcut());
-        if let (PricesState::Downloading { progress }, Some((league, quote))) =
-            (around.prices, self.download_quote)
-        {
-            empty
-                .downloading(PriceDownload {
-                    league: league.name(),
-                    progress,
-                    quote: *quote,
-                })
-                .show(ui);
+        // The invitation to copy an item would be wrong while no price is known.
+        if let Some(download) = download(around.prices, self.download_quote) {
+            download.show(ui, self.i18n);
         } else {
-            empty.show(ui);
+            EmptyState::new(self.i18n, self.hotkey.state(), self.hotkey.shortcut()).show(ui);
         }
         DrawnItem {
             height: EMPTY_HEIGHT,
             request: None,
         }
     }
+}
+
+/// The download of the `prices` of a league, while it is under way, with its `quote`.
+fn download(prices: PricesState, quote: Option<&(League, usize)>) -> Option<PriceDownload<'_>> {
+    let PricesState::Downloading { progress } = prices else {
+        return None;
+    };
+    let (league, quote) = quote?;
+    Some(PriceDownload {
+        league: league.name(),
+        progress,
+        quote: *quote,
+    })
+}
+
+/// What takes the place of the market until the `prices` of the league are known: their download,
+/// with its `quote`, or why they aren't, in the words of `i18n`.
+fn missing_prices<'a>(
+    prices: PricesState,
+    quote: Option<&'a (League, usize)>,
+    i18n: &Translator,
+) -> Option<MissingPrices<'a>> {
+    if let Some(download) = download(prices, quote) {
+        return Some(MissingPrices::Downloading(download));
+    }
+    let why = match prices {
+        PricesState::Known { .. } => return None,
+        PricesState::Unavailable(failure) => i18n.prices_unavailable(failure),
+        // Before the league is known, at the first launch.
+        PricesState::Downloading { .. } => i18n.text(Message::PricesDownloadingNoLeague),
+    };
+    Some(MissingPrices::Why(why))
 }
 
 /// Asks for the window to be drawn again when what it shows changes with the time, without an

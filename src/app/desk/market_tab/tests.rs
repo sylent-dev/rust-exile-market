@@ -17,6 +17,8 @@ struct Tab {
     i18n: Translator,
     height: f32,
     time: f64,
+    /// Why the prices of the league aren't known, if they aren't.
+    missing: Option<String>,
 }
 
 impl Tab {
@@ -28,6 +30,7 @@ impl Tab {
             i18n: Translator::new(Language::English),
             height,
             time: 0.0,
+            missing: None,
         }
     }
 
@@ -42,7 +45,10 @@ impl Tab {
             events,
             ..Default::default()
         };
-        let output = run_frame(&self.ctx, input, |ui| desk.show_market(ui, &self.i18n));
+        let output = run_frame(&self.ctx, input, |ui| {
+            let missing = self.missing.clone().map(MissingPrices::Why);
+            desk.show_market(ui, &self.i18n, missing);
+        });
         let mut texts: Vec<(String, f32)> = drawn_text_shapes(&output.shapes)
             .into_iter()
             .map(|shape| {
@@ -230,4 +236,16 @@ fn the_rows_of_an_open_category_move_only_once_it_is_opened_again() {
     let _ = tab.click(desk, "Currency");
     let _ = tab.click(desk, "Currency");
     assert_eq!(first(&mut tab, desk).as_deref(), Some("Chaos Orb"));
+}
+
+#[test]
+fn without_the_prices_of_the_league_what_becomes_of_them_takes_the_place_of_the_list() {
+    let mut player = Player::new();
+    let mut tab = Tab::new(300.0);
+    tab.missing = Some("Prices unavailable, retrying…".to_owned());
+
+    assert_eq!(
+        tab.texts(&mut player.desk),
+        ["Prices unavailable, retrying…"]
+    );
 }

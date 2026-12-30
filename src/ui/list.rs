@@ -1,10 +1,15 @@
 //! What the lists of the main window share, the item history and the market: rows one under the other,
 //! the title of what is open held at the top while its content scrolls under it.
 
-use egui::{Rect, Sense, Ui, pos2, vec2};
+use egui::{Frame, Label, Margin, Rect, RichText, Sense, Ui, pos2, vec2};
+
+use super::theme::{color, text};
 
 /// The space that closes what an open row or title unfolds.
 pub const GAP: f32 = 8.0;
+
+/// The space around a message in place of the rows.
+const MESSAGE_MARGIN: Margin = Margin::symmetric(14, 18);
 
 /// Draws the rows of a list, by `add`, in place of the content of the window, scrolled to `scroll_to`
 /// when it is given. Also gives their height.
@@ -17,6 +22,16 @@ pub fn show<R>(ui: &mut Ui, scroll_to: Option<f32>, add: impl FnOnce(&mut Ui) ->
     });
     ui.spacing_mut().scroll.fade.strength = shade;
     shown
+}
+
+/// Writes `message`, centered, in place of the rows.
+pub fn message(ui: &mut Ui, message: &str) {
+    Frame::NONE.inner_margin(MESSAGE_MARGIN).show(ui, |ui| {
+        ui.vertical_centered(|ui| {
+            let message = RichText::new(message).font(text::body()).color(color::WEAK);
+            ui.add(Label::new(message).wrap());
+        });
+    });
 }
 
 /// The next `height` points of a list, across its width.

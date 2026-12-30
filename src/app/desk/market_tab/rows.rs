@@ -10,41 +10,28 @@ use crate::price::currency_list::listed;
 #[derive(Debug, Default)]
 pub(super) struct MarketRows {
     currencies: Vec<(Category, &'static ExchangeCurrency)>,
-    /// None before the first prices, and when the order is to be made again.
-    made_from: Option<MadeFrom>,
-}
-
-/// The prices an order was made from: complete, those of one league are all the same to it.
-#[derive(Debug, PartialEq)]
-struct MadeFrom {
-    league: League,
-    /// The share downloaded, from 0 to 1, of prices still partial.
-    downloading: Option<f32>,
+    /// The league whose prices gave the order; none before the first ones, and when the order is to
+    /// be made again.
+    league: Option<League>,
 }
 
 impl MarketRows {
-    /// Makes the order of the prices `known` of the league shown, with the share downloaded of
-    /// partial ones, unless it has one from complete prices of this league. Without prices, no
-    /// row.
-    pub(super) fn follow(&mut self, known: Option<(&PriceList, Option<f32>)>) {
-        let made_from = known.map(|(prices, downloading)| MadeFrom {
-            league: prices.league.clone(),
-            downloading,
-        });
-        if made_from.is_some() && self.made_from == made_from {
+    /// Makes the order from `prices`, complete, unless it has one from earlier prices of their
+    /// league.
+    pub(super) fn follow(&mut self, prices: &PriceList) {
+        if self.league.as_ref() == Some(&prices.league) {
             return;
         }
-        let currencies = known.map(|(prices, _)| listed(prices)).unwrap_or_default();
-        self.currencies = currencies
+        self.currencies = listed(prices)
             .into_iter()
             .map(|listed| (listed.category, listed.currency))
             .collect();
-        self.made_from = made_from;
+        self.league = Some(prices.league.clone());
     }
 
     /// Lets the order be made again from the prices of now: a category opens.
     pub(super) fn renew(&mut self) {
-        self.made_from = None;
+        self.league = None;
     }
 
     /// The currencies of `category`, in the order of their rows.
@@ -83,42 +70,26 @@ mod tests {
     #[test]
     fn the_rows_keep_their_place_when_the_prices_refresh_until_a_category_opens() {
         let mut rows = MarketRows::default();
-        rows.follow(Some((&prices("Standard", BEFORE), None)));
+        rows.follow(&prices("Standard", BEFORE));
         assert_eq!(first(&rows), BEFORE);
 
         let refreshed = prices("Standard", AFTER);
-        rows.follow(Some((&refreshed, None)));
+        rows.follow(&refreshed);
         assert_eq!(first(&rows), BEFORE);
 
         rows.renew();
-        rows.follow(Some((&refreshed, None)));
+        rows.follow(&refreshed);
         assert_eq!(first(&rows), AFTER);
     }
 
     #[test]
     fn another_league_has_its_own_order() {
         let mut rows = MarketRows::default();
-        rows.follow(Some((&prices("Standard", BEFORE), None)));
+        rows.follow(&prices("Standard", BEFORE));
 
-        // Its prices aren't known yet.
-        rows.follow(None);
-        assert_eq!(first(&rows), [""; 0]);
-        rows.follow(Some((&prices("Hardcore", AFTER), None)));
+        rows.follow(&prices("Hardcore", AFTER));
         assert_eq!(first(&rows), AFTER);
-        // Back to a league whose prices are still there.
-        rows.follow(Some((&prices("Standard", BEFORE), None)));
-        assert_eq!(first(&rows), BEFORE);
-    }
-
-    #[test]
-    fn the_order_follows_the_first_prices_until_they_are_complete() {
-        let mut rows = MarketRows::default();
-        rows.follow(Some((&prices("Standard", BEFORE), Some(0.3))));
-        assert_eq!(first(&rows), BEFORE);
-
-        rows.follow(Some((&prices("Standard", AFTER), Some(0.6))));
-        assert_eq!(first(&rows), AFTER);
-        rows.follow(Some((&prices("Standard", BEFORE), None)));
+        rows.follow(&prices("Standard", BEFORE));
         assert_eq!(first(&rows), BEFORE);
     }
 }

@@ -8,8 +8,8 @@ use crate::exchange_currencies::{self, ExchangeCurrency};
 use crate::i18n::{self, Translator};
 use crate::price::Orb;
 use crate::ui::{
-    CATEGORY_TITLE_HEIGHT, CategoryTitle, MARKET_ROW_HEIGHT, MarketRow, MarketSection, RowState,
-    list,
+    CATEGORY_TITLE_HEIGHT, CategoryTitle, MARKET_ROW_HEIGHT, MarketRow, MarketSection,
+    MissingPrices, RowState, list,
 };
 use rows::MarketRows;
 
@@ -93,9 +93,21 @@ fn titles_height(count: usize) -> f32 {
 }
 
 impl Desk {
-    /// Draws the market, and opens or folds the section whose title is clicked.
-    pub(in crate::app) fn show_market(&mut self, ui: &mut Ui, i18n: &Translator) {
-        self.market.rows.follow(self.session.prices());
+    /// Draws the market, and opens or folds the section whose title is clicked; or what takes its
+    /// place without the prices of the league, `missing`.
+    pub(in crate::app) fn show_market(
+        &mut self,
+        ui: &mut Ui,
+        i18n: &Translator,
+        missing: Option<MissingPrices<'_>>,
+    ) {
+        if let Some(missing) = missing {
+            missing.show(ui, i18n);
+            return;
+        }
+        if let Some(prices) = self.session.complete_prices() {
+            self.market.rows.follow(prices);
+        }
         let scroll_to = self.market.scroll_to.take();
         let (clicked, _) = list::show(ui, scroll_to, |ui| self.sections(ui, i18n));
         if let Some(clicked) = clicked {

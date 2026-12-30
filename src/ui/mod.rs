@@ -48,7 +48,7 @@ pub use bubble::{Bubble, BubbleAction};
 pub use bug_report_panel::{BugReportAction, BugReportPanel};
 pub use category_title::{CategoryTitle, HEIGHT as CATEGORY_TITLE_HEIGHT, MarketSection};
 pub use currency_block::CurrencyBlock;
-pub use empty_state::{EmptyState, PriceDownload};
+pub use empty_state::{EmptyState, MissingPrices, PriceDownload};
 pub use history_band::{ClearedNotice, HistoryBand};
 pub use history_row::{HistoryRow, RowPrice};
 pub use item_block::{ItemBlock, ItemBlockAction};

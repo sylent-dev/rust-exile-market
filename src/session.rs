@@ -313,9 +313,8 @@ impl Session {
     /// and not already due for new ones at the copy ([`market::REFRESH`]).
     #[must_use]
     pub fn has_prices_of_a_copy(&self, copied_at: SystemTime) -> bool {
-        self.league_prices().is_some_and(|prices| {
-            prices.downloading.is_none() && prices.list.age(copied_at) <= market::REFRESH
-        })
+        self.complete_prices()
+            .is_some_and(|prices| prices.age(copied_at) <= market::REFRESH)
     }
 
     /// What the currencies are worth with the prices of the league shown, once known.
@@ -349,12 +348,12 @@ impl Session {
             .filter(|prices| is_of_league(&prices.list, self.league.as_ref()))
     }
 
-    /// The prices of the league shown, with the share downloaded, from 0 to 1, while they are
-    /// partial.
+    /// The prices of the league shown, once they are complete.
     #[must_use]
-    pub fn prices(&self) -> Option<(&PriceList, Option<f32>)> {
+    pub fn complete_prices(&self) -> Option<&PriceList> {
         self.league_prices()
-            .map(|prices| (&prices.list, prices.downloading))
+            .filter(|prices| prices.downloading.is_none())
+            .map(|prices| &prices.list)
     }
 
     /// The state of the prices of the league shown, at `now`.

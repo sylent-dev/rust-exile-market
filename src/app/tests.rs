@@ -1,5 +1,7 @@
 use super::*;
 use crate::bug_report::fixtures::report_of_two_sessions;
+use crate::language::Language;
+use crate::market::Failure;
 
 /// The preview of a bug report.
 fn bug_report() -> View {
@@ -134,7 +136,7 @@ fn no_sentence_once_the_prices_are_known_or_unavailable_nor_without_a_league() {
         age: Duration::ZERO,
         failure: None,
     };
-    let unavailable = PricesState::Unavailable(crate::market::Failure::Unreachable);
+    let unavailable = PricesState::Unavailable(Failure::Unreachable);
 
     for prices in [known, unavailable] {
         assert_eq!(
@@ -144,4 +146,35 @@ fn no_sentence_once_the_prices_are_known_or_unavailable_nor_without_a_league() {
     }
     let downloading = PricesState::Downloading { progress: 0.5 };
     assert_eq!(next_quote(drawn, downloading, None, || 5), None);
+}
+
+#[test]
+fn the_market_shows_the_download_of_the_prices_or_why_there_are_none_until_they_are_known() {
+    let i18n = Translator::new(Language::English);
+    let quote = (League::new("Standard"), 3);
+    let missing = |prices, quote| missing_prices(prices, quote, &i18n);
+    let why = |text: &str| Some(MissingPrices::Why(text.to_owned()));
+
+    let downloading = PricesState::Downloading { progress: 0.4 };
+    let download = PriceDownload {
+        league: "Standard",
+        progress: 0.4,
+        quote: 3,
+    };
+    assert_eq!(
+        missing(downloading, Some(&quote)),
+        Some(MissingPrices::Downloading(download))
+    );
+    // The league itself isn't known yet.
+    assert_eq!(missing(downloading, None), why("Downloading the prices…"));
+    assert_eq!(
+        missing(PricesState::Unavailable(Failure::Unreachable), None),
+        why("Prices unavailable, retrying…")
+    );
+    // An outage keeps the prices known.
+    let known = PricesState::Known {
+        age: Duration::from_secs(60),
+        failure: Some(Failure::Unreachable),
+    };
+    assert_eq!(missing(known, None), None);
 }
