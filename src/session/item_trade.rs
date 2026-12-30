@@ -104,7 +104,8 @@ impl<'a> ItemTrade<'a> {
         }
     }
 
-    /// The link of the search for the item can be opened: the league and its target known.
+    /// The link of the search for the item can be opened: the league and its target known. Never
+    /// for an item of the currency exchange, bought at once in the game.
     #[must_use]
     pub fn is_tradable(&self) -> bool {
         self.link_parts().is_some()
@@ -120,29 +121,29 @@ impl<'a> ItemTrade<'a> {
     }
 
     /// The link of the search for the item on the trade site with its `filters`, among
-    /// `sellers`, or of the page of an item of the currency exchange, which has neither; none
-    /// before the league is known.
+    /// `sellers`; none when it has no link ([`Self::is_tradable`]).
     #[must_use]
     pub fn url(&self, filters: SearchFilters, sellers: Sellers) -> Option<String> {
         let (league, target) = self.link_parts()?;
-        let language = self.item.language();
-        Some(match target {
-            TradeTarget::Exchange { id } => link::exchange_url(language, league, id),
-            TradeTarget::Items(target) => {
-                let query = Query::Items(link::query(self.item, target, filters, sellers));
-                link::url(language, league, &query)
-            }
-        })
+        let query = Query::Items(link::query(self.item, target, filters, sellers));
+        Some(link::url(self.item.language(), league, &query))
     }
 
-    /// The league and the target of the link of the item, once both are known.
-    fn link_parts(&self) -> Option<(&'a League, &TradeTarget<'a>)> {
-        Some((self.league?, self.target.as_ref()?))
+    /// The league and what the link of the item looks for, once both are known; none for an item
+    /// of the currency exchange.
+    fn link_parts(&self) -> Option<(&'a League, &ItemTarget<'a>)> {
+        match self.target.as_ref()? {
+            TradeTarget::Items(target) => Some((self.league?, target)),
+            TradeTarget::Exchange { .. } => None,
+        }
     }
 
-    /// The league and the target of the search of the item: those of its link, but for an
+    /// The league and the target of the search of the item, once both are known; none for an
     /// unidentified unique, which is identified to be searched.
     fn search_parts(&self) -> Option<(&'a League, &TradeTarget<'a>)> {
-        self.link_parts().filter(|_| !self.must_identify())
+        if self.must_identify() {
+            return None;
+        }
+        Some((self.league?, self.target.as_ref()?))
     }
 }

@@ -522,7 +522,8 @@ offers-refused-hint = Décochez un filtre et cherchez à nouveau. Si cela se ré
 offers-report = signalez-le
 # Le site d'échange demande un compte, puis où voir les offres.
 offers-account = Le site d'échange demande un compte.
-offers-account-hint = Exile Market cherche sans compte. Voyez les offres dans votre navigateur, avec « { check-on-trade } ».
+offers-searches-without-account = Exile Market cherche sans compte.
+offers-account-hint = { offers-searches-without-account } Voyez les offres dans votre navigateur, avec « { check-on-trade } ».
 # Une réponse du site d'échange que l'application ne sait pas lire, puis quoi faire en dessous ; $report est offers-report-start.
 offers-unreadable = La réponse du site d'échange est illisible.
 offers-unreadable-hint = Le jeu a peut-être changé. { $report }, pour qu'Exile Market soit corrigé.

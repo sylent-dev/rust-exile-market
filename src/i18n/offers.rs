@@ -14,7 +14,7 @@ use super::ids::{
 };
 use super::{Message, Translator, catalyst_id};
 use crate::item::Catalyst;
-use crate::trade::query::Sellers;
+use crate::trade::query::{SearchKind, Sellers};
 
 /// A sentence with a link in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,11 +96,16 @@ impl Translator {
         self.linked(OFFERS_REPORT_HINT, OFFERS_REPORT)
     }
 
-    /// Where to see the offers the trade site gives to an account only: nothing to report.
+    /// After a search of `kind` whose offers the trade site gives to an account only: where to see
+    /// them, but for a currency, which has no link; nothing to report.
     #[must_use]
-    pub fn offers_account_hint(&self) -> Linked {
+    pub fn offers_account_hint(&self, kind: SearchKind) -> Linked {
+        let message = match kind {
+            SearchKind::Items => Message::OffersAccountHint,
+            SearchKind::Currency => Message::OffersSearchesWithoutAccount,
+        };
         Linked {
-            text: self.text(Message::OffersAccountHint),
+            text: self.text(message),
             link: 0..0,
         }
     }

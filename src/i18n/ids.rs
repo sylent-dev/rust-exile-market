@@ -282,6 +282,7 @@ messages! {
     /// The trade site asks for an account, then where to see the offers.
     OffersAccount => "offers-account",
     OffersAccountHint => "offers-account-hint",
+    OffersSearchesWithoutAccount => "offers-searches-without-account",
     /// The answer of the trade site can't be read.
     OffersUnreadable => "offers-unreadable",
     OffersIdentify => "offers-identify",

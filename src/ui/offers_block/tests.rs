@@ -348,7 +348,7 @@ fn an_empty_search_of_a_currency_advises_no_filter_and_tells_its_floor() {
 }
 
 #[test]
-fn a_refused_search_of_a_currency_advises_no_filter() {
+fn a_failed_search_of_a_currency_advises_neither_a_filter_nor_its_link() {
     use crate::http::HttpError;
 
     let lines = |language, status, kind| {
@@ -359,10 +359,7 @@ fn a_refused_search_of_a_currency_advises_no_filter() {
     };
     let english = |status, kind| lines(Language::English, status, kind);
     let refused = "The trade site refused this search.";
-    let account = [
-        "The trade site asks for an account.",
-        "Exile Market searches without one. See the offers in your browser, with Check on trade.",
-    ];
+    let account = "The trade site asks for an account.";
 
     assert_eq!(
         english(400, SearchKind::Items),
@@ -375,10 +372,21 @@ fn a_refused_search_of_a_currency_advises_no_filter() {
         english(400, SearchKind::Currency),
         [refused, "If it happens again, report it."]
     );
-    assert_eq!(english(401, SearchKind::Currency), account);
-    assert_eq!(english(401, SearchKind::Items), account);
     assert_eq!(
-        lines(Language::French, 401, SearchKind::Currency),
+        english(401, SearchKind::Items),
+        [
+            account,
+            "Exile Market searches without one. See the offers in your browser, with Check on \
+             trade."
+        ]
+    );
+    // It has no Check on trade.
+    assert_eq!(
+        english(401, SearchKind::Currency),
+        [account, "Exile Market searches without one."]
+    );
+    assert_eq!(
+        lines(Language::French, 401, SearchKind::Items),
         [
             "Le site d'échange demande un compte.",
             "Exile Market cherche sans compte. Voyez les offres dans votre navigateur, avec \

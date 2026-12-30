@@ -175,7 +175,7 @@ pub(super) fn failure_lines(
             };
             ((line, color::WARNING), Some(hint))
         }
-        Failure::AccountNeeded => ((line, color::WARNING), Some(i18n.offers_account_hint())),
+        Failure::AccountNeeded => ((line, color::WARNING), Some(i18n.offers_account_hint(kind))),
         Failure::Unreadable => ((line, color::WARNING), Some(i18n.offers_unreadable_hint())),
     }
 }

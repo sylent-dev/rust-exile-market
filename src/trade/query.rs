@@ -1,7 +1,6 @@
 //! The queries of the searches of the trade site: of items, among the sellers of the setting
 //! Sellers, or of a currency among the items, from the sellers in person. The links opened in
-//! the browser and the searches of the application send the same ones, but for a currency, whose
-//! link opens its page of the currency exchange.
+//! the browser and the searches of the application send the same ones; a currency has no link.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};

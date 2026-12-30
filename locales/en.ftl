@@ -509,7 +509,8 @@ offers-refused-hint = Uncheck a filter and search again. If it happens again, { 
 offers-report = report it
 # The trade site asks for an account, then where to see the offers.
 offers-account = The trade site asks for an account.
-offers-account-hint = Exile Market searches without one. See the offers in your browser, with { check-on-trade }.
+offers-searches-without-account = Exile Market searches without one.
+offers-account-hint = { offers-searches-without-account } See the offers in your browser, with { check-on-trade }.
 # An answer of the trade site the application can't read, then what to do under it; $report is offers-report-start.
 offers-unreadable = The answer of the trade site can't be read.
 offers-unreadable-hint = The game may have changed. { $report }, so that Exile Market can be fixed.

@@ -29,8 +29,8 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26c4, the price of a row** (#394).
   - [x] **26c5, the offers of a currency among the items** (#395).
 - [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6; its split of 2026-12-30 accepted by the owner; four pull requests, one code review each, the first on Fable 5.2 for the guardrails of the trade site; one hand test, a short guide of both tabs): nothing half built is on `main` between two of them, the band of the tabs coming with the market.
-  - [ ] **26d1, an answer goes to the item that asked for it**: (1) `src/session.rs` split, the item shown and what the trade site can do with it in files of their own; (2) the gate of the searches (the waits, the order awaited, the refusals) apart from the offers of one item, so that a search left before its answer keeps it.
-  - [ ] **26d2, the block of a currency copied**, in both windows: (1) the bars of its 7 days; (2) its price in the other orbs, its volume, its stack; (3) Check on trade and the page of the currency exchange taken out for a currency, and the words that count trades.
+  - [x] **26d1, an answer goes to the item that asked for it**: (1) `src/session.rs` split, the item shown and what the trade site can do with it in files of their own; (2) the gate of the searches (the waits, the order awaited, the refusals) apart from the offers of one item, so that a search left before its answer keeps it.
+  - [x] **26d2, the block of a currency copied**, in both windows: (1) the bars of its 7 days; (2) its price in the other orbs, its volume, its stack; (3) Check on trade and the page of the currency exchange taken out for a currency, and the words that count trades.
   - [ ] **26d3, 50 items remembered** instead of 10, with the time and the price of their copy.
   - [ ] **26d4, the list of Item History**: first the mock-up of an item that can't be read and of an item without its offers after a launch; then the rows, the item unfolded in place, Clear history and Undo.
   - [ ] **26d5, the tabs and the list of the market**: the search, Popular, the categories, the tooltips.
