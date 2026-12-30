@@ -1,7 +1,7 @@
 //! The block of a currency, in place of the item and price blocks: its title, lit as an open row
 //! of a list (its name, its price in the orb it reads best in, its change over 7 days); under it,
-//! the bars of its 7 days and, at their right, its price in the other orbs and the units
-//! exchanged; or, without a price, why.
+//! what a row of the market unfolds too ([`UnfoldedCurrency`]): the bars of its 7 days and, at their
+//! right, its price in the other orbs and the units exchanged; or, without a price, why.
 //!
 //! What the block writes is decided apart from the drawing ([`TitleRow`], [`Side`]), and tested; the
 //! `bars` draw the days.
@@ -73,16 +73,22 @@ impl CurrencyBlock<'_> {
     pub fn show(&self, ui: &mut Ui) {
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
-            let snapshot = self.price.as_ref();
-            let priced = snapshot.map(|snapshot| Priced::of(self.item, snapshot, self.i18n));
+            let price = self.price.as_ref().map_err(|&no_price| no_price);
             match self.title_place {
-                TitlePlace::Block => self.show_title(ui, priced.as_ref().ok()),
+                TitlePlace::Block => {
+                    let priced = price.map(|snapshot| Priced::of(self.item, snapshot, self.i18n));
+                    self.show_title(ui, priced.as_ref().ok());
+                }
                 TitlePlace::Row => {}
             }
-            match priced {
-                Ok(priced) => priced.show_days(ui, self.since_shown),
-                Err(&no_price) => self.show_no_price(ui, no_price),
-            }
+            let unfolded = UnfoldedCurrency {
+                price,
+                stack: stack_size(self.item),
+                league: self.league,
+                since_shown: self.since_shown,
+                i18n: self.i18n,
+            };
+            unfolded.show(ui);
         });
     }
 
@@ -122,6 +128,36 @@ impl CurrencyBlock<'_> {
             priced.orb_tooltip(ui, room, orb);
         }
         response.widget_info(|| WidgetInfo::labeled(Role::Label, true, title.spoken(self.i18n)));
+    }
+}
+
+/// What a currency unfolds, under its title or its row: the bars of its days, with what is at their
+/// right, or why it has no price.
+pub struct UnfoldedCurrency<'a> {
+    /// Its price, or why it has none.
+    pub price: Result<&'a CurrencySnapshot, NoFixedPrice>,
+    /// The size of a copied stack of more than one unit.
+    pub stack: Option<u32>,
+    pub league: ShownLeague<'a>,
+    /// How long ago it unfolded: its bars rise then.
+    pub since_shown: Duration,
+    pub i18n: &'a Translator,
+}
+
+impl UnfoldedCurrency<'_> {
+    /// Draws it, the whole width of `ui`.
+    pub fn show(&self, ui: &mut Ui) {
+        match self.price {
+            Ok(snapshot) => {
+                let priced = Priced {
+                    snapshot,
+                    stack: self.stack,
+                    i18n: self.i18n,
+                };
+                priced.show_days(ui, self.since_shown);
+            }
+            Err(no_price) => self.show_no_price(ui, no_price),
+        }
     }
 
     /// Draws why the currency has no price, for the reason `no_price`.
@@ -242,10 +278,10 @@ pub(super) fn change_tint(change: Option<Trend>, is_thin: bool) -> Color32 {
 
 /// A currency with a price.
 pub(super) struct Priced<'a> {
-    snapshot: &'a CurrencySnapshot,
+    pub(super) snapshot: &'a CurrencySnapshot,
     /// The size of a copied stack of more than one unit.
-    stack: Option<u32>,
-    i18n: &'a Translator,
+    pub(super) stack: Option<u32>,
+    pub(super) i18n: &'a Translator,
 }
 
 impl<'a> Priced<'a> {

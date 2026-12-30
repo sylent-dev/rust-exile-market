@@ -49,25 +49,13 @@ impl HistoryRow<'_> {
     /// Draws the row across `rect`; whether the player clicked it, to open its item or fold it.
     pub fn show(&self, ui: &Ui, rect: Rect, state: RowState) -> bool {
         let title = self.title(state);
-        let row = ListRow::sense(ui, rect, state);
+        let mut row = ListRow::sense(ui, rect, state);
         let painted = title.paint(ui, rect, row.fill());
         ui.ctx().request_repaint_after(until_next_minute(self.age));
-        let mut is_over_orb = false;
-        if let (true, Some((room, orb)), Some(priced)) = (
-            state == RowState::Open,
-            painted.price,
-            self.priced_currency(),
-        ) {
-            priced.orb_tooltip(ui, room, orb);
-            is_over_orb = ui.rect_contains_pointer(room);
-        }
-        // The orb has a tooltip of its own.
-        let untold = if is_over_orb {
-            Vec::new()
-        } else {
-            self.untold(state, painted.cut_lines)
-        };
-        row.end(&untold, || title.spoken(self.i18n))
+        row.orb_tooltip(ui, self.priced_currency().as_ref(), painted.price);
+        row.end(&self.untold(state, painted.cut_lines), || {
+            title.spoken(self.i18n)
+        })
     }
 
     /// What the row in this `state` doesn't tell, for its tooltip: the whole text of its lines cut,

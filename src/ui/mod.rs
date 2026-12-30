@@ -71,8 +71,8 @@ pub use warning_band::WarningBand;
 /// The height of a row of the item history.
 pub const HISTORY_ROW_HEIGHT: f32 = title_row::HEIGHT;
 
-/// Fills `rect`, the space that closes the blocks of the item open ([`list::GAP`]): darker than
-/// the row after it, whose ground may be that of the offers above.
+/// Fills `rect`, the space that closes what an open row unfolds ([`list::GAP`]): darker than the row
+/// after it, whose ground may be that of the offers above.
 pub fn fill_gap(ui: &egui::Ui, rect: egui::Rect) {
     ui.painter().rect_filled(rect, 0.0, theme::color::BAND_A);
 }

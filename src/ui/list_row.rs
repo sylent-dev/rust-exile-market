@@ -3,8 +3,10 @@
 
 use egui::{Color32, CursorIcon, Rect, Response, Role, Sense, Ui, WidgetInfo};
 
+use super::currency_block::Priced;
 use super::theme::color;
 use super::widgets;
+use crate::price::Orb;
 
 /// How a row is drawn: folded, its ground one of two, one row in two, or over what it unfolds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +19,8 @@ pub enum RowState {
 pub(super) struct ListRow {
     response: Response,
     state: RowState,
+    /// The pointer is over the orb of its price, which has a tooltip of its own.
+    is_over_orb: bool,
 }
 
 impl ListRow {
@@ -25,7 +29,11 @@ impl ListRow {
         let response = ui
             .interact(rect, ui.scope_id().with("row"), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
-        Self { response, state }
+        Self {
+            response,
+            state,
+            is_over_orb: false,
+        }
     }
 
     /// Whether it is lit: under the pointer, with the focus of the keyboard, and while it is open.
@@ -44,10 +52,24 @@ impl ListRow {
         }
     }
 
+    /// Once the row of the currency `priced` is open, gives the orb of its price, painted at `price`,
+    /// the tooltip of an orb, in place of that of the row.
+    pub(super) fn orb_tooltip(
+        &mut self,
+        ui: &Ui,
+        priced: Option<&Priced<'_>>,
+        price: Option<(Rect, Orb)>,
+    ) {
+        if let (RowState::Open, Some(priced), Some((room, orb))) = (self.state, priced, price) {
+            priced.orb_tooltip(ui, room, orb);
+            self.is_over_orb = ui.rect_contains_pointer(room);
+        }
+    }
+
     /// Gives the row its tooltip, the lines `untold`, none without any, and tells the screen readers
     /// what it reads, `spoken`; whether the player clicked it, to open it or fold it.
     pub(super) fn end(self, untold: &[String], spoken: impl Fn() -> String) -> bool {
-        let response = if untold.is_empty() {
+        let response = if untold.is_empty() || self.is_over_orb {
             self.response
         } else {
             self.response.on_hover_text(untold.join("\n"))

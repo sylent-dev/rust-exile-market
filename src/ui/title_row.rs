@@ -115,6 +115,14 @@ pub(super) enum TitleWorth {
 }
 
 impl TitleWorth {
+    /// The orb of the price; none without one.
+    fn orb(&self) -> Option<Orb> {
+        match self {
+            Self::Price(price) => Some(price.orb),
+            Self::Reason(_) | Self::InItsBlock => None,
+        }
+    }
+
     /// Paints the price, or why there is none, at the right of `room`; the part of it it takes, the
     /// whole height.
     fn paint(&self, ui: &Ui, room: Rect) -> Option<Rect> {
@@ -160,8 +168,8 @@ pub(super) struct TitleEnd {
 
 /// Where the right of a row was painted.
 pub(super) struct PaintedRight {
-    /// The part of the price, or of why there is none, the whole height; none without either.
-    worth: Option<Rect>,
+    /// The price with its orb, the whole height of the row, and which orb; none without a price.
+    pub(super) price: Option<(Rect, Orb)>,
     /// What is left before it, for the name.
     pub(super) room: Rect,
 }
@@ -187,11 +195,14 @@ pub(super) fn paint_right(
     if end_room > 0.0 {
         room.max.x -= end_room + COLUMN_GAP;
     }
-    let worth = worth.paint(ui, room);
-    if let Some(worth) = worth {
-        room.max.x = worth.left() - COLUMN_GAP;
+    let painted = worth.paint(ui, room);
+    if let Some(painted) = painted {
+        room.max.x = painted.left() - COLUMN_GAP;
     }
-    PaintedRight { worth, room }
+    PaintedRight {
+        price: painted.zip(worth.orb()),
+        room,
+    }
 }
 
 /// A title, as it is written.
@@ -206,7 +217,7 @@ pub(super) struct TitleRow {
 
 /// Where the parts of a title were painted.
 pub(super) struct PaintedTitle {
-    /// The price with its orb, the whole height of the title, and which orb; none without a price.
+    /// That of the right of the row ([`PaintedRight::price`]).
     pub(super) price: Option<(Rect, Orb)>,
     /// The lines cut with "…", with their whole text.
     pub(super) cut_lines: Vec<(Rect, String)>,
@@ -218,13 +229,9 @@ impl TitleRow {
     pub(super) fn paint(&self, ui: &Ui, rect: Rect, fill: Color32) -> PaintedTitle {
         ui.painter().rect_filled(rect, 0.0, fill);
         let inside = rect.shrink2(vec2(size::BAND_PADDING, 0.0));
-        let PaintedRight { worth, room } = paint_right(ui, inside, &self.worth, &self.end);
-        let orb = match &self.worth {
-            TitleWorth::Price(price) => Some(price.orb),
-            TitleWorth::Reason(_) | TitleWorth::InItsBlock => None,
-        };
+        let PaintedRight { price, room } = paint_right(ui, inside, &self.worth, &self.end);
         PaintedTitle {
-            price: worth.zip(orb),
+            price,
             cut_lines: self.paint_name(ui, room),
         }
     }
