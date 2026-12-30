@@ -716,7 +716,7 @@ The price-check hotkey starts the first search of the item it copies, so that th
 
 #### No offer and items copied again
 
-- **No offer**: "No offer with these filters." ("No offer online with these filters." when every seller searched is online or away), then "Uncheck a stat or lower a minimum, then search again.", only when none is left to fetch. For a currency, which has no filter: "No offer online near its price." alone, cheaper ones being left out, or "No offer online for this item." when it has no price (owner, 2026-12-30); for a lineage gem, "No offer for this item.", some of its sellers being offline.
+- **No offer**: "No offer with these filters." ("No offer online with these filters." when every seller searched is online or away), then "Uncheck a stat or lower a minimum, then search again.", only when none is left to fetch. For a currency, which has no filter: "No offer online near its price." alone, cheaper ones being left out, or "No offer online for this item." when it has no price (owner, 2026-12-30); for a priced lineage gem, "No offer for this item.", some of its sellers being offline.
 - **An item copied again** among the last 10 ([Item detection](#item-detection)) shows its last offers, with their age ("searched 5m ago"), and the double chevron loads the next ones of its own search, even after the search of another item; fewer come when the trade site withdrew some since.
   - A search left before its answer came keeps it, for the item that asked. One that failed or was refused isn't kept: the item comes back as before its first search, the waiting time still counted.
   - The offers of every item are forgotten when the league changes.

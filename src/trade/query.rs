@@ -126,7 +126,7 @@ impl Sellers {
 /// Games, 2025-08-25).
 pub const CURRENCY_SELLERS: Sellers = Sellers::InPerson;
 
-/// The kinds of searches, told apart to the player: a currency has no filter to change.
+/// The kinds of searches, by the offers they answer, each with rows of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchKind {
     Items,
