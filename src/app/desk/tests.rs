@@ -755,27 +755,40 @@ fn drawn_texts(desk: &mut Desk) -> Vec<String> {
     crate::ui::fixtures::drawn_texts(&output.shapes)
 }
 
-/// The trade site lists a lineage gem among its items, not on its exchange: its offers are searched
-/// as those of an item, under the block of a currency, which has neither filter nor link.
-#[test]
-fn the_offers_of_a_lineage_gem_name_nothing_its_block_lacks() {
-    let gem = "Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve";
-    let after = |outcome: Outcome| {
+/// What the window says of the offers of the item `text` after a search without account, refused,
+/// then without any offer. It is priced as the currency `exchange_id`, or has no price.
+fn hints_of(text: &str, exchange_id: Option<&str>) -> [Vec<String>; 3] {
+    let none = Outcome::Found {
+        offers: Vec::new(),
+        total: 0,
+        rest: Rest::new(Language::English, "Q1", &[]),
+    };
+    [
+        Outcome::Failed(Failure::AccountNeeded),
+        Outcome::Failed(Failure::Refused),
+        none,
+    ]
+    .map(|outcome| {
         let now = Instant::now();
         let mut desk = Desk::new(Some(league()));
-        let copied = CopiedItem::from_text(gem).expect("an item");
-        let item = Item::parse(&copied).expect("a gem");
-        desk.take_in(
-            ClipboardEvent::Copied {
-                item: copied,
-                hotkey: None,
-            },
-            now,
-        );
+        let copied = CopiedItem::from_text(text).expect("an item");
+        let item = Item::parse(&copied).expect("read");
+        let copied = ClipboardEvent::Copied {
+            item: copied,
+            hotkey: None,
+        };
+        desk.take_in(copied, now);
         let mut prices = prices_of(&item, 40);
-        "garukhans-resolve".clone_into(&mut prices.currencies[0].exchange_id);
+        prices.uniques.clear();
+        match exchange_id {
+            Some(id) => id.clone_into(&mut prices.currencies[0].exchange_id),
+            None => prices.currencies.clear(),
+        }
         let _ = desk.apply_market(MarketEvent::Prices(prices), &[]);
-        assert!(desk.session.fixed_price(&item).is_ok());
+        assert_eq!(
+            desk.session.fixed_price(&item).is_ok(),
+            exchange_id.is_some()
+        );
         let search = desk
             .shown_search(FilterSettings::default(), Sellers::default())
             .expect("a search");
@@ -785,33 +798,82 @@ fn the_offers_of_a_lineage_gem_name_nothing_its_block_lacks() {
         let answered = SearchEvent::Answered(answer(outcome, now));
         desk.apply_search_event(answered, SystemTime::now());
         let texts = drawn_texts(&mut desk);
-        let under_the_title = texts.iter().position(|text| text == "OFFERS");
-        texts[under_the_title.expect("the offers") + 1..].to_vec()
-    };
-    let none = Outcome::Found {
-        offers: Vec::new(),
-        total: 0,
-        rest: Rest::new(Language::English, "Q1", &[]),
-    };
+        assert_eq!(
+            texts.iter().any(|text| text == "Check on trade"),
+            exchange_id.is_none(),
+            "the pill"
+        );
+        let title = texts.iter().position(|text| text == "OFFERS");
+        texts[title.expect("the offers") + 1..].to_vec()
+    })
+}
 
-    assert_eq!(
-        after(Outcome::Failed(Failure::AccountNeeded)),
-        [
-            "The trade site asks for an account.",
-            "Exile Market searches without one."
-        ]
-    );
-    assert_eq!(
-        after(Outcome::Failed(Failure::Refused)),
-        [
-            "The trade site refused this search.",
-            "If it happens again, report it."
-        ]
-    );
-    let texts = after(none);
-    assert_eq!(
-        texts.last().map(String::as_str),
-        Some("No offer for this item."),
-        "{texts:?}"
-    );
+const ACCOUNT: &str = "The trade site asks for an account.";
+const SEARCHED: &str = "searched just now";
+const REFUSED: &str = "The trade site refused this search.";
+const LINK_HINT: &str =
+    "Exile Market searches without one. See the offers in your browser, with Check on trade.";
+
+/// The trade site lists a lineage gem among its items, not on its exchange: its offers are searched
+/// as those of an item, under the block of a currency, which has neither filter nor link.
+#[test]
+fn the_offers_of_a_lineage_gem_name_nothing_its_block_lacks() {
+    let gem = "Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve";
+
+    let [account, refused, none] = hints_of(gem, Some("garukhans-resolve"));
+
+    assert_eq!(account, [ACCOUNT, "Exile Market searches without one."]);
+    assert_eq!(refused, [REFUSED, "If it happens again, report it."]);
+    assert_eq!(none, [SEARCHED, "No offer for this item."]);
+}
+
+/// Without a price, a lineage gem has the block of an item, as another support gem and a currency
+/// missing from the exchange: a link, and no filter.
+#[test]
+fn the_offers_of_an_item_without_filter_name_its_link_alone() {
+    for item in [
+        "Item Class: Support Gems\nRarity: Gem\nGarukhan's Resolve",
+        "Item Class: Support Gems\nRarity: Gem\nScattershot",
+        "Item Class: Stackable Currency\nRarity: Currency\nUnknown Orb of Nothing",
+    ] {
+        let [account, refused, none] = hints_of(item, None);
+
+        assert_eq!(account, [ACCOUNT, LINK_HINT], "{item}");
+        assert_eq!(
+            refused,
+            [REFUSED, "If it happens again, report it."],
+            "{item}"
+        );
+        assert_eq!(none, [SEARCHED, "No offer for this item."], "{item}");
+    }
+}
+
+/// A stat, or the tag of a state alone.
+#[test]
+fn the_offers_of_an_item_with_a_filter_name_it() {
+    for item in [
+        rare_ring("Woe Loop").text(),
+        "Item Class: Support Gems\nRarity: Gem\nScattershot\n--------\nCorrupted",
+    ] {
+        let [account, refused, none] = hints_of(item, None);
+
+        assert_eq!(account, [ACCOUNT, LINK_HINT], "{item}");
+        assert_eq!(
+            refused,
+            [
+                REFUSED,
+                "Uncheck a filter and search again. If it happens again, report it."
+            ],
+            "{item}"
+        );
+        assert_eq!(
+            none,
+            [
+                SEARCHED,
+                "No offer with these filters.",
+                "Uncheck a stat or lower a minimum, then search again."
+            ],
+            "{item}"
+        );
+    }
 }

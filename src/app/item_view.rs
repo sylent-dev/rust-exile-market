@@ -135,7 +135,7 @@ impl<'a> ItemView<'a> {
                 self.price_block(unique, price.estimate, searched.checks)
                     .show(ui);
                 let asks_first_search = price.asks_first_search(searched.compares_stats);
-                (action, SearchHelp::FiltersAndLink, asks_first_search)
+                (action, searched.help, asks_first_search)
             }
         };
         if trade.search_kind().is_none() {
@@ -167,7 +167,7 @@ impl<'a> ItemView<'a> {
         &mut self,
         ui: &mut Ui,
         trade: &ItemTrade<'a>,
-    ) -> (Option<ItemBlockAction>, SearchedStats) {
+    ) -> (Option<ItemBlockAction>, BlockSearch) {
         let stats = shown_stats(trade, self.shown, self.filter_settings);
         let action = ItemBlock::new(&stats, self.filters, self.i18n)
             // The pill shows only when its link can be opened: the league and the search known.
@@ -177,16 +177,22 @@ impl<'a> ItemView<'a> {
         // With the filters as the player just left them.
         let line_stats = self.shown.line_stats();
         let (all, searched) = every_filter(&stats, line_stats, self.filters);
-        let searched_stats = SearchedStats {
+        let block_search = BlockSearch {
             checks: StatChecks::of(&searched, line_stats, &all),
             compares_stats: searched.compares_stats(),
+            // The tag of a state is a filter too.
+            help: if all.is_empty() && self.item.states().is_empty() {
+                SearchHelp::Link
+            } else {
+                SearchHelp::FiltersAndLink
+            },
         };
         if action == Some(ItemBlockAction::CheckOnTrade)
             && let Some(url) = trade.url(searched, self.sellers)
         {
             ui.ctx().open_url(OpenUrl::new_tab(url));
         }
-        (action, searched_stats)
+        (action, block_search)
     }
 
     /// The price block of an item that isn't a currency: the price of a `unique`, or the
@@ -236,11 +242,14 @@ impl<'a> ItemView<'a> {
     }
 }
 
-/// What the filters of an item search of its stats.
-struct SearchedStats {
+/// What the item block makes of the search of its item.
+struct BlockSearch {
+    /// What its filters check of the stats of the item.
     checks: StatChecks,
-    /// The search compares some of its stats.
+    /// It compares some of these stats.
     compares_stats: bool,
+    /// What the block has to change it, or to see its offers elsewhere.
+    help: SearchHelp,
 }
 
 /// The fixed price of the item shown, by the block that shows it.

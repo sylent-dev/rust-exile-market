@@ -169,14 +169,14 @@ pub(super) fn failure_lines(
         Failure::Refused => {
             let hint = match help {
                 SearchHelp::FiltersAndLink => i18n.offers_refused_hint(),
-                SearchHelp::Nothing => i18n.offers_report_hint(),
+                SearchHelp::Link | SearchHelp::Nothing => i18n.offers_report_hint(),
             };
             ((line, color::WARNING), Some(hint))
         }
         // The offers are in the browser; nothing to report.
         Failure::AccountNeeded => {
             let hint = i18n.text(match help {
-                SearchHelp::FiltersAndLink => Message::OffersAccountHint,
+                SearchHelp::FiltersAndLink | SearchHelp::Link => Message::OffersAccountHint,
                 SearchHelp::Nothing => Message::OffersSearchesWithoutAccount,
             });
             ((line, color::WARNING), Some(Linked::without_link(hint)))

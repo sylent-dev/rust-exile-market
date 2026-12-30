@@ -77,6 +77,8 @@ pub enum OffersAction {
 pub enum SearchHelp {
     /// The item block: its filters, and its Check on trade pill.
     FiltersAndLink,
+    /// The item block of an item without any filter, as a support gem: its pill alone.
+    Link,
     /// The block of a currency, a lineage gem searched among the items too.
     Nothing,
 }
@@ -245,8 +247,10 @@ fn results_messages(
                 i18n.offers_none(list.sellers),
                 i18n.text(Message::OffersNoneHint),
             ],
-            SearchHelp::Nothing if has_floor => vec![i18n.text(Message::OffersNoneNearPrice)],
-            SearchHelp::Nothing => vec![i18n.offers_none_of_item(list.sellers)],
+            SearchHelp::Link | SearchHelp::Nothing if has_floor => {
+                vec![i18n.text(Message::OffersNoneNearPrice)]
+            }
+            SearchHelp::Link | SearchHelp::Nothing => vec![i18n.offers_none_of_item(list.sellers)],
         };
         messages.extend(lines.into_iter().map(|line| (line, color::WEAK)));
     }
