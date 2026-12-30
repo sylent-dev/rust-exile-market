@@ -89,7 +89,7 @@ impl ExileMarketApp {
         }
         // Once the list is gone: the bubble would show through it while it fades out.
         if LeagueList::visibility(ctx, self.lists.is_open(OpenList::Leagues)) > 0.0
-            || !matches!(self.view, View::Item)
+            || !matches!(self.view, View::Tabs)
         {
             return;
         }

@@ -81,7 +81,7 @@ fn nothing_jumps_at_the_click_on_a_title() {
 
         tab.click_slowly(desk, title, 0.0001);
 
-        assert!(desk.market.moving().is_some(), "{title}");
+        assert!(desk.market_tab.moving().is_some(), "{title}");
         assert_still(&before, &tab.frame(desk, Vec::new()));
     }
 }
@@ -97,9 +97,9 @@ fn nothing_jumps_at_the_end_of_the_motion() {
 
         tab.step = ALMOST_OVER;
         let almost = tab.frame(desk, Vec::new());
-        assert!(desk.market.moving().is_some(), "{title}");
+        assert!(desk.market_tab.moving().is_some(), "{title}");
         let end = tab.frame(desk, Vec::new());
-        assert!(desk.market.moving().is_none(), "{title}");
+        assert!(desk.market_tab.moving().is_none(), "{title}");
 
         assert_still(&end, &almost);
         assert_eq!(tab.frame(desk, Vec::new()), end, "{title}");
@@ -118,7 +118,7 @@ fn the_title_goes_up_without_a_step_back_and_its_rows_come_after_it() {
 
     let mut titles = vec![clicked];
     let mut rows = Vec::new();
-    while desk.market.moving().is_some() {
+    while desk.market_tab.moving().is_some() {
         let texts = tab.frame(desk, Vec::new());
         titles.push(texts.iter().find(|(text, _)| text == "Essences").unwrap().1);
         rows.push(
@@ -149,9 +149,9 @@ fn a_row_clicked_during_the_motion_unfolds_under_the_pointer() {
     tab.step = 0.0001;
     tab.click_at(desk, pos2(60.0, FIELD + place));
 
-    let open = desk.market.open_currency.expect("a currency unfolded");
+    let open = desk.market_tab.open_currency.expect("a currency unfolded");
     assert_eq!(open.currency.name(Language::English), name);
-    assert!(desk.market.moving().is_none());
+    assert!(desk.market_tab.moving().is_none());
     assert_close(tab.place(desk, &name), place);
 }
 
@@ -168,13 +168,13 @@ fn a_click_that_starts_in_the_motion_and_ends_after_it_counts() {
     let [moved, pressed, released] = click_frames(pos2(60.0, FIELD + row));
     let _ = tab.frame(desk, moved);
     let _ = tab.frame(desk, pressed);
-    assert!(desk.market.moving().is_some());
+    assert!(desk.market_tab.moving().is_some());
     tab.step = 0.1;
     let _ = tab.frame(desk, Vec::new());
-    assert!(desk.market.moving().is_none());
+    assert!(desk.market_tab.moving().is_none());
     let _ = tab.frame(desk, released);
 
-    let open = desk.market.open_currency.expect("a currency unfolded");
+    let open = desk.market_tab.open_currency.expect("a currency unfolded");
     assert_eq!(open.currency.id, "divine");
 }
 
@@ -184,11 +184,11 @@ fn a_text_searched_during_the_motion_shows_its_results_at_once() {
     let desk = &mut player.desk;
     let mut tab = Tab::new(HEIGHT);
     tab.click_slowly(desk, "Uncut Gems", 0.01);
-    assert!(desk.market.moving().is_some());
+    assert!(desk.market_tab.moving().is_some());
 
     tab.type_text(desk, "divine");
 
-    assert!(desk.market.moving().is_none());
+    assert!(desk.market_tab.moving().is_none());
     assert_close(tab.place(desk, "Divine Orb"), MARKET_ROW_HEIGHT / 2.0);
     tab.step = 0.5;
     tab.clear_search(desk);

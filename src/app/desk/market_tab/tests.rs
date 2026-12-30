@@ -251,7 +251,7 @@ fn opening_a_category_folds_the_one_that_was_open() {
     let _ = tab.click(desk, "Currency");
 
     assert_eq!(
-        desk.market.open_section,
+        desk.market_tab.open_section,
         Some(MarketSection::Of(Category::Currency))
     );
     tab.scroll(desk, -5000.0);
@@ -274,7 +274,7 @@ fn the_title_of_the_open_category_stays_at_the_top_while_its_rows_scroll() {
     assert_ne!(tab.texts(desk), rows);
     assert_close(tab.place(desk, "Currency"), AT_THE_TOP);
     let _ = tab.click(desk, "Currency");
-    assert_eq!(desk.market.open_section, None);
+    assert_eq!(desk.market_tab.open_section, None);
 }
 
 #[test]
@@ -442,7 +442,7 @@ fn the_results_follow_the_language_of_the_interface() {
 
 /// The name of the currency unfolded.
 fn open_name(desk: &Desk) -> Option<&'static str> {
-    let open = desk.market.open_currency?;
+    let open = desk.market_tab.open_currency?;
     Some(open.currency.name(Language::English))
 }
 
@@ -593,7 +593,7 @@ fn another_category_or_another_text_folds_the_open_currency() {
     let mut player = player();
     let desk = &mut player.desk;
     let mut tab = Tab::new(600.0);
-    let is_open = |desk: &Desk| desk.market.open_currency.is_some();
+    let is_open = |desk: &Desk| desk.market_tab.open_currency.is_some();
 
     let _ = tab.click(desk, "Divine Orb");
     assert!(is_open(desk));

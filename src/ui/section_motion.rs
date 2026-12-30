@@ -66,14 +66,14 @@ impl SectionMotion {
         height * motion::eased_out(self.since, motion::SECTION_ROOM)
     }
 
-    /// The row at `place`, from 0, the list having room for the `in_view` first ones: each one starts a
-    /// little after the one before it, the last one in view early enough to arrive in time.
+    /// The row at `place`, from 0, the list having room for the first `rows_in_view`: each one starts
+    /// a little after the one before it, the last one in view early enough to arrive in time.
     #[must_use]
-    pub fn row(self, place: usize, in_view: f32) -> RisingRow {
+    pub fn row(self, place: usize, rows_in_view: f32) -> RisingRow {
         #[expect(clippy::cast_precision_loss, reason = "the currencies of a category")]
         let place = place as f32;
         let latest = motion::SECTION - motion::SECTION_ROW;
-        let step = motion::SECTION_ROW_STEP.min(latest / in_view.max(1.0));
+        let step = motion::SECTION_ROW_STEP.min(latest / rows_in_view.max(1.0));
         let risen = motion::eased_out(self.since - step * place, motion::SECTION_ROW);
         RisingRow {
             opacity: risen,
@@ -128,17 +128,17 @@ mod tests {
 
     #[test]
     fn the_rows_arrive_one_after_the_other_the_last_one_in_time_however_many_they_are() {
-        for (count, in_view) in [(1, 1.0), (3, 3.0), (11, 11.0), (12, 12.0), (40, 40.0)] {
+        for (count, rows_in_view) in [(1, 1.0), (3, 3.0), (11, 11.0), (12, 12.0), (40, 40.0)] {
             let halfway = SectionMotion::new(0.23);
             let rows: Vec<f32> = (0..count)
-                .map(|row| halfway.row(row, in_view).under)
+                .map(|row| halfway.row(row, rows_in_view).under)
                 .collect();
             assert!(rows.is_sorted(), "{count}: {rows:?}");
 
             let end = SectionMotion::new(0.46);
             assert!(end.is_over());
-            assert_close(end.row(count - 1, in_view).opacity, 1.0);
-            assert_close(end.row(count - 1, in_view).under, 0.0);
+            assert_close(end.row(count - 1, rows_in_view).opacity, 1.0);
+            assert_close(end.row(count - 1, rows_in_view).under, 0.0);
         }
         // Few rows don't wait longer than the eye needs to tell them apart.
         let second = SectionMotion::new(0.016 + 0.14).row(1, 3.0);

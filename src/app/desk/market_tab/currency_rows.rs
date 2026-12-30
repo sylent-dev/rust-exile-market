@@ -50,7 +50,7 @@ pub(super) struct ClickedRow {
 struct Rising {
     motion: SectionMotion,
     /// How many of them the list has room for.
-    in_view: f32,
+    rows_in_view: f32,
 }
 
 /// The rows of a list, one gray out of two, drawn one after the other.
@@ -83,7 +83,7 @@ impl<'a> CurrencyRows<'a> {
         Self {
             desk,
             league: shown_league(session, session.prices_state(SystemTime::now())),
-            open: desk.market.open_currency,
+            open: desk.market_tab.open_currency,
             i18n,
             list_top: ui.cursor().top(),
             view: ui.clip_rect(),
@@ -101,7 +101,7 @@ impl<'a> CurrencyRows<'a> {
             is_even: self.drawn.is_multiple_of(2),
         };
         let rise = self.rising.map_or(RisingRow::ARRIVED, |rising| {
-            rising.motion.row(self.drawn, rising.in_view)
+            rising.motion.row(self.drawn, rising.rows_in_view)
         });
         self.drawn += 1;
         let mut row = list::allocate_row(ui, MARKET_ROW_HEIGHT);
@@ -172,7 +172,7 @@ impl<'a> CurrencyRows<'a> {
         let view = self.view.height();
         self.rising = Some(Rising {
             motion,
-            in_view: (height.min(view) / MARKET_ROW_HEIGHT).ceil(),
+            rows_in_view: (height.min(view) / MARKET_ROW_HEIGHT).ceil(),
         });
         let fold = Fold {
             hidden: 0.0,
@@ -214,7 +214,7 @@ impl<'a> CurrencyRows<'a> {
     fn offers_block(&self, currency: &ExchangeCurrency) -> Option<OffersBlock<'a>> {
         self.desk.session.currency_search(&currency.id)?;
         Some(OffersBlock {
-            offers: self.desk.market.offers.of(currency),
+            offers: self.desk.market_tab.offers.of(currency),
             gate: &self.desk.gate,
             help: SearchHelp::Nothing,
             compared: None,

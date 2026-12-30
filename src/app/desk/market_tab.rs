@@ -33,13 +33,13 @@ const POPULAR: [Orb; 3] = Orb::ALL;
 
 /// What the market keeps from one frame to the next.
 #[derive(Debug)]
-pub(super) struct Market {
+pub(super) struct MarketTab {
     rows: MarketRows,
     search: Search,
     /// The one whose currencies are shown, Popular at the launch.
     open_section: Option<MarketSection>,
     /// How far under the top of the list the title of the open one was when it was clicked.
-    clicked_at: f32,
+    folds_back_to: f32,
     /// The currency unfolded among those of the open section, or among the results of the search.
     open_currency: Option<OpenCurrency>,
     offers: MarketOffers,
@@ -56,13 +56,13 @@ enum Scroll {
     With(Moving),
 }
 
-impl Default for Market {
+impl Default for MarketTab {
     fn default() -> Self {
         Self {
             rows: MarketRows::default(),
             search: Search::default(),
             open_section: Some(MarketSection::Popular),
-            clicked_at: 0.0,
+            folds_back_to: 0.0,
             open_currency: None,
             offers: MarketOffers::default(),
             scroll: None,
@@ -80,7 +80,7 @@ enum Clicked {
     Offers(OffersAction),
 }
 
-impl Market {
+impl MarketTab {
     /// The offers of every currency searched, whichever is unfolded.
     pub(super) fn offers_mut(&mut self) -> impl Iterator<Item = &mut OffersState> {
         self.offers.all_mut()
@@ -180,17 +180,17 @@ impl Market {
             self.open_section = None;
             let top = titles_height(clicked.place);
             let titles = titles_height(clicked.count);
-            top - list::reachable(top - self.clicked_at, titles, clicked.view)
+            top - list::reachable(top - self.folds_back_to, titles, clicked.view_height)
         } else {
             self.open_section = Some(clicked.section);
-            self.clicked_at = clicked.in_view;
+            self.folds_back_to = clicked.under_top;
             self.rows.renew();
             0.0
         };
         self.scroll = Some(Scroll::With(Moving {
             clicked_at: now,
             place: clicked.place,
-            from: clicked.in_view,
+            from: clicked.under_top,
             to,
             left,
         }));
@@ -208,29 +208,29 @@ impl Desk {
         missing: Option<MissingPrices<'_>>,
     ) -> Option<DeskRequest> {
         let search = SearchField { i18n };
-        if search.show(ui, &mut self.market.search.typed) {
-            self.market.search_typed(i18n.language());
+        if search.show(ui, &mut self.market_tab.search.typed) {
+            self.market_tab.search_typed(i18n.language());
         }
         if let Some(missing) = missing {
             missing.show(ui, i18n);
             return None;
         }
         if let Some(prices) = self.session.complete_prices() {
-            self.market.follow(prices, i18n.language());
+            self.market_tab.follow(prices, i18n.language());
         }
         let now = ui.input(|input| input.time);
-        let scroll_to = self.market.scroll_at(now);
-        let (clicked, _) = list::show(ui, scroll_to, |ui| match self.market.search.found() {
-            Some(found) => self.results(ui, found, i18n),
-            None => self.sections(ui, i18n),
+        let scroll_to = self.market_tab.scroll_at(now);
+        let (clicked, _) = list::show(ui, scroll_to, |ui| match self.market_tab.search.found() {
+            Some(found) => self.show_results(ui, found, i18n),
+            None => self.show_sections(ui, i18n),
         });
-        if clicked.is_some() || self.market.moving().is_some() {
+        if clicked.is_some() || self.market_tab.moving().is_some() {
             ui.ctx().request_repaint();
         }
         let clicked = clicked?;
         match clicked {
-            Clicked::Title(title) => self.market.toggle_section(title, now),
-            Clicked::Row(row) => self.market.toggle_currency(row),
+            Clicked::Title(title) => self.market_tab.toggle_section(title, now),
+            Clicked::Row(row) => self.market_tab.toggle_currency(row),
             Clicked::Offers(action) => return self.act_on_offers(action, Instant::now()),
         }
         None
@@ -239,8 +239,8 @@ impl Desk {
     /// Asks at `now` what the player clicked in the offers of the currency unfolded; what to send,
     /// when it is allowed.
     fn act_on_offers(&mut self, action: OffersAction, now: Instant) -> Option<DeskRequest> {
-        let currency = self.market.open_currency?.currency;
-        let offers = self.market.offers.of_mut(currency);
+        let currency = self.market_tab.open_currency?.currency;
+        let offers = self.market_tab.offers.of_mut(currency);
         let order = match action {
             OffersAction::Search => {
                 let search = self.session.currency_search(&currency.id)?;
@@ -254,9 +254,9 @@ impl Desk {
 
     /// Draws the currencies `found`: those of the names, then those of each category, under its name;
     /// what was clicked.
-    fn results(&self, ui: &mut Ui, found: &Found, i18n: &Translator) -> Option<Clicked> {
+    fn show_results(&self, ui: &mut Ui, found: &Found, i18n: &Translator) -> Option<Clicked> {
         if found.is_empty() {
-            let text = self.market.search.typed.trim();
+            let text = self.market_tab.search.typed.trim();
             list::message(ui, &i18n.no_currency_found(text));
             return None;
         }

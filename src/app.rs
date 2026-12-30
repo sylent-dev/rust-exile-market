@@ -42,7 +42,7 @@ use crate::update::{Release, UpdateCheck};
 #[derive(Debug)]
 enum View {
     /// The tabs of the item history and of the market.
-    Item,
+    Tabs,
     Settings,
     /// The preview of the bug report, built when it opens.
     BugReport(Box<Report>),
@@ -52,8 +52,8 @@ impl View {
     /// Opens the settings in place of what the window shows, or closes them: a click on the gear.
     fn toggle_settings(&mut self) {
         *self = match self {
-            Self::Settings => Self::Item,
-            Self::Item | Self::BugReport(_) => Self::Settings,
+            Self::Settings => Self::Tabs,
+            Self::Tabs | Self::BugReport(_) => Self::Settings,
         };
     }
 
@@ -62,7 +62,7 @@ impl View {
     fn take_in(&mut self, event: &ClipboardEvent, tab: &mut MainTab) {
         match event {
             ClipboardEvent::Copied { .. } => {
-                *self = Self::Item;
+                *self = Self::Tabs;
                 *tab = MainTab::ItemHistory;
             }
             ClipboardEvent::Unreadable | ClipboardEvent::Readable => {}
@@ -142,7 +142,7 @@ impl ExileMarketApp {
             desk: Desk::new(settings.league()),
             settings,
             settings_file,
-            view: View::Item,
+            view: View::Tabs,
             main_tab: MainTab::default(),
             settings_tab: SettingsTab::default(),
             lists: OpenLists::default(),
@@ -166,7 +166,7 @@ impl ExileMarketApp {
         match action {
             TitleBarAction::Move => ctx.send_viewport_cmd(ViewportCommand::StartDrag),
             TitleBarAction::Home => {
-                self.view = View::Item;
+                self.view = View::Tabs;
                 self.lists.close_all();
             }
             TitleBarAction::Leagues if self.desk.session().leagues().is_some() => {
@@ -176,10 +176,10 @@ impl ExileMarketApp {
             TitleBarAction::Leagues => self.lists.close_all(),
             TitleBarAction::BugReport => {
                 if matches!(self.view, View::BugReport(_)) {
-                    self.view = View::Item;
+                    self.view = View::Tabs;
                     self.lists.close_all();
                 } else {
-                    self.open_bug_report(Window::Main);
+                    self.open_bug_report();
                 }
             }
             TitleBarAction::Settings => {
@@ -191,15 +191,15 @@ impl ExileMarketApp {
         }
     }
 
-    /// Opens the bug report asked from `window`, in place of the content of the main one.
-    fn open_bug_report(&mut self, window: Window) {
-        self.view = View::BugReport(Box::new(self.new_bug_report(window)));
+    /// Opens the bug report of what the main window shows now, in place of its content.
+    fn open_bug_report(&mut self) {
+        self.view = View::BugReport(Box::new(self.new_bug_report()));
         self.lists.close_all();
     }
 
-    /// The bug report of what `window` shows now: the summary, the log of this session or of the
-    /// previous one after a crash, and the item it is most likely about.
-    fn new_bug_report(&self, window: Window) -> Report {
+    /// The bug report of what the main window shows now: the summary, the log of this session or of
+    /// the previous one after a crash, and the item it is most likely about.
+    fn new_bug_report(&self) -> Report {
         let copied = self.desk.reported_copy();
         let session = self.desk.session();
         let facts = Facts {
@@ -221,7 +221,7 @@ impl ExileMarketApp {
                 .desk
                 .reported_item()
                 .map(|item| item.name().unwrap_or(item.base_type()).to_owned()),
-            is_joined: joins_item(window, self.main_tab),
+            is_joined: joins_item(self.main_tab),
         });
         Report::read(&facts, item)
     }
@@ -307,12 +307,12 @@ impl ExileMarketApp {
         warnings
     }
 
-    /// Acts on what the content of `window` asks of the application: a search to send, or the bug
-    /// report, which the hint of a failed search opens.
-    fn act_on_request(&mut self, window: Window, request: Option<DeskRequest>) {
+    /// Acts on what a tab or the window over the game asks of the application: a search to send, or
+    /// the bug report, which the hint of a failed search opens, in the main window alone.
+    fn act_on_request(&mut self, request: Option<DeskRequest>) {
         match request {
             Some(DeskRequest::Search(order)) => self.search.order(order),
-            Some(DeskRequest::BugReport) => self.open_bug_report(window),
+            Some(DeskRequest::BugReport) => self.open_bug_report(),
             None => {}
         }
     }
@@ -329,7 +329,7 @@ impl ExileMarketApp {
                     .show(ui);
                 page.show(ui, desk, around)
             });
-        self.act_on_request(Window::OverTheGame, request);
+        self.act_on_request(request);
     }
 
     /// Draws the edges that resize the window and the title bar, acts on a click of the title
@@ -355,7 +355,7 @@ impl ExileMarketApp {
     /// report.
     fn show_view(&mut self, ui: &mut Ui, main: Surroundings) {
         match &self.view {
-            View::Item => {
+            View::Tabs => {
                 let tabs = MainTabs {
                     shown: self.main_tab,
                     i18n: &self.i18n,
@@ -365,7 +365,7 @@ impl ExileMarketApp {
                 let request = ui
                     .push_id(self.main_tab, |ui| self.show_main_tab(ui, main))
                     .inner;
-                self.act_on_request(Window::Main, request);
+                self.act_on_request(request);
             }
             View::Settings => {
                 let action = SettingsPanel::new(&self.settings, &self.i18n, self.hotkey.state())
@@ -500,9 +500,9 @@ impl App for ExileMarketApp {
         // Escape closes what is on top: a list, then the settings or the bug report.
         if ctx.input(|input| input.key_pressed(Key::Escape))
             && !self.lists.escape()
-            && !matches!(self.view, View::Item)
+            && !matches!(self.view, View::Tabs)
         {
-            self.view = View::Item;
+            self.view = View::Tabs;
         }
     }
 
@@ -523,7 +523,7 @@ impl App for ExileMarketApp {
         let trade = self.desk.trade_status(Instant::now(), SystemTime::now());
         request_repaints(&ctx, prices, trade);
         match self.view {
-            View::Item | View::BugReport(_) => {
+            View::Tabs | View::BugReport(_) => {
                 StatusBar::sources(&self.i18n, prices, trade).show(ui);
             }
             View::Settings => StatusBar::author(&self.i18n, self.release.as_ref()).show(ui),
@@ -679,12 +679,12 @@ fn random_quote() -> usize {
     usize::from(byte) % DOWNLOAD_QUOTE_COUNT
 }
 
-/// Whether a bug report opened from `window`, the main one on its tab `tab`, joins the item at once:
-/// the market doesn't show it, and what goes wrong there has nothing to do with it.
-fn joins_item(window: Window, tab: MainTab) -> bool {
-    match (window, tab) {
-        (Window::OverTheGame, _) | (Window::Main, MainTab::ItemHistory) => true,
-        (Window::Main, MainTab::Market) => false,
+/// Whether a bug report opened on `tab` joins the item at once: the market doesn't show it, and what
+/// goes wrong there has nothing to do with it.
+fn joins_item(tab: MainTab) -> bool {
+    match tab {
+        MainTab::ItemHistory => true,
+        MainTab::Market => false,
     }
 }
 

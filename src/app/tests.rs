@@ -19,20 +19,20 @@ fn copied() -> ClipboardEvent {
 
 #[test]
 fn the_gear_opens_the_settings_in_place_of_any_view_then_closes_them() {
-    for mut view in [View::Item, bug_report()] {
+    for mut view in [View::Tabs, bug_report()] {
         view.toggle_settings();
         assert!(matches!(view, View::Settings), "{view:?}");
         view.toggle_settings();
-        assert!(matches!(view, View::Item), "{view:?}");
+        assert!(matches!(view, View::Tabs), "{view:?}");
     }
 }
 
 #[test]
 fn a_copied_item_closes_the_settings_and_the_bug_report_and_brings_its_tab_back() {
-    for mut view in [View::Item, View::Settings, bug_report()] {
+    for mut view in [View::Tabs, View::Settings, bug_report()] {
         let mut tab = MainTab::Market;
         view.take_in(&copied(), &mut tab);
-        assert!(matches!(view, View::Item), "{view:?}");
+        assert!(matches!(view, View::Tabs), "{view:?}");
         assert_eq!(tab, MainTab::ItemHistory);
     }
 }
@@ -41,9 +41,9 @@ fn a_copied_item_closes_the_settings_and_the_bug_report_and_brings_its_tab_back(
 fn the_state_of_the_clipboard_keeps_the_view_and_the_tab() {
     let mut tab = MainTab::Market;
     for event in [ClipboardEvent::Unreadable, ClipboardEvent::Readable] {
-        let mut item = View::Item;
-        item.take_in(&event, &mut tab);
-        assert!(matches!(item, View::Item), "{item:?}");
+        let mut tabs = View::Tabs;
+        tabs.take_in(&event, &mut tab);
+        assert!(matches!(tabs, View::Tabs), "{tabs:?}");
 
         let mut settings = View::Settings;
         settings.take_in(&event, &mut tab);
@@ -56,14 +56,11 @@ fn the_state_of_the_clipboard_keeps_the_view_and_the_tab() {
     assert_eq!(tab, MainTab::Market);
 }
 
-/// The item is that of another tab; the window over the game shows its own, whatever the tab.
+/// The item is that of the other tab.
 #[test]
 fn a_bug_report_opened_from_the_market_leaves_the_item_out() {
-    assert!(!joins_item(Window::Main, MainTab::Market));
-    assert!(joins_item(Window::Main, MainTab::ItemHistory));
-    for tab in [MainTab::ItemHistory, MainTab::Market] {
-        assert!(joins_item(Window::OverTheGame, tab), "{tab:?}");
-    }
+    assert!(!joins_item(MainTab::Market));
+    assert!(joins_item(MainTab::ItemHistory));
 }
 
 #[test]

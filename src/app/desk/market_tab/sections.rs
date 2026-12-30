@@ -1,7 +1,7 @@
 //! The titles of the market, Popular then the categories, one under the other, the currencies of the
 //! open one under its own.
 
-use egui::Ui;
+use egui::{Rect, Ui};
 
 use super::Clicked;
 use super::currency_rows::CurrencyRows;
@@ -19,9 +19,9 @@ pub(super) struct ClickedTitle {
     pub(super) place: usize,
     pub(super) count: usize,
     /// How far under the top of the list it was.
-    pub(super) in_view: f32,
-    /// The height of the list.
-    pub(super) view: f32,
+    pub(super) under_top: f32,
+    /// The height of the list in the window.
+    pub(super) view_height: f32,
     /// The rows of the section open then, its own or another; none when all were folded.
     pub(super) open: Option<OpenRows>,
 }
@@ -39,69 +39,67 @@ pub(super) fn titles_height(count: usize) -> f32 {
     f32::from(count) * CATEGORY_TITLE_HEIGHT
 }
 
+/// Draws the `title` across `rect`, if it is in view; whether the player clicked it.
+fn show_title(ui: &mut Ui, title: &CategoryTitle<'_>, rect: Rect, state: RowState) -> bool {
+    let show = |ui: &mut Ui| title.show(ui, rect, state);
+    ui.is_rect_visible(rect) && ui.push_id(title.section, show).inner
+}
+
 impl Desk {
     /// Draws the titles, the currencies of the open one under its own; what was clicked.
-    pub(super) fn sections(&self, ui: &mut Ui, i18n: &Translator) -> Option<Clicked> {
+    pub(super) fn show_sections(&self, ui: &mut Ui, i18n: &Translator) -> Option<Clicked> {
         let view = ui.clip_rect();
+        let moving = self.market_tab.moving();
         let now = ui.input(|input| input.time);
-        let moving = self
-            .market
-            .moving()
-            .map(|moving| (moving, moving.motion(now)));
+        let motion = moving.map(|moving| moving.motion(now));
         let mut rows = CurrencyRows::new(ui, self, i18n);
-        let sections: Vec<MarketSection> = sections(i18n.language()).collect();
         let mut clicked = None;
         let mut open = None;
         // What the list has the room to scroll to the top, whatever is under it: the title of the open
         // section; while one folds, what is there already.
         let mut title_top = moving.map(|_| view.top());
+        let sections: Vec<MarketSection> = sections(i18n.language()).collect();
         for (place, &section) in sections.iter().enumerate() {
-            let currencies = self.market.currencies(section);
+            let currencies = self.market_tab.currencies(section);
             let mut rect = list::allocate_row(ui, CATEGORY_TITLE_HEIGHT);
             let mut state = RowState::Folded {
                 is_even: place % 2 == 0,
             };
-            if self.market.open_section == Some(section) {
+            let left = moving.and_then(|moving| moving.left_at(place));
+            if self.market_tab.open_section == Some(section) {
                 state = RowState::Open;
                 title_top = Some(rect.top());
-                match moving {
-                    Some((_, motion)) => rows.rise(ui, &currencies, motion),
+                match motion {
+                    Some(motion) => rows.rise(ui, &currencies, motion),
                     None => rows.show_section(ui, &currencies),
                 }
                 let bottom = ui.cursor().top();
-                open = Some(OpenRows {
-                    place,
-                    fold: list::Fold::in_view(rect, bottom, view),
-                });
+                let fold = list::Fold::in_view(rect, bottom, view);
+                open = Some(OpenRows { place, fold });
                 rect = list::held_title(rect, view.top(), bottom);
-            } else if let Some((moving, motion)) = moving
-                && let Some(left) = moving.left_at(place)
-            {
+            } else if let Some((left, motion)) = left.zip(motion) {
                 rows.fold_away(ui, left, motion);
-            }
-            if !ui.is_rect_visible(rect) {
-                continue;
             }
             let title = CategoryTitle {
                 section,
                 count: currencies.len(),
                 i18n,
             };
-            if ui.push_id(section, |ui| title.show(ui, rect, state)).inner {
+            if show_title(ui, &title, rect, state) {
                 clicked = Some((section, place, rect.top() - view.top()));
             }
         }
         let clicked_row = rows.end(ui, title_top);
-        if let Some((section, place, in_view)) = clicked {
-            return Some(Clicked::Title(ClickedTitle {
-                section,
-                place,
-                count: sections.len(),
-                in_view,
-                view: view.height(),
-                open,
-            }));
-        }
-        clicked_row
+        let Some((section, place, under_top)) = clicked else {
+            return clicked_row;
+        };
+        Some(Clicked::Title(ClickedTitle {
+            section,
+            place,
+            count: sections.len(),
+            under_top,
+            view_height: view.height(),
+            open,
+        }))
     }
 }

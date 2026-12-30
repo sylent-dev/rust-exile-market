@@ -41,7 +41,7 @@ fn offers_found() -> Outcome {
 /// The offers of the currency `id`.
 fn offers<'a>(desk: &'a Desk, id: &str) -> &'a OffersState {
     let currency = exchange_currencies::currency(id).expect("a currency");
-    desk.market.offers.of(currency)
+    desk.market_tab.offers.of(currency)
 }
 
 #[test]
