@@ -353,6 +353,7 @@ Built in v0.7.0 ([roadmap](roadmap.md)): until then, nothing opens without an it
 
 - **Ctrl+D with no item under the cursor** opens the search and the rows of Popular of the [Market tab](#market), with the same unfolded block, over the status bar: neither tabs nor categories, so that it hides little of the game; the search finds a category too. An item that comes later takes its place.
 - **Where**: on the right of the cursor, on its left near the edge of the game, its top level with it, or higher when ten results wouldn't fit under it. This place is chosen once, so that the search never moves while the player types; a currency unfolded past the bottom scrolls into view.
+- **The hotkey pressed again with no item under the cursor** opens it anew beside the cursor, its search emptied (owner, 2026-12-31), as another item moves the window beside it.
 - **The search has the keyboard from the opening**, without a click. Should Windows refuse it, a click in the search gives it.
 - **The first letter typed pins the window**, as a click in it does: the cursor may leave, and the veil shows. Before it, the window [closes by moving away](#closing-by-moving-away), so that a Ctrl+D missed in a fight soon gives the keys back.
 - **While text is typed**, the results take the place of Popular, ten in view, the others with the wheel. Without any: "No currency found for “anul”".

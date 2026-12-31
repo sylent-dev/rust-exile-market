@@ -28,7 +28,7 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26c3, the search** (#394).
   - [x] **26c4, the price of a row** (#394).
   - [x] **26c5, the offers of a currency among the items** (#395).
-- [x] **26d, the tabs Item History and Market of the main window** (Opus 5.6; its split of 2026-12-30 accepted by the owner; four pull requests, one code review each, the first on Fable 5.2 for the guardrails of the trade site; one hand test, a short guide of both tabs): nothing half built is on `main` between two of them, the band of the tabs coming with the market.
+- [x] **26d, the tabs Item History and Market of the main window** (#396 to #399).
   - [x] **26d1, an answer goes to the item that asked for it** (#396).
   - [x] **26d2, the block of a currency copied** (#396).
   - [x] **26d3, 50 items remembered** (#397).
@@ -38,11 +38,23 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26d5b, the categories** (#398).
   - [x] **26d5c, the search** (#398).
   - [x] **26d6, a currency unfolded in the market** (26d6a to 26d6e, #398).
-  - [x] **26d7, the history kept from one launch to the next** (its split accepted by the owner on 2026-12-31, a stop after each; one hand test, in 26d7b):
-    - [x] **26d7a, the file**: (1) this split and its decisions in `specs.md`; (2) the price and the filters of an item written and read back; (3) the history to its file and back, a damaged file left out.
-    - [x] **26d7b, the launch**: (1) the history read at the launch, saved every 30 seconds and at the end, the item still in the clipboard no new copy; (2) a launch that a kept item crashes, the next one without the history; (3) the README and the guide of both tabs.
-    - [x] **26d7c, the invitation once a history is kept**: (1) on the mock-up, the invitation to copy over the list at the launch, and the key taken by another application in the band of the warnings (owner, 2026-12-31: the empty window that tells both hardly shows any more); (2) `specs.md`, then the code; (3) the code review of the branch, its fixes, the pull request.
-- [ ] **26e, the market over the game** (Fable 5.2)
+  - [x] **26d7, the history kept from one launch to the next** (26d7a to 26d7c, #399).
+- [ ] **26e, the market over the game** (Fable 5.2, the keys of the game; its split accepted by the owner on 2026-12-31, a stop after each sub-step; four pull requests, one code review each; 8 hand tests on Linux in one new guide, 6 on Windows, which hold nothing back): the hotkey with no item under the cursor opens the search and Popular beside it ([specs.md](specs.md#the-market-over-the-game)), a hotkey missed in a fight too (accepted by the owner on 2026-12-28). Left out: ↓, ↑ and Enter in the Market tab of the main window ([backlog.md](backlog.md), Features).
+  - [x] **26e1, the clipboard read sooner after the hotkey** (its own pull request): (1) the lines of 26d and this split; (2) the clipboard read at once when the keys of a copy are sent, its thread ordered by that of the hotkey, then every 50 ms for half a second, and the time each item took in the log; (3) the code review of the branch, its fixes. The owner then copies about twenty items: their times give the wait of 26e5.
+  - **The market on Linux, on the key of the price check** (one pull request):
+    - [ ] **26e2, what both windows share of the market**: the order of the rows and the offers searched leave `MarketTab`, which keeps what its window alone holds; no change of behavior.
+    - [ ] **26e3, the market drawn for the window over the game**: the search, Popular or ten results in view, "No currency found", a currency unfolded with its offers, the download of the prices or its failure; its height.
+    - [ ] **26e4, its keys**: the row in gray, the first result then the one ↓, ↑ or the cursor go to; Enter unfolds it and folds it; the search keeps the keyboard.
+    - [ ] **26e5, the rules of the opening** (`src/overlay.rs`, the place of the market in a file of its own): what the window shows, an item or the market; the wait after a press that copied nothing, from the measure of 26e1; its place beside the cursor, chosen once; an item that comes later; the hotkey pressed again; the first letter typed, which pins it; Esc.
+    - [ ] **26e6, the window opened on two screens**: the keyboard asked for once the window shows, only a window that had it losing its field; the one line of the status bar. The owner can try it from there.
+    - [ ] **26e7, a single screen**: the search edited while the window is the active one, which the probe of 26a2 never tried.
+    - [ ] **26e8, the guide and the documents**: `docs/tests/linux/market-over-game.md` (3 tests on two screens, 2 on one), the earlier guides that quote the line of the status bar, the README, the technical choices; the code review of the branch, its fixes.
+  - [ ] **26e9, Windows** (its own pull request; built and its rules tested from Linux, tried by hand when the owner wants): the keyboard asked for at the opening, a click in the search when Windows refuses; the key of the hotkey still held, which types nothing; the keyboard given back to the game; its guide (4 tests, one of them twenty copies of the hotkey, none lost, their times read in the log: the reading at once after the keys of 26e1 is untried on Windows); the code review.
+  - **The setting and a key of its own** (one pull request; two keys of the application are never the same, refused in the settings before any grab):
+    - [ ] **26e10, the setting in the file**: the settings of the hotkey moved to `src/settings/hotkey.rs` first (`settings.rs` is 713 lines); Market in the game on or off, its key; the bug report.
+    - [ ] **26e11, a second key taken in the game**: grabbed and released as the first, its state told; pressed, the market opens without a copy, and the key of the price check opens nothing on an empty cell.
+    - [ ] **26e12, its row in the settings**: the checkbox and the list of its keys, "Same key" first; its key taken by another application told as that of the price check.
+    - [ ] **26e13, the guides** (3 tests on Linux, 2 on Windows), the code review of the branch, its fixes.
 - [ ] **The refactoring pass before v0.7.0** (the module `market`, which downloads the prices, renamed: the word is that of the tab), then **Release v0.7.0** (Opus 5.6)
 - [ ] **The post on Reddit** (the owner; one big shot, with the window that closes by itself and the market: owner, 2026-12-19 and 2026-12-24)
 - [ ] **21a3, the form of SignPath** (Opus 5.6; the owner fills it in, right after the post, its reputation resting on it), then, while its answer is awaited, **23, the second retrospective** (Opus 5.6)

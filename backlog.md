@@ -123,6 +123,9 @@ Each one replaces a guess of the parser or of a test:
 - **The refusal shared by the two threads of the trade site has no test** (2026-11-29): one function that starts both, tested with fakes.
 - **One enum for the answers of a search and of more offers** (2026-12-05): pairs that can't happen are handled by hand. One commit.
 - **`splits`, four nested loops** (2026-11-12): critical code, two reviews; when `split_lines.rs` next changes.
+- **The marker before every copy under Linux** (2026-12-31): Exiled Exchange 2 writes its own whatever the clipboard holds, for a bug of Proton 10 and later (awakened-poe-trade, issue 1846); ours only over an item. Read the issue first.
+- **A frame of the main window minimized may come 100 ms late** (2026-12-31): eframe 0.38.1 spaces the frames of a window that doesn't show (`INVISIBLE_WINDOW_REPAINT_INTERVAL` in its source); the window over the game would open that much later. Measure it.
+- **The test of a panic of the clipboard thread takes 5 seconds** (2026-12-31): the thread is held in its last wake-up while `Worker::receive` waits for it. Hold it otherwise.
 - **Files near the size where one is split**: `item_stats/model.rs` (765 lines), `settings.rs` (713), `ui/widgets.rs` (691), `stat_filters.rs` (687). Before they grow.
 
 With the next change of their files, small findings of the reviews:
@@ -146,6 +149,7 @@ With the next change of their files, small findings of the reviews:
 - **A stash tab of waystones or tablets sorted by what they bring** (owner's friend, 2026-12-28, after v0.7.0): each copy joins a list, sorted by property or affix, no request. Prices later, by group, on a click; a guardrail.
 - **A shorter wait between two searches** (owner, 2026-12-26, after v0.7.0): 10 seconds fixed, where the site allows 5 searches in 10 seconds. First read how Exiled Exchange 2 paces its own; a guardrail, critical code.
 - **The offers sorted by a column** (a player, 2026-12-19): the currency, the date. Sorting those shown costs no request, a new search does. Two sub-steps, mock-up first.
+- **↓, ↑ and Enter in the Market tab of the main window** (2026-12-31): the search of the market over the game has them (26e4), the tab none. The same rows; mock-up first.
 - **The filters without a bar set with the mouse** (2026-12-26): the totals, the DPS and the defences. Their number dragged sideways, maybe; after step 27.
 - **An exact number of open affixes, or none** (2026-12-25): when a player asks.
 - **The hotkey on an empty cell closes the window** ([issue #279](https://github.com/sylent-dev/rust-exile-market/issues/279), 2026-11-25): maybe settled by the closing by moving away; ask the reporter, v0.5.0 being out.
