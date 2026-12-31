@@ -57,6 +57,10 @@ The band goes away by itself as soon as the clipboard can be read again.
 
 If it stays, report it with the bug icon of the title bar.
 
+### The price check moves the character (Windows)
+
+With the movement on the keyboard (W A S D), the D of Ctrl+D also moves the character to the right, and the stash closes. Choose other keys in the settings (General, **Price check in the game**): Ctrl+G, Alt+G, F3 or F4. A fix is on its way ([issue #401](https://github.com/sylent-dev/rust-exile-market/issues/401)).
+
 ## What it connects to
 
 - **[poe2scout](https://poe2scout.com)**: the prices of the selected league, at launch, when you change the league, and every hour.

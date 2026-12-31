@@ -40,12 +40,12 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26d6, a currency unfolded in the market** (26d6a to 26d6e, #398).
   - [x] **26d7, the history kept from one launch to the next** (26d7a to 26d7c, #399).
 - [ ] **26e, the market over the game** (Fable 5.2, the keys of the game; its split accepted by the owner on 2026-12-31, a stop after each sub-step; four pull requests, one code review each; 8 hand tests on Linux in one new guide, 6 on Windows, which hold nothing back): the hotkey with no item under the cursor opens the search and Popular beside it ([specs.md](specs.md#the-market-over-the-game)), a hotkey missed in a fight too (accepted by the owner on 2026-12-28). Left out: ↓, ↑ and Enter in the Market tab of the main window ([backlog.md](backlog.md), Features).
-  - [x] **26e1, the clipboard read sooner after the hotkey** (its own pull request): (1) the lines of 26d and this split; (2) the clipboard read at once when the keys of a copy are sent, its thread ordered by that of the hotkey, then every 50 ms for half a second, and the time each item took in the log; (3) the code review of the branch, its fixes. The owner then copies about twenty items: their times give the wait of 26e5.
+  - [x] **26e1, the clipboard read sooner after the hotkey** (#400).
   - **The market on Linux, on the key of the price check** (one pull request):
     - [ ] **26e2, what both windows share of the market**: the order of the rows and the offers searched leave `MarketTab`, which keeps what its window alone holds; no change of behavior.
     - [ ] **26e3, the market drawn for the window over the game**: the search, Popular or ten results in view, "No currency found", a currency unfolded with its offers, the download of the prices or its failure; its height.
     - [ ] **26e4, its keys**: the row in gray, the first result then the one ↓, ↑ or the cursor go to; Enter unfolds it and folds it; the search keeps the keyboard.
-    - [ ] **26e5, the rules of the opening** (`src/overlay.rs`, the place of the market in a file of its own): what the window shows, an item or the market; the wait after a press that copied nothing, from the measure of 26e1; its place beside the cursor, chosen once; an item that comes later; the hotkey pressed again; the first letter typed, which pins it; Esc.
+    - [ ] **26e5, the rules of the opening** (`src/overlay.rs`, the place of the market in a file of its own): what the window shows, an item or the market; the wait after a press that copied nothing, from the measure of 26e1 (about twenty copies of the owner, some with the window pinned, their times in the log); its place beside the cursor, chosen once; an item that comes later; the hotkey pressed again; the first letter typed, which pins it; Esc.
     - [ ] **26e6, the window opened on two screens**: the keyboard asked for once the window shows, only a window that had it losing its field; the one line of the status bar. The owner can try it from there.
     - [ ] **26e7, a single screen**: the search edited while the window is the active one, which the probe of 26a2 never tried.
     - [ ] **26e8, the guide and the documents**: `docs/tests/linux/market-over-game.md` (3 tests on two screens, 2 on one), the earlier guides that quote the line of the status bar, the README, the technical choices; the code review of the branch, its fixes.
@@ -55,10 +55,12 @@ What comes next, in the order it is done, one version after the other, then what
     - [ ] **26e11, a second key taken in the game**: grabbed and released as the first, its state told; pressed, the market opens without a copy, and the key of the price check opens nothing on an empty cell.
     - [ ] **26e12, its row in the settings**: the checkbox and the list of its keys, "Same key" first; its key taken by another application told as that of the price check.
     - [ ] **26e13, the guides** (3 tests on Linux, 2 on Windows), the code review of the branch, its fixes.
+- [ ] **28, the modifiers of a tablet checked at first** (owner, 2026-12-31; Opus 5.6, Fable 5.2 if the guardrails of the trade site change): at the copy of a tablet, every modifier checked, its minimum the lowest value it can have, no maximum; what a search of the trade site holds measured first.
 - [ ] **The refactoring pass before v0.7.0** (the module `market`, which downloads the prices, renamed: the word is that of the tab), then **Release v0.7.0** (Opus 5.6)
+- [ ] **29, the key of the hotkey kept from the game on Windows** ([issue #401](https://github.com/sylent-dev/rust-exile-market/issues/401); owner, 2026-12-31; Fable 5.2, the keys of the game): with the movement on the keyboard, Ctrl+D moves the character and closes the stash. A throwaway probe on the owner's laptop, then the fix it shows, in a patch version of its own.
 - [ ] **The post on Reddit** (the owner; one big shot, with the window that closes by itself and the market: owner, 2026-12-19 and 2026-12-24)
 - [ ] **21a3, the form of SignPath** (Opus 5.6; the owner fills it in, right after the post, its reputation resting on it), then, while its answer is awaited, **23, the second retrospective** (Opus 5.6)
-- [ ] **21a4, the signature in `release.yml`** (Fable 5.2; once SignPath accepts), released alone as v0.7.1
+- [ ] **21a4, the signature in `release.yml`** (Fable 5.2; once SignPath accepts), released alone, as the next patch version
 
 ## v0.8.0, the minimum set on the bar
 
