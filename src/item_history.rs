@@ -11,10 +11,6 @@ use crate::offers_state::OffersState;
 use crate::price::item_price::ItemPrice;
 use crate::session::{ReadItem, Session};
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "read and written at the launch from step 26d7b")
-)]
 pub mod kept;
 
 /// The items remembered, those shown among them: one item more makes the oldest one forgotten.

@@ -16,7 +16,7 @@ use crate::offers_state::OffersState;
 use crate::price::item_price::ItemPrice;
 use crate::session::Session;
 
-/// Changed with the shape of [`KeptItem`], the names of what its filters and its price hold
+/// Changed with the shape of [`KeptHistory`], the names of what the filters and the prices hold
 /// included: a file of another version is dropped whole, never converted (owner, 2026-12-29).
 const VERSION: u32 = 1;
 /// The file of the history in the state folder.
@@ -24,9 +24,28 @@ const KEPT_FILE: &str = "item-history.json";
 /// The longest file read: 50 items of the longest text read (16 KB) weigh under 2 MB.
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
 
+/// The history as the file keeps it.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct KeptHistory {
+    /// The text of the last item copied, cleared since or not: still in the clipboard at the next
+    /// launch, it is no new copy. None before the first one.
+    last_copy: Option<String>,
+    /// The items, the last one copied first; none once they are cleared, though an Undo may still
+    /// bring them back.
+    items: Vec<KeptItem>,
+}
+
+impl KeptHistory {
+    /// The text of the last item copied before the launch.
+    #[must_use]
+    pub fn last_copy(&self) -> Option<&str> {
+        self.last_copy.as_deref()
+    }
+}
+
 /// An item of the history as the file keeps it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct KeptItem {
+struct KeptItem {
     /// Its exact copied text.
     text: String,
     copied_at: SystemTime,
@@ -88,20 +107,30 @@ impl KeptItem {
 }
 
 impl ItemHistory {
-    /// What the file keeps of the items, the last one copied first; none once they are cleared,
-    /// though an Undo may still bring them back.
+    /// What the file keeps of the history.
     #[must_use]
-    pub fn to_keep(&self) -> Vec<KeptItem> {
-        let listed = self.items.iter().take(self.len());
-        listed.map(KeptItem::of).collect()
+    pub fn to_keep(&self) -> KeptHistory {
+        let last = self.items.front();
+        KeptHistory {
+            last_copy: last.map(|item| item.copied.text().to_owned()),
+            items: self
+                .items
+                .iter()
+                .take(self.len())
+                .map(KeptItem::of)
+                .collect(),
+        }
     }
 
-    /// The history of the items `kept`, read again by `session`, all folded. Those that can't be
-    /// read any more are left out.
+    /// The history `kept`, its items read again by `session`, all folded. Those that can't be read
+    /// any more are left out.
     #[must_use]
-    pub fn restore(kept: Vec<KeptItem>, session: &Session) -> Self {
-        let count = kept.len();
-        let restored = kept.into_iter().filter_map(|item| item.restore(session));
+    pub fn restore(kept: KeptHistory, session: &Session) -> Self {
+        let count = kept.items.len();
+        let restored = kept
+            .items
+            .into_iter()
+            .filter_map(|item| item.restore(session));
         let history = Self {
             items: restored.take(REMEMBERED).collect(),
             ..Self::default()
@@ -122,15 +151,11 @@ pub struct HistoryFile {
     /// `None` without a state folder: each launch then starts without a history.
     directory: Option<PathBuf>,
     /// What the file holds, so that it is written only when the history changed.
-    written: Vec<KeptItem>,
+    written: KeptHistory,
 }
 
 impl HistoryFile {
     /// The file in the state folder of the user.
-    #[cfg_attr(
-        test,
-        expect(dead_code, reason = "called at the launch from step 26d7b")
-    )]
     #[must_use]
     pub fn in_state_directory() -> Self {
         let directory = files::state_directory();
@@ -144,16 +169,16 @@ impl HistoryFile {
     fn in_directory(directory: Option<PathBuf>) -> Self {
         Self {
             directory,
-            written: Vec::new(),
+            written: KeptHistory::default(),
         }
     }
 
-    /// The items the last launch kept, the last one copied first; none without a file, nor for one
-    /// that can't be read.
+    /// The history the last launch kept; an empty one without a file, or for one that can't be
+    /// read.
     #[must_use]
-    pub fn load(&mut self) -> Vec<KeptItem> {
+    pub fn load(&mut self) -> KeptHistory {
         let Some(directory) = &self.directory else {
-            return Vec::new();
+            return KeptHistory::default();
         };
         let path = directory.join(KEPT_FILE);
         self.written = match files::read_versioned_json(&path, VERSION, MAX_BYTES) {
@@ -163,28 +188,32 @@ impl HistoryFile {
                     "{} can't be read, the item history starts again: {error}",
                     logging::without_home(&path).display()
                 );
-                Vec::new()
+                KeptHistory::default()
             }
         };
         self.written.clone()
     }
 
-    /// Keeps `items` for the next launch, when they changed. A failure is logged, and the file
+    /// Keeps `history` for the next launch, when it changed. A failure is logged, and the file
     /// written again at the next change: the history still shows in this session.
-    pub fn save(&mut self, items: Vec<KeptItem>) {
+    pub fn save(&mut self, mut history: KeptHistory) {
         let Some(directory) = &self.directory else {
             return;
         };
-        if items == self.written {
+        // Cleared before the launch, and nothing copied since: the clipboard may still hold it.
+        if history.last_copy.is_none() {
+            history.last_copy.clone_from(&self.written.last_copy);
+        }
+        if history == self.written {
             return;
         }
-        if let Err(error) = files::write_versioned_json(directory, KEPT_FILE, VERSION, &items) {
+        if let Err(error) = files::write_versioned_json(directory, KEPT_FILE, VERSION, &history) {
             log::warn!(
                 "The item history couldn't be saved in {}: {error}",
                 logging::without_home(directory).display()
             );
         }
-        self.written = items;
+        self.written = history;
     }
 }
 

@@ -11,6 +11,7 @@ use crate::clipboard::ClipboardEvent;
 use crate::filters::Window;
 use crate::i18n::Translator;
 use crate::item::{CopiedItem, Item};
+use crate::item_history::kept::KeptHistory;
 use crate::item_history::{CopyPrice, HistoryItem, ItemHistory, ItemParts};
 use crate::item_names::ItemNames;
 use crate::league::League;
@@ -105,6 +106,16 @@ impl Desk {
             copied_at: Instant::now(),
             opened_at: Instant::now(),
         }
+    }
+
+    /// Brings back the item history `kept` by the last launch, every item folded.
+    pub(super) fn restore_history(&mut self, kept: KeptHistory) {
+        self.history = ItemHistory::restore(kept, &self.session);
+    }
+
+    /// The item history to keep for the next launch.
+    pub(super) fn history_to_keep(&self) -> KeptHistory {
+        self.history.to_keep()
     }
 
     /// The leagues, their prices, the names of the trade site and the clipboard ([`Session`]).

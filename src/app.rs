@@ -10,7 +10,7 @@ mod overlay_window;
 use std::hash::{BuildHasher, RandomState};
 use std::time::{Duration, Instant, SystemTime};
 
-use eframe::{App, CreationContext, Frame};
+use eframe::{App, CreationContext, Frame, Storage};
 use egui::{Context, Key, OpenUrl, Ui, ViewportCommand};
 
 use self::desk::{Desk, DeskRequest, DrawnItem, EMPTY_HEIGHT, Surroundings};
@@ -24,6 +24,7 @@ use crate::game_window::{self, GameWindowWatch};
 use crate::hotkey::PriceCheckHotkey;
 use crate::i18n::{DOWNLOAD_QUOTE_COUNT, Message, Translator};
 use crate::item::CopiedItem;
+use crate::item_history::kept::HistoryFile;
 use crate::league::League;
 use crate::market::MarketWatch;
 use crate::session::{LeagueChange, PricesState};
@@ -76,6 +77,8 @@ pub struct ExileMarketApp {
     i18n: Translator,
     /// The items copied and what the player did with them.
     desk: Desk,
+    /// Where the items copied are kept for the next launch.
+    history_file: HistoryFile,
     settings: Settings,
     settings_file: SettingsFile,
     view: View,
@@ -121,7 +124,9 @@ impl ExileMarketApp {
             let ctx = creation.egui_ctx.clone();
             move || ctx.request_repaint()
         };
-        let clipboard = ClipboardWatch::start(repaint());
+        let mut history_file = HistoryFile::in_state_directory();
+        let kept_history = history_file.load();
+        let clipboard = ClipboardWatch::start(kept_history.last_copy(), repaint());
         let hotkey = PriceCheckHotkey::start(
             clipboard.copy_marker(),
             settings.hotkey().on,
@@ -135,11 +140,14 @@ impl ExileMarketApp {
         // which also counts the requests of this one.
         let cache_directory = files::cache_directory();
         let refusal = Refusal::kept_in(cache_directory.clone());
+        let mut desk = Desk::new(settings.league());
+        desk.restore_history(kept_history);
         Self {
             // The language of the copied items never changes the interface: it only chooses
             // the item names and the trade site.
             i18n: Translator::new(settings.language().language()),
-            desk: Desk::new(settings.league()),
+            desk,
+            history_file,
             settings,
             settings_file,
             view: View::Tabs,
@@ -554,6 +562,12 @@ impl App for ExileMarketApp {
         // Once the view is drawn: it may have changed (the hint of a failed search opens the bug
         // report), and the focus of its field is known.
         self.forget_hidden_views(&ctx);
+    }
+
+    /// Keeps the item history, when eframe keeps the place of the window: about every 30 seconds
+    /// while the window is drawn, and at the end.
+    fn save(&mut self, _storage: &mut dyn Storage) {
+        self.history_file.save(self.desk.history_to_keep());
     }
 
     /// eframe only keeps the size and the position of the window: the state of the widgets

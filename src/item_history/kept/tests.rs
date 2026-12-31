@@ -170,7 +170,10 @@ fn a_list_cleared_isnt_kept_unless_an_undo_brought_it_back() {
     let mut history = history(&[ring("Doom Loop"), ring("Woe Loop")]);
 
     history.clear();
-    assert_eq!(history.to_keep(), []);
+    let kept = history.to_keep();
+    assert_eq!(kept.items, []);
+    // In the clipboard of the next launch, it would come back.
+    assert_eq!(kept.last_copy(), Some(ring("Woe Loop").as_str()));
 
     history.undo_clear();
     assert_eq!(names(&relaunched(&history)), ["Woe Loop", "Doom Loop"]);
@@ -187,8 +190,8 @@ fn an_item_cut_otherwise_loses_the_filters_of_its_lines_and_its_estimate() {
     let relaunched_with = |history: &mut ItemHistory, price: ItemPrice| {
         last(history).price = CopyPrice::Kept(price);
         let mut kept = history.to_keep();
-        assert_eq!(kept[0].shape, [1]);
-        kept[0].shape = vec![2];
+        assert_eq!(kept.items[0].shape, [1]);
+        kept.items[0].shape = vec![2];
         ItemHistory::restore(kept, &Session::new(None))
     };
 
@@ -262,13 +265,13 @@ fn the_items_that_cant_be_read_any_more_are_left_out_and_fifty_kept() {
     let mut kept = history(&texts).to_keep();
     let broken = |text: &str| KeptItem {
         text: text.to_owned(),
-        ..kept[0].clone()
+        ..kept.items[0].clone()
     };
     let not_an_item = broken("a text");
     let unreadable = broken("Item Class: Rings\nWoe Loop");
-    kept.insert(0, not_an_item);
-    kept.insert(1, unreadable);
-    kept.push(kept[2].clone());
+    kept.items.insert(0, not_an_item);
+    kept.items.insert(1, unreadable);
+    kept.items.push(kept.items[2].clone());
 
     let back = ItemHistory::restore(kept, &Session::new(None));
 
@@ -276,8 +279,32 @@ fn the_items_that_cant_be_read_any_more_are_left_out_and_fifty_kept() {
     assert_eq!(names(&back), newest_first);
 }
 
+/// Two launches later, the clipboard may still hold it.
+#[test]
+fn the_last_copy_cleared_is_known_until_another_one() {
+    let directory = TestDirectory::new("item-history-cleared");
+    let woe = Some(ring("Woe Loop"));
+    let mut cleared = history(&[ring("Doom Loop"), ring("Woe Loop")]);
+    cleared.clear();
+    HistoryFile::in_directory(Some(directory.0.clone())).save(cleared.to_keep());
+
+    for _ in 0..2 {
+        let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
+        let kept = file.load();
+        assert_eq!(kept.last_copy, woe);
+        let back = ItemHistory::restore(kept, &Session::new(None));
+        assert_eq!(back.len(), 0);
+        file.save(back.to_keep());
+    }
+
+    let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
+    let _ = file.load();
+    file.save(history(&[ring("Doom Loop")]).to_keep());
+    assert_eq!(loaded(&directory).last_copy, Some(ring("Doom Loop")));
+}
+
 /// The history of a launch, read from the file of `directory`.
-fn loaded(directory: &TestDirectory) -> Vec<KeptItem> {
+fn loaded(directory: &TestDirectory) -> KeptHistory {
     HistoryFile::in_directory(Some(directory.0.clone())).load()
 }
 
@@ -288,7 +315,7 @@ fn the_items_saved_are_those_of_the_next_launch() {
     last(&mut history).filters.set(ITEM_LEVEL, filter("75", ""));
     last(&mut history).price = CopyPrice::Kept(currency());
     let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
-    assert_eq!(file.load(), [], "the first launch");
+    assert_eq!(file.load(), KeptHistory::default(), "the first launch");
 
     file.save(history.to_keep());
 
@@ -302,7 +329,7 @@ fn the_file_is_written_only_when_the_history_changed() {
     let mut history = history(&[ring("Woe Loop")]);
     let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
 
-    file.save(Vec::new());
+    file.save(KeptHistory::default());
     assert!(!path.exists(), "nothing copied yet");
     file.save(history.to_keep());
     fs::remove_file(&path).expect("a file written");
@@ -330,7 +357,7 @@ fn a_file_of_another_version_or_unreadable_starts_the_history_again() {
         r#"{"version": 1, "value": [{}]}"#,
     ] {
         fs::write(directory.0.join(KEPT_FILE), json).expect("a file");
-        assert_eq!(loaded(&directory), [], "{json}");
+        assert_eq!(loaded(&directory), KeptHistory::default(), "{json}");
     }
 }
 
@@ -353,7 +380,7 @@ fn the_file_of_this_version_has_this_shape() {
     let mut ring = kept("a ring", estimate(30.0), (FIRST_LINE, "11"));
     ring.searched = Some(at(60));
     ring.filters.toggle_state(ItemState::Corrupted);
-    let items = [
+    let items = vec![
         kept(
             "an orb",
             currency(),
@@ -363,12 +390,17 @@ fn the_file_of_this_version_has_this_shape() {
         ring,
     ];
 
-    let written = serde_json::to_value(&items).expect("items written");
+    let history = KeptHistory {
+        last_copy: Some("an orb".to_owned()),
+        items,
+    };
+
+    let written = serde_json::to_value(&history).expect("a history written");
 
     let copied_at = json!({"secs_since_epoch": 1_761_400_000, "nanos_since_epoch": 0});
     let rates = json!({"chaos": 20.0, "divine": 400.0});
     let filter = |minimum| json!({"checked": true, "minimum": minimum, "maximum": ""});
-    let expected = json!([
+    let items = json!([
         {
             "text": "an orb",
             "copied_at": copied_at,
@@ -426,9 +458,9 @@ fn the_file_of_this_version_has_this_shape() {
             "shape": [1, 2],
         },
     ]);
-    assert_eq!(written, expected);
-    let read: Vec<KeptItem> = serde_json::from_value(written).expect("items read");
-    assert_eq!(read, items);
+    assert_eq!(written, json!({"last_copy": "an orb", "items": items}));
+    let read: KeptHistory = serde_json::from_value(written).expect("a history read");
+    assert_eq!(read, history);
 }
 
 #[test]
@@ -440,6 +472,6 @@ fn every_test_item_comes_back_with_its_text_and_its_lines() {
         let back = ItemHistory::restore(kept.clone(), &Session::new(None));
 
         assert_eq!(back.to_keep(), kept);
-        assert_eq!(kept.len(), texts.len());
+        assert_eq!(kept.items.len(), texts.len());
     }
 }

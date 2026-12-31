@@ -106,13 +106,15 @@ struct ClipboardWatcher<S> {
 type CopyExpected = Arc<Mutex<Option<Instant>>>;
 
 impl<S: ClipboardSource> ClipboardWatcher<S> {
-    /// The text in the clipboard when the watcher starts counts as new: an item copied
-    /// before the application started is shown.
-    fn new(source: S, copy_expected: CopyExpected) -> Self {
+    /// The text in the clipboard when the watcher starts counts as new, but for that of the item
+    /// `last_copy`: an item copied before the application started is shown, unless the application
+    /// knows it from its last launch.
+    fn new(source: S, last_copy: Option<&str>, copy_expected: CopyExpected) -> Self {
+        let hasher = RandomState::new();
         Self {
             source,
-            hasher: RandomState::new(),
-            last_text_hash: None,
+            last_text_hash: last_copy.map(|text| hasher.hash_one(text)),
+            hasher,
             failures_in_a_row: 0,
             is_readable: true,
             copy_expected,
@@ -132,8 +134,10 @@ impl<S: ClipboardSource> ClipboardWatcher<S> {
                 if text == COPY_MARKER {
                     return;
                 }
-                let text_hash = self.hasher.hash_one(&text);
                 let item = CopiedItem::from_text(&text);
+                // An item is known by its text as it is read, whatever the ends of its lines.
+                let known_text = item.as_ref().map_or(text.as_str(), CopiedItem::text);
+                let text_hash = self.hasher.hash_one(known_text);
                 let hotkey = self.copy_expected(started, Instant::now(), item.is_some());
                 // Only a different text is a new copy: the same item read again after an
                 // empty or late reading is not, unless the hotkey copied it again.
@@ -209,30 +213,34 @@ pub struct ClipboardWatch {
 }
 
 impl ClipboardWatch {
-    /// Starts watching the system clipboard; `wake` is called from the thread after each
-    /// event, and when the thread ends, so that the application handles it at once.
+    /// Starts watching the system clipboard, where the item of the text `last_copy`, known from the
+    /// last launch, is no new copy; `wake` is called from the thread after each event, and when the
+    /// thread ends, so that the application handles it at once.
     ///
     /// # Panics
     ///
     /// If the system can't start a thread.
     #[must_use]
-    pub fn start(wake: impl Fn() + Send + 'static) -> Self {
+    pub fn start(last_copy: Option<&str>, wake: impl Fn() + Send + 'static) -> Self {
         let keeps_written_text = arboard::Clipboard::new()
             .inspect_err(|error| log::warn!("The clipboard couldn't be opened: {error}"))
             .ok();
         Self {
             _keeps_written_text: keeps_written_text,
-            ..Self::spawn(SystemClipboard::default, wake)
+            ..Self::spawn(SystemClipboard::default, last_copy, wake)
         }
     }
 
-    /// Watches the clipboard that `open` gives, on the thread, where it is opened.
+    /// Watches the clipboard that `open` gives, on the thread, where it is opened; the text
+    /// `last_copy` in it is no new copy.
     fn spawn<S: ClipboardSource>(
         open: impl FnOnce() -> S + Send + 'static,
+        last_copy: Option<&str>,
         wake: impl Fn() + Send + 'static,
     ) -> Self {
         let copy_expected = CopyExpected::default();
         let expected = Arc::clone(&copy_expected);
+        let last_copy = last_copy.map(str::to_owned);
         // Waited for, so that the handle of the thread closes before the one that keeps the
         // written texts: under X11 the last handle hands a text the player copied from the
         // window over to the clipboard manager, which a thread cut by the end of the program
@@ -240,7 +248,8 @@ impl ClipboardWatch {
         // another application holds the clipboard and doesn't answer (`LONG_TIMEOUT_DUR` of
         // arboard 3.7.0), the window still shown; nothing of ours is to hand over then.
         let worker = Worker::spawn("clipboard", OnDrop::Join, wake, move |outbox, wake| {
-            watch(ClipboardWatcher::new(open(), expected), outbox, wake);
+            let watcher = ClipboardWatcher::new(open(), last_copy.as_deref(), expected);
+            watch(watcher, outbox, wake);
         });
         log::info!("Clipboard watching started");
         Self {

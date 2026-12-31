@@ -235,6 +235,7 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **Another league chosen** prices the open item again; the others keep the price of their copy, without a word on their league (owner, 2026-12-30).
 - **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
   - **At the launch** (owner, 2026-12-31), every item is folded: the last one open would fill the window with a price of the day before.
+  - **The last item copied, still in the clipboard at the launch**, is no new copy: it stays folded, with its price and its estimate, or cleared. Another one, copied while the application was closed, shows as a copy.
   - **A price that would still give way to the next ones** is kept as it is (owner, 2026-12-31): they may come days later. An item without any takes the first one known.
   - **A list cleared** stays cleared, without its Undo (owner, 2026-12-31).
   - **An item whose lines are cut otherwise at the launch** (a new version of the application, or an item of the in-game trade read before the names of the trade site arrive) loses the filters of its lines, and its estimate with them.
