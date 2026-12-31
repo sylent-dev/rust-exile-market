@@ -95,8 +95,6 @@ impl KeptItem {
         let copied = CopiedItem::from_text(&self.text)?;
         let read = session.read(&copied).ok()?;
         let mut filters = self.filters;
-        // Written while the player was typing in one.
-        filters.settle_all();
         let mut price = self.price.filter(ItemPrice::is_sound);
         if read.shape() != self.shape {
             filters.forget_stats();

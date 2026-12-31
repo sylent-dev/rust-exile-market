@@ -309,13 +309,30 @@ fn the_filters_written_come_back_within_the_bounds_of_today() {
         min: 50.0,
         max: 70.0,
     });
+    // The field shows the number searched.
     let back = read.get(line, || filter("50", "", raised));
-    assert_eq!(back, filter("45", "", raised));
-    assert_eq!(back.searched(Half::Minimum), Some(50.0));
+    assert_eq!(back, filter("50", "", raised));
     assert_eq!(
         read.get(armour, || filter("800", "", None)),
         filter("", "900", None)
     );
     assert!(read.is_lit(ItemState::Corrupted));
     assert_eq!(read.edited, Edited::default(), "no field is edited");
+}
+
+/// The ranges of a unique of the in-game trade come with the prices, after the player set it.
+#[test]
+fn a_number_out_of_the_bounds_that_came_since_is_brought_back_once_its_field_is_left() {
+    let level = FilterKey::Property(Property::ItemLevel);
+    let default = || filter("", "", RANGE);
+    for window in [Window::Main, Window::OverTheGame] {
+        let mut filters = Filters::default();
+        filters.set(level, filter("999", "", None));
+        filters.edit(window, level, Half::Minimum);
+        assert_eq!(filters.get(level, default), filter("999", "", RANGE));
+
+        filters.forget_edited(window);
+
+        assert_eq!(filters.get(level, default), filter("60", "", RANGE));
+    }
 }

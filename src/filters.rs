@@ -259,21 +259,33 @@ impl Edited {
             Window::OverTheGame => &mut self.over_the_game,
         }
     }
+
+    /// The player is in a half of the range field of `key`, in one window or the other.
+    fn is_in(&self, key: FilterKey) -> bool {
+        let edited = [&self.main, &self.over_the_game];
+        edited.into_iter().flatten().any(|(field, _)| *field == key)
+    }
 }
 
 impl Filters {
-    /// The filter of `key` as the player set it, within the bounds of `default`, the filter the item
-    /// starts with; that one when they didn't.
+    /// The filter of `key` as the player set it, settled within the bounds of `default`, the filter
+    /// the item starts with, unless they are typing in its field: these bounds may have changed
+    /// since, and its field shows the numbers searched. That one when they didn't set it.
     #[must_use]
     pub fn get(&self, key: FilterKey, default: impl FnOnce() -> Filter) -> Filter {
         let default = default();
-        match self.changed.get(&key) {
-            Some(changed) => Filter {
-                bounds: default.bounds,
-                ..changed.clone()
-            },
-            None => default,
+        let Some(changed) = self.changed.get(&key) else {
+            return default;
+        };
+        let mut filter = Filter {
+            bounds: default.bounds,
+            ..changed.clone()
+        };
+        if !self.edited.is_in(key) {
+            filter.settle(Half::Minimum);
+            filter.settle(Half::Maximum);
         }
+        filter
     }
 
     /// Keeps `filter` as the player set it for `key`.
@@ -342,14 +354,6 @@ impl Filters {
         Self {
             edited: Edited::default(),
             ..self.clone()
-        }
-    }
-
-    /// Settles both halves of every filter, as leaving them does.
-    pub fn settle_all(&mut self) {
-        for filter in self.changed.values_mut() {
-            filter.settle(Half::Minimum);
-            filter.settle(Half::Maximum);
         }
     }
 

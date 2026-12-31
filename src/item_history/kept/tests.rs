@@ -7,7 +7,7 @@ use serde_json::json;
 use super::*;
 use crate::files::TestDirectory;
 use crate::filters::{Filter, FilterKey, Half, Property, StatKey, Window};
-use crate::item::{Catalyst, Defence, ItemState, test_items};
+use crate::item::{Catalyst, Defence, ItemState, Range, test_items};
 use crate::price::currency_snapshot::CurrencySnapshot;
 use crate::price::estimate::Estimate;
 use crate::price::fixtures::price_list_with_days;
@@ -211,15 +211,23 @@ fn an_item_cut_otherwise_loses_the_filters_of_its_lines_and_its_estimate() {
 /// The application quits, or the file is written, while the player types.
 #[test]
 fn a_number_half_typed_is_settled() {
+    let bounds = Some(Range {
+        min: 1.0,
+        max: 100.0,
+    });
+    let within = |minimum, maximum| Filter {
+        bounds,
+        ..filter(minimum, maximum)
+    };
     let mut history = history(&[ring("Woe Loop")]);
     let woe = last(&mut history);
-    woe.filters.set(ITEM_LEVEL, filter("-", "82."));
+    woe.filters.set(ITEM_LEVEL, within("-", "999"));
     woe.filters.edit(Window::Main, ITEM_LEVEL, Half::Maximum);
 
     let mut back = relaunched(&history);
 
-    let level = last(&mut back).filters.get(ITEM_LEVEL, || filter("80", ""));
-    assert_eq!(level, filter("", "82"));
+    let level = last(&mut back).filters.get(ITEM_LEVEL, || within("80", ""));
+    assert_eq!(level, within("", "100"));
 }
 
 /// A file changed by hand or damaged: the prices are divided by one another.
