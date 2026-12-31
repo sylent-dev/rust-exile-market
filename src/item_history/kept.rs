@@ -211,8 +211,8 @@ impl HistoryFile {
         self.last.clone()
     }
 
-    /// Saves the `history` of now when a save is due at `now`: [`FIRST_SAVE_AFTER`] the first call,
-    /// then every [`SAVE_INTERVAL`]. The time left before the next one.
+    /// Saves `history` when a save is due at `now`: a first time [`FIRST_SAVE_AFTER`] after the first
+    /// call, then every [`SAVE_INTERVAL`]. The time left before the next one.
     pub fn save_when_due(
         &mut self,
         now: Instant,

@@ -17,7 +17,7 @@ use egui::{Context, Key, OpenUrl, Ui, ViewportCommand};
 use self::desk::{Desk, DeskRequest, DrawnItem, EMPTY_HEIGHT, Surroundings};
 use self::open_lists::{OpenList, OpenLists};
 use self::overlay_window::OverlayWindow;
-use self::warnings::Watched;
+use self::warnings::WarningCauses;
 use crate::bug_report::{Facts, GameOnlySettings, LogSession, Report, ReportedItem};
 use crate::clipboard::{self, ClipboardEvent, ClipboardWatch};
 use crate::files;
@@ -515,13 +515,13 @@ impl App for ExileMarketApp {
             session.league(),
             random_quote,
         );
-        let watched = Watched {
+        let causes = WarningCauses {
             is_clipboard_readable: self.desk.session().is_clipboard_readable(),
             hotkey: self.hotkey.state(),
             keys: self.hotkey.shortcut(),
             prices,
         };
-        WarningBand::new(watched.warnings(&self.i18n)).show(ui);
+        WarningBand::new(causes.warnings(&self.i18n)).show(ui);
         let trade = self.desk.trade_status(Instant::now(), SystemTime::now());
         request_repaints(&ctx, prices, trade);
         match self.view {
@@ -538,7 +538,7 @@ impl App for ExileMarketApp {
             filter_settings: self.settings.filter_settings(),
             sellers: self.settings.sellers(),
             hotkey_searches: self.settings.hotkey_searches(),
-            copy_keys: CopyKeys::invited(watched.hotkey, watched.keys),
+            copy_keys: CopyKeys::invited(causes.hotkey, causes.keys),
         };
         self.show_overlay(
             &ctx,

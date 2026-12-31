@@ -7,13 +7,13 @@ use serde_json::json;
 use super::*;
 use crate::files::TestDirectory;
 use crate::filters::{Filter, FilterKey, Half, Property, StatKey, Window};
-use crate::item::{Catalyst, Defence, ItemState, Range, test_items};
+use crate::item::{Affix, Catalyst, Defence, ItemState, Range, WaystoneProperty, test_items};
 use crate::item_names::fixtures::item_names;
 use crate::price::currency_snapshot::CurrencySnapshot;
 use crate::price::estimate::Estimate;
 use crate::price::fixtures::price_list_with_days;
 use crate::price::item_price::UniqueSnapshot;
-use crate::price::{Rates, Trend};
+use crate::price::{Orb, Rates, Trend};
 use crate::trade::pseudo::Pseudo;
 
 const RATES: Rates = Rates {
@@ -649,6 +649,148 @@ fn the_file_of_this_version_has_this_shape() {
     assert_eq!(written, json!({"last_copy": "an orb", "items": items}));
     let read: KeptHistory = serde_json::from_value(written).expect("a history read");
     assert_eq!(read, history);
+}
+
+/// Compares what the file holds for each variant named, all those of the type: one added doesn't
+/// compile until it is named here.
+macro_rules! assert_written_as {
+    ($type:ident { $($variant:ident $(($value:expr))? => $written:tt),+ $(,)? }) => {{
+        let _ = |value: $type| match value { $($type::$variant { .. } => ()),+ };
+        $(
+            let written = serde_json::to_value($type::$variant $(($value))?);
+            assert_eq!(written.expect("a variant written"), json!($written));
+        )+
+    }};
+}
+
+/// The names of the code are those of the file: one changed is another [`VERSION`].
+#[test]
+fn the_file_of_this_version_has_these_names() {
+    assert_written_as!(FilterKey {
+        Stat(StatKey { modifier: 1, line: 2 }) => {"Stat": {"modifier": 1, "line": 2}},
+        BaseType => "BaseType",
+        Rarity => "Rarity",
+        Property(Property::ItemLevel) => {"Property": "ItemLevel"},
+        Pseudo(Pseudo::Life) => {"Pseudo": "Life"},
+        OpenPlaces(Affix::Prefix) => {"OpenPlaces": "Prefix"},
+    });
+    assert_written_as!(Property {
+        ItemLevel => "ItemLevel",
+        Sockets => "Sockets",
+        Quality => "Quality",
+        RequiredLevel => "RequiredLevel",
+        PhysicalDps => "PhysicalDps",
+        ElementalDps => "ElementalDps",
+        Defence(Defence::Armour) => {"Defence": "Armour"},
+        WaystoneTier => "WaystoneTier",
+        Waystone(WaystoneProperty::Revives) => {"Waystone": "Revives"},
+        GemLevel => "GemLevel",
+        GemSockets => "GemSockets",
+    });
+    assert_written_as!(Affix {
+        Prefix => "Prefix",
+        Suffix => "Suffix",
+    });
+    assert_written_as!(Defence {
+        Armour => "Armour",
+        Evasion => "Evasion",
+        EnergyShield => "EnergyShield",
+        Block => "Block",
+        RunicWard => "RunicWard",
+    });
+    assert_written_as!(WaystoneProperty {
+        Revives => "Revives",
+        ItemRarity => "ItemRarity",
+        PackSize => "PackSize",
+        MonsterRarity => "MonsterRarity",
+        MonsterEffectiveness => "MonsterEffectiveness",
+        DropChance => "DropChance",
+    });
+    assert_written_as!(Pseudo {
+        ElementalResistance => "ElementalResistance",
+        ChaosResistance => "ChaosResistance",
+        Life => "Life",
+        Mana => "Mana",
+        Strength => "Strength",
+        Dexterity => "Dexterity",
+        Intelligence => "Intelligence",
+        AllAttributes => "AllAttributes",
+        ItemRarity => "ItemRarity",
+        UnrevealedModifiers => "UnrevealedModifiers",
+    });
+    assert_written_as!(ItemState {
+        Corrupted => "Corrupted",
+        TwiceCorrupted => "TwiceCorrupted",
+        Sanctified => "Sanctified",
+        Fractured => "Fractured",
+        Mirrored => "Mirrored",
+        Unidentified => "Unidentified",
+    });
+    assert_written_as!(Catalyst {
+        Life => "Life",
+        Mana => "Mana",
+        Defence => "Defence",
+        Physical => "Physical",
+        Fire => "Fire",
+        Cold => "Cold",
+        Lightning => "Lightning",
+        Chaos => "Chaos",
+        Attack => "Attack",
+        Caster => "Caster",
+        Speed => "Speed",
+        Attribute => "Attribute",
+        Minion => "Minion",
+    });
+    assert_written_as!(Orb {
+        Divine => "Divine",
+        Chaos => "Chaos",
+        Exalted => "Exalted",
+    });
+}
+
+/// The time the thread of the window spends on the file, on the 50 longest test items. In the
+/// `target` folder: the temporary one may be in memory, where a write waits for no disk.
+///
+/// Run with `cargo test --release how_long_the_file -- --ignored --nocapture`. On 2026-12-31, on the
+/// solid-state disk of the owner (Btrfs), for 56 KB: written in 1.1 ms, 2.7 ms at most; read in
+/// 9.8 ms, 10.4 ms at most.
+#[test]
+#[ignore = "a measure, run by hand in a release build"]
+fn how_long_the_file_takes_to_read_and_to_write() {
+    const RUNS: usize = 20;
+    let directory = concat!(env!("CARGO_MANIFEST_DIR"), "/target/measure-item-history");
+    let directory = TestDirectory(directory.into());
+    let mut texts: Vec<_> = test_items::texts().map(str::to_owned).collect();
+    texts.sort_by_key(|text| std::cmp::Reverse(text.len()));
+    texts.truncate(REMEMBERED);
+    let mut history = history(&texts);
+    let mut times: [Vec<Duration>; 2] = Default::default();
+    for run in 0..RUNS {
+        last(&mut history).copied_at = at(run as u64);
+
+        let start = Instant::now();
+        launch(&directory).save(history.to_keep());
+        times[0].push(start.elapsed());
+
+        let start = Instant::now();
+        let back = restored(loaded(&directory));
+        times[1].push(start.elapsed());
+        assert_eq!(back.len(), REMEMBERED);
+        // The name a launch gives it, taken back for the next run.
+        fs::rename(directory.0.join(LOADING_FILE), directory.0.join(KEPT_FILE)).expect("a file");
+    }
+    let bytes = fs::metadata(directory.0.join(KEPT_FILE))
+        .expect("a file")
+        .len();
+    println!("{REMEMBERED} items, {bytes} bytes");
+    for (name, mut times) in ["written", "read"].into_iter().zip(times) {
+        times.sort();
+        println!(
+            "{name}: median {:?}, longest {:?}",
+            times[RUNS / 2],
+            times[RUNS - 1]
+        );
+    }
 }
 
 #[test]
