@@ -144,6 +144,8 @@ With the next change of their files, small findings of the reviews:
 
 ## Features
 
+- **The player's regular expressions for the stash search** (owner, 2026-12-31): streamers share some that find the tablets worth selling. Four or five, set in the main window, shown with the market over the game (a tab, or above its search).
+- **The modifiers of a waystone checked at first** (owner, 2026-12-31): asked with the tablets (step 28), which come first. Its six modifiers may leave no offer: its properties alone, maybe. After step 28.
 - **The 7 days of a unique, with its offers of each day** (owner, 2026-12-29): fewer offers and a rising price hint that it sells, its sales being unknown. Already downloaded; unfolded like a currency, mock-up first, after v0.7.0.
 - **Favorite currencies in the market** (owner, 2026-12-28): Popular holds three orbs, the same for everyone. A star would add the player's own, saved in the settings; once players ask, mock-up first.
 - **A stash tab of waystones or tablets sorted by what they bring** (owner's friend, 2026-12-28, after v0.7.0): each copy joins a list, sorted by property or affix, no request. Prices later, by group, on a click; a guardrail.

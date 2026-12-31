@@ -55,10 +55,12 @@ What comes next, in the order it is done, one version after the other, then what
     - [ ] **26e11, a second key taken in the game**: grabbed and released as the first, its state told; pressed, the market opens without a copy, and the key of the price check opens nothing on an empty cell.
     - [ ] **26e12, its row in the settings**: the checkbox and the list of its keys, "Same key" first; its key taken by another application told as that of the price check.
     - [ ] **26e13, the guides** (3 tests on Linux, 2 on Windows), the code review of the branch, its fixes.
+- [ ] **28, the modifiers of a tablet checked at first** (owner, 2026-12-31; Opus 5.6, Fable 5.2 if the guardrails of the trade site change): at the copy of a tablet, every modifier checked, its minimum the lowest value it can have, no maximum; what a search of the trade site holds measured first.
 - [ ] **The refactoring pass before v0.7.0** (the module `market`, which downloads the prices, renamed: the word is that of the tab), then **Release v0.7.0** (Opus 5.6)
+- [ ] **29, the key of the hotkey kept from the game on Windows** ([issue #401](https://github.com/sylent-dev/rust-exile-market/issues/401); owner, 2026-12-31; Fable 5.2, the keys of the game): with the movement on the keyboard, Ctrl+D moves the character and closes the stash. A throwaway probe on the owner's laptop, then the fix it shows, in a patch version of its own.
 - [ ] **The post on Reddit** (the owner; one big shot, with the window that closes by itself and the market: owner, 2026-12-19 and 2026-12-24)
 - [ ] **21a3, the form of SignPath** (Opus 5.6; the owner fills it in, right after the post, its reputation resting on it), then, while its answer is awaited, **23, the second retrospective** (Opus 5.6)
-- [ ] **21a4, the signature in `release.yml`** (Fable 5.2; once SignPath accepts), released alone as v0.7.1
+- [ ] **21a4, the signature in `release.yml`** (Fable 5.2; once SignPath accepts), released alone, as the next patch version
 
 ## v0.8.0, the minimum set on the bar
 

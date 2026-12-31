@@ -2,6 +2,43 @@
 
 What each step of the [roadmap](../roadmap.md) that isn't started yet must cover, in its order: its reasons, the owner's choices, what is left to decide or to measure. Read the section of a step when the step starts (`grep -n '^## ' docs/roadmap-details.md`), not at every session. Its text then leaves this file for its line in the roadmap, where its commits are listed, and goes from there to the [archive](roadmap-archive.md) once merged. The numbers are those the steps got when they were written down, not their order.
 
+## 28. The modifiers of a tablet checked at first
+
+Model: Opus 5.6; Fable 5.2 if the guardrails of the trade site change.
+
+Owner, 2026-12-31, after an evening of tablets priced one by one: a tablet is worth what its modifiers are together, and checking them by hand at each copy is the whole work. Today a rare tablet starts with none checked, as any rare, and a magic one with its modifiers from 90 % of their value (`specs.md`, Lines checked at first).
+
+Decided with the owner that day:
+
+- **Tablets alone**: the waystones wait (`backlog.md`, Features).
+- **Every modifier checked at the copy**, so that the first search already compares the tablet.
+- **No constraint on the values**: the minimum of each is the lowest value its modifier can have, written in its field, empty when its range isn't known; no maximum.
+
+Open, in this order:
+
+1. **What a search of the trade site holds**, measured first, on the owner's go: it answered 400, "Query is too complex", four times on 2026-12-31 while the owner checked the filters of a tablet by hand (their log; the count of filters isn't in it), and once for a weighted sum (`docs/trade-site-usage.md`, 2026-12-27). How many stat filters a search without a login holds, with a minimum and without; the `complexity` each answer gives, which the log could tell.
+2. **The words of that refusal**: "The trade site refused this search." and "Uncheck a filter and search again. If it happens again, report it." today (`specs.md`, Error handling), where nothing is to report.
+3. **The rules a tablet meets**: a magic tablet, and the implicit of a tablet; the settings "Check the modifiers of a rare item" and "Filters start at", which a tablet would no longer follow; Uncheck all and Reset; the estimate, every modifier checked leaving few offers; whether the game data hold the range of each modifier of a tablet.
+
+Size: to read at its start.
+
+## 29. The key of the hotkey kept from the game on Windows
+
+Model: Fable 5.2 (the keys of the game).
+
+[Issue #401](https://github.com/sylent-dev/rust-exile-market/issues/401) (owner, 2026-12-31; their laptop, Windows 11, version 0.6.2, the movement on the keyboard): Ctrl+D on an item of the stash moves the character a step to the right, which closes the stash; in the inventory the step is hardly seen. `RegisterHotKey` keeps the message of the press from the game, which still reads D as held; under X11 the grab gives the key whole to the application, and nothing moves.
+
+Read on 2026-12-31: Exiled Exchange 2 has the same report open (its issue 1114, 2026-12-16, Windows 11), though it sends a release of the key as soon as it hears the hotkey (`keyToggle(nonModKey, "up")` in `main/src/shortcuts/Shortcuts.ts`); its author calls it a race.
+
+Decided with the owner that day: out of v0.7.0, in a patch version of its own, before the post on Reddit, which brings players on Windows; the README tells the workaround meanwhile (Troubleshooting).
+
+In this order:
+
+1. **A throwaway probe** (an `explore/` branch, never merged), tried by the owner in the stash of the game on the laptop, both leads behind a switch, so that one session answers for both:
+   - **the key released for the game** as soon as the hotkey is pressed, before the clipboard is prepared: about 20 lines in `src/hotkey/windows.rs`; the first to try (owner);
+   - **the key taken from the game** by a low-level hook of the keyboard (`WH_KEYBOARD_LL`) in place of `RegisterHotKey`. The hook names the key in a struct read with `unsafe` only, forbidden in the application (the hook of the mouse goes by its message alone, `src/overlay/windows/mouse_hook.rs`): a dependency or an exception, to weigh with the owner. Whether the game still reads a key a hook took isn't known.
+2. **The fix the probe shows**, its tests, the guide of the hotkey on Windows. If neither lead holds: a word in the settings beside the list of the keys (mock-up first).
+
 ## 21a, the Windows executable signed
 
 Owner, 2026-11-29; a part of step 21 brought before it, the entry of [backlog.md](../backlog.md), Features, moved to [Code signing](code-signing.md).
@@ -9,7 +46,7 @@ Owner, 2026-11-29; a part of step 21 brought before it, the entry of [backlog.md
 So that Smart App Control lets the application run and Windows names a publisher, through the SignPath Foundation, free. Its form asks for a reputation that the project doesn't have yet, so the application waits for the post on Reddit, after the release v0.7.0, and Certum stays the fallback (owner, 2026-11-29). The plan (21a1) and the policies on the site (21a2) are done; two sub-steps left:
 
 - **21a3, the application** (model: Opus 5.6; outside the repository, the owner fills in the form): right after the post on Reddit (owner, 2026-12-19, rather than 2 to 4 days after 1.0). The reputation is filled in then, with the thread, the Discord and the downloads of 1.0. If SignPath refuses, Certum is weighed again with the owner.
-- **21a4, the signature in `release.yml`** (model: Fable 5.2, what installs code on a player's machine; once SignPath accepts): the product name and version set in the metadata of `exile-market.exe` and enforced by SignPath, its signing request with a timestamp, approved by hand, before the archive is made; one code review on Fable 5.2; the Release workflow run by hand; one test by hand on the owner's laptop (a fresh download, Smart App Control on, the publisher in the properties of the file); the alert explained again in the README and on the download page. Released as v0.7.1, the signature alone (owner, 2026-12-09: a version of its own, right after the one of the post).
+- **21a4, the signature in `release.yml`** (model: Fable 5.2, what installs code on a player's machine; once SignPath accepts): the product name and version set in the metadata of `exile-market.exe` and enforced by SignPath, its signing request with a timestamp, approved by hand, before the archive is made; one code review on Fable 5.2; the Release workflow run by hand; one test by hand on the owner's laptop (a fresh download, Smart App Control on, the publisher in the properties of the file); the alert explained again in the README and on the download page. Released alone (owner, 2026-12-09: a version of its own, right after the one of the post), as the next patch version, step 29 being one too (owner, 2026-12-31).
 
 ## 23. Second retrospective
 
