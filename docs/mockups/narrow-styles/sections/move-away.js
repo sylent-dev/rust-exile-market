@@ -13,15 +13,11 @@
 
 // Decided with the owner on 2026-12-20: the name 2, Ctrl+D while pinned 6, Esc on two screens 8, the line of a
 // single screen 10, the veil shown at once (11), at 20 % of black.
-// The zone and the delay are open again since 2026-12-30 (owner: the window is lost without wanting it, above all just
-// past its edge): three sliders of the header, in cells of the inventory and in seconds, for both windows over the
-// game (sections/market-over-game.js). Until then: a cell and a half around the item, closed at once; nothing around
-// the window, closed after 0.25 s. In the pixels of a game 1440 high here, scaled to the height of the game.
-const MV = {
-  get radius() { return chosen.awayItem * OV.cell; },
-  get margin() { return chosen.awayWindow * OV.cell; },
-  get delay() { return chosen.awayDelay * 1000; },
-};
+// Decided with the owner on 2026-12-31, the window being lost without wanting it, above all just past its edge: two cells
+// of the inventory around the item (13), a cell and a half around the window (14), closed 0.3 s after the pointer left
+// them (15), for both windows over the game (sections/market-over-game.js). In the pixels of a game 1440 high, scaled
+// to the height of the game.
+const MV = { radius: 2 * OV.cell, margin: 1.5 * OV.cell, delay: 300 };
 
 // The row of the setting, under Hotkey, after Price check in the game, checked: the default. Not under Game, where
 // it would follow Close with the game, which quits the application: it is read as the window of the price there.
@@ -56,18 +52,18 @@ const mvScreen = `<div class="mv-screen"><div class="mv-stage">
   <div class="mv-controls">${mvControl("screens", "Screens", [["two", "Two"], ["one", "One"]])}${mvControl("zones", "Zones", [["on", "Shown"], ["off", "Hidden"]])}</div>
   <div class="ov-pointer-note mv-note">Click an item, or press <span class="ov-key">D</span> with the pointer over it: it stands for <span class="ov-key">Ctrl</span>+<span class="ov-key">D</span>. Then move the pointer: away, toward the window, into it and out; click in it to pin it; <span class="ov-key">Esc</span> as in the game. <b class="mv-status">Closed.</b></div>`;
 
-const MV_RULE = ssCard("The rule, the setting on (its default), decided with the owner on 2026-12-20", [
-  "<b>Opened</b> by Ctrl+D (its zone and its delay proposed on 2026-12-30, the sliders 13 to 15 to choose): it stays while the pointer is in the dashed zone, around the item (13), around the window (14) and on the way between them, whether the pointer went in the window or not. Out of the zone, it closes after a delay (15), which the pointer coming back cancels.",
+const MV_RULE = ssCard("The rule, the setting on (its default), decided with the owner on 2026-12-20 and 2026-12-31", [
+  "<b>Opened</b> by Ctrl+D: it stays while the pointer is in the dashed zone, two cells of the inventory around the item (13), a cell and a half around the window (14) and the way between them, whether the pointer went in the window or not. Out of the zone, it closes after 0.3 s (15), which the pointer coming back in the zone cancels.",
   "<b>Pinned</b> by a click or a turn of the wheel in it (a filter, a search, a field, the stats shown): it stays. The veil, 20 % of black shown at once, covers the game; a click on it is taken whole, its press and its release, closes the window and the veil, and never reaches the game.",
   "<b>Ctrl+D while pinned</b> (6): the window and the veil close, then the item under the pointer is copied, one press as everywhere else; 5 (they close, a second Ctrl+D copies) if the probe of 20c5 shows that the game doesn't see the pointer again once the veil is gone.",
   "<b>Esc while pinned, on two screens</b> (8), where the game keeps the keyboard: it closes the window and the veil, taken from the game only while the window is pinned, as Ctrl+D is. On a single screen, Esc closes the window in each state, as today.",
   `<b>The line of the status bar on a single screen</b> (10): « ${PG_B} » (« ${PG_B_FR} »), in each state since 2026-12-29 (owner, 26b3).`,
   "In each state, the game left closes it, and Ctrl+D on another item opens it there. A window that grows or shrinks under the pointer was clicked, so pinned: it never closes for it. The setting off: the closing of today, a click outside, which reaches the game.",
-  "The scene is at half scale: the hand travels half as far as in the game, where the values are tried last.",
+  "The scene is at half scale: the hand travels half as far as in the game.",
   "Set aside: the names « Close the window over the game by moving away » (1) and « Window over the game like a tooltip » (3); Ctrl+D doing nothing while pinned (4); Esc left to the game (7); the line of today the whole time (9); the veil faded in (12), a window of its own drawn a few times; the veil at 50 %, the one of the probe.",
 ]);
 
-SECTIONS.unshift(["Closing by moving away (20c): its zone and its delay to choose, the sliders 13 to 15 of the header; click an item or press D over it for Ctrl+D, then move the pointer", [
+SECTIONS.unshift(["Closing by moving away (20c): 2, 6, 8, 10, 11 and 13 to 15 chosen, the veil at 20 %; click an item or press D over it for Ctrl+D, then move the pointer", [
   ["Your screen, 2560 × 1440 at half scale: stash on the left, inventory on the right", mvScreen],
   ["The rule", MV_RULE],
   ["The setting in Settings, under Hotkey, checked by default", mvSettings(false)],
@@ -75,7 +71,7 @@ SECTIONS.unshift(["Closing by moving away (20c): its zone and its delay to choos
 ]]);
 
 // The behaviour. The points are those of the screen of the game (2560 × 1440), twice those of the page.
-const mv = { state: "closed", key: null, press: null, pointer: null, unfolded: false, leaving: null, isAwaited: false, screens: "two", zones: "on", status: "Closed." };
+const mv = { state: "closed", key: null, press: null, pointer: null, unfolded: false, leaving: null, screens: "two", zones: "on", status: "Closed." };
 const mvFind = selector => document.querySelector(`.mv-screen ${selector}`);
 const mvPoint = (event, screen) => {
   const box = screen.getBoundingClientRect();
@@ -175,7 +171,7 @@ function mvClose(why) {
 }
 function mvOpen(key, press, why = "Ctrl+D") {
   mvStay();
-  Object.assign(mv, { state: "opened", key, press, unfolded: false, isAwaited: false });
+  Object.assign(mv, { state: "opened", key, press, unfolded: false });
   mv.status = `Opened by ${why} on ${OV_ITEMS[key].label}: it stays while the pointer is in the dashed zone.`;
   mvRedraw();
 }
@@ -194,13 +190,12 @@ function mvMove(q) {
   mv.pointer = q;
   if (mv.state !== "opened") return;
   if (q && mvInHull(mvZone(mv.press, mvWindowBox()), q)) {
-    mv.isAwaited = false;
     if (mv.leaving) {
       mvStay();
       mvStatus("Back in the zone before the end of the delay: it stays.");
     }
-  } else if (!mv.leaving && !mv.isAwaited) {
-    mvStatus(`Out of the zone: it closes in ${chosen.awayDelay} s, unless the pointer comes back.`);
+  } else if (!mv.leaving) {
+    mvStatus(`Out of the zone: it closes in ${MV.delay / 1000} s, unless the pointer comes back.`);
     mv.leaving = setTimeout(() => mvClose("the pointer left the zone"), MV.delay);
   }
 }
@@ -208,19 +203,6 @@ document.addEventListener("mousemove", event => {
   const screen = event.target.closest?.(".mv-screen");
   if (screen) mvMove(mvPoint(event, screen));
   else if (mv.pointer) mvMove(null);
-});
-
-// A slider of the zone shows what it changes: a window opened if none is, which waits for the pointer to come in its zone.
-// Heard on the document, after the header kept the new value (js/render.js).
-document.addEventListener("input", event => {
-  if (!event.target.dataset.slider?.startsWith("away")) return;
-  if (mv.state === "closed") {
-    const item = document.querySelector('.mv-screen [data-mv-item="ring"]') ?? document.querySelector(".mv-screen [data-mv-item]");
-    const box = mvBox(item);
-    mvOpen(item.dataset.mvItem, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, "a slider");
-    mv.isAwaited = true;
-  }
-  mvDrawZones();
 });
 
 // Ctrl+D (D with the pointer over the screen), and Esc as in the game.

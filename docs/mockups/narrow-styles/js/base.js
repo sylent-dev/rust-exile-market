@@ -9,14 +9,9 @@ const VARIANTS = {
   league: { label: "League", options: { softcore: "Softcore", hardcore: "Hardcore" }, fallback: "softcore" },
 };
 // Values tuned by eye, each a slider of the header that sets a CSS variable of the page (`scale` divides the
-// value shown, so that a percent sets an opacity), or that a scene reads in `chosen`, without variable; the address
-// keeps them too.
+// value shown, so that a percent sets an opacity); the address keeps them too.
 const SLIDERS = {
-  // The zone that keeps the window over the game open (sections/move-away.js), in cells of the inventory.
-  awayItem: { label: "13 · Around the item", min: 1, max: 4, step: 0.25, unit: "cells", fallback: 2 },
-  awayWindow: { label: "14 · Around the window", min: 0, max: 4, step: 0.25, unit: "cells", fallback: 1.5 },
-  awayDelay: { label: "15 · Delay once out", min: 0, max: 1, step: 0.05, unit: "s", fallback: 0.4 },
-  // Settled: the depth, the softness and the opacities of the relief of the controls were settled by the owner
+  // None open: the depth, the softness and the opacities of the relief of the controls were settled by the owner
   // on 2026-11-19 (css/soft-relief.css), the sizes of the countdown of the waiting block on 2026-12-26
   // (css/offers.css), the spaces and the sizes of a currency unfolded and the height of the
   // text of the search on 2026-12-29 (css/market.css).

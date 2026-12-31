@@ -315,13 +315,12 @@ An action of the player always closes it, so that it has no Close button.
 
 #### Closing by moving away
 
-The click outside that closed the window reached the game too: an item picked up, the character moved (a player and the owner, 2026-12-19). With the setting **Close when the cursor moves away**, on by default ([Settings](#settings)), the window lives in three states (owner, 2026-12-20):
+The click outside that closed the window reached the game too: an item picked up, the character moved (a player and the owner, 2026-12-19). With the setting **Close when the cursor moves away**, on by default ([Settings](#settings)), the window lives in two states (owner, 2026-12-20):
 
-- **Opened** by Ctrl+D, it closes once the pointer moves away, as a tooltip: out of a circle of a cell and a half of the inventory around the point where Ctrl+D was pressed, and out of the way from there to the window, so that the pointer can reach it, as in the menus of the desktops.
-- **Entered**, it closes 250 ms after the pointer leaves it, unless the pointer comes back.
+- **Opened** by Ctrl+D, it closes 300 ms after the pointer left the zone that keeps it, unless the pointer comes back in the zone: two cells of the inventory around the point where Ctrl+D was pressed, a cell and a half around the window, and the way between them, as in the menus of the desktops. That the pointer went in the window changes nothing (owner, 2026-12-31: the window was lost without wanting it, above all just past its edge).
 - **Pinned** by a click or a turn of the wheel in it, it stays wherever the pointer goes, until a click outside it.
 
-In each state, the game left closes it, and Ctrl+D on another item opens it there. A pointer already away when the item arrives closes it at once. The setting counts from the next opening, on another item too.
+In each state, the game left closes it, and Ctrl+D on another item opens it there. A pointer already away when the item arrives closes it after the same 300 ms. The setting counts from the next opening, on another item too.
 
 ##### The veil over the game
 

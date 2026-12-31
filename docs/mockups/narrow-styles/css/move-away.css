@@ -1,5 +1,6 @@
 /* Closing by moving away (20c): the screen of the game of 14b1 at half scale, its own classes (mv-) so that the
-   scene of 14b1 and its listener never take it for theirs; the zone that keeps the window open, the veil over the game once the window is pinned, and the controls of the scene. */
+   scene of 14b1 and its listener never take it for theirs; the zone that keeps the window open, the veil over the
+   game once the window is pinned, and the controls of the scene. */
 .slot:has(.mv-screen) { width: 1280px; }
 :is(.mv-screen, .mo-screen) {
   position: relative; width: 1280px; height: 720px; overflow: hidden; border-radius: 6px; cursor: default;
