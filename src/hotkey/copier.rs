@@ -1,7 +1,7 @@
 //! A press of the hotkey becomes a copy: the handler of the hotkey events sends the keys of
-//! the copy to the game, the clipboard prepared before them, and tells the window where the
-//! press was made. The same handler hears Esc while the application takes it from the game,
-//! and tells the window of its press.
+//! the copy to the game, the clipboard prepared before them and read for its item from then on,
+//! and tells the window where the press was made. The same handler hears Esc while the
+//! application takes it from the game, and tells the window of its press.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 
 use super::{EventSender, GameEvent, OnTheirWay, Press, SharedShortcut, Shortcut, escape, system};
-use crate::clipboard::CopyMarker;
+use crate::clipboard::{CopyMarker, CopyReading};
 
 /// A press on its way, counted twice while it lives: once for its keys, given back when it is
 /// dropped, once more for the window, given back when the window receives it
@@ -41,11 +41,12 @@ impl Drop for OnItsWay<'_> {
 }
 
 /// What a press of the hotkey copies with, kept by the handler of the hotkey events: the keys of
-/// the copy, the clipboard prepared before them, what tells and wakes the window, and the count
-/// of the presses on their way.
+/// the copy, the clipboard prepared before them and read at once for its item, what tells and
+/// wakes the window, and the count of the presses on their way.
 pub struct Copier {
     copy_sender: system::CopySender,
     marker: CopyMarker,
+    reading: CopyReading,
     events: EventSender,
     on_their_way: OnTheirWay,
 }
@@ -61,6 +62,7 @@ impl Copier {
     ) -> Self {
         Self {
             copy_sender,
+            reading: marker.reading(),
             marker,
             events,
             on_their_way,
@@ -73,6 +75,7 @@ impl Copier {
         let Self {
             copy_sender,
             marker,
+            reading,
             events,
             on_their_way,
         } = self;
@@ -90,6 +93,8 @@ impl Copier {
                 if events.send(GameEvent::Press(Press { target, copy })) {
                     on_its_way.told();
                 }
+                // After the press is told, so that its item never comes first.
+                reading.hasten();
             },
         );
     }

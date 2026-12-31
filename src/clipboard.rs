@@ -4,7 +4,8 @@
 //! that isn't an item, only a hash is kept, see below), and sends what changed to the
 //! application through a channel, so that the interface never waits for a slow reading
 //! (under X11, the application that owns the clipboard has to answer) and only redraws
-//! when something happened.
+//! when something happened. Once the keys of a copy of the hotkey leave, it reads at once, then
+//! more often for a moment ([`Pace`]): the price shows as soon as the game copied the item.
 
 use std::hash::{BuildHasher, RandomState};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -13,14 +14,27 @@ use std::time::{Duration, Instant};
 use crate::hotkey::COPY_WAIT;
 use crate::item::CopiedItem;
 use crate::logging;
-use crate::worker::{OnDrop, Outbox, Worker};
+use crate::worker::{OnDrop, Orders, Outbox, Waited, Worker};
 
 /// How often the clipboard is read: fast enough to react before the player looks at the
-/// window. The copy of the hotkey counts it in the second its item has to arrive
-/// ([`COPY_WAIT`]).
+/// window, after a Ctrl+C. The copy of the hotkey counts it in the second its item has to
+/// arrive ([`COPY_WAIT`]): an item that comes after [`COPY_POLL_FOR`] waits for a reading at
+/// this pace.
 pub const POLL_INTERVAL: Duration = Duration::from_millis(250);
+/// How often the clipboard is read once the keys of a copy of the hotkey leave, until its item is
+/// read: at the usual pace, the item waited for the next reading, 6 to 239 ms after the keys in
+/// 34 copies of the owner (their logs of 2026-12-28 to 2026-12-31), the game answering within a
+/// few milliseconds. The pace of Exiled Exchange 2, on Windows too, where each reading holds
+/// the clipboard for a moment (`POLL_DELAY` of 48 ms in `main/src/shortcuts/HostClipboard.ts`,
+/// read on 2026-12-31).
+const COPY_POLL_INTERVAL: Duration = Duration::from_millis(50);
+/// How long the clipboard is read that often for a copy of the hotkey whose item doesn't come
+/// (an empty cell): as long as Exiled Exchange 2 waits for an item (`POLL_LIMIT`, in the same
+/// file).
+const COPY_POLL_FOR: Duration = Duration::from_millis(500);
 /// Failed or busy readings in a row before the clipboard counts as unreadable: about one
-/// second, so that a single failure doesn't make the warning blink.
+/// second, a reading that failed being tried again [`POLL_INTERVAL`] later, so that a single
+/// failure doesn't make the warning blink.
 const FAILURES_BEFORE_UNREADABLE: u32 = 4;
 /// Empty readings before the clipboard counts as empty at the launch: under X11, one alone may be
 /// the late answer of the application that owns it.
@@ -43,6 +57,60 @@ pub enum ClipboardEvent {
     Unreadable,
     /// Readable again, after [`ClipboardEvent::Unreadable`].
     Readable,
+}
+
+/// The order the hotkey gives the thread: the keys of a copy leave ([`CopyReading`]).
+struct CopyComing;
+
+/// How often the clipboard is read: more often for a moment once the keys of a copy of the
+/// hotkey leave, until its item is read.
+#[derive(Debug)]
+struct Pace {
+    /// Between two readings.
+    usual: Duration,
+    /// Between two readings while the item of a copy of the hotkey is on its way.
+    for_a_copy: Duration,
+    /// How long the item of a copy of the hotkey is read that often for.
+    hastened_for: Duration,
+    /// When the keys of the last copy of the hotkey left, until an item is read.
+    copy_came: Option<Instant>,
+}
+
+impl Pace {
+    /// The pace of the watching: every [`POLL_INTERVAL`], and every [`COPY_POLL_INTERVAL`] for
+    /// [`COPY_POLL_FOR`] after the keys of a copy of the hotkey.
+    fn of_the_watch() -> Self {
+        Self {
+            usual: POLL_INTERVAL,
+            for_a_copy: COPY_POLL_INTERVAL,
+            hastened_for: COPY_POLL_FOR,
+            copy_came: None,
+        }
+    }
+
+    /// The keys of a copy of the hotkey leave, at `now`.
+    fn copy_comes(&mut self, now: Instant) {
+        self.copy_came = Some(now);
+    }
+
+    /// An item was read at `now`: how long after the keys of the last copy of the hotkey, when
+    /// no item was read since.
+    fn item_read(&mut self, now: Instant) -> Option<Duration> {
+        let came = self.copy_came.take()?;
+        Some(now.saturating_duration_since(came))
+    }
+
+    /// How long after `now` the clipboard is read again.
+    fn next_reading_in(&self, now: Instant) -> Duration {
+        let is_hastened = self
+            .copy_came
+            .is_some_and(|came| now.saturating_duration_since(came) < self.hastened_for);
+        if is_hastened {
+            self.for_a_copy
+        } else {
+            self.usual
+        }
+    }
 }
 
 /// One reading of the clipboard.
@@ -205,6 +273,11 @@ impl<S: ClipboardSource> ClipboardWatcher<S> {
         expected.then_some(at)
     }
 
+    /// Whether the last reading failed, or found the clipboard busy.
+    fn is_failing(&self) -> bool {
+        self.failures_in_a_row > 0
+    }
+
     /// A reading succeeded: tells `emit` when the clipboard is readable again.
     fn succeeded(&mut self, emit: &mut impl FnMut(ClipboardEvent)) {
         self.failures_in_a_row = 0;
@@ -229,7 +302,7 @@ impl<S: ClipboardSource> ClipboardWatcher<S> {
 
 /// The clipboard watched on its own thread, for as long as this value lives.
 pub struct ClipboardWatch {
-    worker: Worker<ClipboardEvent>,
+    worker: Worker<ClipboardEvent, CopyComing>,
     copy_expected: CopyExpected,
     /// Never read: under X11, it keeps alive what answers the other applications for the texts
     /// of [`write_text`], as long as the application runs. Closed after the thread of the
@@ -252,15 +325,21 @@ impl ClipboardWatch {
             .ok();
         Self {
             _keeps_written_text: keeps_written_text,
-            ..Self::spawn(SystemClipboard::default, last_copy, wake)
+            ..Self::spawn(
+                SystemClipboard::default,
+                last_copy,
+                Pace::of_the_watch(),
+                wake,
+            )
         }
     }
 
-    /// Watches the clipboard that `open` gives, on the thread, where it is opened; the text
-    /// `last_copy` in it is no new copy.
+    /// Watches the clipboard that `open` gives, on the thread, where it is opened, at `pace`;
+    /// the text `last_copy` in it is no new copy.
     fn spawn<S: ClipboardSource>(
         open: impl FnOnce() -> S + Send + 'static,
         last_copy: Option<&str>,
+        pace: Pace,
         wake: impl Fn() + Send + 'static,
     ) -> Self {
         let copy_expected = CopyExpected::default();
@@ -274,7 +353,7 @@ impl ClipboardWatch {
         // arboard 3.7.0), the window still shown; nothing of ours is to hand over then.
         let worker = Worker::spawn("clipboard", OnDrop::Join, wake, move |outbox, wake| {
             let watcher = ClipboardWatcher::new(open(), last_copy.as_deref(), expected);
-            watch(watcher, outbox, wake);
+            watch(watcher, pace, outbox, wake);
         });
         log::info!("Clipboard watching started");
         Self {
@@ -290,6 +369,7 @@ impl ClipboardWatch {
         CopyMarker {
             clipboard: None,
             copy_expected: Arc::clone(&self.copy_expected),
+            reading: CopyReading(self.worker.orders()),
         }
     }
 
@@ -315,10 +395,34 @@ pub struct CopyMarker {
     /// Opened at the first copy, and again until it opens.
     clipboard: Option<arboard::Clipboard>,
     copy_expected: CopyExpected,
+    reading: CopyReading,
+}
+
+/// Has the clipboard read at once, then more often for a moment ([`Pace`]): asked by the hotkey
+/// once the keys of its copy leave, so that its item shows as soon as the game copied it.
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "windows")),
+    expect(dead_code, reason = "no hotkey copies on this system")
+)]
+#[derive(Clone)]
+pub struct CopyReading(Orders<CopyComing>);
+
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+impl CopyReading {
+    /// The keys of a copy of the hotkey leave: the clipboard is read from now on for its item.
+    pub fn hasten(&self) {
+        self.0.give(CopyComing);
+    }
 }
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 impl CopyMarker {
+    /// What hastens the reading of the clipboard once the keys of the copy leave.
+    #[must_use]
+    pub fn reading(&self) -> CopyReading {
+        self.reading.clone()
+    }
+
     /// Replaces an item in the clipboard with [`COPY_MARKER`] (any other text, that the player
     /// may need, is kept), then tells the watcher that a copy comes; when, which the watcher
     /// gives back with the item. None when the clipboard couldn't be prepared, or only after
@@ -428,16 +532,36 @@ fn set_marker(clipboard: &mut arboard::Clipboard) -> Result<(), arboard::Error> 
     clipboard.set().exclude_from_monitoring().text(COPY_MARKER)
 }
 
-/// Reads the clipboard until the application stops the thread or stops listening.
+/// Takes in `event` for the `pace` of the readings: an item read ends the readings hastened for a
+/// copy of the hotkey, and how long the item of the hotkey took to come goes to the log, where
+/// the wait of what opens when the hotkey copied nothing is chosen from.
+fn time_copy(pace: &mut Pace, event: &ClipboardEvent) {
+    let ClipboardEvent::Copied { hotkey, .. } = event else {
+        return;
+    };
+    let took = pace.item_read(Instant::now());
+    if let (Some(took), Some(_)) = (took, hotkey) {
+        log::info!(
+            "The item of the price-check hotkey came {} ms after its keys",
+            took.as_millis()
+        );
+    }
+}
+
+/// Reads the clipboard at `pace` until the application stops the thread or stops listening, and
+/// at once when the keys of a copy of the hotkey leave; a reading that failed is tried again at
+/// the usual pace.
 fn watch<S: ClipboardSource>(
     mut watcher: ClipboardWatcher<S>,
-    outbox: &Outbox<ClipboardEvent>,
+    mut pace: Pace,
+    outbox: &Outbox<ClipboardEvent, CopyComing>,
     wake: &dyn Fn(),
 ) {
     loop {
         let mut sent = false;
         let mut listened = true;
         watcher.poll(|event| {
+            time_copy(&mut pace, &event);
             listened &= outbox.send(event);
             sent = true;
         });
@@ -447,8 +571,17 @@ fn watch<S: ClipboardSource>(
         if sent {
             wake();
         }
-        if !outbox.wait(POLL_INTERVAL) {
-            return;
+        // The failures in a row are counted at the usual pace
+        // ([`FAILURES_BEFORE_UNREADABLE`]).
+        let next_reading_in = if watcher.is_failing() {
+            pace.usual
+        } else {
+            pace.next_reading_in(Instant::now())
+        };
+        match outbox.wait_for_order(next_reading_in) {
+            Waited::Elapsed => {}
+            Waited::Order(CopyComing) => pace.copy_comes(Instant::now()),
+            Waited::Stop => return,
         }
     }
 }

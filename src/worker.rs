@@ -4,11 +4,12 @@
 //!
 //! The interface takes in the events without waiting, and only redraws when one arrives: the
 //! thread wakes it up after each one, and when it ends. The interface can also give the thread
-//! orders, which end its wait. Dropping the worker stops the thread, and waits for it when it
-//! has something to close.
+//! orders, which end its wait, and so can another thread ([`Orders`]). Dropping the worker stops
+//! the thread, and waits for it when it has something to close.
 
 use std::convert::Infallible;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -85,6 +86,44 @@ impl<E> Outbox<E> {
     }
 }
 
+/// What gives orders to the thread of a worker, from any thread, for as long as the worker lives:
+/// the worker itself, and whoever it handed a copy to ([`Worker::orders`]).
+///
+/// The sender is shared under a lock, and taken away when the worker is dropped, which closes the
+/// channel and tells the thread to stop. A sender cloned for each holder would keep the channel
+/// open after the worker, and its thread running: the handler of the hotkey events, which holds
+/// one, lives as long as the program.
+pub struct Orders<C>(Arc<Mutex<Option<Sender<C>>>>);
+
+impl<C> Clone for Orders<C> {
+    fn clone(&self) -> Self {
+        Self(Arc::clone(&self.0))
+    }
+}
+
+impl<C> Orders<C> {
+    /// Gives `order` to the thread, which takes it at its next wait. Ignored once the worker is
+    /// dropped; a thread that ended when it shouldn't have (a panic) ignores it too, without a
+    /// word here: its end is told once by [`Worker::receive`], which the owner of the worker
+    /// calls at every frame, rather than by each order.
+    pub fn give(&self, order: C) {
+        if let Some(orders) = &*self.lock() {
+            let _ = orders.send(order);
+        }
+    }
+
+    /// Closes the channel of the orders, which tells the thread to stop: no order is given any
+    /// more.
+    fn close(&self) {
+        drop(self.lock().take());
+    }
+
+    /// The sender of the orders, until the worker is dropped.
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Sender<C>>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 /// What dropping a worker does with its thread, once told to stop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OnDrop {
@@ -101,8 +140,8 @@ pub struct Worker<E, C = Infallible> {
     name: &'static str,
     on_drop: OnDrop,
     events: Receiver<E>,
-    /// Dropping it tells the thread to stop.
-    orders: Option<Sender<C>>,
+    /// Closed when the worker is dropped, which tells the thread to stop.
+    orders: Orders<C>,
     /// Taken once the thread is found gone, or when the worker is dropped.
     thread: Option<JoinHandle<()>>,
     /// The thread has one thing to do, then ends by itself (a check made once); any other ends
@@ -142,7 +181,7 @@ impl<E: Send + 'static, C: Send + 'static> Worker<E, C> {
             name,
             on_drop,
             events,
-            orders: Some(orders),
+            orders: Orders(Arc::new(Mutex::new(Some(orders)))),
             thread: Some(thread),
             ends_by_itself: false,
         }
@@ -164,14 +203,14 @@ impl<E: Send + 'static, C: Send + 'static> Worker<E, C> {
         worker
     }
 
-    /// Gives `order` to the thread, which takes it at its next wait. A thread that ended when it
-    /// shouldn't have (a panic) ignores it, without a word here: its end is told once by
-    /// [`Self::receive`], which the owner of the worker calls at every frame, rather than by
-    /// each order.
+    /// Gives `order` to the thread ([`Orders::give`]).
     pub fn order(&self, order: C) {
-        if let Some(orders) = &self.orders {
-            let _ = orders.send(order);
-        }
+        self.orders.give(order);
+    }
+
+    /// What gives orders to the thread from another thread than the one that owns the worker.
+    pub fn orders(&self) -> Orders<C> {
+        self.orders.clone()
     }
 
     /// Gives each event received since the last call to `handle`, without waiting; `true` the
@@ -210,7 +249,7 @@ impl<E: Send + 'static, C: Send + 'static> Worker<E, C> {
 impl<E, C> Drop for Worker<E, C> {
     /// Stops the thread, and waits for it unless it is detached.
     fn drop(&mut self) {
-        drop(self.orders.take());
+        self.orders.close();
         let Some(thread) = self.thread.take() else {
             return;
         };
@@ -331,6 +370,64 @@ mod tests {
     }
 
     #[test]
+    fn an_order_given_from_another_thread_ends_the_wait_of_the_thread() {
+        let (woken, wakes) = mpsc::channel();
+        let mut worker = Worker::<&str, &str>::spawn(
+            "test",
+            OnDrop::Join,
+            move || {
+                let _ = woken.send(());
+            },
+            |outbox, wake| {
+                if let Waited::Order(order) = outbox.wait_for_order(Duration::from_secs(60)) {
+                    let _ = outbox.send(order);
+                    wake();
+                }
+            },
+        );
+        let orders = worker.orders();
+
+        thread::spawn(move || orders.give("copy"))
+            .join()
+            .expect("the order is given");
+
+        wakes
+            .recv_timeout(Duration::from_secs(5))
+            .expect("woken up");
+        let mut received = Vec::new();
+        worker.receive(|event| received.push(event));
+        assert_eq!(received, ["copy"]);
+    }
+
+    #[test]
+    fn orders_kept_after_the_worker_neither_keep_its_thread_nor_reach_it() {
+        let (told, tellings) = mpsc::channel();
+        // Detached: a thread that isn't told to stop fails the test rather than hang it.
+        let worker = Worker::<(), &str>::spawn(
+            "test",
+            OnDrop::Detach,
+            || {},
+            move |outbox, _| {
+                loop {
+                    let waited = outbox.wait_for_order(Duration::from_secs(60));
+                    let stops = waited == Waited::Stop;
+                    told.send(waited).expect("the test listens");
+                    if stops {
+                        break;
+                    }
+                }
+            },
+        );
+        let orders = worker.orders();
+
+        drop(worker);
+        orders.give("copy");
+
+        let stop = tellings.recv_timeout(Duration::from_secs(5));
+        assert_eq!(stop, Ok(Waited::Stop));
+    }
+
+    #[test]
     fn a_detached_thread_isnt_waited_for() {
         let (release, released) = mpsc::channel::<()>();
         let worker = Worker::<()>::spawn(
@@ -365,7 +462,7 @@ mod tests {
     #[test]
     fn an_order_given_to_a_thread_that_ended_is_ignored() {
         let (woken, wakes) = mpsc::channel();
-        // A lasting thread, as the three that take orders, ended without being asked to.
+        // A lasting thread, as those that take orders, ended without being asked to.
         let mut worker = Worker::<(), &str>::spawn(
             "test",
             OnDrop::Join,

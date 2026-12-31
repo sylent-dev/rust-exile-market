@@ -481,6 +481,7 @@ fn the_thread_sends_the_events_and_wakes_up_the_application() {
     let mut watch = ClipboardWatch::spawn(
         || FakeClipboard([text(RING)].into()),
         None,
+        Pace::of_the_watch(),
         move || {
             let _ = woken.send(());
         },
@@ -510,6 +511,7 @@ fn a_panic_of_the_thread_makes_the_clipboard_unreadable_at_once() {
     let mut watch = ClipboardWatch::spawn(
         || PanickingClipboard,
         None,
+        Pace::of_the_watch(),
         move || {
             let _ = woken.send(());
             // Holds the thread in its exit guard until the events are received: the test
@@ -526,4 +528,120 @@ fn a_panic_of_the_thread_makes_the_clipboard_unreadable_at_once() {
     // Before the assertion: if it fails, the join of `Drop` doesn't wait for the time-out.
     drop(handled);
     assert_eq!(received, [ClipboardEvent::Unreadable]);
+}
+
+/// A pace of readings a quarter of a second apart, 50 ms apart for half a second after the keys
+/// of a copy of the hotkey.
+fn pace() -> Pace {
+    Pace {
+        usual: Duration::from_millis(250),
+        for_a_copy: Duration::from_millis(50),
+        hastened_for: Duration::from_millis(500),
+        copy_came: None,
+    }
+}
+
+#[test]
+fn the_clipboard_is_read_at_the_usual_pace_until_the_keys_of_a_copy_leave() {
+    let pace = pace();
+
+    assert_eq!(pace.next_reading_in(Instant::now()), pace.usual);
+}
+
+#[test]
+fn the_clipboard_is_read_more_often_for_a_moment_after_the_keys_of_a_copy() {
+    let mut pace = pace();
+    let keys = Instant::now();
+
+    pace.copy_comes(keys);
+
+    let after = |milliseconds| pace.next_reading_in(keys + Duration::from_millis(milliseconds));
+    assert_eq!(after(0), pace.for_a_copy);
+    assert_eq!(after(499), pace.for_a_copy);
+    // An empty cell: no item comes, and the usual pace is back.
+    assert_eq!(after(500), pace.usual);
+    assert_eq!(after(60_000), pace.usual);
+}
+
+#[test]
+fn an_item_read_brings_the_usual_pace_back_and_tells_how_long_it_took() {
+    let mut pace = pace();
+    let keys = Instant::now();
+    pace.copy_comes(keys);
+    let read = keys + Duration::from_millis(37);
+
+    assert_eq!(pace.item_read(read), Some(Duration::from_millis(37)));
+
+    assert_eq!(pace.next_reading_in(read), pace.usual);
+    // The next item, copied by the player, is the copy of no hotkey.
+    assert_eq!(pace.item_read(read + Duration::from_secs(90)), None);
+}
+
+#[test]
+fn the_keys_of_another_copy_start_the_moment_again() {
+    let mut pace = pace();
+    let first = Instant::now();
+    let second = first + Duration::from_millis(400);
+    pace.copy_comes(first);
+
+    pace.copy_comes(second);
+
+    // Past the moment of the first copy, within that of the second.
+    let later = first + Duration::from_millis(600);
+    assert_eq!(pace.next_reading_in(later), pace.for_a_copy);
+    assert_eq!(pace.item_read(later), Some(Duration::from_millis(200)));
+}
+
+#[test]
+fn the_thread_reads_at_once_when_the_keys_of_a_copy_leave() {
+    let (woken, wakes) = std::sync::mpsc::channel();
+    // At its usual pace, the thread would read the item a minute after the empty clipboard.
+    let unhurried = Pace {
+        usual: Duration::from_secs(60),
+        ..pace()
+    };
+    let mut watch = ClipboardWatch::spawn(
+        || FakeClipboard([Reading::NoText, text(RING)].into()),
+        None,
+        unhurried,
+        move || {
+            let _ = woken.send(());
+        },
+    );
+
+    watch.worker.order(CopyComing);
+
+    wakes
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the application is woken up");
+    let mut received = Vec::new();
+    watch.receive(|event| received.push(event));
+    assert_eq!(received, [copied(RING)]);
+}
+
+#[test]
+fn a_reading_that_failed_is_tried_again_at_the_usual_pace_even_for_a_copy() {
+    let (woken, wakes) = std::sync::mpsc::channel();
+    let unhurried = Pace {
+        usual: Duration::from_secs(60),
+        ..pace()
+    };
+    let watch = ClipboardWatch::spawn(
+        || FakeClipboard([Reading::NoText, failed(), text(RING)].into()),
+        None,
+        unhurried,
+        move || {
+            let _ = woken.send(());
+        },
+    );
+
+    watch.worker.order(CopyComing);
+
+    // Read 50 ms after the failure, the item would wake the application within this wait.
+    let woken_up = wakes.recv_timeout(Duration::from_millis(300));
+    assert_eq!(
+        woken_up,
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout),
+        "the item is read a minute after the failure"
+    );
 }
