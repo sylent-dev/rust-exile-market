@@ -287,3 +287,35 @@ fn a_filter_unchecked_keeps_its_numbers() {
         }
     );
 }
+
+#[test]
+fn the_filters_written_come_back_within_the_bounds_of_today() {
+    let line = FilterKey::Stat(StatKey {
+        modifier: 1,
+        line: 0,
+    });
+    let armour = FilterKey::Property(Property::Defence(Defence::Armour));
+    let mut filters = Filters::default();
+    filters.set(line, filter("45", "", RANGE));
+    filters.set(armour, filter("", "900", None));
+    filters.toggle_state(ItemState::Corrupted);
+    filters.edit(Window::Main, line, Half::Minimum);
+
+    let json = serde_json::to_string(&filters).expect("filters written");
+    let read: Filters = serde_json::from_str(&json).expect("filters read");
+
+    // A patch raised the range since.
+    let raised = Some(Range {
+        min: 50.0,
+        max: 70.0,
+    });
+    let back = read.get(line, || filter("50", "", raised));
+    assert_eq!(back, filter("45", "", raised));
+    assert_eq!(back.searched(Half::Minimum), Some(50.0));
+    assert_eq!(
+        read.get(armour, || filter("800", "", None)),
+        filter("", "900", None)
+    );
+    assert!(read.is_lit(ItemState::Corrupted));
+    assert_eq!(read.edited, Edited::default(), "no field is edited");
+}

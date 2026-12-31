@@ -2,6 +2,8 @@
 //! with the days before it and the units exchanged. It holds all it needs of the prices it was
 //! read from, so that it stays true once they change.
 
+use serde::{Deserialize, Serialize};
+
 use super::in_orbs::{UnitPrice, Units};
 use super::{CurrencyPrice, History, Orb, PriceList, Rates, Trend, WEEK_DAYS, is_thinly_exchanged};
 use crate::dates::Day;
@@ -10,7 +12,7 @@ use crate::dates::Day;
 pub const PAST_DAYS: usize = WEEK_DAYS as usize - 1;
 
 /// The price of a currency on a day before the one under way.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct PastDay {
     pub day: Day,
     /// The price of one unit, in the orb of the snapshot.
@@ -20,7 +22,7 @@ pub struct PastDay {
 }
 
 /// The price of a currency at one time.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrencySnapshot {
     /// One unit of the currency.
     one: Units,

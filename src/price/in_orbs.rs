@@ -1,6 +1,8 @@
 //! The orb the price of a currency reads best in, and what it is worth in each orb, as a row of
 //! the Market tab and the block of a currency write it.
 
+use serde::{Deserialize, Serialize};
+
 use super::{Orb, Rates};
 
 /// The Divine Orbs from which a price reads in them: under two, their decimals say less than
@@ -48,7 +50,7 @@ impl UnitPrice {
 }
 
 /// Units of a currency: the one of a row of the Market tab, or the stack copied.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Units {
     /// The price of one, in Exalted Orbs, above 0.
     pub each: f64,

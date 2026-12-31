@@ -23,7 +23,7 @@ use crate::league::League;
 pub use history::{DayPrice, History};
 
 /// The orbs the prices show in: the Divine, Chaos and Exalted Orbs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Orb {
     Divine,
     Chaos,
@@ -96,7 +96,7 @@ pub struct Price {
 }
 
 /// How a price changed lately.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Trend {
     /// The change, e.g. `0.04` for +4 %.
     pub change: f64,

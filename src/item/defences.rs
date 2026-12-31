@@ -1,6 +1,8 @@
 //! The defences of an armour piece or a shield, read from its properties, and what its base
 //! reaches of them.
 
+use serde::{Deserialize, Serialize};
+
 use super::Property;
 use super::base_reach::{PropertyLines, reached_by_the_base};
 use super::labels::Labels;
@@ -11,7 +13,7 @@ use crate::format;
 const REACH_DECIMALS: u8 = 3;
 
 /// A defence of an armour piece or a shield.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Defence {
     Armour,
     Evasion,

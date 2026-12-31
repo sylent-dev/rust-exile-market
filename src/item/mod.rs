@@ -52,6 +52,8 @@ pub use waystone::{
 };
 pub use weapon::{BaseDps, DamageKind, Dps, Weapon, WeaponLines, whole_dps};
 
+use serde::{Deserialize, Serialize};
+
 use crate::language::Language;
 
 /// The quality an item usually reaches, in percent: beyond, an exceptional base, a corruption
@@ -84,7 +86,7 @@ impl Rarity {
 }
 
 /// A state written at the end of the item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ItemState {
     Corrupted,
     TwiceCorrupted,
@@ -106,7 +108,7 @@ pub struct QualityKind {
 }
 
 /// The modifiers the quality of a catalyst raises, named after the tags of the modifiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Catalyst {
     Life,
     Mana,

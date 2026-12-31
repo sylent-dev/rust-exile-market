@@ -15,6 +15,8 @@
 //! median holds as long as fewer than half the offers of the page are bait, and doesn't move
 //! when the next offers load.
 
+use serde::{Deserialize, Serialize};
+
 use crate::item::{Catalyst, Item};
 use crate::price::fixed::NoFixedPrice;
 use crate::price::{self, CurrencyPrice, Orb, PriceList, Rates};
@@ -188,7 +190,7 @@ impl Reference<'_> {
 
 /// The estimated price of an item, from its similar offers. It holds all it needs of the prices it
 /// was made with, so that it stays true once they change.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Estimate {
     /// The median of the cheapest offers counted, in Exalted Orbs.
     pub exalted: f64,
