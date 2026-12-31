@@ -152,7 +152,8 @@ impl Player {
     /// The application quits, and is launched again, without any price yet.
     pub(super) fn launches_again(&self) -> Self {
         let mut player = Self::new();
-        player.desk.restore_history(self.desk.history_to_keep());
+        let kept = self.desk.history_to_keep();
+        player.desk.restore_history(kept, SystemTime::now());
         player
     }
 

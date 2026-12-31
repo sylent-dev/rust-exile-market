@@ -53,6 +53,8 @@ Les textes cités sont ceux de l'interface en français.
    ✅ En haut de la liste, « Copiez un objet en jeu » et les touches `Ctrl` + `D` ; dessous, les deux objets, repliés, avec le prix et l'âge de leur copie. Déplié, l'objet rare a gardé ton minimum, et ses offres disent « Cherché il y a … Relancez pour voir ses offres. »
    Copie un objet : l'invitation disparaît, il s'ouvre à sa place. Clique sur **Vider l'historique**, puis ferme et relance encore, sans rien copier.
    ✅ L'historique est resté vide, sans **Annuler**.
+   Clique sur le bug de la barre de titre.
+   ✅ Aucune case « Joindre l'objet » : rien n'a été copié depuis le lancement.
 
 6. **Test libre** : la recherche du marché, l'interface en anglais, une fenêtre étroite, une gemme de lignée, tes propres scénarios.
    ✅ Rien d'étrange : note tout ce qui te surprend.

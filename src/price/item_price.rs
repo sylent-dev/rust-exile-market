@@ -22,6 +22,15 @@ pub enum ItemPrice {
 }
 
 impl ItemPrice {
+    /// It comes from the offers of a search of the item, with its filters, and is as old as it.
+    #[must_use]
+    pub fn comes_from_offers(&self) -> bool {
+        match self {
+            Self::Estimated(_) => true,
+            Self::Currency { .. } | Self::Unique(_) => false,
+        }
+    }
+
     /// Its rates and its amounts are prices ([`super::is_price`]): one read from a file may have
     /// been changed by hand or damaged.
     #[must_use]

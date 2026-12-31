@@ -8,6 +8,7 @@ use super::*;
 use crate::files::TestDirectory;
 use crate::filters::{Filter, FilterKey, Half, Property, StatKey, Window};
 use crate::item::{Catalyst, Defence, ItemState, Range, test_items};
+use crate::item_names::fixtures::item_names;
 use crate::price::currency_snapshot::CurrencySnapshot;
 use crate::price::estimate::Estimate;
 use crate::price::fixtures::price_list_with_days;
@@ -50,9 +51,14 @@ fn history(texts: &[String]) -> ItemHistory {
     history
 }
 
-/// The history of the next launch, before anything is known of the services.
+/// The history of a launch that finds `kept`, before anything is known of the services.
+fn restored(kept: KeptHistory) -> ItemHistory {
+    ItemHistory::restore(kept, &Session::new(None), at(1_000_000))
+}
+
+/// The history of the next launch.
 fn relaunched(history: &ItemHistory) -> ItemHistory {
-    ItemHistory::restore(history.to_keep(), &Session::new(None))
+    restored(history.to_keep())
 }
 
 /// The last item copied.
@@ -191,7 +197,7 @@ fn an_item_cut_otherwise_loses_the_filters_of_its_lines_and_its_estimate() {
         let mut kept = history.to_keep();
         assert_eq!(kept.items[0].shape, [1]);
         kept.items[0].shape = vec![2];
-        ItemHistory::restore(kept, &Session::new(None))
+        restored(kept)
     };
 
     let mut back = relaunched_with(&mut history, estimate(30.0));
@@ -206,6 +212,54 @@ fn an_item_cut_otherwise_loses_the_filters_of_its_lines_and_its_estimate() {
     // A price that doesn't come from its lines stays.
     let mut back = relaunched_with(&mut history, unique());
     assert_eq!(last(&mut back).price, CopyPrice::Kept(unique()));
+}
+
+/// The names of the trade site join the lines of the hybrid of the mace, and leave those of the ring.
+#[test]
+fn an_item_read_again_otherwise_loses_its_estimate_with_the_filters_of_its_lines() {
+    let mace = "Item Class: Two Hand Maces\nRarity: Magic\nCrackling Temple Maul of the Brute\n\
+        --------\nItem Level: 32\n--------\n30% increased Physical Damage\n\
+        +60 to Accuracy Rating\n+8 to Strength";
+    let mut history = history(&[mace.to_owned(), ring("Woe Loop")]);
+    let mut session = Session::new(None);
+    session.apply_item_names(item_names());
+
+    for item in history.items_mut() {
+        item.price = CopyPrice::Kept(estimate(30.0));
+        item.offers = OffersState::Forgotten(at(60));
+        item.read_again(&session);
+    }
+
+    let items = history.items.iter();
+    let left: Vec<_> = items.map(|item| (&item.price, &item.offers)).collect();
+    assert_eq!(
+        left,
+        [
+            (
+                &CopyPrice::Kept(estimate(30.0)),
+                &OffersState::Forgotten(at(60))
+            ),
+            (&CopyPrice::Unknown, &OffersState::Idle),
+        ]
+    );
+}
+
+/// The clock was ahead that day, and set right since: they would read as just copied until then.
+#[test]
+fn a_copy_and_a_search_of_later_than_the_launch_are_of_the_launch() {
+    let mut history = history(&[ring("Doom Loop"), ring("Woe Loop")]);
+    let woe = last(&mut history);
+    woe.copied_at = at(500);
+    woe.price = CopyPrice::Kept(estimate(30.0));
+    woe.offers = OffersState::Forgotten(at(600));
+
+    let back = ItemHistory::restore(history.to_keep(), &Session::new(None), at(100));
+
+    let items = back.items.iter();
+    let times: Vec<_> = items
+        .map(|item| (item.copied_at, item.offers.searched()))
+        .collect();
+    assert_eq!(times, [(at(100), Some(at(100))), (at(0), None)]);
 }
 
 /// The application quits, or the file is written, while the player types.
@@ -280,7 +334,7 @@ fn the_items_that_cant_be_read_any_more_are_left_out_and_fifty_kept() {
     kept.items.insert(1, unreadable);
     kept.items.push(kept.items[2].clone());
 
-    let back = ItemHistory::restore(kept, &Session::new(None));
+    let back = restored(kept);
 
     let newest_first: Vec<_> = (0..REMEMBERED).rev().map(|n| format!("Loop {n}")).collect();
     assert_eq!(names(&back), newest_first);
@@ -299,7 +353,7 @@ fn the_last_copy_cleared_is_known_until_another_one() {
         let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
         let kept = file.load();
         assert_eq!(kept.last_copy, woe);
-        let back = ItemHistory::restore(kept, &Session::new(None));
+        let back = restored(kept);
         assert_eq!(back.len(), 0);
         file.save(back.to_keep());
     }
@@ -603,7 +657,7 @@ fn every_test_item_comes_back_with_its_text_and_its_lines() {
     for texts in texts.chunks(REMEMBERED) {
         let kept = history(texts).to_keep();
 
-        let back = ItemHistory::restore(kept.clone(), &Session::new(None));
+        let back = restored(kept.clone());
 
         assert_eq!(back.to_keep(), kept);
         assert_eq!(kept.items.len(), texts.len());

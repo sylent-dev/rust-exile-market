@@ -94,12 +94,19 @@ impl HistoryItem {
         self.read.item()
     }
 
-    /// Reads its lines again with what `session` knows now; the filters the player set on them are
-    /// forgotten when they no longer fall on the same lines.
+    /// Reads its lines again with what `session` knows now ([`Self::forget_lines`]).
     pub fn read_again(&mut self, session: &Session) {
         if session.read_again(&mut self.read) {
-            self.filters.forget_stats();
+            self.forget_lines();
         }
+    }
+
+    /// Its lines are cut otherwise: the filters the player set on them, which would fall on others,
+    /// are forgotten, and its estimate with them, which the offers still shown, if any, give again.
+    fn forget_lines(&mut self) {
+        self.filters.forget_stats();
+        self.forget_estimate();
+        self.forget_search_time();
     }
 
     /// When it was copied last.
@@ -138,20 +145,23 @@ impl HistoryItem {
         self.price = price;
     }
 
-    /// Forgets its estimate, which its search under way will give again; the price of a unique or
-    /// of a currency doesn't come from its offers.
+    /// Forgets its estimate, which its search under way will give again; another price stays.
     pub fn forget_estimate(&mut self) {
-        if let Some(ItemPrice::Estimated(_)) = self.price() {
+        if self.price().is_some_and(ItemPrice::comes_from_offers) {
             self.price = CopyPrice::Unknown;
         }
     }
 
-    /// The item is copied again, at `now`: its price is read again.
-    fn copy_again(&mut self, now: SystemTime) {
-        self.copied_at = now;
-        self.price = CopyPrice::Unknown;
+    /// When the search that gave its estimate was sent; none for another price.
+    fn estimate_searched(&self) -> Option<SystemTime> {
+        let estimate = self.price().filter(|price| price.comes_from_offers());
+        estimate.and_then(|_| self.offers.searched())
+    }
+
+    /// Forgets the time of a search whose offers aren't kept, its estimate gone: they can't give it
+    /// again.
+    fn forget_search_time(&mut self) {
         self.offers = match std::mem::take(&mut self.offers) {
-            // They can't give its estimate again.
             OffersState::Forgotten(_) => OffersState::Idle,
             offers @ (OffersState::Idle
             | OffersState::Searching(_)
@@ -159,6 +169,13 @@ impl HistoryItem {
             | OffersState::Failed(_)
             | OffersState::Limited(_)) => offers,
         };
+    }
+
+    /// The item is copied again, at `now`: its price is read again.
+    fn copy_again(&mut self, now: SystemTime) {
+        self.copied_at = now;
+        self.price = CopyPrice::Unknown;
+        self.forget_search_time();
     }
 
     /// Another league is shown, and the item isn't the one open in the main window (the window over
@@ -170,13 +187,7 @@ impl HistoryItem {
             CopyPrice::Unknown => CopyPrice::Unknown,
             CopyPrice::Provisional(price) | CopyPrice::Kept(price) => CopyPrice::Kept(price),
         };
-        self.offers = match self.price() {
-            Some(ItemPrice::Estimated(_)) => self
-                .offers
-                .searched()
-                .map_or(OffersState::Idle, OffersState::Forgotten),
-            Some(ItemPrice::Currency { .. } | ItemPrice::Unique(_)) | None => OffersState::Idle,
-        };
+        self.offers = OffersState::without_offers(self.estimate_searched());
     }
 
     /// Another league is shown with the item open in the main window: it is priced and searched
@@ -205,8 +216,8 @@ pub struct ItemHistory {
     /// The last copy, when it can't be read, until the next one: neither kept nor counted among the
     /// items, so that a change of the game never fills them with it (owner, 2026-12-30).
     unreadable: Option<CopiedItem>,
-    /// An item was copied since the launch, one that can't be read too.
-    has_copy: bool,
+    /// One that can't be read counts too.
+    has_copied_since_launch: bool,
 }
 
 impl ItemHistory {
@@ -238,7 +249,7 @@ impl ItemHistory {
     /// Nothing was copied since the launch: its items, if any, are those the last one kept.
     #[must_use]
     pub fn awaits_first_copy(&self) -> bool {
-        !self.has_copy
+        !self.has_copied_since_launch
     }
 
     /// The last copy, when it can't be read.
@@ -265,7 +276,7 @@ impl ItemHistory {
         now: SystemTime,
         session: &Session,
     ) -> Result<(), ParseError> {
-        self.has_copy = true;
+        self.has_copied_since_launch = true;
         if let Some(last) = self.shown_in_mut(Window::OverTheGame)
             && last.copied == *item
         {

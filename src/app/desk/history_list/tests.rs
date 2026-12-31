@@ -513,6 +513,29 @@ fn a_bug_report_joins_the_item_open_or_else_the_last_copy() {
     assert_eq!(reported(&player.desk).as_deref(), Some("Ring 1"), "folded");
 }
 
+/// Every item is folded, and the last one may be of another day.
+#[test]
+fn a_bug_report_opened_after_a_launch_joins_no_item_until_one_is_open_or_copied() {
+    let (player, _) = rings(2, 900.0);
+    let mut player = player.launches_again();
+    let reported = |desk: &Desk| {
+        let copy = desk.reported_copy().map(CopiedItem::text);
+        let item = desk.reported_item().map(|item| rare_ring(item.title()));
+        assert_eq!(copy, item.as_ref().map(CopiedItem::text));
+        item
+    };
+    assert_eq!(reported(&player.desk), None);
+
+    player.desk.toggle(&Context::default(), 1);
+    assert_eq!(reported(&player.desk), Some(rare_ring("Ring 0")));
+    player.desk.toggle(&Context::default(), 1);
+    assert_eq!(reported(&player.desk), None, "folded");
+
+    let _ = player.ctrl_c(&rare_ring("Ring 2"), Instant::now());
+    player.desk.toggle(&Context::default(), 0);
+    assert_eq!(reported(&player.desk), Some(rare_ring("Ring 2")), "folded");
+}
+
 #[test]
 fn clear_history_empties_the_window_and_undo_brings_every_item_back() {
     let (mut player, mut window) = rings(3, 900.0);

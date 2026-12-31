@@ -143,7 +143,7 @@ impl ExileMarketApp {
         let cache_directory = files::cache_directory();
         let refusal = Refusal::kept_in(cache_directory.clone());
         let mut desk = Desk::new(settings.league());
-        desk.restore_history(kept_history);
+        desk.restore_history(kept_history, SystemTime::now());
         Self {
             // The language of the copied items never changes the interface: it only chooses
             // the item names and the trade site.

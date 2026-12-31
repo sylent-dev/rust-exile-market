@@ -25,7 +25,9 @@ use crate::price::item_price::ItemPrice;
 use crate::session::Session;
 
 /// Changed with the shape of [`KeptHistory`], the names of what the filters and the prices hold
-/// included: a file of another version is dropped whole, never converted (owner, 2026-12-29).
+/// included; and when the parser orders the modifiers or their lines otherwise, the filters of the
+/// lines being kept by their places. A file of another version is dropped whole, never converted
+/// (owner, 2026-12-29).
 const VERSION: u32 = 1;
 /// The file of the history in the state folder.
 const KEPT_FILE: &str = "item-history.json";
@@ -37,7 +39,8 @@ const INVALID_FILE: &str = "item-history.invalid.json";
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
 /// The time from the first frame to the first save, which tells the next launch that this one didn't
 /// fail with the history: past the names and the prices of the cache, which the items are read again
-/// with in the first second.
+/// with, 58 ms after the start at most in the two last logs of the owner (v0.6.2, 2026-12-31). A slow
+/// machine has a wide margin.
 const FIRST_SAVE_AFTER: Duration = Duration::from_secs(5);
 /// The time between two saves.
 const SAVE_INTERVAL: Duration = Duration::from_secs(30);
@@ -79,46 +82,38 @@ struct KeptItem {
 impl KeptItem {
     /// What the file keeps of `item`.
     fn of(item: &HistoryItem) -> Self {
-        let price = item.price().cloned();
-        let searched = match price {
-            Some(ItemPrice::Estimated(_)) => item.offers.searched(),
-            Some(ItemPrice::Currency { .. } | ItemPrice::Unique(_)) | None => None,
-        };
         Self {
             text: item.copied.text().to_owned(),
             copied_at: item.copied_at,
-            price,
-            searched,
+            price: item.price().cloned(),
+            searched: item.estimate_searched(),
             filters: item.filters.not_edited(),
             shape: item.read.shape(),
         }
     }
 
-    /// The item as the player left it, read again by `session`; none when it can't be read any
-    /// more. Its lines cut otherwise than when it was left, their filters are forgotten, and its
-    /// estimate, never shown without them; and so is a price that isn't one, of a file changed by
-    /// hand or damaged.
-    fn restore(self, session: &Session) -> Option<HistoryItem> {
+    /// The item as the player left it, read again by `session` at `now`; none when it can't be read
+    /// any more. Its lines cut otherwise than when it was left are forgotten
+    /// ([`HistoryItem::forget_lines`]), and so is a price that isn't one, of a file changed by hand
+    /// or damaged. A copy or a search dated later than `now`, the clock set back since, is of `now`.
+    fn restore(self, session: &Session, now: SystemTime) -> Option<HistoryItem> {
         let copied = CopiedItem::from_text(&self.text)?;
         let read = session.read(&copied).ok()?;
-        let mut filters = self.filters;
-        let mut price = self.price.filter(ItemPrice::is_sound);
-        if read.shape() != self.shape {
-            filters.forget_stats();
-            price = price.filter(|price| !matches!(price, ItemPrice::Estimated(_)));
-        }
-        let offers = match (&price, self.searched) {
-            (Some(ItemPrice::Estimated(_)), Some(searched)) => OffersState::Forgotten(searched),
-            _ => OffersState::Idle,
-        };
-        Some(HistoryItem {
+        let price = self.price.filter(ItemPrice::is_sound);
+        let is_estimate = price.as_ref().is_some_and(ItemPrice::comes_from_offers);
+        let searched = self.searched.filter(|_| is_estimate);
+        let mut item = HistoryItem {
             copied,
             read,
-            copied_at: self.copied_at,
+            copied_at: self.copied_at.min(now),
             price: price.map_or(CopyPrice::Unknown, CopyPrice::Kept),
-            filters,
-            offers,
-        })
+            filters: self.filters,
+            offers: OffersState::without_offers(searched.map(|searched| searched.min(now))),
+        };
+        if item.read.shape() != self.shape {
+            item.forget_lines();
+        }
+        Some(item)
     }
 }
 
@@ -138,15 +133,15 @@ impl ItemHistory {
         }
     }
 
-    /// The history `kept`, its items read again by `session`, all folded. Those that can't be read
-    /// any more are left out.
+    /// The history `kept`, its items read again by `session` at `now`, all folded. Those that can't
+    /// be read any more are left out.
     #[must_use]
-    pub fn restore(kept: KeptHistory, session: &Session) -> Self {
+    pub fn restore(kept: KeptHistory, session: &Session, now: SystemTime) -> Self {
         let count = kept.items.len();
         let restored = kept
             .items
             .into_iter()
-            .filter_map(|item| item.restore(session));
+            .filter_map(|item| item.restore(session, now));
         let history = Self {
             items: restored.take(REMEMBERED).collect(),
             ..Self::default()
