@@ -90,11 +90,14 @@ const mkWin = state => {
   const count = mkItemsOf(state, lang).filter(entry => !entry.message).length;
   const band = `<div class="mk-count"><span>${MK_TEXT[lang].count(count)}</span><span class="mk-wipe" data-mk-clear-all>${MK_TEXT[lang].wipe}</span></div>`;
   const status = foot(lang === "fr" ? "poe2scout il y a 12m · échange GGG il y a 2m" : undefined);
-  const body = !market && state.cleared ? `${ovEmptyNote}${mkCleared(count)}`
-    : !market && state.before ? ovEmptyNote
+  // `state.warnings`, the sentences of the band under the title bar; `state.invitation`, the empty window that goes with them
+  // (26d7c).
+  const invitation = state.invitation || ovEmptyNote;
+  const body = !market && state.cleared ? `${invitation}${mkCleared(count)}`
+    : !market && state.before ? invitation
     : `${market ? mkSearchField(state, lang) : band}<div class="mk-body app-scroller">${market ? mkList(state, lang) : mkHistory(state, lang)}</div><span class="app-scroll-bar"></span>`;
   return `<div class="win mk-win ${state.low ? "is-low" : ""}">${rpTopBar({ fr: lang === "fr" }).replaceAll("Forbidden Rites", "Conquerors of Wraeclast")}`
-    + `<div class="sb-tabs">${tabs}<i class="sb-mark"></i></div>${body}`
+    + `${state.warnings ? banner(...state.warnings) : ""}<div class="sb-tabs">${tabs}<i class="sb-mark"></i></div>${body}`
     + `${status}</div>`;
 };
 
