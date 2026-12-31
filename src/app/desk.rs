@@ -78,7 +78,7 @@ pub(super) struct Desk {
     scroll_to: Option<f32>,
     /// How far under the top of that list the row of the open item was when it was opened: a copy
     /// brings it to the top.
-    opened_under: f32,
+    open_under_top: f32,
     /// What the market keeps: what is open in it, the order of its rows and the offers searched.
     market_tab: MarketTab,
     /// When the last item was copied, the same one by the hotkey too, which the search block of the
@@ -100,7 +100,7 @@ impl Desk {
             stats_open: false,
             scroll_to_top: false,
             scroll_to: None,
-            opened_under: 0.0,
+            open_under_top: 0.0,
             market_tab: MarketTab::default(),
             copied_at: Instant::now(),
             opened_at: Instant::now(),
@@ -190,7 +190,7 @@ impl Desk {
         let read = self.history.show(&item, clock, &self.session);
         if !stays {
             self.scroll_to_top = true;
-            self.opened_under = 0.0;
+            self.open_under_top = 0.0;
             if let Err(error) = read {
                 log::warn!("A copied item couldn't be read: {error}");
             }

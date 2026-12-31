@@ -72,7 +72,7 @@ impl Desk {
             };
             if open == Some(place) {
                 state = RowState::Open;
-                room_from = Some(row.top() - self.opened_under);
+                room_from = Some(row.top() - self.open_under_top);
                 request =
                     list::under_title(ui, HISTORY_ROW_HEIGHT, |ui| self.blocks(ui, i18n, around));
                 let gap = list::allocate_row(ui, list::GAP);
@@ -94,11 +94,11 @@ impl Desk {
         if let Some(from) = room_from {
             list::leave_room(ui, from, view);
         }
-        if let Some((place, in_view)) = clicked {
+        if let Some((place, under_top)) = clicked {
             self.toggle(ui.ctx(), place);
-            self.opened_under = in_view;
+            self.open_under_top = under_top;
             // The rows over it are folded from now on, whatever was open.
-            let mut offset = over_the_rows + top_of(place) - in_view;
+            let mut offset = over_the_rows + top_of(place) - under_top;
             if open == Some(place) {
                 let rows = over_the_rows + top_of(self.history.len());
                 offset = list::reachable(offset, rows, view.height());

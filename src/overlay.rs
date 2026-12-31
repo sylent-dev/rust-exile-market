@@ -562,8 +562,8 @@ impl Overlay {
     /// window is pinned and the keyboard is the game's (two screens on Linux; on Windows,
     /// unless a field of the window is edited): the pinned window closes, and its veil with
     /// it. Taken just before the window was no longer pinned and told after, it closes
-    /// nothing: opened or entered, Esc is the game's, and the window closes once the pointer
-    /// moves away.
+    /// nothing: not pinned, Esc is the game's, and the window closes once the pointer moves
+    /// away.
     fn escaped_in_game(&mut self) {
         if self.is_pinned() {
             self.close_and_give_back();

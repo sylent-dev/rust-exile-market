@@ -124,7 +124,7 @@ fn a_frame_tells_the_turn_of_the_wheel_and_nothing_else_as_one() {
 #[test]
 fn esc_is_taken_from_the_game_only_while_the_window_is_pinned_and_the_keyboard_the_games() {
     assert!(takes_escape(true, false, false));
-    // Opened or entered, Esc is the game's.
+    // Not pinned, Esc is the game's.
     assert!(!takes_escape(false, false, false));
     // A field edited: Esc leaves it, in the window.
     assert!(!takes_escape(true, true, false));
