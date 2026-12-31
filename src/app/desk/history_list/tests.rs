@@ -226,6 +226,43 @@ fn the_row_clicked_stays_under_the_pointer() {
     assert!((after.top() - before.top()).abs() < 1.0);
 }
 
+/// The item open in the main window is searched, and the trade site finds offers at `amounts`.
+fn offers_found(player: &mut Player, amounts: &[f64]) {
+    let now = Instant::now();
+    let filters = player.settings.filter_settings();
+    let sellers = player.settings.sellers();
+    let search = player.desk.shown_search(Window::Main, filters, sellers);
+    let order = player
+        .desk
+        .search(Window::Main, search.expect("a search"), now);
+    assert!(order.is_some());
+    player.site_answers(found_at(amounts), now);
+}
+
+/// The list ends sooner once the offers are folded.
+#[test]
+fn the_row_clicked_over_long_offers_stays_under_the_pointer_at_the_end_of_the_list() {
+    let (mut player, mut window) = rings(12, 500.0);
+    player.desk.toggle(&Context::default(), 11);
+    offers_found(&mut player, &[1.0; 10]);
+    let desk = &mut player.desk;
+    // At the top of the list, the offers of the last one filling the rest of it.
+    desk.scroll_to = Some(top_of(10));
+    let _ = window.frame(desk, Vec::new());
+    let texts = window.frame(desk, Vec::new());
+    assert!(outline(&texts).ends_with(&["Ring 1", "Ring 0", "OFFERS"]));
+    let before = room_of(&texts, "Ring 1");
+
+    let clicked = window.click(desk, before.center());
+
+    // A place past the end of the list would hold for one frame.
+    for texts in [clicked, window.frame(desk, Vec::new())] {
+        assert!(outline(&texts).ends_with(&["Ring 1", "OFFERS", "Ring 0"]));
+        let moved = room_of(&texts, "Ring 1").top() - before.top();
+        assert!(moved.abs() < 1.0, "moved by {moved}");
+    }
+}
+
 #[test]
 fn the_title_of_the_open_item_folds_it_from_the_top_of_the_list() {
     let (mut player, mut window) = rings(40, 500.0);
@@ -247,17 +284,10 @@ fn the_title_of_the_open_item_folds_it_from_the_top_of_the_list() {
 
 #[test]
 fn an_older_item_open_is_the_one_searched_from_the_main_window() {
-    let now = Instant::now();
     let (mut player, _) = rings(2, 900.0);
     player.desk.toggle(&Context::default(), 1);
-    let filters = player.settings.filter_settings();
-    let sellers = player.settings.sellers();
-    let search = player.desk.shown_search(Window::Main, filters, sellers);
-    let order = player
-        .desk
-        .search(Window::Main, search.expect("a search"), now);
-    assert!(order.is_some());
-    player.site_answers(found_at(&[2.0]), now);
+
+    offers_found(&mut player, &[2.0]);
 
     let offers = |place| &player.desk.history.item_at(place).expect("an item").offers;
     assert!(matches!(offers(1), OffersState::Found(_)), "the older one");
