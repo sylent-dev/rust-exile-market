@@ -342,10 +342,11 @@ mod tests {
         assert_eq!(stopped_receiver.try_recv(), Ok(()));
     }
 
-    #[test]
-    fn an_order_ends_the_wait_of_the_thread() {
+    /// A worker whose thread sends back the first order it takes, with the wakes of the
+    /// application.
+    fn echo() -> (Worker<&'static str, &'static str>, mpsc::Receiver<()>) {
         let (woken, wakes) = mpsc::channel();
-        let mut worker = Worker::<&str, &str>::spawn(
+        let worker = Worker::spawn(
             "test",
             OnDrop::Join,
             move || {
@@ -358,45 +359,41 @@ mod tests {
                 }
             },
         );
+        (worker, wakes)
+    }
 
-        worker.order("refresh");
-
+    /// What the application receives from `worker` once its thread woke it up.
+    fn echoed(
+        worker: &mut Worker<&'static str, &'static str>,
+        wakes: &mpsc::Receiver<()>,
+    ) -> Vec<&'static str> {
         wakes
             .recv_timeout(Duration::from_secs(5))
             .expect("woken up");
         let mut received = Vec::new();
         worker.receive(|event| received.push(event));
-        assert_eq!(received, ["refresh"]);
+        received
+    }
+
+    #[test]
+    fn an_order_ends_the_wait_of_the_thread() {
+        let (mut worker, wakes) = echo();
+
+        worker.order("refresh");
+
+        assert_eq!(echoed(&mut worker, &wakes), ["refresh"]);
     }
 
     #[test]
     fn an_order_given_from_another_thread_ends_the_wait_of_the_thread() {
-        let (woken, wakes) = mpsc::channel();
-        let mut worker = Worker::<&str, &str>::spawn(
-            "test",
-            OnDrop::Join,
-            move || {
-                let _ = woken.send(());
-            },
-            |outbox, wake| {
-                if let Waited::Order(order) = outbox.wait_for_order(Duration::from_secs(60)) {
-                    let _ = outbox.send(order);
-                    wake();
-                }
-            },
-        );
+        let (mut worker, wakes) = echo();
         let orders = worker.orders();
 
         thread::spawn(move || orders.give("copy"))
             .join()
             .expect("the order is given");
 
-        wakes
-            .recv_timeout(Duration::from_secs(5))
-            .expect("woken up");
-        let mut received = Vec::new();
-        worker.receive(|event| received.push(event));
-        assert_eq!(received, ["copy"]);
+        assert_eq!(echoed(&mut worker, &wakes), ["copy"]);
     }
 
     #[test]

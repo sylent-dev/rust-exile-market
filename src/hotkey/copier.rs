@@ -1,6 +1,6 @@
 //! A press of the hotkey becomes a copy: the handler of the hotkey events sends the keys of
-//! the copy to the game, the clipboard prepared before them and read for its item from then on,
-//! and tells the window where the press was made. The same handler hears Esc while the
+//! the copy to the game, the clipboard prepared before them and read for its item once they are
+//! sent, and tells the window where the press was made. The same handler hears Esc while the
 //! application takes it from the game, and tells the window of its press.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -41,8 +41,8 @@ impl Drop for OnItsWay<'_> {
 }
 
 /// What a press of the hotkey copies with, kept by the handler of the hotkey events: the keys of
-/// the copy, the clipboard prepared before them and read at once for its item, what tells and
-/// wakes the window, and the count of the presses on their way.
+/// the copy, the clipboard prepared before them and read for its item once they are sent, what
+/// tells and wakes the window, and the count of the presses on their way.
 pub struct Copier {
     copy_sender: system::CopySender,
     marker: CopyMarker,
@@ -93,10 +93,11 @@ impl Copier {
                 if events.send(GameEvent::Press(Press { target, copy })) {
                     on_its_way.told();
                 }
-                // After the press is told, so that its item never comes first.
-                reading.hasten();
             },
         );
+        // Once the keys are sent, where the game copies, and so after the press is told: its
+        // item never comes first. A copy that gave up without its keys hastens for nothing.
+        reading.hasten();
     }
 
     /// Becomes the handler of the hotkey events, which does what each one asks ([`request`]),

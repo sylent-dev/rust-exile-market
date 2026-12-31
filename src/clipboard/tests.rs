@@ -1,5 +1,7 @@
 use super::*;
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::RecvTimeoutError;
 
 /// A clipboard that gives prepared readings, one per poll.
 struct FakeClipboard(VecDeque<Reading>);
@@ -57,6 +59,22 @@ fn watcher_knowing(
         last_copy,
         CopyExpected::default(),
     )
+}
+
+/// The events of readings that each took no time, that many milliseconds after the first instant.
+fn events_at(readings: impl IntoIterator<Item = (u64, Reading)>) -> Vec<ClipboardEvent> {
+    let first = Instant::now();
+    let mut watcher = watcher([]);
+    let mut events = Vec::new();
+    for (milliseconds, reading) in readings {
+        let at = first + Duration::from_millis(milliseconds);
+        let span = ReadingSpan {
+            started: at,
+            ended: at,
+        };
+        watcher.take_in(reading, span, |event| events.push(event));
+    }
+    events
 }
 
 /// The events of one poll per reading.
@@ -154,10 +172,15 @@ fn an_empty_or_late_reading_is_not_a_new_copy() {
 
 #[test]
 fn tells_when_the_clipboard_stays_unreadable_then_becomes_readable() {
-    let mut readings = vec![failed(); 5];
-    readings.push(text(RING));
     assert_eq!(
-        events(readings),
+        events_at([
+            (0, failed()),
+            (250, failed()),
+            (500, failed()),
+            (750, failed()),
+            (1_000, failed()),
+            (1_250, text(RING)),
+        ]),
         [
             ClipboardEvent::Unreadable,
             ClipboardEvent::Readable,
@@ -169,27 +192,53 @@ fn tells_when_the_clipboard_stays_unreadable_then_becomes_readable() {
 #[test]
 fn a_few_failures_or_busy_readings_change_nothing() {
     assert_eq!(
-        events([
-            text(RING),
-            failed(),
-            Reading::Busy,
-            failed(),
-            text(RING),
-            failed()
+        events_at([
+            (0, text(RING)),
+            (250, failed()),
+            (500, Reading::Busy),
+            (750, failed()),
+            // Readable again: the failure that follows is the first of its own.
+            (1_000, text(RING)),
+            (1_250, failed()),
         ]),
         [copied(RING)]
     );
 }
 
 #[test]
-fn the_clipboard_is_unreadable_from_the_fourth_failure_in_a_row() {
-    assert_eq!(events(vec![failed(); 3]), []);
-    assert_eq!(events(vec![failed(); 4]), [ClipboardEvent::Unreadable]);
+fn the_clipboard_is_unreadable_once_its_readings_failed_for_three_quarters_of_a_second() {
+    assert_eq!(events_at([(0, failed()), (749, failed())]), []);
+    assert_eq!(
+        events_at([(0, failed()), (750, failed())]),
+        [ClipboardEvent::Unreadable]
+    );
+}
+
+#[test]
+fn failures_close_together_make_the_clipboard_unreadable_no_sooner() {
+    // As when the hotkey is pressed again and again, each press reading at once.
+    assert_eq!(
+        events_at([
+            (0, failed()),
+            (100, failed()),
+            (200, Reading::Busy),
+            (300, failed())
+        ]),
+        []
+    );
 }
 
 #[test]
 fn a_clipboard_busy_for_too_long_is_unreadable() {
-    assert_eq!(events(vec![Reading::Busy; 4]), [ClipboardEvent::Unreadable]);
+    assert_eq!(
+        events_at([
+            (0, Reading::Busy),
+            (250, Reading::Busy),
+            (500, Reading::Busy),
+            (750, Reading::Busy)
+        ]),
+        [ClipboardEvent::Unreadable]
+    );
 }
 
 #[test]
@@ -481,7 +530,7 @@ fn the_thread_sends_the_events_and_wakes_up_the_application() {
     let mut watch = ClipboardWatch::spawn(
         || FakeClipboard([text(RING)].into()),
         None,
-        Pace::of_the_watch(),
+        Pace::new(),
         move || {
             let _ = woken.send(());
         },
@@ -511,7 +560,7 @@ fn a_panic_of_the_thread_makes_the_clipboard_unreadable_at_once() {
     let mut watch = ClipboardWatch::spawn(
         || PanickingClipboard,
         None,
-        Pace::of_the_watch(),
+        Pace::new(),
         move || {
             let _ = woken.send(());
             // Holds the thread in its exit guard until the events are received: the test
@@ -535,14 +584,14 @@ fn a_panic_of_the_thread_makes_the_clipboard_unreadable_at_once() {
 fn pace() -> Pace {
     Pace {
         usual: Duration::from_millis(250),
-        for_a_copy: Duration::from_millis(50),
+        hastened: Duration::from_millis(50),
         hastened_for: Duration::from_millis(500),
-        copy_came: None,
+        hastened_since: None,
     }
 }
 
 #[test]
-fn the_clipboard_is_read_at_the_usual_pace_until_the_keys_of_a_copy_leave() {
+fn the_clipboard_is_read_at_the_usual_pace_until_the_keys_of_a_copy_are_sent() {
     let pace = pace();
 
     assert_eq!(pace.next_reading_in(Instant::now()), pace.usual);
@@ -553,28 +602,30 @@ fn the_clipboard_is_read_more_often_for_a_moment_after_the_keys_of_a_copy() {
     let mut pace = pace();
     let keys = Instant::now();
 
-    pace.copy_comes(keys);
+    pace.hasten(keys);
 
     let after = |milliseconds| pace.next_reading_in(keys + Duration::from_millis(milliseconds));
-    assert_eq!(after(0), pace.for_a_copy);
-    assert_eq!(after(499), pace.for_a_copy);
+    assert_eq!(after(0), pace.hastened);
+    assert_eq!(after(499), pace.hastened);
     // An empty cell: no item comes, and the usual pace is back.
     assert_eq!(after(500), pace.usual);
     assert_eq!(after(60_000), pace.usual);
 }
 
 #[test]
-fn an_item_read_brings_the_usual_pace_back_and_tells_how_long_it_took() {
+fn an_item_read_brings_the_usual_pace_back_and_tells_when_its_keys_were_sent() {
     let mut pace = pace();
     let keys = Instant::now();
-    pace.copy_comes(keys);
-    let read = keys + Duration::from_millis(37);
+    pace.hasten(keys);
 
-    assert_eq!(pace.item_read(read), Some(Duration::from_millis(37)));
+    assert_eq!(pace.item_read(), Some(keys));
 
-    assert_eq!(pace.next_reading_in(read), pace.usual);
+    assert_eq!(
+        pace.next_reading_in(keys + Duration::from_millis(37)),
+        pace.usual
+    );
     // The next item, copied by the player, is the copy of no hotkey.
-    assert_eq!(pace.item_read(read + Duration::from_secs(90)), None);
+    assert_eq!(pace.item_read(), None);
 }
 
 #[test]
@@ -582,66 +633,194 @@ fn the_keys_of_another_copy_start_the_moment_again() {
     let mut pace = pace();
     let first = Instant::now();
     let second = first + Duration::from_millis(400);
-    pace.copy_comes(first);
+    pace.hasten(first);
 
-    pace.copy_comes(second);
+    pace.hasten(second);
 
     // Past the moment of the first copy, within that of the second.
     let later = first + Duration::from_millis(600);
-    assert_eq!(pace.next_reading_in(later), pace.for_a_copy);
-    assert_eq!(pace.item_read(later), Some(Duration::from_millis(200)));
+    assert_eq!(pace.next_reading_in(later), pace.hastened);
+    assert_eq!(pace.item_read(), Some(second));
 }
 
 #[test]
-fn the_thread_reads_at_once_when_the_keys_of_a_copy_leave() {
+fn the_item_of_the_hotkey_is_timed_from_the_keys_of_its_own_copy() {
+    let earlier_keys = Instant::now();
+    let prepared = earlier_keys + Duration::from_millis(300);
+    let keys = prepared + Duration::from_millis(20);
+    let read = keys + Duration::from_millis(37);
+
+    assert_eq!(
+        time_after_keys(prepared, Some(keys), read),
+        Some(Duration::from_millis(37))
+    );
+    // Read before the hotkey told its keys sent: the readings are hastened for no copy, or
+    // still for the one before.
+    assert_eq!(time_after_keys(prepared, None, read), None);
+    assert_eq!(time_after_keys(prepared, Some(earlier_keys), read), None);
+}
+
+#[test]
+fn only_an_item_read_ends_the_hastened_readings() {
+    let mut pace = pace();
+    let keys = Instant::now();
+    pace.hasten(keys);
+    let told = keys + Duration::from_millis(100);
+
+    end_hastened_readings(&mut pace, &ClipboardEvent::Readable, told);
+    assert_eq!(pace.next_reading_in(told), pace.hastened);
+
+    end_hastened_readings(&mut pace, &copied(RING), told);
+    assert_eq!(pace.next_reading_in(told), pace.usual);
+}
+
+/// A clipboard that gives prepared readings, and counts those it gave.
+struct CountedClipboard {
+    readings: VecDeque<Reading>,
+    given: Arc<AtomicUsize>,
+}
+
+impl ClipboardSource for CountedClipboard {
+    fn read(&mut self) -> Reading {
+        self.given.fetch_add(1, Ordering::SeqCst);
+        self.readings.pop_front().unwrap_or(Reading::NoText)
+    }
+}
+
+/// The thread of a watch of `readings` at `pace`, with the wakes of the application and the
+/// count of the readings given.
+fn counted_watch(
+    readings: impl IntoIterator<Item = Reading>,
+    pace: Pace,
+) -> (
+    ClipboardWatch,
+    std::sync::mpsc::Receiver<()>,
+    Arc<AtomicUsize>,
+) {
     let (woken, wakes) = std::sync::mpsc::channel();
-    // At its usual pace, the thread would read the item a minute after the empty clipboard.
-    let unhurried = Pace {
-        usual: Duration::from_secs(60),
-        ..pace()
+    let given = Arc::new(AtomicUsize::new(0));
+    let clipboard = CountedClipboard {
+        readings: readings.into_iter().collect(),
+        given: Arc::clone(&given),
     };
-    let mut watch = ClipboardWatch::spawn(
-        || FakeClipboard([Reading::NoText, text(RING)].into()),
+    let watch = ClipboardWatch::spawn(
+        move || clipboard,
         None,
-        unhurried,
+        pace,
         move || {
             let _ = woken.send(());
         },
     );
+    (watch, wakes, given)
+}
 
-    watch.worker.order(CopyComing);
+/// Waits until the clipboard gave `count` readings.
+fn wait_for_readings(given: &AtomicUsize, count: usize) {
+    let gives_up = Instant::now() + Duration::from_secs(5);
+    while given.load(Ordering::SeqCst) < count {
+        assert!(Instant::now() < gives_up, "the clipboard is read");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
 
+/// What the application receives once the thread of `watch` woke it up.
+fn received_once_woken(
+    watch: &mut ClipboardWatch,
+    wakes: &std::sync::mpsc::Receiver<()>,
+) -> Vec<ClipboardEvent> {
     wakes
         .recv_timeout(Duration::from_secs(5))
         .expect("the application is woken up");
     let mut received = Vec::new();
     watch.receive(|event| received.push(event));
-    assert_eq!(received, [copied(RING)]);
+    received
 }
 
 #[test]
-fn a_reading_that_failed_is_tried_again_at_the_usual_pace_even_for_a_copy() {
-    let (woken, wakes) = std::sync::mpsc::channel();
+fn the_thread_reads_at_once_when_the_keys_of_a_copy_are_sent() {
+    // Neither at its usual pace nor at the hastened one would the thread read the item before
+    // the test gives up.
+    let slow = Pace {
+        usual: Duration::from_secs(60),
+        hastened: Duration::from_secs(60),
+        ..pace()
+    };
+    let (mut watch, wakes, _) = counted_watch([Reading::NoText, text(RING)], slow);
+
+    watch.worker.order(CopyComing { at: Instant::now() });
+
+    assert_eq!(received_once_woken(&mut watch, &wakes), [copied(RING)]);
+}
+
+#[test]
+fn the_thread_reads_every_50_ms_until_the_item_of_a_copy_is_read() {
+    // At its usual pace, the thread would read the item minutes after the empty clipboard.
+    let unhurried = Pace {
+        usual: Duration::from_secs(60),
+        hastened_for: Duration::from_secs(60),
+        ..pace()
+    };
+    // As in the game: the marker at the reading at once, the clipboard held by the game at the
+    // next one, then the item.
+    let (mut watch, wakes, _) = counted_watch(
+        [
+            Reading::NoText,
+            text(COPY_MARKER),
+            Reading::Busy,
+            text(RING),
+        ],
+        unhurried,
+    );
+
+    watch.worker.order(CopyComing { at: Instant::now() });
+
+    assert_eq!(received_once_woken(&mut watch, &wakes), [copied(RING)]);
+}
+
+#[test]
+fn an_item_read_ends_the_hastened_readings_of_the_thread() {
+    let unhurried = Pace {
+        usual: Duration::from_secs(60),
+        hastened_for: Duration::from_secs(60),
+        ..pace()
+    };
+    let (mut watch, wakes, given) =
+        counted_watch([Reading::NoText, text(RING), text(AMULET)], unhurried);
+
+    watch.worker.order(CopyComing { at: Instant::now() });
+
+    assert_eq!(received_once_woken(&mut watch, &wakes), [copied(RING)]);
+    // Still hastened, the thread would read the amulet 50 ms later.
+    assert_eq!(
+        wakes.recv_timeout(Duration::from_millis(300)),
+        Err(RecvTimeoutError::Timeout),
+        "the amulet waits for the usual pace"
+    );
+    assert_eq!(given.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn the_readings_are_hastened_from_the_instant_the_keys_were_sent() {
     let unhurried = Pace {
         usual: Duration::from_secs(60),
         ..pace()
     };
-    let watch = ClipboardWatch::spawn(
-        || FakeClipboard([Reading::NoText, failed(), text(RING)].into()),
-        None,
-        unhurried,
-        move || {
-            let _ = woken.send(());
-        },
-    );
+    let (watch, wakes, given) =
+        counted_watch([Reading::NoText, Reading::NoText, text(RING)], unhurried);
+    // An order that waited for a reading under way, longer than the readings are hastened for.
+    let a_second_ago = Instant::now()
+        .checked_sub(Duration::from_secs(1))
+        .expect("an earlier instant");
 
-    watch.worker.order(CopyComing);
+    watch.worker.order(CopyComing { at: a_second_ago });
 
-    // Read 50 ms after the failure, the item would wake the application within this wait.
-    let woken_up = wakes.recv_timeout(Duration::from_millis(300));
+    // The empty clipboard of the launch, then the reading at once of the order.
+    wait_for_readings(&given, 2);
+    // Hastened from the instant the thread takes the order, it would read the item 50 ms later.
     assert_eq!(
-        woken_up,
-        Err(std::sync::mpsc::RecvTimeoutError::Timeout),
-        "the item is read a minute after the failure"
+        wakes.recv_timeout(Duration::from_millis(300)),
+        Err(RecvTimeoutError::Timeout),
+        "the item waits for the usual pace"
     );
+    assert_eq!(given.load(Ordering::SeqCst), 2);
 }

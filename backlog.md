@@ -123,6 +123,7 @@ Each one replaces a guess of the parser or of a test:
 - **The refusal shared by the two threads of the trade site has no test** (2026-11-29): one function that starts both, tested with fakes.
 - **One enum for the answers of a search and of more offers** (2026-12-05): pairs that can't happen are handled by hand. One commit.
 - **`splits`, four nested loops** (2026-11-12): critical code, two reviews; when `split_lines.rs` next changes.
+- **The marker before every copy under Linux** (2026-12-31): Exiled Exchange 2 writes its own whatever the clipboard holds, for a bug of Proton 10 and later (awakened-poe-trade, issue 1846); ours only over an item. Read the issue first.
 - **A frame of the main window minimized may come 100 ms late** (2026-12-31): eframe 0.38.1 spaces the frames of a window that doesn't show (`INVISIBLE_WINDOW_REPAINT_INTERVAL` in its source); the window over the game would open that much later. Measure it.
 - **The test of a panic of the clipboard thread takes 5 seconds** (2026-12-31): the thread is held in its last wake-up while `Worker::receive` waits for it. Hold it otherwise.
 - **Files near the size where one is split**: `item_stats/model.rs` (765 lines), `settings.rs` (713), `ui/widgets.rs` (691), `stat_filters.rs` (687). Before they grow.
