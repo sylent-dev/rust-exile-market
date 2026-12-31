@@ -64,10 +64,10 @@ use crate::hotkey::{COPY_WAIT, GameEvent};
 /// is known by the instant it carries.
 const FORGOTTEN_AFTER: Duration = COPY_WAIT.saturating_add(Duration::from_secs(1));
 
-/// How long the window stays once the pointer that went in it is out of it, unless it comes back
-/// meanwhile (`specs.md`, Closing by moving away): the value of the mock-up, kept after a first
-/// try in the owner's game on 2026-12-20 ([`keep_zone`]).
-const GRACE: Duration = Duration::from_millis(250);
+/// How long the window stays once the pointer is out of the zone that keeps it ([`keep_zone`]),
+/// unless it comes back meanwhile (`specs.md`, Closing by moving away): chosen by the owner on
+/// 2026-12-31.
+const GRACE: Duration = Duration::from_millis(300);
 
 /// The width of the window, in points: the one of the narrow layout.
 pub const WIDTH: f32 = 420.0;
@@ -242,12 +242,10 @@ impl Shown {
 enum State {
     /// A click outside it: its setting off ([`Closing::OnClick`]).
     OnClick,
-    /// Opened by the hotkey, the pointer not in it yet: the pointer leaving the zone that keeps
-    /// it ([`keep_zone`]), or a click outside it.
-    Opened,
-    /// The pointer went in it: the pointer out of it for [`GRACE`], or a click outside it.
-    Entered {
-        /// Since when the pointer is out of it, while it is.
+    /// Opened by the hotkey: the pointer out of the zone that keeps it ([`keep_zone`]) for
+    /// [`GRACE`], or a click outside it.
+    Opened {
+        /// Since when the pointer is out of that zone, while it is.
         left: Option<Instant>,
     },
     /// Pinned by a click or a turn of the wheel in it: a click outside it, which the veil over
@@ -258,7 +256,7 @@ enum State {
 impl State {
     /// Whether the pointer moving away closes the window.
     fn closes_by_moving_away(self) -> bool {
-        matches!(self, Self::Opened | Self::Entered { .. })
+        matches!(self, Self::Opened { .. })
     }
 }
 
@@ -342,7 +340,7 @@ impl Overlay {
                 if !self.is_off {
                     let state = match closing {
                         Closing::OnClick => State::OnClick,
-                        Closing::ByMovingAway => State::Opened,
+                        Closing::ByMovingAway => State::Opened { left: None },
                     };
                     self.shown = target.map(|target| Shown { target, state });
                     self.openings += 1;
@@ -420,36 +418,24 @@ impl Overlay {
         }
     }
 
-    /// The pointer moved to `point`, told at `now`, the window at `window`. Opened by the
-    /// hotkey, the window closes once the pointer leaves the zone that keeps it
-    /// ([`keep_zone`]), unless it goes in the window; from then on, it closes once the pointer
-    /// has been out of it for [`GRACE`] ([`Self::close_once_left`]). Pinned, or its setting
-    /// off, it stays wherever the pointer goes.
+    /// The pointer moved to `point`, told at `now`, the window at `window`: out of the zone that
+    /// keeps the window ([`keep_zone`]), the grace runs ([`Self::close_once_left`]) until it
+    /// comes back. Pinned, or its setting off, the window stays wherever the pointer goes.
     fn moved(&mut self, point: Point, window: Option<ScreenRect>, now: Instant) {
-        let Some(shown) = &mut self.shown else {
-            return;
-        };
-        let is_in_window = window.is_some_and(|window| window.contains(point));
-        match shown.state {
-            State::Opened | State::Entered { .. } if is_in_window => {
-                shown.state = State::Entered { left: None };
-            }
-            State::Opened => {
-                if !keep_zone::holds(shown.target, window, point) {
-                    self.close_and_give_back();
-                    log::info!("The pointer moved away: the window over the game closes");
-                }
-            }
-            State::Entered { left: None } => shown.state = State::Entered { left: Some(now) },
-            // Out of it already, the grace runs; pinned, or its setting off, it stays.
-            State::Entered { left: Some(_) } | State::OnClick | State::Pinned => {}
+        if let Some(Shown {
+            target,
+            state: State::Opened { left },
+        }) = &mut self.shown
+        {
+            let is_held = keep_zone::holds(*target, window, point);
+            *left = if is_held { None } else { left.or(Some(now)) };
         }
     }
 
-    /// Closes the window once the pointer that went in it has been out of it for [`GRACE`], at
-    /// `now`; while the pointer is out of it, the time left until then.
+    /// Closes the window once the pointer has been out of the zone that keeps it for [`GRACE`],
+    /// at `now`; while the pointer is out of it, the time left until then.
     pub fn close_once_left(&mut self, now: Instant) -> Option<Duration> {
-        let State::Entered { left: Some(left) } = self.shown?.state else {
+        let State::Opened { left: Some(left) } = self.shown?.state else {
             return None;
         };
         let time_left = GRACE
@@ -457,7 +443,7 @@ impl Overlay {
             .filter(|time_left| !time_left.is_zero());
         if time_left.is_none() {
             self.close_and_give_back();
-            log::info!("The pointer left the window over the game: it closes");
+            log::info!("The pointer moved away: the window over the game closes");
         }
         time_left
     }

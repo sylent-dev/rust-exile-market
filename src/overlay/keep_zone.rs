@@ -1,7 +1,7 @@
-//! The zone that keeps the window over the game open while the pointer goes to it: the convex
-//! hull of a circle around the point where the hotkey was pressed and of the near edge of the
-//! window, extended past its top and its bottom, as the safe triangle of the menus of the
-//! desktops (`specs.md`, Closing by moving away; mock-up section "Closing by moving away (20c)",
+//! The zone that keeps the window over the game open while the pointer is in it: the convex hull
+//! of a circle around the point where the hotkey was pressed and of the window with a margin
+//! around it, so the way between them too, as the safe triangle of the menus of the desktops
+//! (`specs.md`, Closing by moving away; mock-up section "Closing by moving away (20c)",
 //! `docs/mockups/narrow-styles/sections/move-away.js`).
 
 use std::f64::consts::TAU;
@@ -12,15 +12,13 @@ use super::{Point, ScreenRect, Target};
 /// the game window.
 const REFERENCE_HEIGHT: i32 = 1440;
 /// The radius of the circle around the point of the hotkey, in a game [`REFERENCE_HEIGHT`] high:
-/// a cell and a half of the inventory. The value of the mock-up, kept after a first try in the
-/// owner's game on 2026-12-20 (two screens of 2560 × 1440, a few openings: "the feel is
-/// good").
-const RADIUS: i32 = 105;
-/// How far past its top and its bottom the near edge of the window is extended, in a game
-/// [`REFERENCE_HEIGHT`] high: a cell of the inventory. Kept after the same try.
-const EXTENSION: i32 = 70;
+/// two cells of the inventory, chosen by the owner on 2026-12-31.
+const RADIUS: i32 = 140;
+/// How far around the window the zone goes, in a game [`REFERENCE_HEIGHT`] high: a cell and a
+/// half of the inventory, chosen by the owner on 2026-12-31.
+const MARGIN: i32 = 105;
 /// How many points stand for the circle, as the mock-up draws it: they leave out less than
-/// 0.5 % of its radius, half a pixel in a game [`REFERENCE_HEIGHT`] high.
+/// 0.5 % of its radius, less than a pixel in a game [`REFERENCE_HEIGHT`] high.
 const CIRCLE_POINTS: u32 = 32;
 
 /// A point of the screen between its pixels, in physical pixels.
@@ -45,8 +43,8 @@ pub(super) fn holds(target: Target, window: Option<ScreenRect>, pointer: Point) 
     is_inside(&convex_hull(outline(target, window)), pointer.into())
 }
 
-/// The points the zone is the convex hull of: the circle around the point of the hotkey, and
-/// both ends of the near edge of `window`, extended.
+/// The points the zone is the convex hull of: the circle around the point of the hotkey, and the
+/// corners of `window` with its margin.
 fn outline(target: Target, window: Option<ScreenRect>) -> Vec<Vertex> {
     let center = Vertex::from(target.pointer);
     let radius = scaled(RADIUS, target.game);
@@ -60,16 +58,15 @@ fn outline(target: Target, window: Option<ScreenRect>) -> Vec<Vertex> {
         })
         .collect();
     if let Some(window) = window {
-        let x = f64::from(near_edge(window, target.pointer));
-        let extension = scaled(EXTENSION, target.game);
-        points.push(Vertex {
-            x,
-            y: f64::from(window.y) - extension,
-        });
-        points.push(Vertex {
-            x,
-            y: f64::from(window.bottom()) + extension,
-        });
+        let margin = scaled(MARGIN, target.game);
+        let left = f64::from(window.x) - margin;
+        let right = f64::from(window.right()) + margin;
+        let top = f64::from(window.y) - margin;
+        let bottom = f64::from(window.bottom()) + margin;
+        points.extend(
+            [(left, top), (right, top), (left, bottom), (right, bottom)]
+                .map(|(x, y)| Vertex { x, y }),
+        );
     }
     points
 }
@@ -77,15 +74,6 @@ fn outline(target: Target, window: Option<ScreenRect>) -> Vec<Vertex> {
 /// `pixels` of a game [`REFERENCE_HEIGHT`] high, at the height of `game`.
 fn scaled(pixels: i32, game: ScreenRect) -> f64 {
     f64::from(pixels) * f64::from(game.height) / f64::from(REFERENCE_HEIGHT)
-}
-
-/// The column of the edge of `window` on the side of `pointer`.
-fn near_edge(window: ScreenRect, pointer: Point) -> i32 {
-    if window.x + window.width / 2 < pointer.x {
-        window.right()
-    } else {
-        window.x
-    }
 }
 
 /// The convex hull of `points`, its corners in order around it (Andrew's monotone chain).
@@ -157,14 +145,14 @@ mod tests {
     }
 
     /// The hotkey on an item of the inventory, and the window left of the inventory, 300 high:
-    /// its near edge is its right one, at 4232, from 966 to 1266.
+    /// from (3812, 966) to (4232, 1266).
     fn inventory() -> (Target, Option<ScreenRect>) {
         let target = target(4557, 966);
         (target, Some(target.place(420, 300)))
     }
 
-    /// The hotkey on an item of the stash, and the window right of the stash, 300 high: its near
-    /// edge is its left one, at 3448, from 500 to 800.
+    /// The hotkey on an item of the stash, and the window right of the stash, 300 high: from
+    /// (3448, 500) to (3868, 800).
     fn stash() -> (Target, Option<ScreenRect>) {
         let target = target(2860, 500);
         (target, Some(target.place(420, 300)))
@@ -177,21 +165,21 @@ mod tests {
 
     #[test]
     fn holds_the_pointer_up_to_the_radius_around_the_hotkey() {
-        // Away from the window, where only the circle keeps it: 105 px at 1440.
-        assert!(held(inventory(), 4557 + 105, 966));
-        assert!(!held(inventory(), 4557 + 106, 966));
-        assert!(held(inventory(), 4557, 966 - 105));
-        assert!(!held(inventory(), 4557, 966 - 106));
-        assert!(held(stash(), 2860 - 105, 500));
-        assert!(!held(stash(), 2860 - 106, 500));
+        // Away from the window, where only the circle keeps it: 140 px at 1440.
+        assert!(held(inventory(), 4557 + 140, 966));
+        assert!(!held(inventory(), 4557 + 141, 966));
+        assert!(held(inventory(), 4557, 966 - 140));
+        assert!(!held(inventory(), 4557, 966 - 141));
+        assert!(held(stash(), 2860 - 140, 500));
+        assert!(!held(stash(), 2860 - 141, 500));
     }
 
     #[test]
     fn the_radius_is_a_circle() {
-        // On the diagonal, 74 px each way is 104.7 px away, and 75 px is 106.1; a square of
-        // 105 px would hold both.
-        assert!(held(inventory(), 4557 + 74, 966 + 74));
-        assert!(!held(inventory(), 4557 + 75, 966 + 75));
+        // On the diagonal, 98 px each way is 138.6 px away, and 100 px is 141.4; a square of
+        // 140 px would hold both.
+        assert!(held(inventory(), 4557 + 98, 966 - 98));
+        assert!(!held(inventory(), 4557 + 100, 966 - 100));
     }
 
     #[test]
@@ -204,32 +192,26 @@ mod tests {
     }
 
     #[test]
-    fn the_funnel_reaches_70_px_past_the_top_and_the_bottom_of_the_window() {
-        // Right before the near edge of the window, whose top is at 966 and bottom at 1266.
-        assert!(held(inventory(), 4233, 966 - 69));
-        assert!(!held(inventory(), 4233, 966 - 71));
-        assert!(held(inventory(), 4233, 1266 + 69));
-        assert!(!held(inventory(), 4233, 1266 + 71));
-        // And of the window right of the stash, from 500 to 800.
-        assert!(held(stash(), 3447, 500 - 69));
-        assert!(!held(stash(), 3447, 500 - 71));
-        assert!(held(stash(), 3447, 800 + 69));
-        assert!(!held(stash(), 3447, 800 + 71));
-    }
-
-    #[test]
-    fn the_zone_ends_at_the_near_edge_of_the_window() {
-        // Just above the window, past its near edge: the far edge would hold these.
-        assert!(!held(inventory(), 4220, 960));
-        assert!(!held(stash(), 3460, 495));
-        // The ends of the near edge, extended, are its last points.
-        assert!(held(inventory(), 4232, 966 - 70));
-        assert!(held(stash(), 3448, 800 + 70));
+    fn holds_the_pointer_in_the_window_and_up_to_its_margin_around_it() {
+        // In it, then 105 px past its far edge, whose middle is at 1116, and past its bottom.
+        assert!(held(inventory(), 4000, 1116));
+        assert!(held(inventory(), 3812 - 105, 1116));
+        assert!(!held(inventory(), 3812 - 106, 1116));
+        assert!(held(inventory(), 4000, 1266 + 105));
+        assert!(!held(inventory(), 4000, 1266 + 106));
+        // The corners of the margin, farthest from the item, over it and under it.
+        assert!(held(inventory(), 3812 - 105, 966 - 105));
+        assert!(!held(inventory(), 3812 - 105, 966 - 106));
+        assert!(held(inventory(), 3812 - 105, 1266 + 105));
+        assert!(!held(inventory(), 3812 - 105, 1266 + 106));
+        // The window right of the stash: its far edge is its right one.
+        assert!(held(stash(), 3868 + 105, 650));
+        assert!(!held(stash(), 3868 + 106, 650));
     }
 
     #[test]
     fn the_sizes_scale_with_the_height_of_the_game() {
-        // At 1080, three quarters of 1440: a radius of 78.75 px and an extension of 52.5 px.
+        // At 1080, three quarters of 1440: a radius of 105 px and a margin of 78.75 px.
         let target = Target {
             pointer: Point { x: 1500, y: 500 },
             game: ScreenRect {
@@ -239,20 +221,20 @@ mod tests {
                 height: 1080,
             },
         };
-        // Left of the inventory, 666 px wide at 1080: its near edge at 1254, from 500 to 800.
+        // Left of the inventory, 666 px wide at 1080: from (834, 500) to (1254, 800).
         let opening = (target, Some(target.place(420, 300)));
 
-        assert!(held(opening, 1500 + 78, 500));
-        assert!(!held(opening, 1500 + 79, 500));
-        assert!(held(opening, 1255, 500 - 51));
-        assert!(!held(opening, 1255, 500 - 53));
+        assert!(held(opening, 1500 + 105, 500));
+        assert!(!held(opening, 1500 + 106, 500));
+        assert!(held(opening, 834 - 78, 650));
+        assert!(!held(opening, 834 - 79, 650));
     }
 
     #[test]
     fn without_the_window_only_the_circle_holds_the_pointer() {
         let (target, _) = inventory();
 
-        assert!(held((target, None), 4557 - 105, 966));
-        assert!(!held((target, None), 4557 - 106, 966));
+        assert!(held((target, None), 4557 - 140, 966));
+        assert!(!held((target, None), 4557 - 141, 966));
     }
 }

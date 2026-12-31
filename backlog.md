@@ -20,7 +20,7 @@ One entry, 40 words at most: what a player or the code loses, the lead, what it 
 ### The window over the game
 
 - **A crash on Windows, likely when the computer wakes** (2026-12-24, one log of v0.2.2): eframe panics on a lost graphics context, still in 0.38.1. Reproduce it on Windows (sleep, then Win+Ctrl+Shift+B), then open an issue upstream.
-- **Events without their instant** (2026-12-26): a click that pins and a hotkey read in the same frame are taken in the wrong order, and the grace of 250 ms may last 450. An `Instant` in both events; about 40 lines.
+- **Events without their instant** (2026-12-26): a click that pins and a hotkey read in the same frame are taken in the wrong order, and the grace of 300 ms may last 500. An `Instant` in both events; about 40 lines.
 - **The window that grows under a still cursor still closes** (2026-12-20) when the offers arrive during the grace. Play the last place of the pointer again when the window changes size.
 - **The veil over the main window** on a single screen, or over any other window on Windows (2026-12-24, never tried): it may darken it and take its first click.
 - **A frozen interface keeps Esc and the hotkey** on Windows, and the veil on X11, until it is killed (2026-12-25). No safe way is known to release a key from another thread.

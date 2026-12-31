@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use super::*;
 use crate::hotkey::{GameEvent, Press};
-use crate::overlay::{Closing, Point, PointerEvent, ScreenRect, Target};
+use crate::overlay::{Closing, GRACE, Point, PointerEvent, ScreenRect, Target};
 
 const GAME: Window = 10;
 const OVERLAY: Window = 20;
@@ -311,10 +311,12 @@ fn followed_active() -> (Overlay, Activation<FakeScreen>, Desktop, Instant) {
 fn the_window_left_by_moving_away_gives_the_active_window_back_to_the_game() {
     let (mut overlay, mut activation, desk, now) = followed_active();
     let left = later(now, 100);
+    let closed = left + GRACE;
 
     overlay.pointer_told(PointerEvent::Move(AWAY), None, left);
+    overlay.close_once_left(closed);
     assert_eq!(overlay.shown(), None);
-    activation.follow_overlay(&mut overlay, || false, left);
+    activation.follow_overlay(&mut overlay, || false, closed);
 
     assert!(!activation.holds());
     let desk = desk.borrow();
