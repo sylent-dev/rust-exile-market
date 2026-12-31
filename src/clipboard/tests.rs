@@ -101,6 +101,28 @@ fn an_item_known_from_the_last_launch_is_no_new_copy_until_another_text() {
     assert_eq!(events_knowing(Some(RING), [text(AMULET)]), [copied(AMULET)]);
 }
 
+/// The computer started again since: its clipboard is empty, or holds something else.
+#[test]
+fn an_item_known_from_the_last_launch_is_a_new_copy_once_the_clipboard_no_longer_held_it() {
+    let empty = Reading::NoText;
+    assert_eq!(
+        events_knowing(Some(RING), [empty.clone(), empty.clone(), text(RING)]),
+        [copied(RING)]
+    );
+    // The hotkey on an empty cell leaves its marker.
+    assert_eq!(
+        events_knowing(Some(RING), [text(COPY_MARKER), text(RING)]),
+        [copied(RING)]
+    );
+    // One alone may be a late answer.
+    assert_eq!(events_knowing(Some(RING), [empty.clone(), text(RING)]), []);
+    // Read once, it is the last text of this session, as any other.
+    assert_eq!(
+        events_knowing(Some(RING), [text(RING), empty.clone(), empty, text(RING)]),
+        []
+    );
+}
+
 #[test]
 fn reads_the_french_items_and_the_windows_line_ends() {
     assert_eq!(

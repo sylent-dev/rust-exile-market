@@ -22,6 +22,9 @@ pub const POLL_INTERVAL: Duration = Duration::from_millis(250);
 /// Failed or busy readings in a row before the clipboard counts as unreadable: about one
 /// second, so that a single failure doesn't make the warning blink.
 const FAILURES_BEFORE_UNREADABLE: u32 = 4;
+/// Empty readings before the clipboard counts as empty at the launch: under X11, one alone may be
+/// the late answer of the application that owns it.
+const EMPTY_READINGS_BEFORE_EMPTY: u32 = 2;
 /// Written in place of an item just before the hotkey copies one, so that the copy of the same
 /// item changes the clipboard, and a copy of nothing (an empty cell) leaves no item in it. Not
 /// empty: KDE may put the previous text back in an emptied clipboard.
@@ -86,13 +89,24 @@ impl ClipboardSource for SystemClipboard {
     }
 }
 
+/// An item copied before the launch, which is no new copy.
+struct KnownCopy {
+    text_hash: u64,
+    /// The readings without a text since the launch.
+    empty_readings: u32,
+}
+
 /// Turns the readings of a clipboard into events: a new item, or a change of readability.
 struct ClipboardWatcher<S> {
     source: S,
     /// Hashes the texts with a key of its own, so that the watcher can see when the text
     /// changes without keeping a copy of what the player copied outside the game.
     hasher: RandomState,
+    /// The last text read in this session.
     last_text_hash: Option<u64>,
+    /// The item the application knows from its last launch, as long as the clipboard may hold it
+    /// since then: until a first text is read, or the clipboard counts as empty.
+    known_copy: Option<KnownCopy>,
     failures_in_a_row: u32,
     /// The clipboard counts as readable: the last event told wasn't
     /// [`ClipboardEvent::Unreadable`].
@@ -108,12 +122,16 @@ type CopyExpected = Arc<Mutex<Option<Instant>>>;
 impl<S: ClipboardSource> ClipboardWatcher<S> {
     /// The text in the clipboard when the watcher starts counts as new, but for that of the item
     /// `last_copy`: an item copied before the application started is shown, unless the application
-    /// knows it from its last launch.
+    /// knows it from its last launch; copied again later, it is shown as any other.
     fn new(source: S, last_copy: Option<&str>, copy_expected: CopyExpected) -> Self {
         let hasher = RandomState::new();
         Self {
             source,
-            last_text_hash: last_copy.map(|text| hasher.hash_one(text)),
+            last_text_hash: None,
+            known_copy: last_copy.map(|text| KnownCopy {
+                text_hash: hasher.hash_one(text),
+                empty_readings: 0,
+            }),
             hasher,
             failures_in_a_row: 0,
             is_readable: true,
@@ -129,6 +147,7 @@ impl<S: ClipboardSource> ClipboardWatcher<S> {
         match self.source.read() {
             Reading::Text(text) => {
                 self.succeeded(&mut emit);
+                let known_hash = self.known_copy.take().map(|known| known.text_hash);
                 // The marker of the hotkey is no copy of the player: the item before it and
                 // after it is the same copy, unless the hotkey copied it.
                 if text == COPY_MARKER {
@@ -141,8 +160,8 @@ impl<S: ClipboardSource> ClipboardWatcher<S> {
                 let hotkey = self.copy_expected(started, Instant::now(), item.is_some());
                 // Only a different text is a new copy: the same item read again after an
                 // empty or late reading is not, unless the hotkey copied it again.
-                if self.last_text_hash != Some(text_hash) || (hotkey.is_some() && item.is_some()) {
-                    self.last_text_hash = Some(text_hash);
+                let last_hash = self.last_text_hash.replace(text_hash).or(known_hash);
+                if last_hash != Some(text_hash) || (hotkey.is_some() && item.is_some()) {
                     if let Some(item) = item {
                         log::info!("Item copied: {}", logging::plain(item.first_line()));
                         emit(ClipboardEvent::Copied { item, hotkey });
@@ -155,7 +174,13 @@ impl<S: ClipboardSource> ClipboardWatcher<S> {
                     }
                 }
             }
-            Reading::NoText => self.succeeded(&mut emit),
+            Reading::NoText => {
+                self.succeeded(&mut emit);
+                self.known_copy.take_if(|known| {
+                    known.empty_readings += 1;
+                    known.empty_readings >= EMPTY_READINGS_BEFORE_EMPTY
+                });
+            }
             Reading::Busy => self.failed("held by another application", &mut emit),
             Reading::Failed(reason) => self.failed(&reason, &mut emit),
         }
