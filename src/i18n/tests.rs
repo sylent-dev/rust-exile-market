@@ -36,6 +36,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             UPDATE_AVAILABLE,
             STATUS_UPDATE,
             HOTKEY_TAKEN,
+            HOTKEY_TAKEN_WARNING,
             HOTKEY_TAKEN_SETTINGS,
             BUG_REPORT_JOIN_ITEM,
             BUG_REPORT_LOG_SESSION,
@@ -274,6 +275,7 @@ fn every_message_of_the_window_formats_without_errors() {
         assert_holds(&translator.made_by(), &[crate::AUTHOR]);
         assert_holds(&translator.status_update("0.2.0"), &["0.2.0"]);
         assert_holds(&translator.hotkey_taken("Ctrl+D"), &["Ctrl+D"]);
+        assert_holds(&translator.hotkey_taken_warning("Ctrl+D"), &["Ctrl+D"]);
         assert_holds(&translator.hotkey_taken_settings("Ctrl+C"), &["Ctrl+C"]);
         assert_holds(&translator.bug_report_log_session("Session"), &["Session"]);
         assert_holds(&translator.checked_tiers_spoken("T1"), &["T1"]);

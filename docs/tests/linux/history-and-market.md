@@ -50,8 +50,8 @@ Les textes cités sont ceux de l'interface en français.
    ✅ La case « Joindre l'objet : … » n'est pas cochée.
 
 5. **L'historique revient au lancement** : reste sur l'onglet **Historique**. Fais **Ctrl+D** sur la pile de monnaie, puis sur l'objet rare, et attends son estimation. Change le minimum d'une de ses lignes, puis ferme Exile Market et relance-le.
-   ✅ Les deux objets sont là, repliés, avec le prix et l'âge de leur copie. Déplié, l'objet rare a gardé ton minimum, et ses offres disent « Cherché il y a … Relancez pour voir ses offres. »
-   Clique sur **Vider l'historique**, puis ferme et relance encore, sans rien copier.
+   ✅ En haut de la liste, « Copiez un objet en jeu » et les touches `Ctrl` + `D` ; dessous, les deux objets, repliés, avec le prix et l'âge de leur copie. Déplié, l'objet rare a gardé ton minimum, et ses offres disent « Cherché il y a … Relancez pour voir ses offres. »
+   Copie un objet : l'invitation disparaît, il s'ouvre à sa place. Clique sur **Vider l'historique**, puis ferme et relance encore, sans rien copier.
    ✅ L'historique est resté vide, sans **Annuler**.
 
 6. **Test libre** : la recherche du marché, l'interface en anglais, une fenêtre étroite, une gemme de lignée, tes propres scénarios.

@@ -90,6 +90,72 @@ fn an_item_that_cant_be_read_has_its_message_over_the_list_all_folded() {
     );
 }
 
+/// What the invitation to copy writes, its keys aside.
+const INVITATION: [&str; 2] = ["Copy an item in the game", "The price shows up here."];
+
+/// Whether the main window invites to copy at the head of its list.
+fn invites(player: &mut Player) -> bool {
+    let texts = drawn_texts(&mut player.desk, Window::Main);
+    let written = INVITATION.map(|words| texts.iter().any(|text| text == words));
+    assert_eq!(written[0], written[1], "{texts:?}");
+    written[0]
+}
+
+#[test]
+fn a_launch_invites_to_copy_over_the_items_kept_all_folded() {
+    let (player, _) = rings(2, 900.0);
+    let mut player = player.launches_again();
+
+    let texts = drawn_texts(&mut player.desk, Window::Main);
+
+    let (band, list) = texts.split_at(2);
+    assert_eq!(band, ["2 items", "Clear history"]);
+    let (invitation, rows) = list.split_at(5);
+    let [copy, price] = INVITATION;
+    assert_eq!(sorted(invitation), ["+", copy, "Ctrl", "D", price]);
+    let row = |name| ["<1m", "Not searched", name, "Ruby Ring"];
+    let (first, second) = rows.split_at(4);
+    assert_eq!(sorted(first), row("Ring 1"));
+    assert_eq!(sorted(second), row("Ring 0"));
+}
+
+/// It isn't one of the items: opening one of them, or bringing them back, is no copy.
+#[test]
+fn the_invitation_stays_over_the_list_until_the_first_copy() {
+    let (player, _) = rings(2, 900.0);
+    let mut copying = player.launches_again();
+    copying.copies(&rare_ring("Ring 1"), SystemTime::now());
+    assert!(!invites(&mut copying), "copied again");
+
+    let mut player = player.launches_again();
+    player.desk.toggle(&Context::default(), 1);
+    assert!(invites(&mut player), "an older item open");
+    player.desk.history.clear();
+    player.desk.history.undo_clear();
+    assert!(invites(&mut player), "cleared, then brought back");
+
+    // One that can't be read is a copy too: its message takes the place of the invitation.
+    player.copies(&unreadable(), SystemTime::now());
+    assert!(!invites(&mut player));
+}
+
+/// The rows keep the place they have under the invitation when one is clicked.
+#[test]
+fn a_row_under_the_invitation_opens_and_folds_in_place() {
+    let (player, mut window) = rings(3, 900.0);
+    let desk = &mut player.launches_again().desk;
+    let texts = window.frame(desk, Vec::new());
+    let place = room_of(&texts, "Ring 1");
+
+    let texts = window.click(desk, place.center());
+    assert_eq!(outline(&texts), ["Ring 2", "Ring 1", "OFFERS", "Ring 0"]);
+    assert_eq!(room_of(&texts, "Ring 1"), place);
+
+    let texts = window.click(desk, place.center());
+    assert_eq!(outline(&texts), ["Ring 2", "Ring 1", "Ring 0"]);
+    assert_eq!(room_of(&texts, "Ring 1"), place);
+}
+
 /// Alone in its window, whose height it decides: with its name and its base in its block.
 #[test]
 fn the_window_over_the_game_shows_the_last_item_alone() {

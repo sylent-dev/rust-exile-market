@@ -62,9 +62,10 @@ empty-copy = Copiez un objet en jeu avec
 empty-price = Son prix s'affichera ici.
 # En texte pâle sous l'invitation : le jeu ne doit pas être en plein écran exclusif.
 empty-display-mode = Jouez en plein écran fenêtré : en plein écran, le jeu ne laisse aucune application copier l'objet ni afficher son prix par-dessus.
-# Sous l'invitation, en couleur d'avertissement, quand la touche du raccourci est prise par une autre application. $hotkey ses touches (Ctrl+D), en gras. La phrase suivante sur une ligne à elle.
+# Quand la touche du raccourci est prise par une autre application. $hotkey ses touches (Ctrl+D), en gras dans les réglages.
 hotkey-taken = { $hotkey } est déjà pris par une autre application.
-hotkey-taken-choose = Choisissez une autre touche dans les réglages.
+# La même dans la bande des avertissements, sous la barre de titre.
+hotkey-taken-warning = { hotkey-taken } Choisissez une autre touche dans les réglages.
 
 ## Objet copié illisible
 
@@ -495,7 +496,9 @@ history-count = { $count ->
     [one] { $count } objet
    *[other] { $count } objets
 }
-# Au bout de la même bande, à droite : vide la liste, sans question.
+# En tête de la liste, du lancement à la première copie, au-dessus de « empty-price », les touches « Ctrl + D » à droite des deux.
+history-copy = Copiez un objet en jeu
+# Au bout de la bande au-dessus de la liste, à droite : vide la liste, sans question.
 history-clear = Vider l'historique
 # Une fois la liste vidée, par-dessus l'invitation du premier lancement, puis son bouton, qui fait revenir les objets.
 history-cleared = { $count ->

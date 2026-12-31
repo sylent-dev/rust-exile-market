@@ -1205,10 +1205,8 @@ fn a_launch_brings_back_the_items_folded_at_the_price_of_their_copy() {
     player.site_answers(found_at(&[2.0]), now);
     let searched = player.offers().searched().expect("found");
     player.copies(&vaal_orb(), copied_at);
-    let kept = player.desk.history_to_keep();
 
-    let mut player = Player::new();
-    player.desk.restore_history(kept);
+    let mut player = player.launches_again();
     let a_day_later = copied_at + Duration::from_hours(24);
     player.prices(99.0, a_day_later, TEN_MINUTES);
 

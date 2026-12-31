@@ -114,7 +114,6 @@ messages! {
     SettingsHotkeyChange => "settings-hotkey-change",
     SettingsHotkeyDefault => "settings-hotkey-default",
     KeyShift => "key-shift",
-    HotkeyTakenChoose => "hotkey-taken-choose",
     DonationLink => "donation-link",
     Disclaimer => "disclaimer",
     BugReportTitle => "bug-report-title",
@@ -141,6 +140,7 @@ messages! {
     TabItemHistory => "tab-item-history",
     TabMarket => "tab-market",
     HistoryClear => "history-clear",
+    HistoryCopy => "history-copy",
     HistoryUndo => "history-undo",
     RowNotSearched => "row-not-searched",
     RowSearching => "row-searching",
@@ -323,6 +323,7 @@ pub(super) const NEW_LEAGUE: &str = "new-league";
 pub(super) const UPDATE_AVAILABLE: &str = "update-available";
 pub(super) const STATUS_UPDATE: &str = "status-update";
 pub(super) const HOTKEY_TAKEN: &str = "hotkey-taken";
+pub(super) const HOTKEY_TAKEN_WARNING: &str = "hotkey-taken-warning";
 pub(super) const HOTKEY_TAKEN_SETTINGS: &str = "hotkey-taken-settings";
 pub(super) const BUG_REPORT_JOIN_ITEM: &str = "bug-report-join-item";
 pub(super) const BUG_REPORT_LOG_SESSION: &str = "bug-report-log-session";

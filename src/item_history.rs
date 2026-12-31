@@ -205,6 +205,8 @@ pub struct ItemHistory {
     /// The last copy, when it can't be read, until the next one: neither kept nor counted among the
     /// items, so that a change of the game never fills them with it (owner, 2026-12-30).
     unreadable: Option<CopiedItem>,
+    /// An item was copied since the launch, one that can't be read too.
+    has_copy: bool,
 }
 
 impl ItemHistory {
@@ -233,6 +235,12 @@ impl ItemHistory {
         self.items.get_mut(place)
     }
 
+    /// Nothing was copied since the launch: its items, if any, are those the last one kept.
+    #[must_use]
+    pub fn awaits_first_copy(&self) -> bool {
+        !self.has_copy
+    }
+
     /// The last copy, when it can't be read.
     #[must_use]
     pub fn unreadable(&self) -> Option<&CopiedItem> {
@@ -257,6 +265,7 @@ impl ItemHistory {
         now: SystemTime,
         session: &Session,
     ) -> Result<(), ParseError> {
+        self.has_copy = true;
         if let Some(last) = self.shown_in_mut(Window::OverTheGame)
             && last.copied == *item
         {

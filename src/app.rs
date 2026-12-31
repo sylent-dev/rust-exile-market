@@ -6,6 +6,7 @@ mod item_view;
 mod leagues;
 mod open_lists;
 mod overlay_window;
+mod warnings;
 
 use std::hash::{BuildHasher, RandomState};
 use std::time::{Duration, Instant, SystemTime};
@@ -16,6 +17,7 @@ use egui::{Context, Key, OpenUrl, Ui, ViewportCommand};
 use self::desk::{Desk, DeskRequest, DrawnItem, EMPTY_HEIGHT, Surroundings};
 use self::open_lists::{OpenList, OpenLists};
 use self::overlay_window::OverlayWindow;
+use self::warnings::Watched;
 use crate::bug_report::{Facts, GameOnlySettings, LogSession, Report, ReportedItem};
 use crate::clipboard::{self, ClipboardEvent, ClipboardWatch};
 use crate::files;
@@ -33,7 +35,7 @@ use crate::trade::Refusal;
 use crate::trade::names_watch::ItemNamesWatch;
 use crate::trade::search::OfferSearch;
 use crate::ui::{
-    self, BugReportAction, BugReportPanel, EmptyState, MainTab, MainTabs, MissingPrices,
+    self, BugReportAction, BugReportPanel, CopyKeys, EmptyState, MainTab, MainTabs, MissingPrices,
     PriceDownload, ResizeEdges, SettingsAction, SettingsPanel, SettingsTab, StatusBar, TitleBar,
     TitleBarAction, TradeStatus, WarningBand,
 };
@@ -304,25 +306,6 @@ impl ExileMarketApp {
         ctx.request_repaint();
     }
 
-    /// The warnings of the band under the title bar, given the state of the prices.
-    fn warnings(&self, prices: PricesState) -> Vec<String> {
-        let mut warnings = Vec::new();
-        if !self.desk.session().is_clipboard_readable() {
-            warnings.push(self.i18n.text(Message::ClipboardUnreadable));
-        }
-        match prices {
-            PricesState::Unavailable(failure) => {
-                warnings.push(self.i18n.prices_unavailable(failure));
-            }
-            PricesState::Known {
-                age,
-                failure: Some(failure),
-            } => warnings.push(self.i18n.prices_failed(failure, &self.i18n.age(age))),
-            PricesState::Downloading { .. } | PricesState::Known { failure: None, .. } => {}
-        }
-        warnings
-    }
-
     /// Acts on what a tab or the window over the game asks of the application: a search to send, or
     /// the bug report, which the hint of a failed search opens, in the main window alone.
     fn act_on_request(&mut self, request: Option<DeskRequest>) {
@@ -335,7 +318,7 @@ impl ExileMarketApp {
 
     /// The window over the game: its status bar, with the league of the item, and the item.
     fn show_overlay(&mut self, ctx: &Context, around: Surroundings, trade: TradeStatus) {
-        let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
+        let page = ItemPage::of(&self.i18n, self.download_quote.as_ref());
         let request = self
             .overlay_window
             .show(ctx, &mut self.desk, |ui, desk, keyboard| {
@@ -409,7 +392,7 @@ impl ExileMarketApp {
         let quote = self.download_quote.as_ref();
         match self.main_tab {
             MainTab::ItemHistory => {
-                let page = ItemPage::of(&self.i18n, &self.hotkey, quote);
+                let page = ItemPage::of(&self.i18n, quote);
                 page.show(ui, &mut self.desk, main).request
             }
             MainTab::Market => {
@@ -539,7 +522,13 @@ impl App for ExileMarketApp {
             session.league(),
             random_quote,
         );
-        WarningBand::new(self.warnings(prices)).show(ui);
+        let watched = Watched {
+            is_clipboard_readable: self.desk.session().is_clipboard_readable(),
+            hotkey: self.hotkey.state(),
+            keys: self.hotkey.shortcut(),
+            prices,
+        };
+        WarningBand::new(watched.warnings(&self.i18n)).show(ui);
         let trade = self.desk.trade_status(Instant::now(), SystemTime::now());
         request_repaints(&ctx, prices, trade);
         match self.view {
@@ -556,6 +545,7 @@ impl App for ExileMarketApp {
             filter_settings: self.settings.filter_settings(),
             sellers: self.settings.sellers(),
             hotkey_searches: self.settings.hotkey_searches(),
+            copy_keys: CopyKeys::invited(watched.hotkey, watched.keys),
         };
         self.show_overlay(
             &ctx,
@@ -601,23 +591,16 @@ impl App for ExileMarketApp {
 #[derive(Clone, Copy)]
 struct ItemPage<'a> {
     i18n: &'a Translator,
-    /// For the empty state, which tells the hotkey.
-    hotkey: &'a PriceCheckHotkey,
     /// The sentence shown during the download of the prices of a league.
     download_quote: Option<&'a (League, usize)>,
 }
 
 impl<'a> ItemPage<'a> {
-    /// What the drawing of the item reads, from the translator, the `hotkey` and the sentence of
-    /// the download, if one is under way.
-    fn of(
-        i18n: &'a Translator,
-        hotkey: &'a PriceCheckHotkey,
-        download_quote: Option<&'a (League, usize)>,
-    ) -> Self {
+    /// What the drawing of the item reads, from the translator and the sentence of the download, if
+    /// one is under way.
+    fn of(i18n: &'a Translator, download_quote: Option<&'a (League, usize)>) -> Self {
         Self {
             i18n,
-            hotkey,
             download_quote,
         }
     }
@@ -632,7 +615,12 @@ impl<'a> ItemPage<'a> {
         if let Some(download) = download(around.prices, self.download_quote) {
             download.show(ui, self.i18n);
         } else {
-            EmptyState::new(self.i18n, self.hotkey.state(), self.hotkey.shortcut()).show(ui);
+            let keys = around.copy_keys;
+            EmptyState {
+                keys,
+                i18n: self.i18n,
+            }
+            .show(ui);
         }
         DrawnItem {
             height: EMPTY_HEIGHT,

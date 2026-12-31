@@ -1,12 +1,15 @@
 //! The keys of the application: the price-check hotkey ([`crate::hotkey::Shortcut`]) and the
-//! copy of the game, drawn as key caps (the empty window, the settings) or written joined in a
+//! copy of the game, drawn as key caps (the invitation to copy, the settings) or written joined in a
 //! sentence, in bold ("**Ctrl+D** is taken by another application.").
 
+use std::sync::Arc;
+
 use egui::text::{LayoutJob, TextFormat};
-use egui::{Align2, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, FontId, Galley, Painter, Rect, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 
 use super::theme::{color, size};
 use super::widgets;
+use crate::hotkey::Shortcut;
 use crate::i18n::{Message, Translator};
 
 /// The keys of the copy of the game.
@@ -33,6 +36,13 @@ pub fn named(keys: &[&str], i18n: &Translator) -> Vec<String> {
         .collect()
 }
 
+/// The keys of `shortcut` as a sentence writes them in the language of the interface: `Ctrl+Maj+D`
+/// in French.
+#[must_use]
+pub fn written(shortcut: Shortcut, i18n: &Translator) -> String {
+    joined(&named(&shortcut.keys(), i18n))
+}
+
 /// The measures of a row of key caps.
 #[derive(Debug, Clone)]
 pub struct Caps {
@@ -44,62 +54,70 @@ pub struct Caps {
     pub gap: f32,
 }
 
-/// `keys` drawn as key caps on the color of the controls, joined by "+".
-pub fn caps<K: AsRef<str>>(ui: &mut Ui, keys: &[K], caps: &Caps) -> Response {
-    let galleys: Vec<_> = keys
-        .iter()
-        .map(|key| widgets::text_line(ui, key.as_ref(), caps.font.clone()))
-        .collect();
-    let plus = widgets::text_line(ui, "+", caps.font.clone());
+/// A row of key caps on the color of the controls, joined by "+", laid out to be painted.
+pub struct LaidCaps {
+    keys: Vec<Arc<Galley>>,
+    plus: Arc<Galley>,
+    caps: Caps,
+}
 
-    // Each key cap, and a "+" between two of them.
-    let caps_width: f32 = galleys
-        .iter()
-        .map(|cap| cap.size().x + 2.0 * caps.padding)
-        .sum();
-    let separators_width: f32 = galleys
-        .iter()
-        .skip(1)
-        .map(|_| plus.size().x + 2.0 * caps.gap)
-        .sum();
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(caps_width + separators_width, caps.height),
-        Sense::hover(),
-    );
-
-    let painter = ui.painter();
-    let mut left = rect.left();
-    for (index, cap) in galleys.into_iter().enumerate() {
-        if index > 0 {
-            left += caps.gap;
-            painter.galley(
-                pos2(left, rect.center().y - plus.size().y / 2.0),
-                plus.clone(),
-                color::WEAK,
-            );
-            left += plus.size().x + caps.gap;
-        }
-        let key = Rect::from_min_size(
-            pos2(left, rect.top()),
-            vec2(cap.size().x + 2.0 * caps.padding, caps.height),
-        );
-        painter.rect_filled(key, f32::from(size::RADIUS), color::CONTROL);
-        painter.rect_stroke(
-            key,
-            f32::from(size::RADIUS),
-            Stroke::new(1.0, color::CONTROL_LINE),
-            StrokeKind::Inside,
-        );
-        painter.galley(
-            Align2::CENTER_CENTER
-                .anchor_size(key.center(), cap.size())
-                .min,
-            cap,
-            color::TEXT,
-        );
-        left = key.right();
+/// `keys` laid out as key caps, measured by `caps`.
+pub fn caps<K: AsRef<str>>(ui: &Ui, keys: &[K], caps: Caps) -> LaidCaps {
+    let line = |text: &str| widgets::text_line(ui, text, caps.font.clone());
+    LaidCaps {
+        keys: keys.iter().map(|key| line(key.as_ref())).collect(),
+        plus: line("+"),
+        caps,
     }
-    response
+}
+
+impl LaidCaps {
+    fn cap_width(&self, key: &Galley) -> f32 {
+        key.size().x + 2.0 * self.caps.padding
+    }
+
+    /// The room they take: each key cap, and a "+" between two of them.
+    pub fn size(&self) -> Vec2 {
+        let caps: f32 = self.keys.iter().map(|key| self.cap_width(key)).sum();
+        let separator = self.plus.size().x + 2.0 * self.caps.gap;
+        let separators: f32 = self.keys.iter().skip(1).map(|_| separator).sum();
+        vec2(caps + separators, self.caps.height)
+    }
+
+    /// Paints them in `rect`, of their size.
+    pub fn paint(&self, painter: &Painter, rect: Rect) {
+        let mut left = rect.left();
+        for (index, key) in self.keys.iter().enumerate() {
+            if index > 0 {
+                left += self.caps.gap;
+                painter.galley(
+                    pos2(left, rect.center().y - self.plus.size().y / 2.0),
+                    self.plus.clone(),
+                    color::WEAK,
+                );
+                left += self.plus.size().x + self.caps.gap;
+            }
+            let cap = Rect::from_min_size(
+                pos2(left, rect.top()),
+                vec2(self.cap_width(key), rect.height()),
+            );
+            painter.rect_filled(cap, f32::from(size::RADIUS), color::CONTROL);
+            painter.rect_stroke(
+                cap,
+                f32::from(size::RADIUS),
+                Stroke::new(1.0, color::CONTROL_LINE),
+                StrokeKind::Inside,
+            );
+            painter.galley(
+                Align2::CENTER_CENTER
+                    .anchor_size(cap.center(), key.size())
+                    .min,
+                key.clone(),
+                color::TEXT,
+            );
+            left = cap.right();
+        }
+    }
 }
 
 /// How the keys of a warning are set apart in its sentences: each of `strong` in the format

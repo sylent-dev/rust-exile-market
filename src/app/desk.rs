@@ -23,7 +23,9 @@ use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 use crate::trade::search::{Order, Search, SearchEvent};
-use crate::ui::{self, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem};
+use crate::ui::{
+    self, CopyKeys, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem,
+};
 use market_tab::MarketTab;
 
 mod history_list;
@@ -44,6 +46,8 @@ pub(super) struct Surroundings {
     /// The price-check hotkey starts by itself the first search of the items it copies: the
     /// offers block says when it leaves the searches to a click instead.
     pub(super) hotkey_searches: bool,
+    /// The keys the invitation to copy shows.
+    pub(super) copy_keys: CopyKeys,
 }
 
 /// What the desk asks of the application.

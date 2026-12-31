@@ -8,6 +8,7 @@ use egui::{Event, Rect, Vec2, pos2, vec2};
 
 use super::*;
 use crate::game_data::UniqueModifiers;
+use crate::hotkey::Shortcut;
 use crate::language::Language;
 use crate::offers_state::OffersState;
 use crate::offers_state::fixtures::{answer, refusal_kept_until};
@@ -145,6 +146,13 @@ impl Player {
         player
             .desk
             .apply_search_event(SearchEvent::Started(waits), SystemTime::now());
+        player
+    }
+
+    /// The application quits, and is launched again, without any price yet.
+    pub(super) fn launches_again(&self) -> Self {
+        let mut player = Self::new();
+        player.desk.restore_history(self.desk.history_to_keep());
         player
     }
 
@@ -361,5 +369,6 @@ pub(super) fn around(window: Window) -> Surroundings {
         filter_settings: FilterSettings::default(),
         sellers: Sellers::default(),
         hotkey_searches: false,
+        copy_keys: CopyKeys::Hotkey(Shortcut::default()),
     }
 }

@@ -23,7 +23,7 @@ Pour le testeur Windows. Les touches du raccourci se choisissent maintenant dans
    ✅ Le bouton montre `Ctrl+G`. Le log dit « Price-check hotkey changed from Ctrl+D to Ctrl+G ». Ctrl+G ouvre la fenêtre par-dessus le jeu avec le prix ; Ctrl+D ne copie plus rien.
 
 4. **Gardé au lancement suivant** : ferme Exile Market et relance-le.
-   ✅ Le log dit « Price-check hotkey: Ctrl+G » ; la fenêtre vide invite à copier avec `Ctrl` + `G`, et Ctrl+G copie dans le jeu.
+   ✅ Le log dit « Price-check hotkey: Ctrl+G » ; l'invitation à copier (en haut de l'historique, ou au milieu de la fenêtre vide) montre `Ctrl` + `G`, et Ctrl+G copie dans le jeu.
 
 5. **Alt+G, F3 et F4** : choisis `Alt+G`, puis **Alt+G** sur un objet dans le jeu ; fais de même avec `F3`, puis `F4`.
    ✅ Chaque touche ouvre la fenêtre avec le prix, et la précédente ne copie plus. Après Alt+G, Alt lâché, l'infobulle d'un objet survolé est normale (pas avancée).

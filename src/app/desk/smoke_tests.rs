@@ -160,6 +160,7 @@ impl Scene {
             filter_settings: FilterSettings::default(),
             sellers: Sellers::default(),
             hotkey_searches: true,
+            copy_keys: CopyKeys::Game,
         };
         self.desk.stats_open = stats_open;
         let mut shown = None;

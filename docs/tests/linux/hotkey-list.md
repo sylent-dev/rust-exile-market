@@ -38,8 +38,8 @@ tail -f ~/.local/state/exile-market/exile-market.log
 4. **Ctrl+G, choisi dans la liste** : dans les réglages, choisis `Ctrl+G`. Puis dans le jeu, **Ctrl+G** sur un objet de ton inventaire, puis **Ctrl+D** sur un autre.
    ✅ La liste se ferme et le bouton montre `Ctrl+G`. Le journal dit « Price-check hotkey changed from Ctrl+D to Ctrl+G », puis, le jeu au premier plan, « Price-check hotkey Ctrl+G listened to while the game is the active window ». Ctrl+G ouvre la fenêtre par-dessus le jeu avec le prix ; Ctrl+D ne copie plus rien (le jeu le reçoit).
 
-5. **Gardé au lancement suivant** : ferme Exile Market, regarde le fichier des réglages, copie un mot quelconque (dans un éditeur de texte, pas un objet du jeu), puis relance-le : sinon l'objet resté dans le presse-papiers s'affiche au lancement et la fenêtre n'est pas vide.
-   ✅ Le fichier dit `keys = "Ctrl+G"` ; au lancement, le journal dit « Price-check hotkey: Ctrl+G », la fenêtre vide invite à copier avec `Ctrl` + `G`, et Ctrl+G copie dans le jeu.
+5. **Gardé au lancement suivant** : ferme Exile Market, regarde le fichier des réglages, puis relance-le, sans rien copier.
+   ✅ Le fichier dit `keys = "Ctrl+G"` ; au lancement, le journal dit « Price-check hotkey: Ctrl+G », l'invitation à copier (en haut de l'historique, ou au milieu de la fenêtre vide) montre `Ctrl` + `G`, et Ctrl+G copie dans le jeu.
 
 6. **Alt+G** : choisis `Alt+G`, puis dans le jeu **Alt+G** sur un objet, puis sur trois objets en tenant Alt. Alt lâché, survole un objet.
    ✅ Chaque G ouvre la fenêtre avec le prix ; chaque ligne « Copy sent… » du journal finit par « (Ctrl pressed by the application) », ou par « (Ctrl pressed by the application, Alt released for the game) » quand tu as lâché Alt avant G. Alt lâché, l'infobulle de l'objet survolé est normale (pas avancée).
@@ -57,7 +57,7 @@ tail -f ~/.local/state/exile-market/exile-market.log
    ✅ Décoché, le texte du bouton pâlit mais la liste s'ouvre toujours ; F4 ne copie pas. Recoché, F4 copie dans le jeu.
 
 11. **En français, Maj** : choisis « Français » dans les réglages si ce n'est pas déjà fait, ferme Exile Market, écris `keys = "Ctrl+Shift+D"` sous `[hotkey]` dans le fichier (à la place de la ligne `keys = …`, s'il y en a une), et relance-le.
-   ✅ La fenêtre vide invite à copier avec `Ctrl` + `Maj` + `D` ; dans les réglages, le bouton montre `Ctrl+Maj+D`, la liste n'a aucune ligne cochée et dit « Par défaut » à droite de `Ctrl+D`. Ctrl+Shift+D copie dans le jeu. Choisis ensuite `Ctrl+D` dans la liste pour finir.
+   ✅ L'invitation montre `Ctrl` + `Maj` + `D` ; dans les réglages, le bouton montre `Ctrl+Maj+D`, la liste n'a aucune ligne cochée et dit « Par défaut » à droite de `Ctrl+D`. Ctrl+Shift+D copie dans le jeu. Choisis ensuite `Ctrl+D` dans la liste pour finir.
 
 12. **Tes propres scénarios** : essaie ce qui te passe par la tête (changer de touche pendant que la fenêtre par-dessus le jeu est ouverte, plusieurs changements de suite, la liste au clavier avec Tab et Shift+Tab…).
     ✅ Rien d'étrange ; sinon, décris ce que tu as fait et ce que tu as vu.

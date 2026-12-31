@@ -271,7 +271,7 @@ impl<'a> HotkeyList<'a> {
             .into_iter()
             .enumerate()
             .map(|(index, shortcut)| {
-                let label = keys::joined(&keys::named(&shortcut.keys(), self.i18n));
+                let label = keys::written(shortcut, self.i18n);
                 let note = (index == 0).then(|| default.clone());
                 let note_width = note
                     .as_deref()

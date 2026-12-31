@@ -1,6 +1,6 @@
 # Le raccourci activé ou coupé, et sa touche prise, sous Windows : les tests (14c3a)
 
-Pour le testeur Windows. Les réglages ont, dans leur onglet **General**, un groupe **Hotkey** : la case « Price check in the game » active ou coupe Ctrl+D. Et quand une autre application a déjà pris Ctrl+D (Exiled Exchange 2), Exile Market le dit dans sa fenêtre vide et dans ses réglages, au lieu de l'écrire seulement dans le log. Fais les tests d'affilée. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche (une capture d'écran aide). Renvoie ensuite le tableau et le fichier de log.
+Pour le testeur Windows. Les réglages ont, dans leur onglet **General**, un groupe **Hotkey** : la case « Price check in the game » active ou coupe Ctrl+D. Et quand une autre application a déjà pris Ctrl+D (Exiled Exchange 2), Exile Market le dit dans la bande jaune sous la barre de titre et dans les réglages, au lieu de l'écrire seulement dans le log. Fais les tests d'affilée. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche (une capture d'écran aide). Renvoie ensuite le tableau et le fichier de log.
 
 ## Avant
 
@@ -17,20 +17,20 @@ Pour le testeur Windows. Les réglages ont, dans leur onglet **General**, un gro
 2. **Couper le raccourci** : décoche la case, reviens au jeu, puis **Ctrl+D** sur un objet.
    ✅ Les touches pâlissent dans les réglages ; dans le jeu, rien ne s'ouvre, et le log dit « Price-check hotkey turned off ». **Ctrl+C** sur l'objet le montre toujours dans la fenêtre principale.
 
-3. **La fenêtre vide, raccourci coupé** : ferme et relance Exile Market (la case reste décochée), sans copier d'objet.
-   ✅ La fenêtre vide invite à copier avec `Ctrl` + `C`.
+3. **L'invitation, raccourci coupé** : ferme et relance Exile Market (la case reste décochée), sans copier d'objet.
+   ✅ L'invitation à copier (en haut de l'historique, ou au milieu de la fenêtre vide) montre `Ctrl` + `C`.
 
 4. **Rallumer le raccourci** : coche la case, reviens au jeu, puis **Ctrl+D** sur un objet.
    ✅ La fenêtre par-dessus le jeu s'ouvre avec son prix ; le log dit « Price-check hotkey turned on », puis « … listened to while the game is the active window ».
 
-5. **La touche prise** : ferme Exile Market et le jeu, lance **Exiled Exchange 2**, puis Exile Market, puis le jeu. Une fois en jeu, **n'appuie pas sur Ctrl+D** (Exiled Exchange 2 copierait l'objet, et Exile Market l'afficherait à la place de sa fenêtre vide) : fais Alt+Tab vers la fenêtre principale d'Exile Market, regarde sa fenêtre vide, puis reviens au jeu ; fais cinq allers-retours.
-   ✅ À chaque retour au jeu, Exile Market et Exiled Exchange 2 essaient tous deux de prendre Ctrl+D, et le premier la garde : les lignes peuvent donc apparaître à un passage et disparaître au suivant. Quand elles apparaissent, la fenêtre vide invite à copier avec `Ctrl` + `C`, et dessous, en jaune, « **Ctrl+D** is taken by another application. » puis, à la ligne, « Choose another key in the settings. » ; ouvre alors les réglages : la ligne sous le raccourci est en jaune, « **Ctrl+D** is taken by another application. Choose another key, or copy with **Ctrl+C**. » (referme-les ensuite). Quand elles n'apparaissent pas, la fenêtre vide invite à `Ctrl` + `D`. Note combien de fois sur cinq tu as vu les lignes jaunes, et, si tu les as vues, recopie la fin de la ligne « The price-check hotkey Ctrl+D can't be listened to: … » du log dans la remarque.
+5. **La touche prise** : ferme Exile Market et le jeu, lance **Exiled Exchange 2**, puis Exile Market, puis le jeu. Une fois en jeu, **n'appuie pas sur Ctrl+D** (Exiled Exchange 2 copierait l'objet, et l'invitation d'Exile Market disparaîtrait) : fais Alt+Tab vers la fenêtre principale d'Exile Market, regarde-la, puis reviens au jeu ; fais cinq allers-retours.
+   ✅ À chaque retour au jeu, Exile Market et Exiled Exchange 2 essaient tous deux de prendre Ctrl+D, et le premier la garde : l'alerte peut donc apparaître à un passage et disparaître au suivant. Quand elle apparaît, la bande jaune dit, sous la barre de titre, « Ctrl+D is taken by another application. » puis, à la ligne, « Choose another key in the settings. », et l'invitation montre `Ctrl` + `C` ; ouvre alors les réglages : la ligne sous le raccourci est en jaune, « **Ctrl+D** is taken by another application. Choose another key, or copy with **Ctrl+C**. » (referme-les ensuite). Quand elle n'apparaît pas, l'invitation montre `Ctrl` + `D`. Note combien de fois sur cinq tu as vu la bande jaune, et, si tu l'as vue, recopie la fin de la ligne « The price-check hotkey Ctrl+D can't be listened to: … » du log dans la remarque.
 
 6. **La touche libérée** : quitte Exiled Exchange 2 (aussi depuis son icône près de l'horloge), reviens au jeu, puis **Ctrl+D** sur un objet.
    ✅ La fenêtre par-dessus le jeu s'ouvre du premier coup ; dans les réglages de la fenêtre principale, la ligne sous le raccourci est pâle (« Copies the item… »).
 
-7. **Couper le raccourci quand la touche est prise** : ferme et relance Exile Market (pour retrouver sa fenêtre vide), puis relance Exiled Exchange 2 et fais des allers-retours entre le jeu et la fenêtre principale jusqu'à voir les lignes jaunes dans sa fenêtre vide. Ouvre les réglages, vérifie que la ligne jaune y est, puis décoche la case. Referme les réglages (l'engrenage).
-   ✅ Dans les réglages, la ligne jaune redevient la ligne pâle dès que la case est décochée ; une fois les réglages fermés, la fenêtre vide invite à `Ctrl` + `C`, sans ligne jaune. Pour finir, quitte Exiled Exchange 2 et recoche la case.
+7. **Couper le raccourci quand la touche est prise** : ferme et relance Exile Market (pour retrouver son invitation), puis relance Exiled Exchange 2 et fais des allers-retours entre le jeu et la fenêtre principale jusqu'à voir la bande jaune. Ouvre les réglages, vérifie que la ligne jaune y est, puis décoche la case. Referme les réglages (l'engrenage).
+   ✅ Dans les réglages, la ligne jaune redevient la ligne pâle dès que la case est décochée, et la bande jaune disparaît ; une fois les réglages fermés, l'invitation montre `Ctrl` + `C`. Pour finir, quitte Exiled Exchange 2 et recoche la case.
 
 8. **En français** : passe la langue sur Français et regarde les réglages.
    ✅ « RACCOURCI », « Estimer le prix en jeu », « Copie l'objet sous le curseur et affiche son prix par-dessus le jeu. » ; rien de coupé ni de mal aligné.
@@ -44,7 +44,7 @@ Pour le testeur Windows. Les réglages ont, dans leur onglet **General**, un gro
 |---|---|---|
 | 1. Les réglages | | |
 | 2. Couper le raccourci | | |
-| 3. La fenêtre vide, raccourci coupé | | |
+| 3. L'invitation, raccourci coupé | | |
 | 4. Rallumer le raccourci | | |
 | 5. La touche prise | | |
 | 6. La touche libérée | | |

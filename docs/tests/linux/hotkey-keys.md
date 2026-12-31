@@ -37,8 +37,8 @@ tail -f ~/.local/state/exile-market/exile-market.log
 
 ## Les tests
 
-1. **Les touches lues** : regarde la fenêtre vide d'Exile Market, puis ses réglages (l'engrenage).
-   ✅ La fenêtre vide invite à copier avec `Alt` + `D` ; dans les réglages, les touches `Alt` + `D` à droite de la case. Le journal dit « Price-check hotkey: Alt+D ».
+1. **Les touches lues** : regarde, dans Exile Market, l'invitation à copier (en haut de l'historique, ou au milieu de la fenêtre vide), puis ses réglages (l'engrenage).
+   ✅ L'invitation montre `Alt` + `D` ; dans les réglages, les touches `Alt` + `D` à droite de la case. Le journal dit « Price-check hotkey: Alt+D ».
 
 2. **Alt+D** : dans le jeu, **Alt+D** sur un objet de ton inventaire, en lâchant D puis Alt.
    ✅ La fenêtre par-dessus le jeu s'ouvre avec le prix de l'objet. Le journal dit « Copy sent by the price-check hotkey … (Ctrl pressed by the application) », sans « released ». Ensuite, Alt lâché, survole un objet : son infobulle est normale (pas avancée).
@@ -56,7 +56,7 @@ tail -f ~/.local/state/exile-market/exile-market.log
    ✅ Les réglages montrent `Ctrl` + `Shift` + `D`. Chaque D ouvre la fenêtre avec le prix ; le journal dit « (Ctrl still held, Shift released around it) ». Ctrl et Shift lâchés, rien d'étrange dans le jeu (pas de déplacement, ni de clic qui agit comme avec Shift tenu).
 
 7. **Une touche refusée** : ferme Exile Market, écris `keys = "Ctrl+C"`, relance-le.
-   ✅ Le journal dit « The hotkey "Ctrl+C" can't be used (Ctrl+C and Ctrl+Alt+C are the copies the hotkey sends): Ctrl+D instead » ; les réglages et la fenêtre vide montrent `Ctrl` + `D`, et **Ctrl+D** copie dans le jeu comme avant.
+   ✅ Le journal dit « The hotkey "Ctrl+C" can't be used (Ctrl+C and Ctrl+Alt+C are the copies the hotkey sends): Ctrl+D instead » ; les réglages et l'invitation montrent `Ctrl` + `D`, et **Ctrl+D** copie dans le jeu comme avant.
 
 8. **Retour à Ctrl+D** : ferme Exile Market, supprime la ligne `keys`, relance-le, puis **Ctrl+D** sur un objet, puis sur trois objets en tenant Ctrl.
    ✅ Comme avant : le prix s'affiche à chaque fois, et le journal dit « (Ctrl still held) » sans « released around it ».
