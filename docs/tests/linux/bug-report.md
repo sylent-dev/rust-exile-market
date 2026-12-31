@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-Un bug à gauche de l'engrenage ouvre l'aperçu du rapport de bug à la place du contenu de la fenêtre : le résumé (version, système, langues, ligue, réglages), les dernières lignes du journal de cette session ou de la précédente (deux pastilles jointes, la blanche glisse vers l'autre au clic ; la précédente choisie d'office après un plantage), et une case pour joindre l'objet affiché. **Copier le journal** copie tout le journal choisi. **Ouvrir sur GitHub** ouvre le formulaire des issues du dépôt dans le navigateur, ses champs remplis par l'adresse ; rien n'est envoyé par l'application. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
+Un bug à gauche de l'engrenage ouvre l'aperçu du rapport de bug à la place du contenu de la fenêtre : le résumé (version, système, langues, ligue, réglages), les dernières lignes du journal de cette session ou de la précédente (deux pastilles jointes, la blanche glisse vers l'autre au clic ; la précédente choisie d'office après un plantage), et une case pour joindre l'objet. **Copier le journal** copie tout le journal choisi. **Ouvrir sur GitHub** ouvre le formulaire des issues du dépôt dans le navigateur, ses champs remplis par l'adresse ; rien n'est envoyé par l'application. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
 
 **N'envoie aucune issue** : ouvre le formulaire, regarde ses champs, puis ferme l'onglet.
 

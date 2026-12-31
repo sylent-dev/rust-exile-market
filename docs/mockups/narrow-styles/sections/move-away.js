@@ -58,7 +58,7 @@ const MV_RULE = ssCard("The rule, the setting on (its default), decided with the
   "<b>Ctrl+D while pinned</b> (6): the window and the veil close, then the item under the pointer is copied, one press as everywhere else; 5 (they close, a second Ctrl+D copies) if the probe of 20c5 shows that the game doesn't see the pointer again once the veil is gone.",
   "<b>Esc while pinned, on two screens</b> (8), where the game keeps the keyboard: it closes the window and the veil, taken from the game only while the window is pinned, as Ctrl+D is. On a single screen, Esc closes the window in each state, as today.",
   `<b>The line of the status bar on a single screen</b> (10): « ${PG_B} » (« ${PG_B_FR} »), in each state since 2026-12-29 (owner, 26b3).`,
-  "In each state, the game left closes it, and Ctrl+D on another item opens it there. A window that grows or shrinks under the pointer was clicked, so pinned: it never closes for it. The setting off: the closing of today, a click outside, which reaches the game.",
+  "In each state, the game left closes it, and Ctrl+D on another item opens it there. A window that a click makes grow or shrink under the pointer is pinned: it never closes for it. The setting off: the closing of today, a click outside, which reaches the game.",
   "The scene is at half scale: the hand travels half as far as in the game.",
   "Set aside: the names « Close the window over the game by moving away » (1) and « Window over the game like a tooltip » (3); Ctrl+D doing nothing while pinned (4); Esc left to the game (7); the line of today the whole time (9); the veil faded in (12), a window of its own drawn a few times; the veil at 50 %, the one of the probe.",
 ]);
