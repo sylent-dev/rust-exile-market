@@ -49,7 +49,12 @@ Les textes cités sont ceux de l'interface en français.
    Retourne sur l'onglet **Marché** et clique sur le bug de la barre de titre.
    ✅ La case « Joindre l'objet : … » n'est pas cochée.
 
-5. **Test libre** : la recherche du marché, l'interface en anglais, une fenêtre étroite, une gemme de lignée, tes propres scénarios.
+5. **L'historique revient au lancement** : reste sur l'onglet **Historique**. Fais **Ctrl+D** sur la pile de monnaie, puis sur l'objet rare, et attends son estimation. Change le minimum d'une de ses lignes, puis ferme Exile Market et relance-le.
+   ✅ Les deux objets sont là, repliés, avec le prix et l'âge de leur copie. Déplié, l'objet rare a gardé ton minimum, et ses offres disent « Cherché il y a … Relancez pour voir ses offres. »
+   Clique sur **Vider l'historique**, puis ferme et relance encore, sans rien copier.
+   ✅ L'historique est resté vide, sans **Annuler**.
+
+6. **Test libre** : la recherche du marché, l'interface en anglais, une fenêtre étroite, une gemme de lignée, tes propres scénarios.
    ✅ Rien d'étrange : note tout ce qui te surprend.
 
 ## Résultats
@@ -60,4 +65,5 @@ Les textes cités sont ceux de l'interface en français.
 | 2. Une monnaie se déplie | | |
 | 3. Ses offres, la première vraie recherche | | |
 | 4. Une copie ramène l'historique | | |
-| 5. Test libre | | |
+| 5. L'historique revient au lancement | | |
+| 6. Test libre | | |

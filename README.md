@@ -72,7 +72,10 @@ It doesn't modify the game nor read its memory. Ctrl+D sends the game the Ctrl+C
 | | Linux | Windows | macOS |
 |---|---|---|---|
 | Settings | `~/.config/exile-market/` | `%APPDATA%\exile-market\config\` | `~/Library/Application Support/exile-market/` |
+| Item history | `~/.local/state/exile-market/` | `%LOCALAPPDATA%\exile-market\data\` | `~/Library/Application Support/exile-market/` |
 | Log | `~/.local/state/exile-market/` | `%LOCALAPPDATA%\exile-market\data\` | `~/Library/Logs/exile-market/` |
+
+The item history is `item-history.json`: the last 50 items copied, with their price and your filters, until you click Clear history. It stays on your computer.
 
 The log is `exile-market.log`, and `exile-market.previous.log` for the previous session. The texts copied outside the game are never written to it.
 
