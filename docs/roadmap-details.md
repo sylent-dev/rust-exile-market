@@ -2,24 +2,6 @@
 
 What each step of the [roadmap](../roadmap.md) that isn't started yet must cover, in its order: its reasons, the owner's choices, what is left to decide or to measure. Read the section of a step when the step starts (`grep -n '^## ' docs/roadmap-details.md`), not at every session. Its text then leaves this file for its line in the roadmap, where its commits are listed, and goes from there to the [archive](roadmap-archive.md) once merged. The numbers are those the steps got when they were written down, not their order.
 
-## 26. The market
-
-Owner, 2026-12-23; before the post on Reddit, the players waiting for it most by the owner's guess; after 20c5, which settles how the window over the game closes; with 25a, the 7 days and the volume of a currency copied (owner, 2026-12-20), whose pill gave way on 2026-12-29 to the block of the Market tab.
-
-The prices of the currencies with no item to copy, as the economy pages of the price sites show them (none named in the interface). Ctrl+D in the game with no item under the pointer opens, near the pointer, a window over the game with a search bar and the most popular currencies, for the moments a price is needed with nothing to copy (the owner's: an expedition); and the main window gets two parts in tabs, the item and the market, the tabs in the main window alone, never over the game. Drawn before it is coded (owner, 2026-12-23): the structure, the wireframes, then the mock-up.
-
-The two tabs of the main window and the window over the game are settled (owner, 2026-12-28 and 2026-12-29): [Item History and Market](../specs.md#item-history-and-market), [The market over the game](../specs.md#the-market-over-the-game).
-
-What the application has already (read on 2026-12-29): the icons of the 805 items of the currency exchange, with their English and French names and their group ([Images](images.md)), and the prices of the league from poe2scout, refreshed every hour (630 currencies of Conquerors of Wraeclast that day, each with its price, the units exchanged in the last hour and its daily prices of the last days): the market makes no request of its own and needs no new image.
-
-What it changes: a Ctrl+D on an empty cell opens nothing today, the copy waited for up to a second (`COPY_WAIT`, `src/hotkey.rs`), so that the wait before the market opens is measured on real copies first, an item that comes later taking its place, and a Ctrl+D missed in a fight would open it (accepted by the owner on 2026-12-28, the hotkey being pressed on purpose; its setting turns it off); the window over the game never takes the keyboard but for a field clicked (`specs.md`, Focus and keyboard), so that the keys of the game always work: taking it at the opening was the riskiest unknown, and holds on Linux on two screens ([Technical choices](technical-choices.md#keyboard-of-the-market-taken-at-its-opening-probe-of-step-26a2)); a single screen and Windows are left to 26e.
-
-The skill gems, which no currency list prices, are out of it ([backlog.md](../backlog.md), Features; 26f until 2026-12-24).
-
-After 26d, under way in the [roadmap](../roadmap.md), one sub-step, split again at its start, its hand tests counted then (the opening over the game is tried in each setup of the players):
-
-- **26e, the market over the game** (model: Fable 5.2, the keys of the game): the opening by the hotkey with no item copied, its wait, its place near the pointer, the keyboard taken and given back (a single screen and Windows, left open by the probe of 26a2), its closing; the setting of a key of its own (two keys of the application are never the same: refused in the settings, before any grab); the one shorter line of the status bar, for a field edited and an item on a single screen too, with the hand tests that quote the earlier ones.
-
 ## 21a, the Windows executable signed
 
 Owner, 2026-11-29; a part of step 21 brought before it, the entry of [backlog.md](../backlog.md), Features, moved to [Code signing](code-signing.md).
