@@ -1191,3 +1191,32 @@ fn the_search_block_reaches_the_block_over_the_offers() {
         }
     }
 }
+
+/// Quits after two copies, and launches again a day later, a price higher.
+#[test]
+fn a_launch_brings_back_the_items_folded_at_the_price_of_their_copy() {
+    let now = Instant::now();
+    let copied_at = SystemTime::now();
+    let mut player = Player::new();
+    player.copies(&rare_ring("Doom Band"), copied_at);
+    player.prices(10.0, copied_at, TEN_MINUTES);
+    player.copies(&rare_ring("Woe Loop"), copied_at);
+    assert!(player.click(now).is_some());
+    player.site_answers(found_at(&[2.0]), now);
+    let searched = player.offers().searched().expect("found");
+    player.copies(&vaal_orb(), copied_at);
+
+    let mut player = player.launches_again();
+    let a_day_later = copied_at + Duration::from_hours(24);
+    player.prices(99.0, a_day_later, TEN_MINUTES);
+
+    assert_eq!(player.desk.history.place_in(Window::Main), None);
+    assert_eq!(player.kept_prices(), [Some(10.0), Some(800.0), None]);
+    let offers: Vec<_> = player.desk.history.offers_mut().collect();
+    assert_eq!(*offers[1], OffersState::Forgotten(searched));
+
+    // Copied again, it has the price of today.
+    player.copies(&vaal_orb(), a_day_later);
+    assert_eq!(player.kept_prices()[0], Some(99.0));
+    assert_eq!(player.desk.history.place_in(Window::Main), Some(0));
+}

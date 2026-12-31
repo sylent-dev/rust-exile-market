@@ -31,6 +31,13 @@ pub enum OffersState {
 }
 
 impl OffersState {
+    /// The offers of an item that keeps none: the time of the search that gave its estimate, when
+    /// it has one ([`Self::Forgotten`]).
+    #[must_use]
+    pub fn without_offers(searched: Option<SystemTime>) -> Self {
+        searched.map_or(Self::Idle, Self::Forgotten)
+    }
+
     /// What the block shows after `outcome`, the answer at `now` to `search`; as before any search
     /// for next offers, which don't answer one.
     fn after_search(search: Box<Search>, outcome: Outcome, now: SystemTime) -> Self {

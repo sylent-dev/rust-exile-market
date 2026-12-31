@@ -266,12 +266,6 @@ pub mod text {
         fonts::text(12.0, Weight::Regular)
     }
 
-    /// The bold words of a note: the keys of the hotkey taken.
-    #[must_use]
-    pub fn note_strong() -> FontId {
-        fonts::text(12.0, Weight::SemiBold)
-    }
-
     /// The bold words of the small texts: the keys of the hotkey taken, in the settings.
     #[must_use]
     pub fn small_strong() -> FontId {
@@ -336,6 +330,12 @@ pub mod text {
     #[must_use]
     pub fn row_detail() -> FontId {
         fonts::text(12.0, Weight::Regular)
+    }
+
+    /// The invitation to copy, at the head of the item history.
+    #[must_use]
+    pub fn invitation() -> FontId {
+        fonts::text(13.5, Weight::SemiBold)
     }
 
     /// The name of a category of the market, in its title.
@@ -450,6 +450,12 @@ pub mod text {
     #[must_use]
     pub fn keys() -> FontId {
         fonts::numbers(13.5)
+    }
+
+    /// The same at the head of the item history.
+    #[must_use]
+    pub fn row_keys() -> FontId {
+        fonts::numbers(12.5)
     }
 }
 

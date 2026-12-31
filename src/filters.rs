@@ -11,20 +11,22 @@
 
 use std::collections::HashMap;
 
+use serde::{Deserialize, Serialize};
+
 use crate::format;
 use crate::item::{Affix, Defence, Item, ItemState, Range, WaystoneProperty};
 use crate::trade::pseudo::Pseudo;
 
 /// A line of a modifier of the item: the index of its modifier among the modifiers of the
 /// item, and of the line in it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct StatKey {
     pub modifier: usize,
     pub line: usize,
 }
 
 /// What a filter searches.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum FilterKey {
     /// A line of a modifier.
     Stat(StatKey),
@@ -70,7 +72,7 @@ impl FilterKey {
 }
 
 /// A property of the item the trade site searches with a minimum and a maximum.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Property {
     ItemLevel,
     /// The augmentable sockets, empty or not.
@@ -112,14 +114,16 @@ impl Half {
 }
 
 /// A filter as the player set it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Filter {
     pub checked: bool,
     /// The text of the minimum: a number, or empty for no minimum.
     pub minimum: String,
     /// The text of the maximum: a number, or empty for no maximum.
     pub maximum: String,
-    /// The range the minimum and the maximum stay in, when known.
+    /// The range the minimum and the maximum stay in, when known: that of the data of today, never
+    /// written with what the player set.
+    #[serde(skip)]
     pub bounds: Option<Range>,
 }
 
@@ -203,18 +207,45 @@ pub enum Window {
 }
 
 /// The filters the player changed, for one item.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Filters {
+    #[serde(with = "as_pairs")]
     changed: HashMap<FilterKey, Filter>,
     /// The state tags lit: the offers of these states only.
     lit: Vec<ItemState>,
     /// The half of a range field the player is in, in each window: settled when its field
     /// disappears before they leave it (the window over the game closed, another item copied).
+    #[serde(skip)]
     edited: Edited,
 }
 
+/// The filters changed, written as a list of pairs: a key of JSON is a text alone.
+mod as_pairs {
+    use std::collections::HashMap;
+
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    use super::{Filter, FilterKey};
+
+    /// Writes `changed` as the list of its keys, each with its filter.
+    pub fn serialize<S: Serializer>(
+        changed: &HashMap<FilterKey, Filter>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(changed)
+    }
+
+    /// Reads the filters written as such a list.
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<HashMap<FilterKey, Filter>, D::Error> {
+        let pairs = Vec::<(FilterKey, Filter)>::deserialize(deserializer)?;
+        Ok(pairs.into_iter().collect())
+    }
+}
+
 /// The half of a range field the player is in, in each window.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 struct Edited {
     main: Option<(FilterKey, Half)>,
     over_the_game: Option<(FilterKey, Half)>,
@@ -228,13 +259,33 @@ impl Edited {
             Window::OverTheGame => &mut self.over_the_game,
         }
     }
+
+    /// The player is in a half of the range field of `key`, in one window or the other.
+    fn is_in(&self, key: FilterKey) -> bool {
+        let edited = [&self.main, &self.over_the_game];
+        edited.into_iter().flatten().any(|(field, _)| *field == key)
+    }
 }
 
 impl Filters {
-    /// The filter of `key` as the player set it, or else `default`.
+    /// The filter of `key` as the player set it, settled within the bounds of `default`, the filter
+    /// the item starts with, unless they are typing in its field: these bounds may have changed
+    /// since, and its field shows the numbers searched. That one when they didn't set it.
     #[must_use]
     pub fn get(&self, key: FilterKey, default: impl FnOnce() -> Filter) -> Filter {
-        self.changed.get(&key).cloned().unwrap_or_else(default)
+        let default = default();
+        let Some(changed) = self.changed.get(&key) else {
+            return default;
+        };
+        let mut filter = Filter {
+            bounds: default.bounds,
+            ..changed.clone()
+        };
+        if !self.edited.is_in(key) {
+            filter.settle(Half::Minimum);
+            filter.settle(Half::Maximum);
+        }
+        filter
     }
 
     /// Keeps `filter` as the player set it for `key`.
@@ -294,6 +345,16 @@ impl Filters {
     /// being typed is dropped, not settled.
     pub fn reset(&mut self) {
         *self = Self::default();
+    }
+
+    /// The filters as the player set them, without the halves they are in: to keep them once they
+    /// left.
+    #[must_use]
+    pub fn not_edited(&self) -> Self {
+        Self {
+            edited: Edited::default(),
+            ..self.clone()
+        }
     }
 
     /// The player is in `half` of the range field of `key`, in `window`.

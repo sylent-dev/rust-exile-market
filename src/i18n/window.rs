@@ -6,11 +6,11 @@ use fluent_bundle::FluentArgs;
 
 use super::ids::{
     ALREADY_OPEN, ALREADY_OPEN_WHERE, BUG_REPORT_JOIN_ITEM, BUG_REPORT_LOG_SESSION, HOTKEY_TAKEN,
-    HOTKEY_TAKEN_SETTINGS, LEAGUE_TOOLTIP, NEW_LEAGUE, SETTINGS_CHECKED_TIERS_SPOKEN,
-    SETTINGS_FILTER_START_SHARE, SETTINGS_FILTER_START_SPOKEN, STATUS_BAR, STATUS_MADE_BY,
-    STATUS_UPDATE, UPDATE_AVAILABLE, WINDOW_ERROR_DETAILS, WINDOW_ERROR_DISPLAY,
-    WINDOW_ERROR_DISPLAY_FIX, WINDOW_ERROR_LOG, WINDOW_ERROR_OPENGL, WINDOW_ERROR_OPENGL_FIX,
-    WINDOW_ERROR_OTHER, WINDOW_ERROR_OTHER_FIX,
+    HOTKEY_TAKEN_SETTINGS, HOTKEY_TAKEN_WARNING, LEAGUE_TOOLTIP, NEW_LEAGUE,
+    SETTINGS_CHECKED_TIERS_SPOKEN, SETTINGS_FILTER_START_SHARE, SETTINGS_FILTER_START_SPOKEN,
+    STATUS_BAR, STATUS_MADE_BY, STATUS_UPDATE, UPDATE_AVAILABLE, WINDOW_ERROR_DETAILS,
+    WINDOW_ERROR_DISPLAY, WINDOW_ERROR_DISPLAY_FIX, WINDOW_ERROR_LOG, WINDOW_ERROR_OPENGL,
+    WINDOW_ERROR_OPENGL_FIX, WINDOW_ERROR_OTHER, WINDOW_ERROR_OTHER_FIX,
 };
 use super::{CutSentence, Translator};
 use crate::window_error::Cause;
@@ -59,11 +59,17 @@ impl Translator {
         self.format_with(STATUS_UPDATE, "version", version)
     }
 
-    /// The key of the hotkey taken by another application, under the invitation of the empty
-    /// window: "Ctrl+D is taken by another application."
+    /// The key of the hotkey taken by another application, in the settings: "Ctrl+D is taken by
+    /// another application."
     #[must_use]
     pub fn hotkey_taken(&self, hotkey: &str) -> String {
         self.format_with(HOTKEY_TAKEN, "hotkey", hotkey)
+    }
+
+    /// The same in the band of the warnings, then where to choose another.
+    #[must_use]
+    pub fn hotkey_taken_warning(&self, hotkey: &str) -> String {
+        self.format_with(HOTKEY_TAKEN_WARNING, "hotkey", hotkey)
     }
 
     /// The key of the hotkey taken by another application, in the settings, on the line after

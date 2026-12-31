@@ -268,9 +268,9 @@ What the code of step 26e keeps from it:
 
 ## Item history (step 26d)
 
-**Choice.** A JSON file with a version (`files::write_versioned_json`), in the folder of the log rather than in the cache; a file of another version is dropped whole
+**Choice.** A JSON file with a version (`files::write_versioned_json`), in the state folder of the application, that of the log on Linux and Windows, rather than in the cache; a file of another version is dropped whole; written by the application, every 30 seconds in its `logic`, and at the end in the `save` of eframe, on the thread of the window
 
-**Reason.** The helper serves the other files already, and a copied text of many lines reads badly in the TOML of the settings. A cache is what can be downloaded again, and a history can't. The owner wants no conversion from one version to the next (2026-12-29): the patch notes tell when a version starts the history again.
+**Reason.** The helper serves the other files already, and a copied text of many lines reads badly in the TOML of the settings. A cache is what can be downloaded again, and a history can't. The owner wants no conversion from one version to the next (2026-12-29): the patch notes tell when a version starts the history again. eframe calls `save` every 30 seconds too, but only after a frame drawn: minimized without the window over the game, which macOS never has and a launch already minimized hasn't made yet, it draws none, and the next launch took this one for a failed one (reproduced without that window, eframe 0.38.1, 2026-12-31). `logic` always runs: a crash loses the last 30 seconds at most, for one frame every 30 seconds. No thread is needed: the 50 longest test items are written in 1.1 ms, 2.7 ms at most, and read back in 10 ms, on a solid-state disk (2026-12-31, `how_long_the_file_takes_to_read_and_to_write`).
 
 ## Log
 

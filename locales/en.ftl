@@ -62,9 +62,10 @@ empty-copy = Copy an item in the game with
 empty-price = The price shows up here.
 # In faint text under the invitation: the game must not be in exclusive fullscreen.
 empty-display-mode = Play in windowed fullscreen: in fullscreen, the game lets no application copy the item or show its price over it.
-# Under the invitation, in the color of the warnings, when the key of the hotkey is taken by another application: $hotkey its keys (Ctrl+D), in bold. The next sentence on a line of its own.
+# When the key of the hotkey is taken by another application: $hotkey its keys (Ctrl+D), in bold in the settings.
 hotkey-taken = { $hotkey } is taken by another application.
-hotkey-taken-choose = Choose another key in the settings.
+# The same in the band of the warnings, under the title bar.
+hotkey-taken-warning = { hotkey-taken } Choose another key in the settings.
 
 ## Copied item that can't be read
 
@@ -482,7 +483,9 @@ history-count = { $count ->
     [one] { $count } item
    *[other] { $count } items
 }
-# At the right end of the same band: empties the list, without a question.
+# At the head of the list from the launch to the first copy, over "empty-price", the keys "Ctrl + D" at the right of both.
+history-copy = Copy an item in the game
+# At the right end of the band over the list: empties the list, without a question.
 history-clear = Clear history
 # Once the list is emptied, over the invitation of the first launch, then its button, which brings the items back.
 history-cleared = { $count ->

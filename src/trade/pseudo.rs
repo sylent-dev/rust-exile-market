@@ -9,6 +9,8 @@
 //! of intelligence, also from `+# to all Attributes`. The rarity of the items found, which has
 //! no pseudo stat, is a total of ours ([`Pseudo::ItemRarity`]).
 
+use serde::{Deserialize, Serialize};
+
 use crate::filters::StatKey;
 use crate::item::Affix;
 
@@ -27,7 +29,7 @@ pub fn open_places_trade_id(affix: Affix) -> &'static str {
 /// A filter of a row of its own that no line of the item gives alone: a total, by a pseudo stat
 /// of the trade site or by an ordinary one ([`Pseudo::ItemRarity`]), or the number of unrevealed
 /// modifiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Pseudo {
     /// Fire, cold and lightning, each element of a line counted.
     ElementalResistance,

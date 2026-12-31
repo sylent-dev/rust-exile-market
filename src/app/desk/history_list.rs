@@ -11,7 +11,8 @@ use crate::app::item_view::history_row;
 use crate::filters::Window;
 use crate::i18n::Translator;
 use crate::ui::{
-    self, ClearedNotice, HISTORY_ROW_HEIGHT, HistoryBand, RowState, UnreadableItem, list,
+    self, ClearedNotice, CopyInvitation, HISTORY_ROW_HEIGHT, HistoryBand, RowState, UnreadableItem,
+    list,
 };
 
 impl Desk {
@@ -46,8 +47,8 @@ impl Desk {
         }
     }
 
-    /// Draws the rows of the items, under the message of the last copy when it can't be read, and
-    /// opens or folds the one clicked.
+    /// Draws the rows of the items, under the invitation to copy until the first copy of this launch,
+    /// or the message of the last one when it can't be read, and opens or folds the one clicked.
     fn rows(
         &mut self,
         ui: &mut Ui,
@@ -57,6 +58,9 @@ impl Desk {
         let content_top = ui.cursor().top();
         if self.history.unreadable().is_some() {
             UnreadableItem::new(i18n).show_over_list(ui);
+        } else if self.history.awaits_first_copy() {
+            let keys = around.copy_keys;
+            CopyInvitation { keys, i18n }.show(ui);
         }
         let over_the_rows = ui.cursor().top() - content_top;
         let view = ui.clip_rect();

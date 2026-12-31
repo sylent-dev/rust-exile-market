@@ -1,0 +1,9 @@
+/* The launch with a history kept (26d7c; sections/history-launch.js): the invitation to copy at the head of the list, its two
+   lines and its keys where an item has its name, its base and its price. A little higher than an item, on the ground of the band
+   over it, so that it doesn't read as one of the list. */
+.kh-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 56px; padding: 0 14px; background: var(--bg-a); }
+.kh-row b, .kh-row small { display: block; line-height: 1.35; }
+.kh-row b { font-weight: 600; }
+.kh-row small { color: var(--weak); font-size: 12px; }
+.kh-keys { display: flex; align-items: center; gap: 5px; color: var(--weak); cursor: pointer; }
+.kh-keys .key { padding: 2px 8px; font-size: 12.5px; }

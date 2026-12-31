@@ -26,6 +26,19 @@ pub fn cache_directory() -> Option<PathBuf> {
     project_directories().map(|directories| directories.cache_dir().to_path_buf())
 }
 
+/// The folder of what the application writes and can't download again, on this machine alone: its
+/// state folder on Linux, its local data folder on the other systems, which have no state folder;
+/// none when the system gives no home directory.
+#[must_use]
+pub fn state_directory() -> Option<PathBuf> {
+    project_directories().map(|directories| {
+        directories
+            .state_dir()
+            .unwrap_or_else(|| directories.data_local_dir())
+            .to_path_buf()
+    })
+}
+
 /// A JSON file with the version of the shape of its value.
 #[derive(Serialize, Deserialize)]
 struct Versioned<T> {

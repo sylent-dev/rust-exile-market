@@ -11,6 +11,7 @@ use crate::clipboard::ClipboardEvent;
 use crate::filters::Window;
 use crate::i18n::Translator;
 use crate::item::{CopiedItem, Item};
+use crate::item_history::kept::KeptHistory;
 use crate::item_history::{CopyPrice, HistoryItem, ItemHistory, ItemParts};
 use crate::item_names::ItemNames;
 use crate::league::League;
@@ -22,7 +23,9 @@ use crate::settings::{FilterSettings, Settings};
 use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 use crate::trade::search::{Order, Search, SearchEvent};
-use crate::ui::{self, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem};
+use crate::ui::{
+    self, CopyKeys, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem,
+};
 use market_tab::MarketTab;
 
 mod history_list;
@@ -43,6 +46,8 @@ pub(super) struct Surroundings {
     /// The price-check hotkey starts by itself the first search of the items it copies: the
     /// offers block says when it leaves the searches to a click instead.
     pub(super) hotkey_searches: bool,
+    /// The keys the invitation to copy shows.
+    pub(super) copy_keys: CopyKeys,
 }
 
 /// What the desk asks of the application.
@@ -107,13 +112,23 @@ impl Desk {
         }
     }
 
+    /// Brings back at `now` the item history `kept` by the last launch, every item folded.
+    pub(super) fn restore_history(&mut self, kept: KeptHistory, now: SystemTime) {
+        self.history = ItemHistory::restore(kept, &self.session, now);
+    }
+
+    /// The item history to keep for the next launch.
+    pub(super) fn history_to_keep(&self) -> KeptHistory {
+        self.history.to_keep()
+    }
+
     /// The leagues, their prices, the names of the trade site and the clipboard ([`Session`]).
     pub(super) fn session(&self) -> &Session {
         &self.session
     }
 
-    /// The item a bug report joins: the one open in the main window, or else the last one copied.
-    /// None before the first one, nor when the last copy can't be read.
+    /// The item a bug report joins: the one open in the main window, or else the last one copied
+    /// since the launch. None before the first one, nor when the last copy can't be read.
     pub(super) fn reported_item(&self) -> Option<&Item> {
         self.reported().map(HistoryItem::item)
     }
@@ -125,8 +140,11 @@ impl Desk {
     }
 
     fn reported(&self) -> Option<&HistoryItem> {
-        let last = || self.history.shown_in(Window::OverTheGame);
-        self.history.shown_in(Window::Main).or_else(last)
+        let open = self.history.shown_in(Window::Main);
+        open.or_else(|| {
+            let last = self.history.shown_in(Window::OverTheGame);
+            last.filter(|_| !self.history.awaits_first_copy())
+        })
     }
 
     /// Takes in an event of the clipboard watching, received at `now` ([`Self::take_in`]). The

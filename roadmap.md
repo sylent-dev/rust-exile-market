@@ -28,22 +28,20 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26c3, the search** (#394).
   - [x] **26c4, the price of a row** (#394).
   - [x] **26c5, the offers of a currency among the items** (#395).
-- [ ] **26d, the tabs Item History and Market of the main window** (Opus 5.6; its split of 2026-12-30 accepted by the owner; four pull requests, one code review each, the first on Fable 5.2 for the guardrails of the trade site; one hand test, a short guide of both tabs): nothing half built is on `main` between two of them, the band of the tabs coming with the market.
+- [x] **26d, the tabs Item History and Market of the main window** (Opus 5.6; its split of 2026-12-30 accepted by the owner; four pull requests, one code review each, the first on Fable 5.2 for the guardrails of the trade site; one hand test, a short guide of both tabs): nothing half built is on `main` between two of them, the band of the tabs coming with the market.
   - [x] **26d1, an answer goes to the item that asked for it** (#396).
   - [x] **26d2, the block of a currency copied** (#396).
   - [x] **26d3, 50 items remembered** (#397).
   - [x] **26d4a, what the list draws** (#397).
   - [x] **26d4b, the list drawn** (#397).
-  - [x] **26d5a, the tabs and the rows of the market**: (1) this split and its two decisions in `specs.md`; (2) the sentence of low reliability written once, read aloud in the block of a currency too; (3) the row of a currency, with its tooltip; (4) the band of the tabs, Popular under Market, a copy bringing Item History back.
-  - [x] **26d5b, the categories**: (1) the order of the rows, kept while the prices refresh, made again for another league or at the first prices; (2) the title of a category, without the art of its mechanic (owner, 2026-12-30), whose images leave the repository; (3) one category open at a time, its title at the top, back to its place once folded.
-  - [x] **26d5c, the search**: (1) its field and its cross; (2) the results, those of a category under its name, and none; (3) the tab without the prices of the league.
-  - [x] **26d6, a currency unfolded in the market** (its split accepted by the owner on 2026-12-30, a stop after each; one hand test, in 26d6d):
-    - [x] **26d6a, a currency unfolds**: (1) this split and its two decisions in `specs.md`, the title of an open currency held at the top in the mock-up; (2) what a currency unfolds drawn without an item copied; (3) a row unfolded in the list and in the results, one at a time.
-    - [x] **26d6b, its offers**: (1) the offers block without an item copied; (2) the search and the next offers asked from the market; (3) an answer given to the currency that asked, even left since, with its test; its offers kept until another league.
-    - [x] **26d6c, the motion of a category that opens**, in a file of its own, its computation tested apart from the drawing.
-    - [x] **26d6d, the end of the branch**: the guide of both tabs on Linux, whose search of a currency is the first one to confirm the price option `exalted` and the status `online`; Clippy for Windows and macOS; the code review, its fixes, the pull request, after 26d6e.
-    - [x] **26d6e, the window over the game lost less easily** (owner, 2026-12-30: it closes without the player wanting it, above all just past its edge; one hand test): (1) one zone, before and after the pointer went in the window, its margin and its delay chosen on the mock-up; (2) `specs.md`, then the code; (3) an item of the history clicked near the end of the list kept under the pointer, as in the market.
-  - [ ] **26d7, the history kept from one launch to the next**.
+  - [x] **26d5a, the tabs and the rows of the market** (#398).
+  - [x] **26d5b, the categories** (#398).
+  - [x] **26d5c, the search** (#398).
+  - [x] **26d6, a currency unfolded in the market** (26d6a to 26d6e, #398).
+  - [x] **26d7, the history kept from one launch to the next** (its split accepted by the owner on 2026-12-31, a stop after each; one hand test, in 26d7b):
+    - [x] **26d7a, the file**: (1) this split and its decisions in `specs.md`; (2) the price and the filters of an item written and read back; (3) the history to its file and back, a damaged file left out.
+    - [x] **26d7b, the launch**: (1) the history read at the launch, saved every 30 seconds and at the end, the item still in the clipboard no new copy; (2) a launch that a kept item crashes, the next one without the history; (3) the README and the guide of both tabs.
+    - [x] **26d7c, the invitation once a history is kept**: (1) on the mock-up, the invitation to copy over the list at the launch, and the key taken by another application in the band of the warnings (owner, 2026-12-31: the empty window that tells both hardly shows any more); (2) `specs.md`, then the code; (3) the code review of the branch, its fixes, the pull request.
 - [ ] **26e, the market over the game** (Fable 5.2)
 - [ ] **The refactoring pass before v0.7.0** (the module `market`, which downloads the prices, renamed: the word is that of the tab), then **Release v0.7.0** (Opus 5.6)
 - [ ] **The post on Reddit** (the owner; one big shot, with the window that closes by itself and the market: owner, 2026-12-19 and 2026-12-24)

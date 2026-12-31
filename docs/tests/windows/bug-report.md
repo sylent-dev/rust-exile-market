@@ -14,7 +14,7 @@ Pour le testeur Windows. Un bug à gauche de l'engrenage ouvre l'aperçu du rapp
 
 ## Les tests
 
-1. **L'aperçu** : sans rien copier, survole le bug, à gauche de l'engrenage, puis clique dessus.
+1. **L'aperçu** : vide l'historique (**Clear history**) s'il y en a un, puis, sans rien copier, survole le bug, à gauche de l'engrenage, puis clique dessus.
    ✅ L'infobulle dit « Report a bug » (ou « Signaler un bug ») ; l'aperçu s'ouvre à la place du contenu, le bug reste allumé ; pas de case pour joindre un objet.
 
 2. **Le résumé** : regarde la boîte « Sent with the report ».

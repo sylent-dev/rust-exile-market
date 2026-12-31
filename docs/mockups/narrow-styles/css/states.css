@@ -113,7 +113,6 @@
 /* The free key offered under the warning of the key taken, a click grabs it at once. */
 .app-hotkey-offer { display: flex; margin-top: 2px; }
 .app-hotkey-offer .pill { background: var(--accent); color: var(--on-accent, var(--bg-a)); cursor: pointer; font-weight: 600; }
-.app-hotkey-offer.is-centered { justify-content: center; margin-top: 10px; }
 /* The hotkey as a white button (14c3b2, three tries): the style of "Use Ctrl+G", its chevron inside; A, the text
    near black; B, in gray; C, of a fixed width, the chevron at its right edge like a classic select. The list
    writes its shortcuts as text. */

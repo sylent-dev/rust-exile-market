@@ -512,7 +512,7 @@ impl<'a> SettingsPanel<'a> {
         self.group_label(ui, Message::SettingsHotkey);
         let on = self.settings.hotkey().on;
         let shortcut = self.settings.hotkey().keys;
-        let hotkey = keys::joined(&keys::named(&shortcut.keys(), self.i18n));
+        let hotkey = keys::written(shortcut, self.i18n);
         let label = self.i18n.text(Message::SettingsHotkeyPriceCheck);
         let (checked, button) = ui
             .horizontal(|ui| {
@@ -536,7 +536,7 @@ impl<'a> SettingsPanel<'a> {
             .inner;
         let list = HotkeyList::new(shortcut, self.i18n).show(ui.ctx(), &button, self.keys_open);
         let line = if self.hotkey == HotkeyState::Taken {
-            let held = keys::joined(&keys::named(&self.held.keys(), self.i18n));
+            let held = keys::written(self.held, self.i18n);
             let copy = keys::joined(&keys::COPY);
             keys::two_lines(
                 &self.i18n.hotkey_taken(&held),

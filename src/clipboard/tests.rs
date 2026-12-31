@@ -44,17 +44,34 @@ fn by_hotkey(events: Vec<ClipboardEvent>) -> Vec<(ClipboardEvent, bool)> {
 }
 
 fn watcher(readings: impl IntoIterator<Item = Reading>) -> ClipboardWatcher<FakeClipboard> {
+    watcher_knowing(None, readings)
+}
+
+/// The same watcher, once the application read the item `last_copy` from its last launch.
+fn watcher_knowing(
+    last_copy: Option<&str>,
+    readings: impl IntoIterator<Item = Reading>,
+) -> ClipboardWatcher<FakeClipboard> {
     ClipboardWatcher::new(
         FakeClipboard(readings.into_iter().collect()),
+        last_copy,
         CopyExpected::default(),
     )
 }
 
 /// The events of one poll per reading.
 fn events(readings: impl IntoIterator<Item = Reading>) -> Vec<ClipboardEvent> {
+    events_knowing(None, readings)
+}
+
+/// The same events, once the application read the item `last_copy` from its last launch.
+fn events_knowing(
+    last_copy: Option<&str>,
+    readings: impl IntoIterator<Item = Reading>,
+) -> Vec<ClipboardEvent> {
     let readings: Vec<_> = readings.into_iter().collect();
     let polls = readings.len();
-    let mut watcher = watcher(readings);
+    let mut watcher = watcher_knowing(last_copy, readings);
     let mut events = Vec::new();
     for _ in 0..polls {
         watcher.poll(|event| events.push(event));
@@ -67,6 +84,42 @@ fn sends_each_copied_item_once() {
     assert_eq!(
         events([text(RING), text(RING), text(AMULET)]),
         [copied(RING), copied(AMULET)]
+    );
+}
+
+#[test]
+fn an_item_known_from_the_last_launch_is_no_new_copy_until_another_text() {
+    let windows = RING.replace('\n', "\r\n") + "\r\n";
+    for ring in [RING, windows.as_str()] {
+        assert_eq!(events_knowing(Some(RING), [text(ring), text(ring)]), []);
+        assert_eq!(
+            events_knowing(Some(RING), [text(ring), text("a whisper"), text(ring)]),
+            [copied(RING)]
+        );
+    }
+    // Copied while the application was closed.
+    assert_eq!(events_knowing(Some(RING), [text(AMULET)]), [copied(AMULET)]);
+}
+
+/// The computer started again since: its clipboard is empty, or holds something else.
+#[test]
+fn an_item_known_from_the_last_launch_is_a_new_copy_once_the_clipboard_no_longer_held_it() {
+    let empty = Reading::NoText;
+    assert_eq!(
+        events_knowing(Some(RING), [empty.clone(), empty.clone(), text(RING)]),
+        [copied(RING)]
+    );
+    // The hotkey on an empty cell leaves its marker.
+    assert_eq!(
+        events_knowing(Some(RING), [text(COPY_MARKER), text(RING)]),
+        [copied(RING)]
+    );
+    // One alone may be a late answer.
+    assert_eq!(events_knowing(Some(RING), [empty.clone(), text(RING)]), []);
+    // Read once, it is the last text of this session, as any other.
+    assert_eq!(
+        events_knowing(Some(RING), [text(RING), empty.clone(), empty, text(RING)]),
+        []
     );
 }
 
@@ -323,7 +376,7 @@ fn events_with_copy_during(
         polls: 0,
         expected: Arc::clone(&expected),
     };
-    let mut watcher = ClipboardWatcher::new(source, expected);
+    let mut watcher = ClipboardWatcher::new(source, None, expected);
     let mut events = Vec::new();
     for _ in 0..polls {
         watcher.poll(|event| events.push(event));
@@ -427,6 +480,7 @@ fn the_thread_sends_the_events_and_wakes_up_the_application() {
     let (woken, wakes) = std::sync::mpsc::channel();
     let mut watch = ClipboardWatch::spawn(
         || FakeClipboard([text(RING)].into()),
+        None,
         move || {
             let _ = woken.send(());
         },
@@ -455,6 +509,7 @@ fn a_panic_of_the_thread_makes_the_clipboard_unreadable_at_once() {
     let (handled, handled_receiver) = std::sync::mpsc::channel::<()>();
     let mut watch = ClipboardWatch::spawn(
         || PanickingClipboard,
+        None,
         move || {
             let _ = woken.send(());
             // Holds the thread in its exit guard until the events are received: the test

@@ -27,7 +27,7 @@ tail -f ~/.local/state/exile-market/exile-market.log
 
 ## Les tests
 
-1. **Avant le premier objet** : sans rien copier, survole le bug, à gauche de l'engrenage, puis clique dessus.
+1. **Avant le premier objet** : vide l'historique (**Clear history**) s'il y en a un, puis, sans rien copier, survole le bug, à gauche de l'engrenage, puis clique dessus.
    ✅ L'infobulle dit « Signaler un bug » (ou « Report a bug ») ; l'aperçu s'ouvre, le bug reste allumé ; il n'y a **pas** de case pour joindre un objet ; le résumé dit « Interface: … » sans « Items: ».
 
 2. **Le résumé** : regarde la boîte « Envoyé avec le rapport ».

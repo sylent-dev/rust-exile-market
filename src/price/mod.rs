@@ -23,7 +23,7 @@ use crate::league::League;
 pub use history::{DayPrice, History};
 
 /// The orbs the prices show in: the Divine, Chaos and Exalted Orbs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Orb {
     Divine,
     Chaos,
@@ -66,6 +66,12 @@ pub struct Rates {
 }
 
 impl Rates {
+    /// Both are rates ([`is_price`]).
+    #[must_use]
+    pub fn are_sound(self) -> bool {
+        is_price(self.chaos) && is_price(self.divine)
+    }
+
     /// How many Exalted Orbs one `orb` is worth.
     #[must_use]
     pub fn exalted_per(self, orb: Orb) -> f64 {
@@ -96,7 +102,7 @@ pub struct Price {
 }
 
 /// How a price changed lately.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Trend {
     /// The change, e.g. `0.04` for +4 %.
     pub change: f64,
@@ -259,9 +265,7 @@ impl PriceList {
             let mut days = price.history.iter().flat_map(History::prices);
             is_price(price.exalted) && days.all(|(_, day)| is_price(day.exalted))
         };
-        is_price(self.rates.chaos)
-            && is_price(self.rates.divine)
-            && uniques.chain(currencies).all(is_sound)
+        self.rates.are_sound() && uniques.chain(currencies).all(is_sound)
     }
 
     /// How long ago the price database gave them; none for prices dated in the future, e.g.

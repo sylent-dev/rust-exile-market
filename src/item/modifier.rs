@@ -14,6 +14,8 @@ pub(super) use marker::Marker;
 pub use stat_line::Roll;
 pub use stat_line::{Range, StatLine};
 
+use serde::{Deserialize, Serialize};
+
 use super::labels::Labels;
 use crate::language::Language;
 
@@ -31,7 +33,7 @@ pub enum ModifierKind {
 }
 
 /// The two kinds of explicit modifiers of a magic or rare item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Affix {
     Prefix,
     Suffix,

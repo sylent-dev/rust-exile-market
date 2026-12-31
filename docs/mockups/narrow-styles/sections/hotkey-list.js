@@ -73,11 +73,6 @@ const hlWin = ({ keys = ["Ctrl", "D"], open = false, note = HK_HELP, warn = fals
 };
 
 const HL_TAKEN_FR = "<b>Ctrl+D</b> est déjà pris par une autre application.<br>Choisissez une autre touche, ou copiez avec <b>Ctrl+C</b>.";
-// The lines of the empty window when the key is taken (14c3a), the free key offered under them: one click and the
-// player can play; the sentence leads the one who wants another key to the settings. Only there: in the settings,
-// the list is one click away (the owner's choices on 2026-11-03).
-const hlEmptyTaken = hkEmptyTaken.replace(`Choose another key in the settings.</span>`, `Choose another key in the settings.</span>
-  <span class="app-hotkey-offer is-centered"><span class="pill">Use Ctrl+G</span></span>`);
 
 // Section Hotkey list look (14c3b2): the owner's request on 2026-11-03: the key caps, pretty but heavy, and
 // their chevron hard to see, are kept for the empty window only; the hotkey of the settings becomes a white button
@@ -123,7 +118,6 @@ SECTIONS.unshift(["Hotkey list (14c3b2): option C, five safe keys, Other… last
   ["Open, a key captured by Other… (14c3b3) shown checked on its row", hlWin({ keys: ["Alt", "D"], open: true })],
   ["En français : Par défaut, Autre…, et Maj pour Shift (une touche capturée)", hlWin({ keys: ["Ctrl", "Shift", "D"], open: true, fr: true, note: "Copie l'objet sous le curseur et affiche son prix par-dessus le jeu." })],
   ["Key taken: the warning on two lines, the list one click above it", hlWin({ note: HK_TAKEN, warn: true })],
-  ["Key taken, before the first item: the next free key of the list offered (14c3b3), without opening the settings", win(topBar(), hlEmptyTaken, foot())],
   ["Ctrl+G used or chosen: grabbed at once, the warning gone", hlWin({ keys: ["Ctrl", "G"] })],
   ["Off: the key faint, the list still opens to choose another", hlWin({ on: false })],
   ["Hovered: the dark part lightens, the whole button opens the list", hlWin({ hover: true })],

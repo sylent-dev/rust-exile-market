@@ -5,9 +5,10 @@
 // three places to tell the player were drawn: A, the settings only; B, the empty window; C, a band at the top.
 // The key is only known taken once the game comes to the front, when the application tries to grab it; the
 // message goes away as soon as the key is grabbed (the other application quit) or the hotkey is turned off. The
-// owner's choices on 2026-11-03: B, the line under the invitation of the empty window and the line in the
-// settings (C first, then B), its two sentences on two lines; the keys written joined and in bold in the warnings
-// (**Ctrl+D**, **Ctrl+C**); the rest of the setting as drawn.
+// owner's choices: B on 2026-11-03, then C on 2026-12-31, once the item history was kept: the empty window, that
+// of every launch until then, hardly shows any more (sections/history-launch.js). With it the line in the
+// settings, its two sentences on two lines; the keys written joined, in bold in the settings (**Ctrl+D**,
+// **Ctrl+C**); the rest of the setting as drawn.
 
 // The keys of a hotkey as key caps, e.g. ["Ctrl", "D"].
 const hkKeys = keys => keys.map(key => `<span class="key">${key}</span>`).join("+");
@@ -34,10 +35,10 @@ const hkSettings = ({ on = true, keys = ["Ctrl", "D"], capture = false, note = "
   </div>`;
 };
 const hkFoot = foot(`<span class="app-author">Exile Market 0.1.0 · Made by Sylent · <a href="https://sylent.art" target="_blank" rel="noopener">sylent.art</a></span>`);
-const hkWin = options => win(topBar(true), hkSettings(options), hkFoot);
+const hkWin = options => win(topBar(true), options.banner ? banner(...options.banner) : "", hkSettings(options), hkFoot);
 
 const HK_HELP = "Copies the item under the cursor and shows its price over the game.";
-const HK_BANNER = "<b>Ctrl+D</b> is taken by another application: copy with <b>Ctrl+C</b>, or choose another key in the settings.";
+const HK_BANNER = ["Ctrl+D is taken by another application.", "Choose another key in the settings."];
 // Its two sentences on two lines, as in the empty window (the owner's choice on 2026-11-03, step 14c3b2).
 const HK_TAKEN = "<b>Ctrl+D</b> is taken by another application.<br>Choose another key, or copy with <b>Ctrl+C</b>.";
 
@@ -48,10 +49,10 @@ const hkEmptyC = ovEmptyNote.replace(`<span class="key">D</span>`, `<span class=
 const hkEmptyTaken = hkEmptyC.replace(`<span>The price shows up here.</span>`, `<span>The price shows up here.</span>
   <span class="ov-note-line warn"><b>Ctrl+D</b> is taken by another application.<br>Choose another key in the settings.</span>`);
 
-SECTIONS.unshift(["Hotkey key taken (14c3a): B chosen, a line in the empty window and in the settings", [
-  ["Chosen · B, in the empty window: Ctrl + C invited, a line under it", win(topBar(), hkEmptyTaken, foot())],
-  ["Chosen · B, and in the settings a line under the row of the hotkey", hkWin({ note: HK_TAKEN, warn: true })],
-  ["Rejected · C, a warning band at the top, whatever the window shows", win(topBar(), banner(HK_BANNER), item(HH), price(HH_PRICE), offers({ state: "idle" }), foot())],
+SECTIONS.unshift(["Hotkey key taken (14c3a): C chosen, a band at the top and a line in the settings", [
+  ["Chosen · C, a warning band at the top, whatever the window shows", win(topBar(), banner(...HK_BANNER), item(HH), price(HH_PRICE), offers({ state: "idle" }), foot())],
+  ["Chosen · C, and in the settings a line under the row of the hotkey", hkWin({ banner: HK_BANNER, note: HK_TAKEN, warn: true })],
+  ["Rejected · B, in the empty window: Ctrl + C invited, a line under it", win(topBar(), hkEmptyTaken, foot())],
 ]]);
 SECTIONS.unshift(["Hotkey setting (14c3): on or off, and its key", [
   ["On, Ctrl + D by default: a click on the keys changes them", hkWin({ note: HK_HELP })],

@@ -120,6 +120,12 @@ impl ReadItem {
         &self.item
     }
 
+    /// The number of lines of each of its modifiers: the filter of a line is kept by its place.
+    #[must_use]
+    pub fn shape(&self) -> Vec<usize> {
+        shape(self.item.modifiers())
+    }
+
     /// Its modifier lines, which the offers are compared with.
     #[must_use]
     pub fn lines(&self) -> &CopiedLines {
@@ -185,7 +191,7 @@ fn unique_rolls(item: &Item, copied: &[Modifier], service_data: ServiceData) -> 
     }
 }
 
-/// The number of lines of each modifier: the filter of a line is kept by its place.
+/// The number of lines of each of the `modifiers`.
 fn shape(modifiers: &[Modifier]) -> Vec<usize> {
     modifiers
         .iter()

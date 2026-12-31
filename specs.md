@@ -170,7 +170,7 @@ On Linux and Windows. None on macOS, on standby: the game has a client there sin
   - on Linux, a modifier of the hotkey released before its key, which the game didn't see, is released once more for it.
 - **On Linux, the keys go through X11** (XWayland under Wayland), as the game run by Proton does: the hotkey isn't heard while a Wayland window has the focus.
 - **On Windows, a game run as administrator** never gets the keys, and Windows doesn't tell it: the player copies with Ctrl+C.
-- **A key taken by another application** leaves the hotkey off, told in the empty window and in the settings ([Error handling](#error-handling)), and in the log once until it changes. It is tried again each time the game becomes the active window, so that the hotkey comes back once the other application quits.
+- **A key taken by another application** leaves the hotkey off, told in the band of the warnings and in the settings ([Error handling](#error-handling)), and in the log once until it changes. It is tried again each time the game becomes the active window, so that the hotkey comes back once the other application quits.
 - **The keys**, Ctrl+D by default, are chosen in the [settings](#settings), or written in the settings file (`[hotkey]`, `keys = "Alt+D"`), and shown in the empty window too.
   - A function key (F1 to F12), alone or with Ctrl, Shift or Alt; or a letter or a number with Ctrl or Alt, since it would type in the chat of the game without them. Never Ctrl+C nor Ctrl+Alt+C, which the hotkey sends itself.
   - Keys that can't be read or used give Ctrl+D, written to the log, the other settings kept.
@@ -180,7 +180,7 @@ On Linux and Windows. None on macOS, on standby: the game has a client there sin
 
 - **Only the texts that look like an item** are read: they start with the item class line of the game, in English or in French (`Item Class: `), and aren't longer than any item (16 KB or 300 lines). Any other copied text, a whisper copied by the application among them, leaves the last item shown.
 - **The same item copied again** after another text shows again, with the latest known price. Copied twice in a row with Ctrl+C, it leaves the same text in the clipboard, and the window as it is.
-- **The last 50 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; one item more makes the oldest one forgotten. Until step 26d7, they are kept while the application runs, not from one launch to the next ([Item History](#item-history)).
+- **The last 50 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; one item more makes the oldest one forgotten. They are kept from one launch to the next, but for their offers ([Item History](#item-history)).
 
 #### What is read from the copy
 
@@ -206,6 +206,7 @@ From the top: the title bar, the band of the warnings when there are any, the ba
 - **The size and the place of the window** come back at the next launch, on a screen still connected.
 - **Before the first item**, over the emblem: "Copy an item in the game with Ctrl + D. The price shows up here." Under it, in weak text, the most discreet place (owner, 2026-11-01): "Play in windowed fullscreen: in fullscreen, the game lets no application copy the item or show its price over it."
   - **The keys** are those of the hotkey, and Ctrl + C wherever it doesn't copy (macOS, turned off, its key taken, unable to listen), so that the window never invites to press a key that does nothing.
+  - **With a history kept**, the same invitation, but for its note, is over the list ([Item History](#item-history)).
 - **During the first download of a league**, the invitation would be wrong. In its place: "Downloading the prices of Forbidden Rites", a bar that grows with each request, and a sentence drawn at random at each download, among ten ("Counting the Exalted Orbs one by one…"). An item copied meanwhile shows normally.
 
 ### Item History and Market
@@ -234,6 +235,13 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **The uniques an unidentified item can be** (owner, 2026-12-30) have the latest known prices: none of them is its price.
   - **Another league chosen** prices the open item again; the others keep the price of their copy, without a word on their league (owner, 2026-12-30).
 - **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
+  - **At the launch** (owner, 2026-12-31), every item is folded: the last one open would fill the window with a price of the day before.
+  - **The invitation to copy is over the list** (owner, 2026-12-31), at its head, where the next item will open: "Copy an item in the game", under it "The price shows up here.", and the keys at the right. It scrolls with the list, and stays until the first copy, one that can't be read too, whose message takes its place: no cross, and an older item opened or an Undo leaves it there.
+  - **The last item copied, still in the clipboard at the launch**, is no new copy: it stays folded, with its price and its estimate, or cleared. Another one, copied while the application was closed, shows as a copy.
+  - **A price that would still give way to the next ones** is kept as it is (owner, 2026-12-31): they may come days later. An item without any takes the first one known.
+  - **A list cleared** stays cleared, without its Undo (owner, 2026-12-31).
+  - **An item whose lines are cut otherwise**, at the launch (a new version of the application) or when the names of the trade site arrive, loses the filters of its lines, and its estimate with them.
+  - **A copy dated later than the launch**, the clock of the system having been ahead that day, is dated of the launch, its search too (owner, 2026-12-31): it would read "<1m" until the clock catches up.
 - **A price of low reliability** is gray on the row of an item too (owner, 2026-12-30): a unique or an estimate on fewer than 5 offers, in the words of the [price block](#price-block) in the tooltip.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
@@ -842,7 +850,7 @@ The preview shows what the report carries, exactly as it will be sent:
 - **Sent with the report**: the version, the system, the languages of the interface and of the last item, the league and the settings. A line more when the trade site told its limits, since the launch, in a way the application couldn't read, with what the trade site wrote: the reading can then be fixed from the issue alone, the last lines of the log soon no longer holding it (owner, 2026-11-29).
 - **Log**: its last lines, each with its time, its level and its message, in a box that scrolls. The windows other than the game are written "another window": their names never help with a bug, and tell what the player runs.
   - **Two pills choose the session**, "This session" or "The previous one", one at a time, both halving the lines of each in the address. The previous one is chosen at once when it ended without closing (a crash), the player opening the application again to report it. No choice without a log of the previous session.
-- **Join the item: Headhunter**, checked by default: its text as copied from the game joins the report. It is the item open in the main window, or else the last one copied. Not checked when the report opens from the [Market tab](#market), which doesn't show it: a search refused there has nothing to do with it (owner, 2026-12-30). For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item.
+- **Join the item: Headhunter**, checked by default: its text as copied from the game joins the report. It is the item open in the main window, or else the last one copied since the launch. Not checked when the report opens from the [Market tab](#market), which doesn't show it: a search refused there has nothing to do with it (owner, 2026-12-30). For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item, nor after a launch until one is open or copied: all are folded, and the last one may be of another day (owner, 2026-12-31).
 
 #### Open on GitHub and Copy the log
 
@@ -866,7 +874,7 @@ The preview shows what the report carries, exactly as it will be sent:
 
 ## Local files
 
-The settings and the window are in the configuration directory of the user (`~/.config/exile-market/` on Linux, `%APPDATA%\exile-market\config\` on Windows), the others, but the log, in the cache directory.
+The settings and the window are in the configuration directory of the user (`~/.config/exile-market/` on Linux, `%APPDATA%\exile-market\config\` on Windows), the others, but the log and the item history, in the cache directory.
 
 | File | Content |
 |---|---|
@@ -877,10 +885,11 @@ The settings and the window are in the configuration directory of the user (`~/.
 | `trade-refusal.json` | The end of the wait the trade site asked for by refusing a request (HTTP 429 or 403), read at the launch and again before each request: neither a new launch nor a second Exile Market shortens it. A wait of more than a day, which no refusal asks, is ignored. |
 | `item-names-wait.json` | The same for a refused download of the item names, an hour at least, which the searches don't wait for. |
 | `trade-limits.json` | What the application knows of the limits of the trade site, written when a search leaves and after each answer: a new launch shortens neither the 10 seconds between two searches nor a window. A file in doubt (the clock of the system set back, a file written by hand) is read on the safe side, a wait longer rather than shorter ([Trade site usage](docs/trade-site-usage.md)). |
+| `item-history.json` | The last 50 items copied, without their offers ([Item History](#item-history)), written every 30 seconds when they changed, and at the end. Named `item-history.loading.json` for the first 5 seconds of a launch, and `item-history.invalid.json` once set aside ([Error handling](#hotkey-window-and-clipboard)). In the folder of the log, but in `~/Library/Application Support/exile-market/` on macOS. |
 | `exile-market.lock` | Empty, locked while Exile Market runs, so that a second launch knows it ([Error handling](#hotkey-window-and-clipboard)). |
 | `exile-market.log` | What happened during the session: the start, the items copied by their class line, the lines whose stat isn't known, the errors, a crash. The one of the previous session is kept as `exile-market.previous.log`. Never the texts copied outside the game. In `~/.local/state/exile-market/` on Linux, `%LOCALAPPDATA%\exile-market\data\` on Windows, `~/Library/Logs/exile-market/` on macOS. |
 
-A file of the cache that can't be read, or of another version, is ignored; what can't be written ends with the application.
+A file of the cache or an item history that can't be read, or of another version, is ignored; what can't be written ends with the application.
 
 ## Error handling
 
@@ -899,9 +908,12 @@ A file of the cache that can't be read, or of another version, is ignored; what 
 
 | Situation | Behavior |
 |---|---|
-| The key of the hotkey is taken by another application | The empty window invites to copy with Ctrl + C, with under it, in the color of the warnings, "**Ctrl+D** is taken by another application." then "Choose another key in the settings."; the line of the hotkey in the settings says it too (owner, 2026-11-03). The other application is never named. It is known once the game is the active window, when the application tries to take the key, and the lines go away as soon as it gets it, or the hotkey is turned off. |
+| The key of the hotkey is taken by another application | The band of the warnings: "Ctrl+D is taken by another application. Choose another key in the settings." (owner, 2026-12-31: with a history kept, the empty window hardly shows). The invitation to copy shows Ctrl + C, without repeating it; the line of the hotkey in the settings says it too (owner, 2026-11-03). The other application is never named. It is known once the game is the active window, when the application tries to take the key, and both go away as soon as it gets it, or the hotkey is turned off. |
 | The window can't open | A dialog of the system says it, in the language of the settings, the application having nothing to draw in: the cause, what to do, then the error. Two causes the player can act on, no X11 display on Linux and no OpenGL 2.1; any other is to report on GitHub, with the path of the log. The terminal has the same text, and the log the whole error. Without a dialog tool on Linux, the terminal and the log only. An error once the window is open only goes to the log. |
 | Exile Market is launched while it already runs | The second launch says "Exile Market is already open." in a dialog of the system, with where its window may be, then quits (owner, 2026-11-20). It knows it by a lock on a file, which the system releases even after a crash ([Local files](#local-files)), and leaves the files of the first untouched, its log too. When the lock can't be taken for another reason, the application starts as usual: two Exile Market are worth more than none. |
+| The application crashes, or is killed, in the first seconds after a launch | The next launch starts without the item history, whose reading may be the cause: an application that no longer opens would be worse. The file is moved aside as `item-history.invalid.json`, next to it, for a bug report, and the log says it. The last item copied, still in the clipboard, isn't read again either. |
+| The item history can't be read (a file damaged or changed by hand) | The same: it is moved aside, and the history starts again. |
+| The item history can't be written (a full disk) | The log says it once, and each save tries again, every 30 seconds and at the end. |
 | The windows of the desktop can't be followed | Close with the game never acts, and the window over the game no longer closes with the game, until the next launch. The reason goes to the log once. |
 | The active window of the desktop can't be followed | The hotkey is heard in every window ([Price-check hotkey](#price-check-hotkey)), and the window over the game closes at a click outside it or with the game, no longer when another window becomes the active one. The reason goes to the log once. |
 | The clipboard can't be read (a Wayland desktop that forbids it) | The band "The clipboard can't be read.", which goes away by itself; the README helps (Troubleshooting). |

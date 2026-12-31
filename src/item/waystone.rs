@@ -1,6 +1,8 @@
 //! A waystone: its tier, written in its base type (`Waystone (Tier 12)`), and its properties,
 //! the bonuses of the map it opens (`Item Rarity: +11% (augmented)`).
 
+use serde::{Deserialize, Serialize};
+
 use super::Item;
 use super::labels::Labels;
 use crate::language::Language;
@@ -9,7 +11,7 @@ use crate::language::Language;
 pub const MAX_WAYSTONE_TIER: u32 = 16;
 
 /// A property of a waystone, a bonus of the map it opens.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum WaystoneProperty {
     /// The deaths the player can afford in the map.
     Revives,
