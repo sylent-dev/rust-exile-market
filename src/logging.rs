@@ -201,21 +201,14 @@ fn open_file() -> io::Result<LogFile> {
     })
 }
 
-/// The folder of the log: the state folder of the application on Linux,
-/// `~/Library/Logs/exile-market` on macOS, its local data folder on Windows, which has no state
-/// folder.
+/// The folder of the log: the state folder of the application ([`crate::files::state_directory`]),
+/// but `~/Library/Logs/exile-market` on macOS.
 fn log_directory() -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
         let home = BaseDirs::new()?.home_dir().to_path_buf();
         return Some(home.join("Library/Logs").join(crate::FOLDER_NAME));
     }
-    let directories = crate::files::project_directories()?;
-    Some(
-        directories
-            .state_dir()
-            .unwrap_or_else(|| directories.data_local_dir())
-            .to_path_buf(),
-    )
+    crate::files::state_directory()
 }
 
 /// What the log writes before the class of a window, which the bug report hides when the window

@@ -39,7 +39,7 @@ What comes next, in the order it is done, one version after the other, then what
   - [x] **26d5c, the search** (#398).
   - [x] **26d6, a currency unfolded in the market** (26d6a to 26d6e, #398).
   - [ ] **26d7, the history kept from one launch to the next** (its split accepted by the owner on 2026-12-31, a stop after each; one hand test, in 26d7b):
-    - [ ] **26d7a, the file**: (1) this split and its decisions in `specs.md`; (2) the price and the filters of an item written and read back; (3) the history to its file and back, a damaged file left out.
+    - [x] **26d7a, the file**: (1) this split and its decisions in `specs.md`; (2) the price and the filters of an item written and read back; (3) the history to its file and back, a damaged file left out.
     - [ ] **26d7b, the launch**: (1) the history read at the launch, saved every 30 seconds and at the end; (2) a launch that a kept item crashes, the next one without the history; (3) the README and the guide of both tabs.
     - [ ] **26d7c, the invitation once a history is kept**: (1) on the mock-up, the invitation to copy over the list at the launch, and the key taken by another application in the band of the warnings (owner, 2026-12-31: the empty window that tells both hardly shows any more); (2) `specs.md`, then the code; (3) the code review of the branch, its fixes, the pull request.
 - [ ] **26e, the market over the game** (Fable 5.2)

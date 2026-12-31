@@ -72,6 +72,12 @@ impl CurrencySnapshot {
         }
     }
 
+    /// The prices it holds: that of one unit, in Exalted Orbs, and those of its days.
+    pub(super) fn amounts(&self) -> Vec<f64> {
+        let days = self.past_days.iter().flatten().map(|day| day.orbs);
+        std::iter::once(self.one.each).chain(days).collect()
+    }
+
     /// The orb its price and its days are in.
     #[must_use]
     pub fn orb(&self) -> Orb {

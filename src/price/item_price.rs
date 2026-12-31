@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::currency_snapshot::CurrencySnapshot;
 use super::estimate::Estimate;
-use super::{Rates, Trend, UniquePrice, is_thinly_offered};
+use super::{Rates, Trend, UniquePrice, is_price, is_thinly_offered};
 
 /// The price of an item at one time.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -19,6 +19,28 @@ pub enum ItemPrice {
     Unique(UniqueSnapshot),
     /// Another item, from its similar offers.
     Estimated(Estimate),
+}
+
+impl ItemPrice {
+    /// Its rates and its amounts are prices ([`super::is_price`]): one read from a file may have
+    /// been changed by hand or damaged.
+    #[must_use]
+    pub fn is_sound(&self) -> bool {
+        let (rates, amounts) = match self {
+            Self::Currency { snapshot, .. } => (snapshot.rates(), snapshot.amounts()),
+            Self::Unique(unique) => (unique.rates, vec![unique.exalted]),
+            Self::Estimated(estimate) => (
+                estimate.rates,
+                vec![
+                    estimate.exalted,
+                    estimate.cheapest,
+                    estimate.dearest,
+                    estimate.page_median,
+                ],
+            ),
+        };
+        rates.are_sound() && amounts.into_iter().all(is_price)
+    }
 }
 
 /// The price of a unique at one time.

@@ -1,6 +1,6 @@
 //! The last items copied, remembered with the price of their copy, the filters the player set and
-//! their last offers, so that an item copied again comes back as the player left it. They are kept
-//! while the application runs, not from one launch to the next.
+//! their last offers, so that an item copied again comes back as the player left it; and, but for
+//! the offers, kept from one launch to the next ([`kept`]).
 
 use std::collections::VecDeque;
 use std::time::SystemTime;
@@ -10,6 +10,12 @@ use crate::item::{CopiedItem, Item, ParseError};
 use crate::offers_state::OffersState;
 use crate::price::item_price::ItemPrice;
 use crate::session::{ReadItem, Session};
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "read and written at the launch from step 26d7b")
+)]
+pub mod kept;
 
 /// The items remembered, those shown among them: one item more makes the oldest one forgotten.
 pub const REMEMBERED: usize = 50;

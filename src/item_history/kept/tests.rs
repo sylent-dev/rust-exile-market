@@ -1,0 +1,445 @@
+//! The items kept, read again by a session that knows nothing yet, as at a launch, and their file.
+
+use std::fs;
+use std::time::Duration;
+
+use serde_json::json;
+
+use super::*;
+use crate::files::TestDirectory;
+use crate::filters::{Filter, FilterKey, Half, Property, StatKey, Window};
+use crate::item::{Catalyst, Defence, ItemState, test_items};
+use crate::price::currency_snapshot::CurrencySnapshot;
+use crate::price::estimate::Estimate;
+use crate::price::fixtures::price_list_with_days;
+use crate::price::item_price::UniqueSnapshot;
+use crate::price::{Rates, Trend};
+use crate::trade::pseudo::Pseudo;
+
+const RATES: Rates = Rates {
+    chaos: 20.0,
+    divine: 400.0,
+};
+const ITEM_LEVEL: FilterKey = FilterKey::Property(Property::ItemLevel);
+const FIRST_LINE: FilterKey = FilterKey::Stat(StatKey {
+    modifier: 0,
+    line: 0,
+});
+
+/// The time `seconds` after a copy of 2025-10-25.
+fn at(seconds: u64) -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(1_761_400_000 + seconds)
+}
+
+/// The text of a ring named `name`, of one modifier.
+fn ring(name: &str) -> String {
+    format!(
+        "Item Class: Rings\nRarity: Rare\n{name}\nRuby Ring\n--------\nItem Level: 80\n--------\n\
+         {{ Prefix Modifier \"Hale\" (Tier: 1) }}\n+12(10-19) to maximum Life"
+    )
+}
+
+/// The history of the items copied as `texts`, one second after the other.
+fn history(texts: &[String]) -> ItemHistory {
+    let session = Session::new(None);
+    let mut history = ItemHistory::default();
+    for (text, seconds) in texts.iter().zip(0..) {
+        let copied = CopiedItem::from_text(text).expect("an item");
+        let read = history.show(&copied, at(seconds), &session);
+        assert_eq!(read, Ok(()));
+    }
+    history
+}
+
+/// The history of the next launch, before anything is known of the services.
+fn relaunched(history: &ItemHistory) -> ItemHistory {
+    ItemHistory::restore(history.to_keep(), &Session::new(None))
+}
+
+/// The last item copied.
+fn last(history: &mut ItemHistory) -> &mut HistoryItem {
+    history.items.front_mut().expect("an item")
+}
+
+/// The names of the items listed, the last one copied first.
+fn names(history: &ItemHistory) -> Vec<&str> {
+    let places = 0..history.len();
+    let items = places.filter_map(|place| history.item_at(place));
+    items.map(|item| item.item().title()).collect()
+}
+
+fn filter(minimum: &str, maximum: &str) -> Filter {
+    Filter {
+        checked: true,
+        minimum: minimum.to_owned(),
+        maximum: maximum.to_owned(),
+        bounds: None,
+    }
+}
+
+fn estimate(exalted: f64) -> ItemPrice {
+    ItemPrice::Estimated(Estimate {
+        exalted,
+        counted: 5,
+        cheapest: 20.0,
+        dearest: 45.5,
+        total: 120,
+        rates: RATES,
+        page_median: 60.0,
+        searched_catalyst: Some(Catalyst::Mana),
+    })
+}
+
+fn unique() -> ItemPrice {
+    ItemPrice::Unique(UniqueSnapshot {
+        exalted: 12.5,
+        offers: 40,
+        trend: Some(Trend {
+            change: -0.25,
+            days: 7,
+        }),
+        rates: RATES,
+    })
+}
+
+fn currency() -> ItemPrice {
+    let prices = price_list_with_days(&[("vaal", 8.0, &[Some(8.5), None, Some(4.0)])]);
+    ItemPrice::Currency {
+        id: "vaal".to_owned(),
+        snapshot: Box::new(CurrencySnapshot::of(&prices.currencies[0], &prices)),
+    }
+}
+
+#[test]
+fn an_item_comes_back_folded_with_its_filters_its_price_and_the_age_of_its_search() {
+    let mut history = history(&[ring("Doom Loop"), ring("Woe Loop")]);
+    let woe = last(&mut history);
+    woe.filters.set(ITEM_LEVEL, filter("75", ""));
+    woe.filters.set(FIRST_LINE, filter("11", ""));
+    woe.filters.toggle_state(ItemState::Corrupted);
+    woe.price = CopyPrice::Kept(estimate(30.0));
+    woe.offers = OffersState::Forgotten(at(60));
+
+    let mut back = relaunched(&history);
+
+    assert_eq!(names(&back), ["Woe Loop", "Doom Loop"]);
+    assert_eq!(back.place_in(Window::Main), None);
+    let woe = last(&mut back);
+    assert_eq!(woe.copied.text(), ring("Woe Loop"));
+    assert_eq!(woe.copied_at, at(1));
+    assert_eq!(woe.price, CopyPrice::Kept(estimate(30.0)));
+    assert_eq!(woe.offers, OffersState::Forgotten(at(60)));
+    let level = woe.filters.get(ITEM_LEVEL, || filter("80", ""));
+    assert_eq!(level, filter("75", ""));
+    let line = woe.filters.get(FIRST_LINE, || filter("12", ""));
+    assert_eq!(line, filter("11", ""));
+    assert!(woe.filters.is_lit(ItemState::Corrupted));
+}
+
+/// The next prices may come days later.
+#[test]
+fn a_price_not_settled_is_kept_as_it_is_and_an_item_without_any_waits_for_one() {
+    let mut history = history(&[ring("Doom Loop"), ring("Woe Loop")]);
+    last(&mut history).price = CopyPrice::Provisional(unique());
+
+    let back = relaunched(&history);
+
+    let prices: Vec<_> = back.items.iter().map(|item| &item.price).collect();
+    assert_eq!(prices, [&CopyPrice::Kept(unique()), &CopyPrice::Unknown]);
+}
+
+/// Only an estimate comes from the offers.
+#[test]
+fn the_age_of_a_search_comes_back_with_an_estimate_alone() {
+    let mut history = history(&[ring("Woe Loop")]);
+    last(&mut history).offers = OffersState::Forgotten(at(60));
+
+    for price in [
+        CopyPrice::Unknown,
+        CopyPrice::Kept(unique()),
+        CopyPrice::Kept(currency()),
+    ] {
+        last(&mut history).price = price;
+        let mut back = relaunched(&history);
+        assert_eq!(last(&mut back).offers, OffersState::Idle);
+    }
+}
+
+#[test]
+fn a_list_cleared_isnt_kept_unless_an_undo_brought_it_back() {
+    let mut history = history(&[ring("Doom Loop"), ring("Woe Loop")]);
+
+    history.clear();
+    assert_eq!(history.to_keep(), []);
+
+    history.undo_clear();
+    assert_eq!(names(&relaunched(&history)), ["Woe Loop", "Doom Loop"]);
+}
+
+/// A new version reads the lines of a hybrid joined, or the names of the trade site did.
+#[test]
+fn an_item_cut_otherwise_loses_the_filters_of_its_lines_and_its_estimate() {
+    let mut history = history(&[ring("Woe Loop")]);
+    let woe = last(&mut history);
+    woe.filters.set(ITEM_LEVEL, filter("75", ""));
+    woe.filters.set(FIRST_LINE, filter("11", ""));
+    woe.offers = OffersState::Forgotten(at(60));
+    let relaunched_with = |history: &mut ItemHistory, price: ItemPrice| {
+        last(history).price = CopyPrice::Kept(price);
+        let mut kept = history.to_keep();
+        assert_eq!(kept[0].shape, [1]);
+        kept[0].shape = vec![2];
+        ItemHistory::restore(kept, &Session::new(None))
+    };
+
+    let mut back = relaunched_with(&mut history, estimate(30.0));
+    let woe = last(&mut back);
+    assert_eq!(woe.price, CopyPrice::Unknown);
+    assert_eq!(woe.offers, OffersState::Idle);
+    let line = woe.filters.get(FIRST_LINE, || filter("12", ""));
+    assert_eq!(line, filter("12", ""));
+    let level = woe.filters.get(ITEM_LEVEL, || filter("80", ""));
+    assert_eq!(level, filter("75", ""));
+
+    // A price that doesn't come from its lines stays.
+    let mut back = relaunched_with(&mut history, unique());
+    assert_eq!(last(&mut back).price, CopyPrice::Kept(unique()));
+}
+
+/// The application quits, or the file is written, while the player types.
+#[test]
+fn a_number_half_typed_is_settled() {
+    let mut history = history(&[ring("Woe Loop")]);
+    let woe = last(&mut history);
+    woe.filters.set(ITEM_LEVEL, filter("-", "82."));
+    woe.filters.edit(Window::Main, ITEM_LEVEL, Half::Maximum);
+
+    let mut back = relaunched(&history);
+
+    let level = last(&mut back).filters.get(ITEM_LEVEL, || filter("80", ""));
+    assert_eq!(level, filter("", "82"));
+}
+
+/// A file changed by hand or damaged: the prices are divided by one another.
+#[test]
+fn a_price_that_isnt_one_is_forgotten() {
+    let mut history = history(&[ring("Woe Loop")]);
+    let mut comes_back = |price: ItemPrice| {
+        last(&mut history).price = CopyPrice::Kept(price);
+        relaunched(&history).items[0].price != CopyPrice::Unknown
+    };
+    let unique_with = |exalted, chaos| {
+        ItemPrice::Unique(UniqueSnapshot {
+            exalted,
+            offers: 40,
+            trend: None,
+            rates: Rates { chaos, ..RATES },
+        })
+    };
+
+    assert!(comes_back(currency()));
+    assert!(comes_back(unique_with(12.5, 20.0)));
+    assert!(!comes_back(unique_with(0.0, 20.0)));
+    assert!(!comes_back(unique_with(12.5, 0.0)));
+    assert!(comes_back(estimate(30.0)));
+    assert!(!comes_back(estimate(-1.0)));
+    let json = serde_json::to_string(&currency()).expect("a price written");
+    for (sound, broken) in [
+        (r#""each":8.0"#, r#""each":0.0"#),
+        (r#""orbs":4.0"#, r#""orbs":0.0"#),
+    ] {
+        assert_eq!(json.matches(sound).count(), 1, "{json}");
+        let price = serde_json::from_str(&json.replace(sound, broken)).expect("a price read");
+        assert!(!comes_back(price), "{broken}");
+    }
+}
+
+#[test]
+fn the_items_that_cant_be_read_any_more_are_left_out_and_fifty_kept() {
+    let texts: Vec<_> = (0..REMEMBERED)
+        .map(|n| ring(&format!("Loop {n}")))
+        .collect();
+    let mut kept = history(&texts).to_keep();
+    let broken = |text: &str| KeptItem {
+        text: text.to_owned(),
+        ..kept[0].clone()
+    };
+    let not_an_item = broken("a text");
+    let unreadable = broken("Item Class: Rings\nWoe Loop");
+    kept.insert(0, not_an_item);
+    kept.insert(1, unreadable);
+    kept.push(kept[2].clone());
+
+    let back = ItemHistory::restore(kept, &Session::new(None));
+
+    let newest_first: Vec<_> = (0..REMEMBERED).rev().map(|n| format!("Loop {n}")).collect();
+    assert_eq!(names(&back), newest_first);
+}
+
+/// The history of a launch, read from the file of `directory`.
+fn loaded(directory: &TestDirectory) -> Vec<KeptItem> {
+    HistoryFile::in_directory(Some(directory.0.clone())).load()
+}
+
+#[test]
+fn the_items_saved_are_those_of_the_next_launch() {
+    let directory = TestDirectory::new("item-history");
+    let mut history = history(&[ring("Doom Loop"), ring("Woe Loop")]);
+    last(&mut history).filters.set(ITEM_LEVEL, filter("75", ""));
+    last(&mut history).price = CopyPrice::Kept(currency());
+    let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
+    assert_eq!(file.load(), [], "the first launch");
+
+    file.save(history.to_keep());
+
+    assert_eq!(loaded(&directory), history.to_keep());
+}
+
+#[test]
+fn the_file_is_written_only_when_the_history_changed() {
+    let directory = TestDirectory::new("item-history-unchanged");
+    let path = directory.0.join(KEPT_FILE);
+    let mut history = history(&[ring("Woe Loop")]);
+    let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
+
+    file.save(Vec::new());
+    assert!(!path.exists(), "nothing copied yet");
+    file.save(history.to_keep());
+    fs::remove_file(&path).expect("a file written");
+    file.save(history.to_keep());
+    assert!(!path.exists(), "nothing changed");
+    last(&mut history).filters.set(ITEM_LEVEL, filter("75", ""));
+    file.save(history.to_keep());
+    assert!(path.exists(), "a filter changed");
+
+    // What a launch read is what the file holds.
+    let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
+    let kept = file.load();
+    fs::remove_file(&path).expect("a file written");
+    file.save(kept);
+    assert!(!path.exists(), "nothing changed since the launch");
+}
+
+#[test]
+fn a_file_of_another_version_or_unreadable_starts_the_history_again() {
+    let directory = TestDirectory::new("item-history-version");
+    fs::create_dir_all(&directory.0).expect("a folder");
+    for json in [
+        r#"{"version": 0, "value": []}"#,
+        "{",
+        r#"{"version": 1, "value": [{}]}"#,
+    ] {
+        fs::write(directory.0.join(KEPT_FILE), json).expect("a file");
+        assert_eq!(loaded(&directory), [], "{json}");
+    }
+}
+
+/// Another shape written is another [`VERSION`].
+#[test]
+fn the_file_of_this_version_has_this_shape() {
+    let kept = |text: &str, price, (key, minimum)| {
+        let mut filters = Filters::default();
+        filters.set(key, filter(minimum, ""));
+        KeptItem {
+            text: text.to_owned(),
+            copied_at: at(0),
+            price: Some(price),
+            searched: None,
+            filters,
+            shape: vec![1, 2],
+        }
+    };
+    let armour = FilterKey::Property(Property::Defence(Defence::Armour));
+    let mut ring = kept("a ring", estimate(30.0), (FIRST_LINE, "11"));
+    ring.searched = Some(at(60));
+    ring.filters.toggle_state(ItemState::Corrupted);
+    let items = [
+        kept(
+            "an orb",
+            currency(),
+            (FilterKey::Pseudo(Pseudo::Life), "40"),
+        ),
+        kept("a unique", unique(), (armour, "900")),
+        ring,
+    ];
+
+    let written = serde_json::to_value(&items).expect("items written");
+
+    let copied_at = json!({"secs_since_epoch": 1_761_400_000, "nanos_since_epoch": 0});
+    let rates = json!({"chaos": 20.0, "divine": 400.0});
+    let filter = |minimum| json!({"checked": true, "minimum": minimum, "maximum": ""});
+    let expected = json!([
+        {
+            "text": "an orb",
+            "copied_at": copied_at,
+            "price": {"Currency": {"id": "vaal", "snapshot": {
+                "one": {"each": 8.0, "count": 1, "own": null},
+                "orb": "Exalted",
+                "rates": rates,
+                "trend": {"change": 1.0, "days": 3},
+                "hourly_units": 10,
+                "today": 20815,
+                "past_days": [
+                    null, null, null, null,
+                    {"day": 20813, "orbs": 4.0, "units": 12},
+                    null,
+                ],
+            }}},
+            "searched": null,
+            "filters": {"changed": [[{"Pseudo": "Life"}, filter("40")]], "lit": []},
+            "shape": [1, 2],
+        },
+        {
+            "text": "a unique",
+            "copied_at": copied_at,
+            "price": {"Unique": {
+                "exalted": 12.5,
+                "offers": 40,
+                "trend": {"change": -0.25, "days": 7},
+                "rates": rates,
+            }},
+            "searched": null,
+            "filters": {
+                "changed": [[{"Property": {"Defence": "Armour"}}, filter("900")]],
+                "lit": [],
+            },
+            "shape": [1, 2],
+        },
+        {
+            "text": "a ring",
+            "copied_at": copied_at,
+            "price": {"Estimated": {
+                "exalted": 30.0,
+                "counted": 5,
+                "cheapest": 20.0,
+                "dearest": 45.5,
+                "total": 120,
+                "rates": rates,
+                "page_median": 60.0,
+                "searched_catalyst": "Mana",
+            }},
+            "searched": {"secs_since_epoch": 1_761_400_060, "nanos_since_epoch": 0},
+            "filters": {
+                "changed": [[{"Stat": {"modifier": 0, "line": 0}}, filter("11")]],
+                "lit": ["Corrupted"],
+            },
+            "shape": [1, 2],
+        },
+    ]);
+    assert_eq!(written, expected);
+    let read: Vec<KeptItem> = serde_json::from_value(written).expect("items read");
+    assert_eq!(read, items);
+}
+
+#[test]
+fn every_test_item_comes_back_with_its_text_and_its_lines() {
+    let texts: Vec<_> = test_items::texts().map(str::to_owned).collect();
+    for texts in texts.chunks(REMEMBERED) {
+        let kept = history(texts).to_keep();
+
+        let back = ItemHistory::restore(kept.clone(), &Session::new(None));
+
+        assert_eq!(back.to_keep(), kept);
+        assert_eq!(kept.len(), texts.len());
+    }
+}

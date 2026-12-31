@@ -335,6 +335,24 @@ impl Filters {
         *self = Self::default();
     }
 
+    /// The filters as the player set them, without the halves they are in: to keep them once they
+    /// left.
+    #[must_use]
+    pub fn not_edited(&self) -> Self {
+        Self {
+            edited: Edited::default(),
+            ..self.clone()
+        }
+    }
+
+    /// Settles both halves of every filter, as leaving them does.
+    pub fn settle_all(&mut self) {
+        for filter in self.changed.values_mut() {
+            filter.settle(Half::Minimum);
+            filter.settle(Half::Maximum);
+        }
+    }
+
     /// The player is in `half` of the range field of `key`, in `window`.
     pub fn edit(&mut self, window: Window, key: FilterKey, half: Half) {
         *self.edited.of(window) = Some((key, half));

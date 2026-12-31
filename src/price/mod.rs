@@ -66,6 +66,12 @@ pub struct Rates {
 }
 
 impl Rates {
+    /// Both are rates ([`is_price`]).
+    #[must_use]
+    pub fn are_sound(self) -> bool {
+        is_price(self.chaos) && is_price(self.divine)
+    }
+
     /// How many Exalted Orbs one `orb` is worth.
     #[must_use]
     pub fn exalted_per(self, orb: Orb) -> f64 {
@@ -259,9 +265,7 @@ impl PriceList {
             let mut days = price.history.iter().flat_map(History::prices);
             is_price(price.exalted) && days.all(|(_, day)| is_price(day.exalted))
         };
-        is_price(self.rates.chaos)
-            && is_price(self.rates.divine)
-            && uniques.chain(currencies).all(is_sound)
+        self.rates.are_sound() && uniques.chain(currencies).all(is_sound)
     }
 
     /// How long ago the price database gave them; none for prices dated in the future, e.g.
