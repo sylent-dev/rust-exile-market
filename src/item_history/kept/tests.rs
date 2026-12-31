@@ -1,6 +1,5 @@
 //! The items kept, read again by a session that knows nothing yet, as at a launch, and their file.
 
-use std::fs;
 use std::time::Duration;
 
 use serde_json::json;
@@ -339,12 +338,51 @@ fn the_file_is_written_only_when_the_history_changed() {
     file.save(history.to_keep());
     assert!(path.exists(), "a filter changed");
 
-    // What a launch read is what the file holds.
     let mut file = HistoryFile::in_directory(Some(directory.0.clone()));
     let kept = file.load();
-    fs::remove_file(&path).expect("a file written");
+    file.save(kept.clone());
+    fs::remove_file(&path).expect("a file with its name back");
     file.save(kept);
     assert!(!path.exists(), "nothing changed since the launch");
+}
+
+/// An item that a new version can't read without a crash would crash every launch.
+#[test]
+fn a_launch_that_fails_leaves_the_next_one_without_the_history() {
+    let directory = TestDirectory::new("item-history-failed");
+    let files = || {
+        let files = fs::read_dir(&directory.0).expect("a folder");
+        let mut names: Vec<_> = files
+            .map(|file| file.expect("a file").file_name().into_string())
+            .collect::<Result<_, _>>()
+            .expect("names");
+        names.sort();
+        names
+    };
+    let launch = || HistoryFile::in_directory(Some(directory.0.clone()));
+    let kept = history(&[ring("Woe Loop")]).to_keep();
+    launch().save(kept.clone());
+
+    let mut failed = launch();
+    assert_eq!(failed.load(), kept);
+    assert!(failed.is_loading());
+    assert_eq!(files(), [LOADING_FILE]);
+    drop(failed);
+
+    let mut next = launch();
+    assert_eq!(next.load(), KeptHistory::default());
+    assert!(!next.is_loading());
+    assert_eq!(files(), [INVALID_FILE]);
+    next.save(kept.clone());
+
+    // The ones after it keep the history as usual.
+    for _ in 0..2 {
+        let mut file = launch();
+        assert_eq!(file.load(), kept);
+        file.save(kept.clone());
+        assert!(!file.is_loading());
+        assert_eq!(files(), [INVALID_FILE, KEPT_FILE]);
+    }
 }
 
 #[test]

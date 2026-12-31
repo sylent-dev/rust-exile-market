@@ -1,8 +1,15 @@
 //! The item history kept in a file from one launch to the next (`item-history.json`): the text of
 //! each item, the time and the price of its copy, and its filters as the player set them. Not its
 //! offers, out of date by then, but for the age of the search that gave its estimate.
+//!
+//! An item that a new version can't read without a crash would crash every launch. The file has
+//! another name from the moment a launch reads it until the first save of that launch, a few seconds
+//! later: a launch that finds it under that name knows that the last one failed, and starts without
+//! it.
 
-use std::path::PathBuf;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
@@ -21,6 +28,10 @@ use crate::session::Session;
 const VERSION: u32 = 1;
 /// The file of the history in the state folder.
 const KEPT_FILE: &str = "item-history.json";
+/// The same file while a launch reads it ([`HistoryFile::load`]).
+const LOADING_FILE: &str = "item-history.loading.json";
+/// The same file once a launch that read it failed, for a bug report.
+const INVALID_FILE: &str = "item-history.invalid.json";
 /// The longest file read: 50 items of the longest text read (16 KB) weigh under 2 MB.
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
 
@@ -135,11 +146,9 @@ impl ItemHistory {
             items: restored.take(REMEMBERED).collect(),
             ..Self::default()
         };
-        if history.len() < count {
-            log::warn!(
-                "Item history: {} of the {count} items kept couldn't be read again",
-                count - history.len()
-            );
+        if count > 0 {
+            // Fewer when some can't be read any more.
+            log::info!("Item history: {} of {count} items kept", history.len());
         }
         history
     }
@@ -152,6 +161,8 @@ pub struct HistoryFile {
     directory: Option<PathBuf>,
     /// What the file holds, so that it is written only when the history changed.
     written: KeptHistory,
+    /// No save yet since the launch read the history: its file is [`LOADING_FILE`].
+    is_loading: bool,
 }
 
 impl HistoryFile {
@@ -170,17 +181,33 @@ impl HistoryFile {
         Self {
             directory,
             written: KeptHistory::default(),
+            is_loading: false,
         }
     }
 
-    /// The history the last launch kept; an empty one without a file, or for one that can't be
-    /// read.
+    /// The history the last launch kept; an empty one without a file, for one that can't be read,
+    /// or when the last launch failed with it. Its file has another name until [`Self::save`].
     #[must_use]
     pub fn load(&mut self) -> KeptHistory {
         let Some(directory) = &self.directory else {
             return KeptHistory::default();
         };
-        let path = directory.join(KEPT_FILE);
+        let (kept, loading) = (directory.join(KEPT_FILE), directory.join(LOADING_FILE));
+        let path = match fs::rename(&kept, &loading) {
+            Ok(()) => {
+                self.is_loading = true;
+                loading
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                set_failed_aside(directory);
+                return KeptHistory::default();
+            }
+            // Read where it is, without that guard.
+            Err(error) => {
+                log::warn!("The item history couldn't be renamed: {error}");
+                kept
+            }
+        };
         self.written = match files::read_versioned_json(&path, VERSION, MAX_BYTES) {
             Ok(kept) => kept.unwrap_or_default(),
             Err(error) => {
@@ -194,12 +221,25 @@ impl HistoryFile {
         self.written.clone()
     }
 
-    /// Keeps `history` for the next launch, when it changed. A failure is logged, and the file
-    /// written again at the next change: the history still shows in this session.
+    /// No save yet since the launch read the history: it may still fail with it.
+    #[must_use]
+    pub fn is_loading(&self) -> bool {
+        self.is_loading
+    }
+
+    /// Keeps `history` for the next launch, when it changed; the first time since the launch, which
+    /// didn't fail with it, the file takes its name back. A failure is logged, and the file written
+    /// again at the next change: the history still shows in this session.
     pub fn save(&mut self, mut history: KeptHistory) {
         let Some(directory) = &self.directory else {
             return;
         };
+        let kept = directory.join(KEPT_FILE);
+        if std::mem::take(&mut self.is_loading)
+            && let Err(error) = fs::rename(directory.join(LOADING_FILE), &kept)
+        {
+            log::warn!("The item history couldn't take its name back: {error}");
+        }
         // Cleared before the launch, and nothing copied since: the clipboard may still hold it.
         if history.last_copy.is_none() {
             history.last_copy.clone_from(&self.written.last_copy);
@@ -209,11 +249,21 @@ impl HistoryFile {
         }
         if let Err(error) = files::write_versioned_json(directory, KEPT_FILE, VERSION, &history) {
             log::warn!(
-                "The item history couldn't be saved in {}: {error}",
-                logging::without_home(directory).display()
+                "{} couldn't be saved: {error}",
+                logging::without_home(&kept).display()
             );
         }
         self.written = history;
+    }
+}
+
+/// Sets aside the file of `directory` that the last launch read without saving it again, if any.
+fn set_failed_aside(directory: &Path) {
+    if fs::rename(directory.join(LOADING_FILE), directory.join(INVALID_FILE)).is_ok() {
+        log::warn!(
+            "The last launch ended just after it read the item history: this one starts without \
+             it, set aside as {INVALID_FILE}"
+        );
     }
 }
 

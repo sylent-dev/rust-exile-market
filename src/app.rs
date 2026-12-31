@@ -39,6 +39,14 @@ use crate::ui::{
 };
 use crate::update::{Release, UpdateCheck};
 
+/// The time between two saves of the item history and of the place of the window, that of eframe by
+/// default.
+const SAVE_INTERVAL: Duration = Duration::from_secs(30);
+/// The time from the launch to the first save, which tells the next launch that this one didn't fail
+/// with the history: past the names and the prices of the cache, which the items are read again with
+/// in the first second.
+const FIRST_SAVE_AFTER: Duration = Duration::from_secs(5);
+
 /// What the window shows under the title bar.
 #[derive(Debug)]
 enum View {
@@ -479,6 +487,10 @@ impl App for ExileMarketApp {
     /// clicks of the components it draws.
     fn logic(&mut self, ctx: &Context, _frame: &mut Frame) {
         let now = Instant::now();
+        if self.history_file.is_loading() {
+            // eframe saves at a frame only.
+            ctx.request_repaint_after(FIRST_SAVE_AFTER);
+        }
         self.follow_the_game(ctx, now);
         if self
             .search
@@ -564,10 +576,18 @@ impl App for ExileMarketApp {
         self.forget_hidden_views(&ctx);
     }
 
-    /// Keeps the item history, when eframe keeps the place of the window: about every 30 seconds
-    /// while the window is drawn, and at the end.
+    /// Keeps the item history, when eframe keeps the place of the window: at the first frame after
+    /// [`Self::auto_save_interval`], and at the end.
     fn save(&mut self, _storage: &mut dyn Storage) {
         self.history_file.save(self.desk.history_to_keep());
+    }
+
+    fn auto_save_interval(&self) -> Duration {
+        if self.history_file.is_loading() {
+            FIRST_SAVE_AFTER
+        } else {
+            SAVE_INTERVAL
+        }
     }
 
     /// eframe only keeps the size and the position of the window: the state of the widgets
