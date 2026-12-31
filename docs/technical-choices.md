@@ -268,9 +268,9 @@ What the code of step 26e keeps from it:
 
 ## Item history (step 26d)
 
-**Choice.** A JSON file with a version (`files::write_versioned_json`), in the state folder of the application, that of the log on Linux and Windows, rather than in the cache; a file of another version is dropped whole; written from the `save` of eframe, every 30 seconds and at the end, on the thread of the window
+**Choice.** A JSON file with a version (`files::write_versioned_json`), in the state folder of the application, that of the log on Linux and Windows, rather than in the cache; a file of another version is dropped whole; written by the application, every 30 seconds in its `logic`, and at the end in the `save` of eframe, on the thread of the window
 
-**Reason.** The helper serves the other files already, and a copied text of many lines reads badly in the TOML of the settings. A cache is what can be downloaded again, and a history can't. The owner wants no conversion from one version to the next (2026-12-29): the patch notes tell when a version starts the history again. eframe already calls `save` at these times for the place of the window, so that no timer nor thread is needed: a crash loses the last 30 seconds. Reading it back takes no thread either: 83 items read in 27 ms in a release build (2026-12-31).
+**Reason.** The helper serves the other files already, and a copied text of many lines reads badly in the TOML of the settings. A cache is what can be downloaded again, and a history can't. The owner wants no conversion from one version to the next (2026-12-29): the patch notes tell when a version starts the history again. eframe calls `save` every 30 seconds too, but only after a frame drawn: with the window minimized and no other window drawn (started minimized, or on macOS), it never came, and the next launch took this one for a failed one (reproduced on eframe 0.38.1, 2026-12-31). `logic` always runs: a crash loses the last 30 seconds at most, for one frame every 30 seconds. Reading it back takes no thread either: 83 items read in 27 ms in a release build (2026-12-31).
 
 ## Log
 

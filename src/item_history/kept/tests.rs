@@ -1,6 +1,6 @@
 //! The items kept, read again by a session that knows nothing yet, as at a launch, and their file.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::json;
 
@@ -310,9 +310,88 @@ fn the_last_copy_cleared_is_known_until_another_one() {
     assert_eq!(loaded(&directory).last_copy, Some(ring("Doom Loop")));
 }
 
+/// The file of a launch, in `directory`.
+fn launch(directory: &TestDirectory) -> HistoryFile {
+    HistoryFile::in_directory(Some(directory.0.clone()))
+}
+
 /// The history of a launch, read from the file of `directory`.
 fn loaded(directory: &TestDirectory) -> KeptHistory {
-    HistoryFile::in_directory(Some(directory.0.clone())).load()
+    launch(directory).load()
+}
+
+/// The names of the files of `directory`, in order.
+fn files_of(directory: &TestDirectory) -> Vec<String> {
+    let files = fs::read_dir(&directory.0).expect("a folder");
+    let names = files.map(|file| file.expect("a file").file_name().into_string());
+    let mut names: Vec<_> = names.collect::<Result<_, _>>().expect("names");
+    names.sort();
+    names
+}
+
+#[test]
+fn the_history_is_saved_a_few_seconds_after_the_launch_then_every_half_minute() {
+    let directory = TestDirectory::new("item-history-schedule");
+    let first = history(&[ring("Woe Loop")]).to_keep();
+    let second = history(&[ring("Doom Loop"), ring("Woe Loop")]).to_keep();
+    launch(&directory).save(first.clone());
+    let mut file = launch(&directory);
+    let _ = file.load();
+    let start = Instant::now();
+    let mut save_after = |seconds, history: &KeptHistory| {
+        let now = start + Duration::from_secs(seconds);
+        file.save_when_due(now, || history.clone()).as_secs()
+    };
+
+    assert_eq!(save_after(0, &first), 5);
+    assert_eq!(save_after(4, &first), 1);
+    assert_eq!(files_of(&directory), [LOADING_FILE], "it may still fail");
+    assert_eq!(save_after(5, &first), 30);
+    assert_eq!(files_of(&directory), [KEPT_FILE]);
+
+    assert_eq!(save_after(34, &second), 1);
+    assert_eq!(loaded_copy(&directory), first);
+    // A frame late: the next one is counted from it.
+    assert_eq!(save_after(37, &second), 30);
+    assert_eq!(loaded_copy(&directory), second);
+}
+
+/// What the file of `directory` holds now, read without a launch.
+fn loaded_copy(directory: &TestDirectory) -> KeptHistory {
+    files::read_versioned_json(&directory.0.join(KEPT_FILE), VERSION, MAX_BYTES)
+        .expect("a file read")
+        .expect("a file of this version")
+}
+
+/// An antivirus may hold the file: the next launch would take this one for a failed one.
+#[test]
+fn a_history_whose_file_doesnt_take_its_name_back_is_written_again() {
+    let directory = TestDirectory::new("item-history-name-lost");
+    let kept = history(&[ring("Woe Loop")]).to_keep();
+    launch(&directory).save(kept.clone());
+    let mut file = launch(&directory);
+    let _ = file.load();
+    fs::remove_file(directory.0.join(LOADING_FILE)).expect("a file being read");
+
+    file.save(kept.clone());
+
+    assert_eq!(loaded(&directory), kept);
+}
+
+/// A full disk, then room again, and nothing copied in between.
+#[test]
+fn a_history_that_couldnt_be_written_is_written_by_the_next_save() {
+    let directory = TestDirectory::new("item-history-full-disk");
+    let in_the_way = directory.0.join(KEPT_FILE);
+    fs::create_dir_all(&in_the_way).expect("a folder in the way");
+    let kept = history(&[ring("Woe Loop")]).to_keep();
+    let mut file = launch(&directory);
+
+    file.save(kept.clone());
+    fs::remove_dir(&in_the_way).expect("the way free");
+    file.save(kept.clone());
+
+    assert_eq!(loaded(&directory), kept);
 }
 
 #[test]
@@ -354,56 +433,65 @@ fn the_file_is_written_only_when_the_history_changed() {
     assert!(!path.exists(), "nothing changed since the launch");
 }
 
-/// An item that a new version can't read without a crash would crash every launch.
+/// An item that a new version can't read without a crash would crash every launch: from the file, or
+/// from the clipboard, which may still hold the last one copied.
 #[test]
-fn a_launch_that_fails_leaves_the_next_one_without_the_history() {
+fn a_launch_that_fails_leaves_the_next_ones_without_the_history_but_for_its_last_copy() {
     let directory = TestDirectory::new("item-history-failed");
-    let files = || {
-        let files = fs::read_dir(&directory.0).expect("a folder");
-        let mut names: Vec<_> = files
-            .map(|file| file.expect("a file").file_name().into_string())
-            .collect::<Result<_, _>>()
-            .expect("names");
-        names.sort();
-        names
-    };
-    let launch = || HistoryFile::in_directory(Some(directory.0.clone()));
-    let kept = history(&[ring("Woe Loop")]).to_keep();
-    launch().save(kept.clone());
+    let kept = history(&[ring("Doom Loop"), ring("Woe Loop")]).to_keep();
+    launch(&directory).save(kept.clone());
 
-    let mut failed = launch();
+    let mut failed = launch(&directory);
     assert_eq!(failed.load(), kept);
-    assert!(failed.is_loading());
-    assert_eq!(files(), [LOADING_FILE]);
+    assert_eq!(files_of(&directory), [LOADING_FILE]);
     drop(failed);
 
-    let mut next = launch();
-    assert_eq!(next.load(), KeptHistory::default());
-    assert!(!next.is_loading());
-    assert_eq!(files(), [INVALID_FILE]);
-    next.save(kept.clone());
-
-    // The ones after it keep the history as usual.
+    let last_copy_alone = KeptHistory {
+        last_copy: Some(ring("Woe Loop")),
+        items: Vec::new(),
+    };
     for _ in 0..2 {
-        let mut file = launch();
+        let mut next = launch(&directory);
+        assert_eq!(next.load(), last_copy_alone);
+        next.save(KeptHistory::default());
+        assert_eq!(files_of(&directory), [INVALID_FILE, KEPT_FILE]);
+    }
+
+    // Those after the next copy keep the history as usual.
+    launch(&directory).save(kept.clone());
+    for _ in 0..2 {
+        let mut file = launch(&directory);
         assert_eq!(file.load(), kept);
         file.save(kept.clone());
-        assert!(!file.is_loading());
-        assert_eq!(files(), [INVALID_FILE, KEPT_FILE]);
+        assert_eq!(files_of(&directory), [INVALID_FILE, KEPT_FILE]);
     }
 }
 
 #[test]
-fn a_file_of_another_version_or_unreadable_starts_the_history_again() {
+fn a_file_of_another_version_starts_the_history_again() {
     let directory = TestDirectory::new("item-history-version");
     fs::create_dir_all(&directory.0).expect("a folder");
-    for json in [
-        r#"{"version": 0, "value": []}"#,
-        "{",
-        r#"{"version": 1, "value": [{}]}"#,
-    ] {
+    let json = r#"{"version": 0, "value": []}"#;
+    fs::write(directory.0.join(KEPT_FILE), json).expect("a file");
+
+    assert_eq!(loaded(&directory), KeptHistory::default());
+}
+
+/// The next copy would write over the items it may still hold.
+#[test]
+fn a_file_that_cant_be_read_is_set_aside() {
+    for json in ["{", r#"{"version": 1, "value": [{}]}"#] {
+        let directory = TestDirectory::new("item-history-unreadable");
+        fs::create_dir_all(&directory.0).expect("a folder");
         fs::write(directory.0.join(KEPT_FILE), json).expect("a file");
-        assert_eq!(loaded(&directory), KeptHistory::default(), "{json}");
+
+        let mut file = launch(&directory);
+        assert_eq!(file.load(), KeptHistory::default(), "{json}");
+        file.save(KeptHistory::default());
+
+        assert_eq!(files_of(&directory), [INVALID_FILE], "{json}");
+        let aside = fs::read_to_string(directory.0.join(INVALID_FILE)).expect("a file");
+        assert_eq!(aside, json);
     }
 }
 

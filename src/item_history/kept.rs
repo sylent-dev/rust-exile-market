@@ -5,12 +5,13 @@
 //! An item that a new version can't read without a crash would crash every launch. The file has
 //! another name from the moment a launch reads it until the first save of that launch, a few seconds
 //! later: a launch that finds it under that name knows that the last one failed, and starts without
-//! it.
+//! it. The application saves by itself ([`HistoryFile::save_when_due`]): eframe waits for a frame
+//! drawn, and a launch minimized all along would pass for a failed one.
 
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
@@ -30,10 +31,16 @@ const VERSION: u32 = 1;
 const KEPT_FILE: &str = "item-history.json";
 /// The same file while a launch reads it ([`HistoryFile::load`]).
 const LOADING_FILE: &str = "item-history.loading.json";
-/// The same file once a launch that read it failed, for a bug report.
+/// The same file once a launch that read it failed, or when it can't be read, for a bug report.
 const INVALID_FILE: &str = "item-history.invalid.json";
 /// The longest file read: 50 items of the longest text read (16 KB) weigh under 2 MB.
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
+/// The time from the first frame to the first save, which tells the next launch that this one didn't
+/// fail with the history: past the names and the prices of the cache, which the items are read again
+/// with in the first second.
+const FIRST_SAVE_AFTER: Duration = Duration::from_secs(5);
+/// The time between two saves.
+const SAVE_INTERVAL: Duration = Duration::from_secs(30);
 
 /// The history as the file keeps it.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -152,15 +159,29 @@ impl ItemHistory {
     }
 }
 
+/// What the file under its own name, [`KEPT_FILE`], holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FileState {
+    /// The last history read or written; no file for an empty one.
+    UpToDate,
+    /// Nothing until the first save: a launch read it, and it is [`LOADING_FILE`].
+    Loading,
+    /// Something else than the last history: the next save writes it, changed or not.
+    OutOfDate,
+    /// The same, once a write failed, as the log said: it isn't told again at each save.
+    Failing,
+}
+
 /// The file of the item history.
 #[derive(Debug)]
 pub struct HistoryFile {
     /// `None` without a state folder: each launch then starts without a history.
     directory: Option<PathBuf>,
-    /// What the file holds, so that it is written only when the history changed.
-    written: KeptHistory,
-    /// No save yet since the launch read the history: its file is [`LOADING_FILE`].
-    is_loading: bool,
+    /// The last history read or written, so that the file is written only when it changed.
+    last: KeptHistory,
+    state: FileState,
+    /// When the next save is due; none before the first frame.
+    next_save: Option<Instant>,
 }
 
 impl HistoryFile {
@@ -178,91 +199,140 @@ impl HistoryFile {
     fn in_directory(directory: Option<PathBuf>) -> Self {
         Self {
             directory,
-            written: KeptHistory::default(),
-            is_loading: false,
+            last: KeptHistory::default(),
+            state: FileState::UpToDate,
+            next_save: None,
         }
     }
 
-    /// The history the last launch kept; an empty one without a file, for one that can't be read,
-    /// or when the last launch failed with it. Its file has another name until [`Self::save`].
+    /// The history the last launch kept; an empty one without a file, or for one that can't be read,
+    /// set aside; its last copy alone when the last launch failed with it. Its file has another name
+    /// until the first save.
     #[must_use]
     pub fn load(&mut self) -> KeptHistory {
-        let Some(directory) = &self.directory else {
-            return KeptHistory::default();
-        };
-        let (kept, loading) = (directory.join(KEPT_FILE), directory.join(LOADING_FILE));
-        let path = match fs::rename(&kept, &loading) {
-            Ok(()) => {
-                self.is_loading = true;
-                loading
-            }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                set_failed_aside(directory);
-                return KeptHistory::default();
-            }
-            // Read where it is, without that guard.
-            Err(error) => {
-                log::warn!("The item history couldn't be renamed: {error}");
-                kept
-            }
-        };
-        self.written = match files::read_versioned_json(&path, VERSION, MAX_BYTES) {
-            Ok(kept) => kept.unwrap_or_default(),
-            Err(error) => {
-                log::warn!(
-                    "{} can't be read, the item history starts again: {error}",
-                    logging::without_home(&path).display()
-                );
-                KeptHistory::default()
-            }
-        };
-        self.written.clone()
+        if let Some(directory) = &self.directory {
+            (self.last, self.state) = load_from(directory);
+        }
+        self.last.clone()
     }
 
-    /// No save yet since the launch read the history: it may still fail with it.
-    #[must_use]
-    pub fn is_loading(&self) -> bool {
-        self.is_loading
+    /// Saves the `history` of now when a save is due at `now`: [`FIRST_SAVE_AFTER`] the first call,
+    /// then every [`SAVE_INTERVAL`]. The time left before the next one.
+    pub fn save_when_due(
+        &mut self,
+        now: Instant,
+        history: impl FnOnce() -> KeptHistory,
+    ) -> Duration {
+        let mut due = *self.next_save.get_or_insert(now + FIRST_SAVE_AFTER);
+        if now >= due {
+            self.save(history());
+            due = now + SAVE_INTERVAL;
+            self.next_save = Some(due);
+        }
+        due.duration_since(now)
     }
 
     /// Keeps `history` for the next launch, when it changed; the first time since the launch, which
-    /// didn't fail with it, the file takes its name back. A failure is logged, and the file written
-    /// again at the next change: the history still shows in this session.
+    /// didn't fail with it, the file takes its name back. After a failure, which is logged, the next
+    /// save writes it, changed or not.
     pub fn save(&mut self, mut history: KeptHistory) {
         let Some(directory) = &self.directory else {
             return;
         };
         let kept = directory.join(KEPT_FILE);
-        if std::mem::take(&mut self.is_loading)
-            && let Err(error) = fs::rename(directory.join(LOADING_FILE), &kept)
-        {
-            log::warn!("The item history couldn't take its name back: {error}");
+        if self.state == FileState::Loading {
+            self.state = match fs::rename(directory.join(LOADING_FILE), &kept) {
+                Ok(()) => FileState::UpToDate,
+                Err(error) => {
+                    log::warn!("The item history couldn't take its name back: {error}");
+                    FileState::OutOfDate
+                }
+            };
         }
         // Cleared before the launch, and nothing copied since: the clipboard may still hold it.
         if history.last_copy.is_none() {
-            history.last_copy.clone_from(&self.written.last_copy);
+            history.last_copy.clone_from(&self.last.last_copy);
         }
-        if history == self.written {
+        if self.state == FileState::UpToDate && history == self.last {
             return;
         }
-        if let Err(error) = files::write_versioned_json(directory, KEPT_FILE, VERSION, &history) {
-            log::warn!(
-                "{} couldn't be saved: {error}",
-                logging::without_home(&kept).display()
-            );
-        }
-        self.written = history;
+        self.state = match files::write_versioned_json(directory, KEPT_FILE, VERSION, &history) {
+            Ok(()) => FileState::UpToDate,
+            Err(error) => {
+                if self.state != FileState::Failing {
+                    log::warn!(
+                        "{} couldn't be saved: {error}",
+                        logging::without_home(&kept).display()
+                    );
+                }
+                FileState::Failing
+            }
+        };
+        self.last = history;
     }
 }
 
-/// Sets aside the file of `directory` that the last launch read without saving it again, if any.
-fn set_failed_aside(directory: &Path) {
-    if fs::rename(directory.join(LOADING_FILE), directory.join(INVALID_FILE)).is_ok() {
-        log::warn!(
-            "The last launch ended just after it read the item history: this one starts without \
-             it, set aside as {INVALID_FILE}"
-        );
+/// The history of the file of `directory` for a launch, and what the file holds from then on.
+fn load_from(directory: &Path) -> (KeptHistory, FileState) {
+    let (kept, loading) = (directory.join(KEPT_FILE), directory.join(LOADING_FILE));
+    let (path, state) = match fs::rename(&kept, &loading) {
+        Ok(()) => (loading, FileState::Loading),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return after_a_failed_launch(directory);
+        }
+        // Read where it is, without that guard.
+        Err(error) => {
+            log::warn!("The item history couldn't be renamed: {error}");
+            (kept, FileState::UpToDate)
+        }
+    };
+    match read(&path) {
+        Ok(history) => (history, state),
+        Err(error) => {
+            log::warn!(
+                "{} can't be read, the item history starts again: {error}",
+                logging::without_home(&path).display()
+            );
+            // The next copy would write over the items it may still hold.
+            if let Err(error) = set_aside(&path, directory) {
+                log::warn!("It couldn't be set aside as {INVALID_FILE}: {error}");
+            }
+            (KeptHistory::default(), FileState::UpToDate)
+        }
     }
+}
+
+/// The history of a launch that finds none under its name in `directory`: when the last launch read
+/// it and never saved it again, it is set aside. Its last copy alone is kept, so that the clipboard,
+/// which may still hold it, doesn't have the item that failed read again.
+fn after_a_failed_launch(directory: &Path) -> (KeptHistory, FileState) {
+    let nothing = (KeptHistory::default(), FileState::UpToDate);
+    if set_aside(&directory.join(LOADING_FILE), directory).is_err() {
+        return nothing;
+    }
+    log::warn!(
+        "The last launch ended just after it read the item history: this one starts without it, \
+         set aside as {INVALID_FILE}"
+    );
+    let Ok(failed) = read(&directory.join(INVALID_FILE)) else {
+        return nothing;
+    };
+    let last_copy_alone = KeptHistory {
+        last_copy: failed.last_copy,
+        items: Vec::new(),
+    };
+    (last_copy_alone, FileState::OutOfDate)
+}
+
+/// The history of the file at `path`; an empty one without a file, or for one of another version.
+fn read(path: &Path) -> io::Result<KeptHistory> {
+    let history = files::read_versioned_json(path, VERSION, MAX_BYTES)?;
+    Ok(history.unwrap_or_default())
+}
+
+/// Gives the file at `path` the name [`INVALID_FILE`], in `directory`.
+fn set_aside(path: &Path, directory: &Path) -> io::Result<()> {
+    fs::rename(path, directory.join(INVALID_FILE))
 }
 
 #[cfg(test)]
