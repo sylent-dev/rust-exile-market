@@ -180,7 +180,7 @@ On Linux and Windows. None on macOS, on standby: the game has a client there sin
 
 - **Only the texts that look like an item** are read: they start with the item class line of the game, in English or in French (`Item Class: `), and aren't longer than any item (16 KB or 300 lines). Any other copied text, a whisper copied by the application among them, leaves the last item shown.
 - **The same item copied again** after another text shows again, with the latest known price. Copied twice in a row with Ctrl+C, it leaves the same text in the clipboard, and the window as it is.
-- **The last 50 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; one item more makes the oldest one forgotten. Until step 26d7, they are kept while the application runs, not from one launch to the next ([Item History](#item-history)).
+- **The last 50 items copied are remembered**, known by their exact copied text, with their filters as the player set them ([Stat filters](#stat-filters)) and their last offers ([Offers block](#offers-block)), with Ctrl+C as with Ctrl+D, in both windows. One of them copied again comes back as the player left it, with the latest known price, and goes back to the first place; one item more makes the oldest one forgotten. They are kept from one launch to the next, but for their offers ([Item History](#item-history)).
 
 #### What is read from the copy
 
@@ -234,6 +234,10 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **The uniques an unidentified item can be** (owner, 2026-12-30) have the latest known prices: none of them is its price.
   - **Another league chosen** prices the open item again; the others keep the price of their copy, without a word on their league (owner, 2026-12-30).
 - **Kept from one launch to the next** (owner, 2026-12-29): the text copied, the time of the copy, the filters and the last estimate, never without its filters; the price of the copy too, with the days and the volume of a currency. Not the offers, out of date by then.
+  - **At the launch** (owner, 2026-12-31), every item is folded: the last one open would fill the window with a price of the day before.
+  - **A price that would still give way to the next ones** is kept as it is (owner, 2026-12-31): they may come days later. An item without any takes the first one known.
+  - **A list cleared** stays cleared, without its Undo (owner, 2026-12-31).
+  - **An item whose lines are cut otherwise at the launch** (a new version of the application, or an item of the in-game trade read before the names of the trade site arrive) loses the filters of its lines, and its estimate with them.
 - **A price of low reliability** is gray on the row of an item too (owner, 2026-12-30): a unique or an estimate on fewer than 5 offers, in the words of the [price block](#price-block) in the tooltip.
 - **An item copied** brings this tab back, at the first place and open, with its blocks: the item, the price, the offers.
 - **An older item opened** keeps its place in the list: a new copy alone brings it to the first one.
@@ -866,7 +870,7 @@ The preview shows what the report carries, exactly as it will be sent:
 
 ## Local files
 
-The settings and the window are in the configuration directory of the user (`~/.config/exile-market/` on Linux, `%APPDATA%\exile-market\config\` on Windows), the others, but the log, in the cache directory.
+The settings and the window are in the configuration directory of the user (`~/.config/exile-market/` on Linux, `%APPDATA%\exile-market\config\` on Windows), the others, but the log and the item history, in the cache directory.
 
 | File | Content |
 |---|---|
@@ -877,10 +881,11 @@ The settings and the window are in the configuration directory of the user (`~/.
 | `trade-refusal.json` | The end of the wait the trade site asked for by refusing a request (HTTP 429 or 403), read at the launch and again before each request: neither a new launch nor a second Exile Market shortens it. A wait of more than a day, which no refusal asks, is ignored. |
 | `item-names-wait.json` | The same for a refused download of the item names, an hour at least, which the searches don't wait for. |
 | `trade-limits.json` | What the application knows of the limits of the trade site, written when a search leaves and after each answer: a new launch shortens neither the 10 seconds between two searches nor a window. A file in doubt (the clock of the system set back, a file written by hand) is read on the safe side, a wait longer rather than shorter ([Trade site usage](docs/trade-site-usage.md)). |
+| `item-history.json` | The last 50 items copied, without their offers ([Item History](#item-history)), written every 30 seconds when they changed, and at the end. In the folder of the log, but in `~/Library/Application Support/exile-market/` on macOS. |
 | `exile-market.lock` | Empty, locked while Exile Market runs, so that a second launch knows it ([Error handling](#hotkey-window-and-clipboard)). |
 | `exile-market.log` | What happened during the session: the start, the items copied by their class line, the lines whose stat isn't known, the errors, a crash. The one of the previous session is kept as `exile-market.previous.log`. Never the texts copied outside the game. In `~/.local/state/exile-market/` on Linux, `%LOCALAPPDATA%\exile-market\data\` on Windows, `~/Library/Logs/exile-market/` on macOS. |
 
-A file of the cache that can't be read, or of another version, is ignored; what can't be written ends with the application.
+A file of the cache or an item history that can't be read, or of another version, is ignored; what can't be written ends with the application.
 
 ## Error handling
 
