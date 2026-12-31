@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use egui::{Context, Modifiers, vec2};
 
 use super::*;
@@ -122,7 +124,7 @@ fn a_frame_tells_the_turn_of_the_wheel_and_nothing_else_as_one() {
 #[test]
 fn esc_is_taken_from_the_game_only_while_the_window_is_pinned_and_the_keyboard_the_games() {
     assert!(takes_escape(true, false, false));
-    // Opened or entered, Esc is the game's.
+    // Not pinned, Esc is the game's.
     assert!(!takes_escape(false, false, false));
     // A field edited: Esc leaves it, in the window.
     assert!(!takes_escape(true, true, false));
@@ -197,13 +199,14 @@ fn opened_by_the_hotkey(now: Instant) -> Overlay {
 }
 
 /// The window opened by the hotkey, drawn once with the item before, `height_before` points
-/// high, its own item `height` points high; then what the pointer did, `event`.
+/// high, its own item `height` points high; then a second after what the pointer did, `event`.
 fn after_its_first_frame(height_before: f32, height: f32, event: PointerEvent) -> Overlay {
     let now = Instant::now();
     let mut overlay = opened_by_the_hotkey(now);
     let drawn = place(overlay.shown(), Some(height_before), 1.0);
     let next = place(overlay.shown(), Some(height), 1.0);
     overlay.pointer_told(event, judged_at(event, drawn, next), now);
+    overlay.close_once_left(now + Duration::from_secs(1));
     overlay
 }
 

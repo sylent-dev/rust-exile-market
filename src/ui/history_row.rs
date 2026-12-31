@@ -4,13 +4,13 @@
 
 use std::time::Duration;
 
-use egui::{CursorIcon, Rect, Role, Sense, Ui, WidgetInfo};
+use egui::{Rect, Ui};
 
 use super::currency_block::{self, Priced};
-use super::game_colors;
+use super::list_row::{ListRow, RowState};
 use super::theme::{color, text};
 use super::title_row::{TitleEnd, TitlePrice, TitleRow, TitleWorth};
-use super::{until_next_minute, widgets};
+use super::{game_colors, until_next_minute};
 use crate::i18n::{Message, Translator};
 use crate::item::{Item, ItemState};
 use crate::price::item_price::ItemPrice;
@@ -33,14 +33,6 @@ pub enum RowPrice<'a> {
     NoPriceYet,
 }
 
-/// How a row is drawn: folded, its ground one of two, one row in two, or over the blocks of its
-/// item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RowState {
-    Folded { is_even: bool },
-    Open,
-}
-
 /// The row of an item copied.
 pub struct HistoryRow<'a> {
     pub item: &'a Item,
@@ -57,40 +49,13 @@ impl HistoryRow<'_> {
     /// Draws the row across `rect`; whether the player clicked it, to open its item or fold it.
     pub fn show(&self, ui: &Ui, rect: Rect, state: RowState) -> bool {
         let title = self.title(state);
-        let response = ui
-            .interact(rect, ui.scope_id().with("row"), Sense::click())
-            .on_hover_cursor(CursorIcon::PointingHand);
-        let fill = match state {
-            _ if widgets::is_hovered_or_focused(&response) => color::CONTROL_LINE,
-            RowState::Folded { is_even: true } => color::ROW_ALT,
-            RowState::Folded { is_even: false } => color::BAND_B,
-            RowState::Open => color::CONTROL_LINE,
-        };
-        let painted = title.paint(ui, rect, fill);
+        let mut row = ListRow::sense(ui, rect, state);
+        let painted = title.paint(ui, rect, row.fill());
         ui.ctx().request_repaint_after(until_next_minute(self.age));
-        let is_open = state == RowState::Open;
-        let mut is_over_orb = false;
-        if let (true, Some((room, orb)), Some(priced)) =
-            (is_open, painted.price, self.priced_currency())
-        {
-            priced.orb_tooltip(ui, room, orb);
-            is_over_orb = ui.rect_contains_pointer(room);
-        }
-        let untold = self.untold(state, painted.cut_lines);
-        let response = if untold.is_empty() || is_over_orb {
-            response
-        } else {
-            response.on_hover_text(untold.join("\n"))
-        };
-        response.widget_info(|| {
-            WidgetInfo::selected(
-                Role::DisclosureTriangle,
-                true,
-                is_open,
-                title.spoken(self.i18n),
-            )
-        });
-        response.clicked()
+        row.orb_tooltip(ui, self.priced_currency().as_ref(), painted.price);
+        row.end(&self.untold(state, painted.cut_lines), || {
+            title.spoken(self.i18n)
+        })
     }
 
     /// What the row in this `state` doesn't tell, for its tooltip: the whole text of its lines cut,
@@ -108,9 +73,7 @@ impl HistoryRow<'_> {
         };
         let i18n = self.i18n;
         match price {
-            ItemPrice::Currency { snapshot, .. } => snapshot
-                .is_thin()
-                .then(|| i18n.low_reliability_exchanged(snapshot.hourly_units())),
+            ItemPrice::Currency { snapshot, .. } => currency_block::low_reliability(snapshot, i18n),
             ItemPrice::Unique(unique) => unique
                 .is_thin()
                 .then(|| i18n.low_reliability_offers(unique.offers)),

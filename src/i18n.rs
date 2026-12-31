@@ -25,6 +25,7 @@ mod window;
 
 pub use ids::{DOWNLOAD_QUOTE_COUNT, Message};
 pub use item::{NumberTag, Requirement};
+pub use market::categories;
 pub use offers::Linked;
 pub use prices::WrittenRange;
 

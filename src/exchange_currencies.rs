@@ -102,7 +102,6 @@ pub fn known(id: &str) -> bool {
 }
 
 /// The items the application knows, by id, the waystones among them.
-#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 pub fn all() -> impl Iterator<Item = &'static ExchangeCurrency> {
     CURRENCIES.values()
 }

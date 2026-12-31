@@ -92,7 +92,7 @@ The single source of truth of the interface is the mock-up [docs/mockups/narrow-
 - **The icons of the offers move under the pointer**, in about 0.2 s with a slight overshoot: search grows by 15 %, refresh by 12 % with a quarter turn, the chevron of more offers slides down by 2 px.
 - **The buttons at the bottom of the tooltip of an offer** (owner, 2026-11-28): their label grows by 4 %, without a change of shade; the bolt of an offer of instant buyout lights up while **Check on trade** is under the pointer.
 - **What slides**, the mark under the tab of the settings and the white pill of the log in the bug report, takes 0.22 s and slows down at its end, without an overshoot (owner, 2026-11-04).
-- **A category of the market opens** in 0.46 s, its title first, then its rows one after the other, and the bars of a currency rise in 0.3 s, both slowing down at their end (owner, 2026-12-29).
+- **A category of the market opens** in 0.46 s, its title first, then its rows one after the other, while the one left folds in 0.15 s, and the bars of a currency rise in 0.3 s, both slowing down at their end (owner, 2026-12-29).
 - **The veil over the game** shows and goes at once: a fade would draw its window several times (owner, 2026-12-20).
 - **The keyboard focus** has no design of its own, the default of the toolkit is kept.
 
@@ -188,10 +188,10 @@ On Linux and Windows. None on macOS, on standby: the game has a client there sin
 
 ### Window layout
 
-From the top: the title bar, the band of the warnings when there are any, the item, the price and the offers in one column, and the status bar. The wider layouts are step 25 of the [roadmap](roadmap.md).
+From the top: the title bar, the band of the warnings when there are any, the band of the tabs, the content of the one shown in one column, and the status bar. The wider layouts are step 25 of the [roadmap](roadmap.md).
 
 - **Title bar**, in place of the one of the system: the emblem, the league block, then on the right the icons Report a bug, Settings, Minimize and Close. No Maximize, which a narrow window doesn't need. Its empty space moves the window, whose edges still resize it.
-  - **The emblem** goes back to the item from any screen, like the logo of a site to its home page, and closes the list of the leagues. Its tooltip: "Home".
+  - **The emblem** goes back to the tabs from any screen, like the logo of a site to its home page, and closes the list of the leagues. Its tooltip: "Home".
   - **The gear** opens and closes the [settings](#settings), **the bug** the [bug report](#bug-report).
 - **League block**: the name of the league on the color of its mode, blue for softcore, red for hardcore, the only sign of the mode on screen. Its tooltip says it: "Softcore · Change the league".
   - **The names**: a hardcore league goes without its "HC " prefix, and both permanent leagues read "Standard".
@@ -210,13 +210,13 @@ From the top: the title bar, the band of the warnings when there are any, the it
 
 ### Item History and Market
 
-The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Built in v0.7.0 ([roadmap](roadmap.md)): until the market comes with the tabs, the main window shows the item history alone. The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
+The main window has two tabs (owner, 2026-12-28), in the style of those of the settings; the window over the game has none. Item History is the one shown at the launch (owner, 2026-12-30). The approved [mock-up](docs/mockups/narrow-styles.html) is the reference of their look.
 
 #### What both tabs share
 
 - **A row unfolds in place** at a click anywhere on it, and folds at the next one. Opening one folds the one that was open. The open one stays lit, in the gray of the hover, and a dark gap closes what it unfolds.
 - **No chevron on a row** (owner, 2026-12-28): the pointer over it tells that it opens. The title of a category alone has one, to the side while folded, down once unfolded.
-- **The title of what is open** (an item, a category) stays at the top while its content scrolls, so that it folds from anywhere.
+- **The title of what is open** (an item, a category, a currency under the title of its category) stays at the top while its content scrolls, so that it folds from anywhere.
 - **The same columns**: the name, the price, then a weak detail (the age of the copy, the change of the price). The backgrounds alternate from the first row.
 - **A price is never written twice**: an item open shows it in its block, no longer on its row.
 - **Every row is in the list**, scrolled with the wheel: the double chevron is kept for the offers, where it asks the trade site for more (owner, 2026-12-29).
@@ -250,10 +250,11 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
 #### Market
 
 - **From the top**: the search, **Popular**, then the categories of the currency exchange of the game, each with the number of its currencies. They aren't always the groups of the trade site: Omen of Light is of Abyss, not of Ritual. Popular alone is open at the opening; one category is open at a time.
+- **Without the prices of the league yet** (owner, 2026-12-30), their download shows in place of the list, or "Prices unavailable, retrying…", as in [the market over the game](#the-market-over-the-game).
 - **Popular** holds the Divine, the Chaos and the Exalted Orbs, which stay in their category too. Its ground is slightly orange, since it isn't a category of the game (owner, 2026-12-29).
 - **The categories**: Currency, the most looked at, then the others from A to Z in the language of the player (owner, 2026-12-29): Abyss, Atziri's Temple, Breach, Conquerors, Delirium, Essences, Expedition (with Verisium), Fragments, Idols, Lineage Gems, Ritual, Runes, Soul Cores and Uncut Gems.
-- **The title of a category**: its name on one gray out of two, into which fades a band of the art of its mechanic, on the right ([Images](docs/images.md)).
-- **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked (owner, 2026-12-29).
+- **The title of a category**: its name, the number of its currencies and its chevron, on one gray out of two, without any image (owner, 2026-12-30: the two grays are enough).
+- **A category opened** goes up under the search, wherever it was, and its rows rise after it, so that the prices are always found at the same place; folded, it goes back to where it was clicked, as near as the list allows (owner, 2026-12-29).
 - **A category open** shows its currencies from the most exchanged, without a sort menu: the units exchanged in the last hour, at the median price of the last 7 days, so that one wrong price moves no row (owner, 2026-12-29). The rows keep their place when the prices refresh, until it is opened again, so that none moves under a click (owner, 2026-12-29); the results of a search too, until the text changes (owner, 2026-12-30).
 - **The search**, "Search a currency or a category", a flat band as wide as the window, looks in every category, and its results take the place of the list. It finds a name whatever the accents, the case and the punctuation ("jewellers" finds the Jeweller's Orbs), but two words that a hyphen or a French apostrophe separates are typed apart: "uul netol", not "uulnetol".
   - **Their order**: the names that start with the text typed, then those with a word that does, then the others, a name found in the other language among them, each from the most exchanged.
@@ -265,6 +266,9 @@ The main window has two tabs (owner, 2026-12-28), in the style of those of the s
   - **under the bars**, the price of the first day on the left, "Dec 22: 509 div", that of the bar under the pointer in its place, and the last date on the right. Dates, never "7 days ago" nor "now": the history keeps them for days.
   - **on the right**, "Also worth", its price in the other orbs, from a hundredth of one, and "Exchanged", the units exchanged in the last hour, "180/h", the same in every language, or, in its place, on the day of the bar under the pointer, "4.4K": the days are downloaded with the prices, where the last 24 to 72 hours would take a request for each currency.
   - **at the bottom**, the search of the offers, as under an item, whose offers come there, without **Check on trade** (owner, 2026-12-29): they give a look at the prices asked before going to Ange, whose currency exchange sells at once in the game, where the trade site takes many more steps.
+  - **Its offers are kept** (owner, 2026-12-30) when it folds, until another league or the end of the session: each search counts in the limits of the trade site, and their age is told. An answer goes to the currency that asked, even folded since, and a search that failed is forgotten, as for [an item copied again](#no-offer-and-items-copied-again).
+  - **A lineage gem** (owner, 2026-12-30) is searched there as the other currencies, from half its price: its offers have neither tooltip nor suspicious ones, both compared with an item copied.
+  - **Another category opened, or another text searched**, folds it.
 
 ### Window over the game
 
@@ -311,13 +315,12 @@ An action of the player always closes it, so that it has no Close button.
 
 #### Closing by moving away
 
-The click outside that closed the window reached the game too: an item picked up, the character moved (a player and the owner, 2026-12-19). With the setting **Close when the cursor moves away**, on by default ([Settings](#settings)), the window lives in three states (owner, 2026-12-20):
+The click outside that closed the window reached the game too: an item picked up, the character moved (a player and the owner, 2026-12-19). With the setting **Close when the cursor moves away**, on by default ([Settings](#settings)), the window lives in two states (owner, 2026-12-20):
 
-- **Opened** by Ctrl+D, it closes once the pointer moves away, as a tooltip: out of a circle of a cell and a half of the inventory around the point where Ctrl+D was pressed, and out of the way from there to the window, so that the pointer can reach it, as in the menus of the desktops.
-- **Entered**, it closes 250 ms after the pointer leaves it, unless the pointer comes back.
+- **Opened** by Ctrl+D, it closes 300 ms after the pointer left the zone that keeps it, unless the pointer comes back in the zone: two cells of the inventory around the point where Ctrl+D was pressed, a cell and a half around the window, and the way between them, as in the menus of the desktops. That the pointer went in the window changes nothing (owner, 2026-12-31: the window was lost without wanting it, above all just past its edge).
 - **Pinned** by a click or a turn of the wheel in it, it stays wherever the pointer goes, until a click outside it.
 
-In each state, the game left closes it, and Ctrl+D on another item opens it there. A pointer already away when the item arrives closes it at once. The setting counts from the next opening, on another item too.
+In each state, the game left closes it, and Ctrl+D on another item opens it there. A pointer already away when the item arrives closes it after the same 300 ms. The setting counts from the next opening, on another item too.
 
 ##### The veil over the game
 
@@ -703,7 +706,7 @@ The price-check hotkey starts the first search of the item it copies, so that th
 #### List of offers
 
 - **The first 10 offers**, from the cheapest, among the sellers of the setting **Sellers** ([Settings](#settings)): by default the offers of instant buyout, bought at once from the trade site even while their seller is offline, and those in person of a seller online or away, which alone leave out most of the market ([Trade site usage](docs/trade-site-usage.md)).
-- **Each row** shows the asked price with the icon of its currency, its name after it in weak text, in the language of the item ("Exalted Orb"), then the listing time after a mark. Every other row is lighter.
+- **Each row** shows the asked price with the icon of its currency, its name after it in weak text, in the language of the item, or of the interface in the [Market tab](#market) ("Exalted Orb"), then the listing time after a mark. Every other row is lighter.
   - **The mark**: for an offer in person, a dot for the seller status, green online, yellow away, red offline (a seller gone since the search, among the next offers); for an offer of instant buyout, which has no seller status, a cyan bolt of the same size, its name under the pointer (owner, 2026-11-28).
   - **Every currency is named**, the three orbs too (owner, 2026-11-01): a screen reader reads the name, and some currencies share an icon, as the Perfect Exalted Orb and the Exalted Orb. A name too long for its column is cut with "…", and shows whole in a tooltip on a row of the currency exchange, which has no other.
 - **The item level** (owner, 2026-12-09), for a normal, magic or rare item, a jewel too: a column "ILVL" between the price and the listing time, in the color of the text at the level of the copied item or above, faint below, since an offer of a lower level is less comparable, and often why it is cheaper. An offer without a level leaves its cell empty. No column for a unique, whose modifiers don't depend on its level, a waystone, told by its tier, nor a gem, by its own level.
@@ -839,7 +842,7 @@ The preview shows what the report carries, exactly as it will be sent:
 - **Sent with the report**: the version, the system, the languages of the interface and of the last item, the league and the settings. A line more when the trade site told its limits, since the launch, in a way the application couldn't read, with what the trade site wrote: the reading can then be fixed from the issue alone, the last lines of the log soon no longer holding it (owner, 2026-11-29).
 - **Log**: its last lines, each with its time, its level and its message, in a box that scrolls. The windows other than the game are written "another window": their names never help with a bug, and tell what the player runs.
   - **Two pills choose the session**, "This session" or "The previous one", one at a time, both halving the lines of each in the address. The previous one is chosen at once when it ended without closing (a crash), the player opening the application again to report it. No choice without a log of the previous session.
-- **Join the item shown: Headhunter**, checked by default: its text as copied from the game joins the report. It is the item open in the main window, or else the last one copied. For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item.
+- **Join the item: Headhunter**, checked by default: its text as copied from the game joins the report. It is the item open in the main window, or else the last one copied. Not checked when the report opens from the [Market tab](#market), which doesn't show it: a search refused there has nothing to do with it (owner, 2026-12-30). For an item that couldn't be read, "Join the item that couldn't be read", its text being the most useful part. A name too long is cut with "…", the whole sentence in a tooltip. No checkbox before the first item.
 
 #### Open on GitHub and Copy the log
 

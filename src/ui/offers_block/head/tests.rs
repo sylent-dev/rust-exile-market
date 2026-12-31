@@ -5,6 +5,7 @@ use crate::item::Item;
 use crate::language::Language;
 use crate::offers_state::OffersState;
 use crate::roll_difference::CopiedLines;
+use crate::ui::offers_block::ComparedItem;
 
 #[test]
 fn the_block_searches_only_once_the_wait_is_over_and_no_answer_is_awaited() {
@@ -115,10 +116,12 @@ impl CopiedBow {
             offers: &self.offers,
             gate: &self.gate,
             help: SearchHelp::FiltersAndLink,
-            reference: None,
-            estimate_worth: None,
-            item: &self.item,
-            lines: &self.lines,
+            compared: Some(ComparedItem {
+                item: &self.item,
+                lines: &self.lines,
+                reference: None,
+                estimate_worth: None,
+            }),
             has_bug_report,
             first_search_asked_since_shown: None,
             hotkey_searches: false,

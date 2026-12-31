@@ -11,7 +11,7 @@ use egui::{
 };
 
 use super::rows::{NotCounted, Row};
-use super::{List, OffersBlock};
+use super::{ComparedItem, List, OffersBlock};
 use crate::clipboard;
 use crate::i18n::{Message, Translator};
 use crate::item::Rarity;
@@ -277,7 +277,7 @@ impl OffersBlock<'_> {
         for (index, (row, response)) in list.rows.iter().zip(&responses).enumerate() {
             let rect = response.rect;
             if has_tooltips {
-                let label = row.label(self.item.language(), self.i18n);
+                let label = row.label(self.currency_language(), self.i18n);
                 response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
             }
             let highlighted = has_tooltips && (response.hovered() || open == Some(index));
@@ -296,7 +296,7 @@ impl OffersBlock<'_> {
             {
                 response
                     .clone()
-                    .on_hover_text(price.label(self.item.language()));
+                    .on_hover_text(price.label(self.currency_language()));
             }
             let offer = item_offers.and_then(|offers| offers.get(index));
             if let Some(name) = drawn
@@ -344,6 +344,7 @@ impl OffersBlock<'_> {
     /// tooltip is open. The offers of a currency have none.
     fn tooltip(&self, ui: &Ui, list: &List, responses: &[Response]) -> Option<usize> {
         let offers = list.item_offers()?;
+        let ComparedItem { item, lines, .. } = self.compared?;
         let ctx = ui.ctx();
         // One per window: the main one and the one over the game each have their own.
         let state_id = Id::NULL.with(("offer-tooltip-state", ctx.viewport_id()));
@@ -371,10 +372,10 @@ impl OffersBlock<'_> {
         {
             let tooltip = OfferTooltip {
                 offer,
-                item: self.item,
-                searched_catalyst: self.offers.searched_catalyst(self.item),
-                lines: self.lines,
-                name_color: game_colors::rarity(offer.item.rarity.unwrap_or(self.item.rarity())),
+                item,
+                searched_catalyst: self.offers.searched_catalyst(item),
+                lines,
+                name_color: game_colors::rarity(offer.item.rarity.unwrap_or(item.rarity())),
                 is_suspicious: row.is_suspicious,
                 whisper: state.whisper(&offer.id, time),
                 i18n: self.i18n,
@@ -482,7 +483,7 @@ impl OffersBlock<'_> {
             .paint_at(ui, icon_rect);
             let left = icon_rect.right() + ORB_GAP;
             let width = (room.right() - after_width - left).max(0.0);
-            let name = currency.name(self.item.language());
+            let name = currency.name(self.currency_language());
             let galley = widgets::truncated_line(ui, name, text::note(), width);
             cut = galley.elided;
             let name_size = galley.size();

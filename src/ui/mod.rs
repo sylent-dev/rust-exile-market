@@ -5,6 +5,7 @@
 
 mod bubble;
 mod bug_report_panel;
+mod category_title;
 mod currency_block;
 mod empty_state;
 #[cfg(test)]
@@ -20,6 +21,10 @@ mod item_block;
 mod item_stats;
 mod keys;
 mod league_list;
+pub mod list;
+mod list_row;
+mod main_tabs;
+mod market_row;
 mod number_field;
 mod offer_tooltip;
 mod offers_block;
@@ -28,6 +33,8 @@ mod price_block;
 mod relief;
 mod requirements;
 mod resize_edges;
+mod search_field;
+mod section_motion;
 mod settings_panel;
 mod status_bar;
 mod theme;
@@ -41,29 +48,35 @@ use std::time::Duration;
 
 pub use bubble::{Bubble, BubbleAction};
 pub use bug_report_panel::{BugReportAction, BugReportPanel};
-pub use currency_block::CurrencyBlock;
-pub use empty_state::{EmptyState, PriceDownload};
+pub use category_title::{CategoryTitle, HEIGHT as CATEGORY_TITLE_HEIGHT, MarketSection};
+pub use currency_block::{CurrencyBlock, UnfoldedCurrency};
+pub use empty_state::{EmptyState, MissingPrices, PriceDownload};
 pub use history_band::{ClearedNotice, HistoryBand};
-pub use history_row::{HistoryRow, RowPrice, RowState};
+pub use history_row::{HistoryRow, RowPrice};
 pub use item_block::{ItemBlock, ItemBlockAction};
 pub use item_stats::{LineFacts, Stats};
 pub use league_list::{LeagueList, LeagueListAction};
-pub use offers_block::{OffersAction, OffersBlock, SearchHelp};
+pub use list_row::RowState;
+pub use main_tabs::{MainTab, MainTabs};
+pub use market_row::{HEIGHT as MARKET_ROW_HEIGHT, MarketRow};
+pub use offers_block::{ComparedItem, OffersAction, OffersBlock, SearchHelp};
 pub use price_block::{BlockPrice, PriceBlock, ShownLeague};
 pub use resize_edges::ResizeEdges;
+pub use search_field::SearchField;
+pub use section_motion::{RisingRow, SectionMotion};
 pub use settings_panel::{SettingsAction, SettingsPanel, SettingsTab};
 pub use status_bar::{KeyboardOwner, StatusBar, TradeStatus};
 pub use title_bar::{TitleBar, TitleBarAction};
 pub use unreadable_item::UnreadableItem;
 pub use warning_band::WarningBand;
 
-/// The height of a row of the item history, and the space that closes the blocks of the item open.
+/// The height of a row of the item history.
 pub const HISTORY_ROW_HEIGHT: f32 = title_row::HEIGHT;
-pub const HISTORY_GAP: f32 = 8.0;
 
-/// Fills `rect`, the space that closes the blocks of the item open ([`HISTORY_GAP`]): darker than
-/// the row after it, whose ground may be that of the offers above.
-pub fn fill_gap(ui: &egui::Ui, rect: egui::Rect) {
+/// Fills `rect` darker than the rows of a list: the space that closes what an open row unfolds
+/// ([`list::GAP`]), whose ground may be that of the row after it, and what the rows of a section rise
+/// over.
+pub fn fill_dark(ui: &egui::Ui, rect: egui::Rect) {
     ui.painter().rect_filled(rect, 0.0, theme::color::BAND_A);
 }
 
@@ -93,6 +106,8 @@ pub fn content<R>(
             let mut area = egui::ScrollArea::vertical().auto_shrink(false);
             if let Some(offset) = scroll_to {
                 area = area.vertical_scroll_offset(offset);
+                // Under the end of the last frame, it isn't a list pulled too far, to spring back.
+                ui.spacing_mut().scroll.kinetic.rubber_band = false;
             }
             let output = scroll(ui, area, add);
             (output.inner, output.content_size.y)

@@ -1,14 +1,13 @@
-//! The window before the first item, over the emblem as a faint watermark, which takes no
-//! height: how to use the application, or, while no price of the league is known, the
-//! download of the prices.
+//! The window before the first item: how to use the application, or, until the prices of the league
+//! are known, their download, which takes the place of the market too. Both are over the emblem as a
+//! faint watermark, which takes no height.
 
 use egui::text::TextFormat;
 use egui::{CentralPanel, Frame, Image, Rect, RichText, Sense, Ui, Vec2, vec2};
 
-use super::images;
 use super::keys::{self, Caps, Emphasis};
 use super::theme::{color, motion, text};
-use super::widgets;
+use super::{images, list, widgets};
 use crate::hotkey::{HotkeyState, Shortcut};
 use crate::i18n::{Message, Translator};
 
@@ -25,7 +24,7 @@ const BAR_SIZE: Vec2 = vec2(220.0, 4.0);
 const DOWNLOAD_GAP: f32 = 10.0;
 
 /// The download of the prices of a league.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PriceDownload<'a> {
     /// The name of the league.
     pub league: &'a str,
@@ -35,14 +34,102 @@ pub struct PriceDownload<'a> {
     pub quote: usize,
 }
 
-/// The window before the first item: how to use the application, or the download of the
-/// prices.
+impl PriceDownload<'_> {
+    /// Draws the download in place of the content of the window, in the words of `i18n`: the league,
+    /// in the color of the text, the bar, then the sentence.
+    pub fn show(self, ui: &mut Ui, i18n: &Translator) {
+        over_emblem(ui, |ui| {
+            ui.label(widgets::sentence_with(
+                &i18n.download_title(),
+                self.league,
+                &TextFormat::simple(text::body(), color::WEAK),
+                TextFormat::simple(text::body(), color::TEXT),
+            ));
+            ui.add_space(DOWNLOAD_GAP);
+            self.bar(ui);
+            ui.add_space(DOWNLOAD_GAP);
+            ui.label(
+                RichText::new(i18n.download_quote(self.quote))
+                    .font(text::small())
+                    .color(color::FAINT),
+            );
+        });
+    }
+
+    /// The bar, from one step to the next without a jump: a step is a request, every second.
+    fn bar(&self, ui: &mut Ui) {
+        let (rect, _) = ui.allocate_exact_size(BAR_SIZE, Sense::hover());
+        let progress = ui.ctx().animate_value_with_time(
+            // Per league: the bar of another league starts from zero.
+            ui.scope_id().with(("download-progress", self.league)),
+            self.progress.clamp(0.0, 1.0),
+            motion::PROGRESS,
+        );
+        let radius = BAR_SIZE.y / 2.0;
+        let painter = ui.painter();
+        painter.rect_filled(rect, radius, color::CONTROL);
+        painter.rect_filled(
+            Rect::from_min_size(rect.min, vec2(rect.width() * progress, rect.height())),
+            radius,
+            color::TEXT,
+        );
+    }
+}
+
+/// What takes the place of a list of prices until those of the league are known.
+#[derive(Debug, PartialEq)]
+pub enum MissingPrices<'a> {
+    Downloading(PriceDownload<'a>),
+    /// Why they aren't known.
+    Why(String),
+}
+
+impl MissingPrices<'_> {
+    /// Draws it, in the words of `i18n`.
+    pub fn show(self, ui: &mut Ui, i18n: &Translator) {
+        match self {
+            Self::Downloading(download) => download.show(ui, i18n),
+            Self::Why(why) => {
+                list::show(ui, None, |ui| list::message(ui, &why));
+            }
+        }
+    }
+}
+
+/// Draws what `add` lays out in the middle of the content of the window, over the emblem as a faint
+/// watermark.
+fn over_emblem(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+    CentralPanel::no_frame()
+        .frame(Frame::NONE.fill(color::BAND_B))
+        .show(ui, |ui| {
+            Image::new(images::emblem())
+                .tint(color::WATERMARK)
+                .paint_at(
+                    ui,
+                    Rect::from_center_size(ui.max_rect().center(), Vec2::splat(WATERMARK_SIZE)),
+                );
+            // Centered vertically with the height of the content at the previous frame:
+            // egui only knows the size of what it has laid out.
+            let height_id = ui.scope_id().with("content-height");
+            let height = ui.data(|data| data.get_temp::<f32>(height_id));
+            ui.add_space(((ui.available_height() - height.unwrap_or(0.0)) / 2.0).max(0.0));
+            let content = ui.vertical_centered(add);
+            let content_height = content.response.rect.height();
+            if height != Some(content_height) {
+                ui.data_mut(|data| data.insert_temp(height_id, content_height));
+                // The first frame isn't centered yet: draw the next one at once.
+                ui.ctx()
+                    .request_discard("the height of the empty state changed");
+            }
+        });
+}
+
+/// The window before the first item: how to use the application.
 pub struct EmptyState<'a> {
     i18n: &'a Translator,
     hotkey: HotkeyState,
     /// The keys of the hotkey.
     keys: Shortcut,
-    download: Option<PriceDownload<'a>>,
 }
 
 impl<'a> EmptyState<'a> {
@@ -50,63 +137,24 @@ impl<'a> EmptyState<'a> {
     /// otherwise with the copy of the game, so that it never shows a key that does nothing.
     #[must_use]
     pub fn new(i18n: &'a Translator, hotkey: HotkeyState, keys: Shortcut) -> Self {
-        Self {
-            i18n,
-            hotkey,
-            keys,
-            download: None,
-        }
+        Self { i18n, hotkey, keys }
     }
 
-    /// Shows the download of the prices in place of the invitation to copy an item, which
-    /// would be wrong while no price is known.
-    #[must_use]
-    pub fn downloading(mut self, download: PriceDownload<'a>) -> Self {
-        self.download = Some(download);
-        self
-    }
-
-    /// Draws it in place of the content of the window, over the emblem as a faint watermark.
+    /// Draws it in place of the content of the window.
     pub fn show(self, ui: &mut Ui) {
-        CentralPanel::no_frame()
-            .frame(Frame::NONE.fill(color::BAND_B))
-            .show(ui, |ui| {
-                Image::new(images::emblem())
-                    .tint(color::WATERMARK)
-                    .paint_at(
-                        ui,
-                        Rect::from_center_size(ui.max_rect().center(), Vec2::splat(WATERMARK_SIZE)),
-                    );
-                // Centered vertically with the height of the content at the previous frame:
-                // egui only knows the size of what it has laid out.
-                let height_id = ui.scope_id().with("content-height");
-                let height = ui.data(|data| data.get_temp::<f32>(height_id));
-                ui.add_space(((ui.available_height() - height.unwrap_or(0.0)) / 2.0).max(0.0));
-                let content = ui.vertical_centered(|ui| {
-                    if let Some(download) = self.download {
-                        self.download(ui, download);
-                    } else {
-                        self.hint(ui, Message::EmptyCopy);
-                        ui.add_space(SPACE / 2.0);
-                        self.keys(ui);
-                        ui.add_space(SPACE / 2.0);
-                        self.hint(ui, Message::EmptyPrice);
-                        if self.hotkey == HotkeyState::Taken {
-                            ui.add_space(NOTE_GAP - ui.spacing().item_spacing.y);
-                            self.taken(ui);
-                        }
-                        ui.add_space(NOTE_GAP - ui.spacing().item_spacing.y);
-                        self.note(ui);
-                    }
-                });
-                let content_height = content.response.rect.height();
-                if height != Some(content_height) {
-                    ui.data_mut(|data| data.insert_temp(height_id, content_height));
-                    // The first frame isn't centered yet: draw the next one at once.
-                    ui.ctx()
-                        .request_discard("the height of the empty state changed");
-                }
-            });
+        over_emblem(ui, |ui| {
+            self.hint(ui, Message::EmptyCopy);
+            ui.add_space(SPACE / 2.0);
+            self.keys(ui);
+            ui.add_space(SPACE / 2.0);
+            self.hint(ui, Message::EmptyPrice);
+            if self.hotkey == HotkeyState::Taken {
+                ui.add_space(NOTE_GAP - ui.spacing().item_spacing.y);
+                self.taken(ui);
+            }
+            ui.add_space(NOTE_GAP - ui.spacing().item_spacing.y);
+            self.note(ui);
+        });
     }
 
     /// The display mode the game needs, in faint text on a few centered lines.
@@ -147,42 +195,6 @@ impl<'a> EmptyState<'a> {
             RichText::new(self.i18n.text(message))
                 .font(text::body())
                 .color(color::WEAK),
-        );
-    }
-
-    /// The league whose prices are downloaded, in the color of the text, the bar, then a
-    /// sentence.
-    fn download(&self, ui: &mut Ui, download: PriceDownload<'_>) {
-        ui.label(widgets::sentence_with(
-            &self.i18n.download_title(),
-            download.league,
-            &TextFormat::simple(text::body(), color::WEAK),
-            TextFormat::simple(text::body(), color::TEXT),
-        ));
-        ui.add_space(DOWNLOAD_GAP);
-
-        let (rect, _) = ui.allocate_exact_size(BAR_SIZE, Sense::hover());
-        // From one step to the next without a jump: a step is a request, every second.
-        let progress = ui.ctx().animate_value_with_time(
-            // Per league: the bar of another league starts from zero.
-            ui.scope_id().with(("download-progress", download.league)),
-            download.progress.clamp(0.0, 1.0),
-            motion::PROGRESS,
-        );
-        let radius = BAR_SIZE.y / 2.0;
-        let painter = ui.painter();
-        painter.rect_filled(rect, radius, color::CONTROL);
-        painter.rect_filled(
-            Rect::from_min_size(rect.min, vec2(rect.width() * progress, rect.height())),
-            radius,
-            color::TEXT,
-        );
-        ui.add_space(DOWNLOAD_GAP);
-
-        ui.label(
-            RichText::new(self.i18n.download_quote(download.quote))
-                .font(text::small())
-                .color(color::FAINT),
         );
     }
 

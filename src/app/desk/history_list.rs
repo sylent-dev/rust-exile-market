@@ -4,14 +4,14 @@
 
 use std::time::{Instant, SystemTime};
 
-use egui::{Context, Memory, Rect, Sense, Ui, Vec2, pos2, vec2};
+use egui::{Context, Memory, Ui};
 
 use super::{Desk, DeskRequest, DrawnItem, Surroundings};
 use crate::app::item_view::history_row;
 use crate::filters::Window;
 use crate::i18n::Translator;
 use crate::ui::{
-    self, ClearedNotice, HISTORY_GAP, HISTORY_ROW_HEIGHT, HistoryBand, RowState, UnreadableItem,
+    self, ClearedNotice, HISTORY_ROW_HEIGHT, HistoryBand, RowState, UnreadableItem, list,
 };
 
 impl Desk {
@@ -27,10 +27,7 @@ impl Desk {
         let is_cleared = HistoryBand { count, i18n }.show(ui);
         let scroll_to = self.scroll_to.take();
         let scroll_to = if around.to_top { Some(0.0) } else { scroll_to };
-        // egui would shade the title held at the top of the list, as the rows that go under it.
-        let shade = std::mem::take(&mut ui.spacing_mut().scroll.fade.strength);
-        let (request, height) = ui::content(ui, scroll_to, |ui| self.rows(ui, i18n, around));
-        ui.spacing_mut().scroll.fade.strength = shade;
+        let (request, height) = list::show(ui, scroll_to, |ui| self.rows(ui, i18n, around));
         if is_cleared {
             self.history.clear();
             ui.ctx().request_repaint();
@@ -57,7 +54,6 @@ impl Desk {
         i18n: &Translator,
         around: Surroundings,
     ) -> Option<DeskRequest> {
-        let spacing = std::mem::replace(&mut ui.spacing_mut().item_spacing, Vec2::ZERO);
         let content_top = ui.cursor().top();
         if self.history.unreadable().is_some() {
             UnreadableItem::new(i18n).show_over_list(ui);
@@ -67,27 +63,21 @@ impl Desk {
         let open = self.history.place_in(Window::Main);
         let now = SystemTime::now();
         let mut request = None;
+        let mut room_from = None;
         let mut clicked = None;
         for place in 0..self.history.len() {
-            let mut row = allocate(ui, HISTORY_ROW_HEIGHT);
+            let mut row = list::allocate_row(ui, HISTORY_ROW_HEIGHT);
             let mut state = RowState::Folded {
                 is_even: place % 2 == 0,
             };
             if open == Some(place) {
                 state = RowState::Open;
-                request = ui
-                    .scope(|ui| {
-                        ui.spacing_mut().item_spacing = spacing;
-                        // What goes under the title held at the top leaves it the pointer.
-                        let mut under_title = ui.clip_rect();
-                        under_title.min.y += HISTORY_ROW_HEIGHT;
-                        ui.set_clip_rect(under_title);
-                        self.blocks(ui, i18n, around)
-                    })
-                    .inner;
-                let gap = allocate(ui, HISTORY_GAP);
-                ui::fill_gap(ui, gap);
-                row = kept_in_view(row, view.top(), gap.bottom());
+                room_from = Some(row.top() - self.open_under_top);
+                request =
+                    list::under_title(ui, HISTORY_ROW_HEIGHT, |ui| self.blocks(ui, i18n, around));
+                let gap = list::allocate_row(ui, list::GAP);
+                ui::fill_dark(ui, gap);
+                row = list::held_title(row, view.top(), gap.bottom());
             }
             if !ui.is_rect_visible(row) {
                 continue;
@@ -100,14 +90,18 @@ impl Desk {
                 }
             }
         }
-        if let Some((place, in_view)) = clicked {
+        // For the row of the open item to stay where it was clicked, however little is under it.
+        if let Some(from) = room_from {
+            list::leave_room(ui, from, view);
+        }
+        if let Some((place, under_top)) = clicked {
             self.toggle(ui.ctx(), place);
+            self.open_under_top = under_top;
             // The rows over it are folded from now on, whatever was open.
-            let mut offset = over_the_rows + top_of(place) - in_view;
+            let mut offset = over_the_rows + top_of(place) - under_top;
             if open == Some(place) {
-                // Without blocks, the list may end before: egui would bounce back from there.
-                let end = over_the_rows + top_of(self.history.len());
-                offset = offset.min(end - view.height());
+                let rows = over_the_rows + top_of(self.history.len());
+                offset = list::reachable(offset, rows, view.height());
             }
             self.scroll_to = Some(offset.max(0.0));
         }
@@ -130,20 +124,6 @@ impl Desk {
 fn top_of(place: usize) -> f32 {
     let place = u8::try_from(place).expect("one of the items remembered, or their number");
     f32::from(place) * HISTORY_ROW_HEIGHT
-}
-
-/// The next `height` points of the list, across its width.
-fn allocate(ui: &mut Ui, height: f32) -> Rect {
-    let size = vec2(ui.available_width(), height);
-    ui.allocate_exact_size(size, Sense::hover()).0
-}
-
-/// Where the open `row` is drawn: at its place, or at the `top` of the list while its blocks scroll
-/// under it, until they end at `bottom`.
-fn kept_in_view(row: Rect, top: f32, bottom: f32) -> Rect {
-    let highest = bottom - row.height();
-    let top = row.top().max(top).min(highest);
-    Rect::from_min_size(pos2(row.left(), top), row.size())
 }
 
 #[cfg(test)]

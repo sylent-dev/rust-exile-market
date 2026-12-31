@@ -68,7 +68,7 @@ const MO_FIRST = Object.fromEntries(Object.entries(MK_WINDOWS).filter(([, state]
 // The scene: the game of 2560 × 1440 at half scale, where a click stands for Ctrl+D with no item under the cursor. The states
 // of section Closing by moving away (20c), the first letter typed pinning the window as a click in it does.
 const MO_SCREEN = { width: 2560, height: 1440, gap: 32 };
-const mo = { state: "closed", press: null, pressed: null, grace: null };
+const mo = { state: "closed", press: null, pressed: null, leaving: null };
 const moFind = selector => document.querySelector(`.mo-screen ${selector}`);
 const moScreen = `<div class="mo-screen"><div class="mv-stage">
     <div class="ov-scene"><i></i></div>
@@ -79,22 +79,15 @@ const moScreen = `<div class="mo-screen"><div class="mv-stage">
   <div class="ov-pointer-note mv-note">Click anywhere in the game: it stands for <span class="ov-key">Ctrl</span>+<span class="ov-key">D</span> with no item under the cursor. Then type a name, <span class="ov-key">↓</span> <span class="ov-key">↑</span> <span class="ov-key">Enter</span> <span class="ov-key">Esc</span>, or move the cursor away before typing. Try near the bottom and near the right edge. <b class="mo-status">Closed.</b></div>`;
 const moSay = text => { document.querySelector(".mo-status").textContent = text; };
 const moBox = () => mvBox(moFind(".mo-window"));
-// The circle around the press and the way from it to the window (sections/move-away.js, mvZone).
-const moZone = () => {
-  const box = moBox();
-  const edge = box.x > mo.press.x ? box.x : box.x + box.w;
-  const circle = Array.from({ length: 32 }, (_, index) => ({ x: mo.press.x + MV.radius * Math.cos(index * Math.PI / 16), y: mo.press.y + MV.radius * Math.sin(index * Math.PI / 16) }));
-  return mvHull([...circle, { x: edge, y: box.y - MV.funnel }, { x: edge, y: box.y + box.h + MV.funnel }]);
-};
+// Its zone and its delay are those of section Closing by moving away.
+const moIsKept = event => event.target.closest?.(".mo-screen") && mvInHull(mvZone(mo.press, moBox()), moPoint(event));
 const moSet = (state, text) => {
-  clearTimeout(mo.grace);
-  mo.grace = null;
+  clearTimeout(mo.leaving);
+  mo.leaving = null;
   mo.state = state;
   moFind(".mo-window").classList.toggle("is-open", state !== "closed");
   moFind(".mo-veil").classList.toggle("is-on", state === "pinned");
-  const { x, y } = mo.press;
-  moFind(".mo-zones").innerHTML = state !== "opened" ? ""
-    : `<polygon points="${moZone().map(point => `${point.x},${point.y}`).join(" ")}"/><path d="M${x - 16} ${y}h32M${x} ${y - 16}v32"/>`;
+  moFind(".mo-zones").innerHTML = state === "opened" ? mvZoneSvg(mo.press, moBox()) : "";
   moSay(text);
 };
 const moClose = why => {
@@ -113,7 +106,7 @@ const moOpen = press => {
   MK_WINDOWS.scene = { ...MO_START, room: height - top - MO_FRAME };
   moFind(".mo-window").classList.add("is-open");
   mkRedraw(moFind("[data-mk-slot]"));
-  moSet("opened", "Opened, ready to type: it closes once the cursor leaves the dashed zone.");
+  moSet("opened", "Opened, ready to type: it stays while the cursor is in the dashed zone.");
   moFind("[data-mk-input]").focus({ preventScroll: true });
 };
 const moPoint = event => {
@@ -128,15 +121,11 @@ document.addEventListener("pointermove", event => {
     MK_WINDOWS[slot.dataset.mkSlot].lit = [...slot.querySelectorAll(".mk-row")].indexOf(row);
     moLight(slot);
   }
-  if (!["opened", "entered"].includes(mo.state)) return;
-  const inside = event.target.closest?.(".mo-window");
-  if (mo.state === "opened") {
-    if (inside) moSet("entered", "Entered: it closes once the cursor leaves it, unless a letter is typed or a click pins it.");
-    else if (!event.target.closest?.(".mo-screen") || !mvInHull(moZone(), moPoint(event))) moClose("the cursor moved away, the keys are back to the game");
-  } else if (inside) {
-    clearTimeout(mo.grace);
-    mo.grace = null;
-  } else mo.grace ??= setTimeout(() => moClose("the cursor left it, the keys are back to the game"), MV.grace);
+  if (mo.state !== "opened") return;
+  if (moIsKept(event)) {
+    clearTimeout(mo.leaving);
+    mo.leaving = null;
+  } else mo.leaving ??= setTimeout(() => moClose("the cursor moved away, the keys are back to the game"), MV.delay);
 });
 // The press decides, before the list is drawn again under it; the click that follows opens, never the one that closed.
 document.addEventListener("pointerdown", event => {

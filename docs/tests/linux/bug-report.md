@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-Un bug à gauche de l'engrenage ouvre l'aperçu du rapport de bug à la place du contenu de la fenêtre : le résumé (version, système, langues, ligue, réglages), les dernières lignes du journal de cette session ou de la précédente (deux pastilles jointes, la blanche glisse vers l'autre au clic ; la précédente choisie d'office après un plantage), et une case pour joindre l'objet affiché. **Copier le journal** copie tout le journal choisi. **Ouvrir sur GitHub** ouvre le formulaire des issues du dépôt dans le navigateur, ses champs remplis par l'adresse ; rien n'est envoyé par l'application. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
+Un bug à gauche de l'engrenage ouvre l'aperçu du rapport de bug à la place du contenu de la fenêtre : le résumé (version, système, langues, ligue, réglages), les dernières lignes du journal de cette session ou de la précédente (deux pastilles jointes, la blanche glisse vers l'autre au clic ; la précédente choisie d'office après un plantage), et une case pour joindre l'objet. **Copier le journal** copie tout le journal choisi. **Ouvrir sur GitHub** ouvre le formulaire des issues du dépôt dans le navigateur, ses champs remplis par l'adresse ; rien n'est envoyé par l'application. Fais les tests d'affilée, sans m'attendre. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche. Puis dis-moi « fait ».
 
 **N'envoie aucune issue** : ouvre le formulaire, regarde ses champs, puis ferme l'onglet.
 
@@ -52,7 +52,7 @@ tail -f ~/.local/state/exile-market/exile-market.log
    ✅ Le bug ferme l'aperçu ; Échap aussi ; l'engrenage ouvre les réglages à sa place (l'engrenage allumé, le bug éteint), et le bug depuis les réglages rouvre l'aperçu.
 
 9. **Depuis un objet** : lance le jeu, copie un objet unique (Ctrl+D ou Ctrl+C), puis clique sur le bug dans la fenêtre principale.
-   ✅ La case « Joindre l'objet affiché : **son nom** » est cochée, le nom en gras après les deux-points ; le résumé dit aussi « Items: … » (la langue du jeu).
+   ✅ La case « Joindre l'objet : **son nom** » est cochée, le nom en gras après les deux-points ; le résumé dit aussi « Items: … » (la langue du jeu).
 
    Puis ferme l'aperçu, copie un objet **magique** au nom long (un flacon avec ses deux affixes), et rouvre l'aperçu.
    ✅ Si le nom ne tient pas, il est coupé par « … », jamais le début de la phrase ; au survol, une infobulle montre la phrase entière.

@@ -93,7 +93,7 @@ impl Translator {
         self.format_with(SETTINGS_FILTER_START_SPOKEN, "share", share.to_string())
     }
 
-    /// The checkbox that joins the item shown to the bug report, around its name, in bold.
+    /// The checkbox that joins the item to the bug report, around its name, in bold.
     #[must_use]
     pub fn bug_report_join_item(&self) -> CutSentence {
         self.around(BUG_REPORT_JOIN_ITEM, "name", FluentArgs::new())

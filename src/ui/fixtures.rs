@@ -1,5 +1,7 @@
 //! What the tests of the interface share.
 
+use super::theme::color;
+
 /// Runs one frame of `ctx` without a screen, drawn by `run` from `input`; what it drew.
 pub fn run_frame(
     ctx: &egui::Context,
@@ -50,6 +52,25 @@ pub fn drawn_text_shapes(shapes: &[egui::epaint::ClippedShape]) -> Vec<&egui::ep
         push_texts(&clipped.shape, &mut texts);
     }
     texts
+}
+
+/// The bands of `shapes`, from top to bottom: what is filled with one of their two colors, `width`
+/// across.
+pub fn drawn_bands(shapes: &[egui::epaint::ClippedShape], width: f32) -> Vec<egui::Rect> {
+    let mut bands: Vec<egui::Rect> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if [color::BAND_A, color::BAND_B].contains(&shape.fill)
+                    && shape.rect.width() >= width =>
+            {
+                Some(shape.rect)
+            }
+            _ => None,
+        })
+        .collect();
+    bands.sort_by(|one, other| one.top().total_cmp(&other.top()));
+    bands
 }
 
 /// The events of a click at `at`, a frame each: the pointer there, pressed, then released.

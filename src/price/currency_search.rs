@@ -7,12 +7,20 @@ use crate::language::{Language, PerLanguage};
 use crate::plain_text::comparable;
 
 /// The currencies a text finds, in the order of the rows.
-#[derive(Debug, PartialEq)]
-pub struct Found<'a> {
+#[derive(Debug, PartialEq, Eq)]
+pub struct Found {
     /// Those found by their name, the best place first.
-    pub by_name: Vec<ListedCurrency<'a>>,
+    pub by_name: Vec<ListedCurrency>,
     /// The others of each category found by its name; no category without any.
-    pub by_category: Vec<(Category, Vec<ListedCurrency<'a>>)>,
+    pub by_category: Vec<(Category, Vec<ListedCurrency>)>,
+}
+
+impl Found {
+    /// Whether the text finds nothing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.by_name.is_empty() && self.by_category.is_empty()
+    }
 }
 
 /// Where a text is found in the names of a currency, the best place first.
@@ -42,12 +50,12 @@ impl SearchedText {
     /// tab, which is kept within a place, for a player who reads `language`. Each call reads
     /// every name: to call when the text or the prices change, not at every frame.
     #[must_use]
-    pub fn find<'a>(
+    pub fn find(
         &self,
-        currencies: &[ListedCurrency<'a>],
+        currencies: &[ListedCurrency],
         categories: &[NamedCategory],
         language: Language,
-    ) -> Found<'a> {
+    ) -> Found {
         let mut by_name = Vec::new();
         let mut others = Vec::new();
         for &listed in currencies {
@@ -113,17 +121,16 @@ impl SearchedText {
 mod tests {
     use super::*;
     use crate::exchange_currencies;
-    use crate::price::fixtures::translated_categories;
+    use crate::i18n::categories;
 
-    /// The currencies `ids`, without a price, in this order.
-    fn listed(ids: &[&str]) -> Vec<ListedCurrency<'static>> {
+    /// The currencies `ids`, in this order.
+    fn listed(ids: &[&str]) -> Vec<ListedCurrency> {
         ids.iter()
             .map(|id| {
                 let currency = exchange_currencies::currency(id).expect("a currency");
                 ListedCurrency {
                     currency,
                     category: currency.category.expect("a category"),
-                    price: None,
                 }
             })
             .collect()
@@ -137,12 +144,11 @@ mod tests {
     ) -> (Vec<&'static str>, Vec<(Category, Vec<&'static str>)>) {
         let found = SearchedText::new(typed).expect("a text").find(
             &listed(ids),
-            &translated_categories(language),
+            categories(language),
             language,
         );
-        let ids = |rows: Vec<ListedCurrency<'static>>| {
-            rows.iter().map(|row| row.currency.id.as_str()).collect()
-        };
+        let ids =
+            |rows: Vec<ListedCurrency>| rows.iter().map(|row| row.currency.id.as_str()).collect();
         let by_category = found.by_category.into_iter();
         (
             ids(found.by_name),

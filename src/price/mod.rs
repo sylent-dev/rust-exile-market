@@ -4,9 +4,7 @@
 //! ranges, the rolls of a unique copied without them. The price of a copied item is found
 //! among them ([`fixed`]), or estimated from its offers on the trade site ([`estimate`]).
 
-#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 pub mod currency_list;
-#[cfg_attr(not(test), expect(dead_code, reason = "the Market tab, step 26d"))]
 pub mod currency_search;
 pub mod currency_snapshot;
 pub mod estimate;

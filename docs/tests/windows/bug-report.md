@@ -1,6 +1,6 @@
 # Rapport de bug, sous Windows : les tests (16b)
 
-Pour le testeur Windows. Un bug à gauche de l'engrenage ouvre l'aperçu du rapport de bug à la place du contenu de la fenêtre : le résumé (version, système, langues, ligue, réglages), les dernières lignes du journal de cette session ou de la précédente (deux pastilles jointes, la blanche glisse vers l'autre au clic ; la précédente choisie d'office après un plantage), et une case pour joindre l'objet affiché. **Copier le journal** copie tout le journal choisi. **Ouvrir sur GitHub** ouvre le formulaire des issues du dépôt dans le navigateur, ses champs remplis par l'adresse ; rien n'est envoyé par l'application. Fais les tests d'affilée. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche (une capture d'écran aide). Renvoie ensuite le tableau et le fichier de log.
+Pour le testeur Windows. Un bug à gauche de l'engrenage ouvre l'aperçu du rapport de bug à la place du contenu de la fenêtre : le résumé (version, système, langues, ligue, réglages), les dernières lignes du journal de cette session ou de la précédente (deux pastilles jointes, la blanche glisse vers l'autre au clic ; la précédente choisie d'office après un plantage), et une case pour joindre l'objet. **Copier le journal** copie tout le journal choisi. **Ouvrir sur GitHub** ouvre le formulaire des issues du dépôt dans le navigateur, ses champs remplis par l'adresse ; rien n'est envoyé par l'application. Fais les tests d'affilée. Un ✅ suffit quand ça marche ; détaille seulement ce qui cloche (une capture d'écran aide). Renvoie ensuite le tableau et le fichier de log.
 
 **N'envoie aucune issue** : ouvre le formulaire, regarde ses champs, puis ferme l'onglet.
 
@@ -36,7 +36,7 @@ Pour le testeur Windows. Un bug à gauche de l'engrenage ouvre l'aperçu du rapp
    ✅ La pastille devient « ✓ Copied » (la coche avant le mot, en gris), à droite de « Open on GitHub ». Le texte collé est tout le journal de la session choisie, écrit comme dans la boîte, de sa première ligne (`… INFO Log file: ~\…`) à sa dernière ; la fenêtre ne réagit pas à ce texte. L'autre journal choisi, la pastille redevient « Copy the log », et « ✓ Copied » revient avec le journal copié ; rouvert, l'aperçu montre « Copy the log ».
 
 8. **Depuis un objet** : lance Path of Exile 2 en plein écran fenêtré, copie un objet unique (Ctrl+D ou Ctrl+C), puis clique sur le bug dans la fenêtre principale.
-   ✅ La case « Join the item shown: **son nom** » est cochée ; le résumé dit aussi « Items: … ».
+   ✅ La case « Join the item: **son nom** » est cochée ; le résumé dit aussi « Items: … ».
 
 9. **Ouvrir sur GitHub** : clique sur **Open on GitHub**. Puis choisis l'autre journal et rouvre sur GitHub.
    ✅ Le navigateur ouvre le formulaire « Bug report » du dépôt, sans erreur ; « Version and settings » contient le résumé, « Item » le texte de l'objet, « Log » les mêmes lignes que la boîte de l'aperçu ; l'aperçu reste ouvert ; le log dit « Bug report opened on GitHub: N characters, the item joined, the log of this session », avec N au plus 6000. La seconde fois, « Log » a les lignes de l'autre session seulement.

@@ -53,6 +53,11 @@ messages! {
     PricesUnreadableRetrying => "prices-unreadable-retrying",
     ItemUnreadable => "item-unreadable",
     ItemUnreadableHint => "item-unreadable-hint",
+    /// In the empty search field of the market, and the tooltip of the cross that empties it.
+    MarketSearch => "market-search",
+    MarketSearchClear => "market-search-clear",
+    /// The title of the orbs every price is in, over the categories.
+    MarketPopular => "market-popular",
     CategoryCurrency => "category-currency",
     CategoryAbyss => "category-abyss",
     CategoryAtzirisTemple => "category-atziris-temple",
@@ -133,6 +138,8 @@ messages! {
     TagFractured => "tag-fractured",
     TagMirrored => "tag-mirrored",
     TagUnidentified => "tag-unidentified",
+    TabItemHistory => "tab-item-history",
+    TabMarket => "tab-market",
     HistoryClear => "history-clear",
     HistoryUndo => "history-undo",
     RowNotSearched => "row-not-searched",
@@ -367,6 +374,7 @@ pub(super) const STACK_OF: &str = "stack-of";
 pub(super) const PRICE_EACH: &str = "price-each";
 pub(super) const DATE: &str = "date";
 pub(super) const PRICE_ON_DATE: &str = "price-on-date";
+pub(super) const NO_CURRENCY_FOUND: &str = "no-currency-found";
 pub(super) const ORB_RATE_IN_EXALTED: &str = "orb-rate-in-exalted";
 pub(super) const ORB_RATE_FOR_DIVINE: &str = "orb-rate-for-divine";
 pub(super) const GOLD_FEE: &str = "gold-fee";

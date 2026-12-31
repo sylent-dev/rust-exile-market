@@ -146,7 +146,7 @@ fn a_currency_the_application_doesnt_know_shows_its_class() {
 }
 
 #[test]
-fn a_price_on_too_few_units_is_gray_and_its_units_are_yellow() {
+fn a_price_on_too_few_units_is_gray_and_its_units_are_told_too_few() {
     let i18n = Translator::new(Language::English);
     let units = |quantity, hovered: Option<PastDay>| {
         let mut market = prices("greater-exalted-orb", 5.0);
@@ -155,25 +155,43 @@ fn a_price_on_too_few_units_is_gray_and_its_units_are_yellow() {
         let item = copied("Greater Exalted Orb", 1);
         let priced = Priced::of(&item, &snapshot, &i18n);
         let side = Side::of(&priced, hovered);
-        (priced.title_price().is_thin, side.units, side.units_tint)
+        let is_thin = priced.title_price().is_thin;
+        (is_thin, side.units, side.low_reliability)
     };
+    let few = Some("Low reliability: 9 exchanged in an hour".to_owned());
     let past_day = |units| PastDay {
         day: crate::dates::Day::parse("2026-12-22").expect("a day"),
         orbs: 7.5,
         units,
     };
 
-    assert_eq!(units(9, None), (true, "9/h".to_owned(), color::WARNING));
-    assert_eq!(units(10, None), (false, "10/h".to_owned(), color::TEXT));
+    assert_eq!(units(9, None), (true, "9/h".to_owned(), few.clone()));
+    assert_eq!(units(10, None), (false, "10/h".to_owned(), None));
     // Those of a day tell nothing of the price of now.
     assert_eq!(
         units(9, Some(past_day(4400))),
-        (true, "4.4K".to_owned(), color::TEXT)
+        (true, "4.4K".to_owned(), None)
     );
     // A day whose units the price database doesn't give.
+    assert_eq!(units(9, Some(past_day(0))), (true, "9/h".to_owned(), few));
+}
+
+#[test]
+fn a_screen_reader_reads_the_units_exchanged_or_that_they_are_too_few() {
+    let side = |low_reliability: Option<&str>| Side {
+        also_worth: vec![(Orb::Chaos, "0.25".to_owned())],
+        units: "9/h".to_owned(),
+        low_reliability: low_reliability.map(str::to_owned),
+    };
+    let i18n = Translator::new(Language::English);
+
     assert_eq!(
-        units(9, Some(past_day(0))),
-        (true, "9/h".to_owned(), color::WARNING)
+        side(None).spoken(&i18n),
+        "Also worth, 0.25 Chaos Orb, Exchanged, 9/h"
+    );
+    assert_eq!(
+        side(Some("Low reliability: 9 exchanged in an hour")).spoken(&i18n),
+        "Also worth, 0.25 Chaos Orb, Low reliability: 9 exchanged in an hour"
     );
 }
 

@@ -127,6 +127,10 @@ pub mod color {
     pub const BAR_LIT: Color32 = Color32::from_rgba_premultiplied(22, 22, 22, 23);
     /// Every other row of the offers, on band B.
     pub const ROW_ALT: Color32 = Color32::from_rgb(0x1a, 0x20, 0x28);
+    /// The title of Popular in the market, slightly orange since it isn't a category of the game
+    /// (owner, 2026-12-29), and lit.
+    pub const POPULAR: Color32 = Color32::from_rgb(0x2b, 0x21, 0x19);
+    pub const POPULAR_LIT: Color32 = Color32::from_rgb(0x3f, 0x2d, 0x1e);
     /// Every other row of a list on band A: a light veil.
     pub const ROW_VEIL: Color32 = Color32::from_rgba_premultiplied(8, 8, 8, 8);
 }
@@ -334,6 +338,24 @@ pub mod text {
         fonts::text(12.0, Weight::Regular)
     }
 
+    /// The name of a category of the market, in its title.
+    #[must_use]
+    pub fn category() -> FontId {
+        fonts::text(13.5, Weight::SemiBold)
+    }
+
+    /// The name of a category over the currencies it brings to a search.
+    #[must_use]
+    pub fn found_category() -> FontId {
+        fonts::text(12.0, Weight::Regular)
+    }
+
+    /// The number of the currencies of a category.
+    #[must_use]
+    pub fn category_count() -> FontId {
+        fonts::text(12.0, Weight::Regular)
+    }
+
     /// The uppercase label over a value at the right of the bars of a currency, fainter than its
     /// value, which stands out.
     #[must_use]
@@ -473,6 +495,22 @@ pub mod motion {
     pub const BAR: f32 = 0.32;
     pub const BAR_STEP: f32 = 0.035;
 
+    /// A section of the market that opens, chosen by the owner among twelve on 2026-12-29 (`MK_LIFT`
+    /// in the mock-up): the whole motion, its title, the room of its rows, a row, and how long after
+    /// the one before it a row starts at most. The section left folds in [`OPEN`].
+    pub const SECTION: f32 = 0.46;
+    pub const SECTION_TITLE: f32 = 0.32;
+    pub const SECTION_ROOM: f32 = 0.26;
+    pub const SECTION_ROW: f32 = 0.28;
+    pub const SECTION_ROW_STEP: f32 = 0.016;
+
+    /// How far a motion of `duration` is `since` its start, from 0 to 1: it starts fast and slows
+    /// down at its end, less than [`slowing`] (a cubic ease-out, `mkOut` in the mock-up).
+    #[must_use]
+    pub fn eased_out(since: f32, duration: f32) -> f32 {
+        egui::emath::easing::cubic_out((since / duration).clamp(0.0, 1.0))
+    }
+
     /// A motion that starts fast and slows down at its end, without overshooting: the
     /// `cubic-bezier(.22, 1, .36, 1)` of the mock-up, close to a quintic ease-out.
     #[must_use]
@@ -536,6 +574,8 @@ pub fn apply(ctx: &Context) {
     visuals.extreme_bg_color = color::BAND_A;
     visuals.faint_bg_color = color::CONTROL;
     visuals.override_text_color = Some(color::TEXT);
+    // What an empty field says.
+    visuals.weak_text_color = Some(color::WEAK);
     visuals.selection.bg_fill = color::CONTROL_LINE;
     visuals.selection.stroke = Stroke::new(1.0, color::ACCENT);
 

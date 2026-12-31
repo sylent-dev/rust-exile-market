@@ -1,6 +1,6 @@
 /* Closing by moving away (20c): the screen of the game of 14b1 at half scale, its own classes (mv-) so that the
-   scene of 14b1 and its listener never take it for theirs; the zone that keeps the window open while the pointer
-   goes to it, the veil over the game once the window is pinned, and the controls of the scene. */
+   scene of 14b1 and its listener never take it for theirs; the zone that keeps the window open, the veil over the
+   game once the window is pinned, and the controls of the scene. */
 .slot:has(.mv-screen) { width: 1280px; }
 :is(.mv-screen, .mo-screen) {
   position: relative; width: 1280px; height: 720px; overflow: hidden; border-radius: 6px; cursor: default;
@@ -16,8 +16,8 @@
    click while it shows. */
 :is(.mv-veil, .mo-veil) { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; }
 :is(.mv-veil, .mo-veil).is-on { opacity: .2; pointer-events: auto; }
-/* The zone that keeps the window open while the pointer goes to it: the radius around where Ctrl+D was pressed and
-   the funnel from there to the edge of the window, dashed; the cross of the press. Drawn while it applies. */
+/* The zone that keeps the window open: around where Ctrl+D was pressed, around the window and between them, dashed;
+   the cross of the press. Drawn while it applies. */
 :is(.mv-zones, .mo-zones) { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
 :is(.mv-zones, .mo-zones) polygon { fill: rgba(232, 232, 232, .07); stroke: rgba(232, 232, 232, .6); stroke-width: 3; stroke-dasharray: 14 10; }
 .mv-zones circle { fill: none; stroke: rgba(232, 232, 232, .35); stroke-width: 2; stroke-dasharray: 6 8; }

@@ -8,9 +8,7 @@ Owner, 2026-12-23; before the post on Reddit, the players waiting for it most by
 
 The prices of the currencies with no item to copy, as the economy pages of the price sites show them (none named in the interface). Ctrl+D in the game with no item under the pointer opens, near the pointer, a window over the game with a search bar and the most popular currencies, for the moments a price is needed with nothing to copy (the owner's: an expedition); and the main window gets two parts in tabs, the item and the market, the tabs in the main window alone, never over the game. Drawn before it is coded (owner, 2026-12-23): the structure, the wireframes, then the mock-up.
 
-The two tabs of the main window and the window over the game are settled (owner, 2026-12-28 and 2026-12-29): [Item History and Market](../specs.md#item-history-and-market), [The market over the game](../specs.md#the-market-over-the-game). Left for later:
-
-- **The art of twelve categories**, stand-ins today ([Images](images.md)): the owner takes captures in the game little by little, and nothing waits for them. A band is cut at 800 × 134 px.
+The two tabs of the main window and the window over the game are settled (owner, 2026-12-28 and 2026-12-29): [Item History and Market](../specs.md#item-history-and-market), [The market over the game](../specs.md#the-market-over-the-game).
 
 What the application has already (read on 2026-12-29): the icons of the 805 items of the currency exchange, with their English and French names and their group ([Images](images.md)), and the prices of the league from poe2scout, refreshed every hour (630 currencies of Conquerors of Wraeclast that day, each with its price, the units exchanged in the last hour and its daily prices of the last days): the market makes no request of its own and needs no new image.
 

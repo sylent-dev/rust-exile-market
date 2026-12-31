@@ -128,6 +128,7 @@ fn the_code_and_every_file_have_the_same_messages() {
             PRICE_EACH,
             DATE,
             PRICE_ON_DATE,
+            NO_CURRENCY_FOUND,
             ORB_RATE_IN_EXALTED,
             ORB_RATE_FOR_DIVINE,
             GOLD_FEE,
@@ -420,6 +421,7 @@ fn every_message_of_the_prices_and_of_the_offers_formats_without_errors() {
         assert_holds(&translator.estimate_median_cheapest(5, None, None), &["5"]);
         assert_holds(&translator.stack_of(7), &["7"]);
         assert_holds(&translator.price_each("price"), &["price"]);
+        assert_holds(&translator.no_currency_found("anul"), &["anul"]);
         for month in 0..12 {
             // A day of each month of 2026.
             let day = Day::parse("2026-01-15").expect("a day").after(month * 30);
@@ -488,10 +490,7 @@ fn a_sentence_is_cut_around_its_argument() {
         cut("Downloading the prices of ", "")
     );
     assert_eq!(english.requirements_line(), cut("Requires ", ""));
-    assert_eq!(
-        english.bug_report_join_item(),
-        cut("Join the item shown: ", "")
-    );
+    assert_eq!(english.bug_report_join_item(), cut("Join the item: ", ""));
 }
 
 #[test]

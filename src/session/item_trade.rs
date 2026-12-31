@@ -5,7 +5,6 @@ use super::LeaguePrices;
 use crate::item::Item;
 use crate::item_names::ItemNames;
 use crate::league::League;
-use crate::trade::currency_offers;
 use crate::trade::link::{self, ItemTarget, TradeTarget};
 use crate::trade::query::{Query, SearchFilters, SearchKind, Sellers};
 use crate::trade::search::Search;
@@ -58,13 +57,13 @@ impl<'a> ItemTrade<'a> {
 
     /// The search for the item on the trade site with its `filters`, among `sellers`, or for an
     /// item of the currency exchange, which has neither, that of its offers
-    /// ([`Self::currency_search`]), which may have none; none before the league is known, and
+    /// ([`LeaguePrices::currency_search`]), which may have none; none before the league is known, and
     /// for an unidentified unique, which is identified to be searched.
     #[must_use]
     pub fn search(&self, filters: SearchFilters, sellers: Sellers) -> Option<Search> {
         let (league, target) = self.search_parts()?;
         match target {
-            TradeTarget::Exchange { id } => self.currency_search(league, id),
+            TradeTarget::Exchange { id } => self.prices?.currency_search(id),
             TradeTarget::Items(target) => Some(Search {
                 language: self.item.language(),
                 league: league.clone(),
@@ -77,22 +76,11 @@ impl<'a> ItemTrade<'a> {
     /// ([`Self::search`]).
     #[must_use]
     pub fn search_kind(&self) -> Option<SearchKind> {
-        let (league, target) = self.search_parts()?;
+        let (_, target) = self.search_parts()?;
         match target {
-            TradeTarget::Exchange { id } => Some(self.currency_search(league, id)?.query.kind()),
+            TradeTarget::Exchange { id } => Some(self.prices?.currency_search(id)?.query.kind()),
             TradeTarget::Items(_) => Some(SearchKind::Items),
         }
-    }
-
-    /// The search in `league` of the offers of the item of the currency exchange `id`
-    /// ([`currency_offers::search`]): once its price is downloaded, or all the prices without
-    /// one for it. Before, its cheapest offers, bait most often, would come first.
-    fn currency_search(&self, league: &League, id: &str) -> Option<Search> {
-        let LeaguePrices { list, downloading } = self.prices?;
-        if downloading.is_some() && list.currency(id).is_none() {
-            return None;
-        }
-        currency_offers::search(league, id, list)
     }
 
     /// The id of the item on the currency exchange; none for another item.

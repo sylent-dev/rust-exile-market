@@ -17,7 +17,7 @@ new-league-switch = Switch
 # that opens the page of the release.
 update-available = { $app } { $version } is available.
 update-download = Download
-# Tooltip of the emblem, which goes back to the item.
+# Tooltip of the emblem, which goes back to the tabs.
 home-tooltip = Home
 settings-tooltip = Settings
 # Tooltip of the bug, left of the gear, which opens the bug report.
@@ -469,6 +469,12 @@ prices-downloading-no-league = Downloading the prices…
 french-names-downloading = The French item names are downloading…
 no-price-found = No price found for this item in { $league }.
 
+## Tabs of the main window
+
+# The last items copied, then the prices of the currencies.
+tab-item-history = Item History
+tab-market = Market
+
 ## Item history
 
 # Over the list of the last items copied.
@@ -619,6 +625,15 @@ date = { $month ->
 price-on-date = { $date }: { $price }
 
 ## Market
+
+# In the empty search field, over the list of the currencies.
+market-search = Search a currency or a category
+# The tooltip of the cross that empties that field.
+market-search-clear = Clear
+# In place of the list. $text is what the player typed.
+no-currency-found = No currency found for “{ $text }”
+# The title of the orbs every price is in, over the categories.
+market-popular = Popular
 # The categories of the currency exchange of the game.
 category-currency = Currency
 category-abyss = Abyss
@@ -746,8 +761,8 @@ bug-report-previous-session = The previous one
 bug-report-log-session = Log: { $session }
 # In place of the lines of the log, when it can't be read.
 bug-report-no-log = The log can't be read.
-# Checkbox that joins the item shown to the report, $name its name, in bold after the colon; a long name is cut with "…".
-bug-report-join-item = Join the item shown: { $name }
+# Checkbox that joins the item to the report, $name its name, in bold after the colon; a long name is cut with "…".
+bug-report-join-item = Join the item: { $name }
 # Checkbox that joins the text of an item that couldn't be read.
 bug-report-join-unreadable = Join the item that couldn't be read
 # The main action: the issue form of GitHub opened in the browser, its fields filled.

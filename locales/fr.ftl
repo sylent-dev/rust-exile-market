@@ -17,7 +17,7 @@ new-league-switch = Y aller
 # puis une pastille qui ouvre la page de la version.
 update-available = { $app } { $version } disponible.
 update-download = Télécharger
-# Infobulle de l'emblème, qui ramène à l'objet.
+# Infobulle de l'emblème, qui ramène aux onglets.
 home-tooltip = Accueil
 settings-tooltip = Réglages
 # Infobulle du bug, à gauche de l'engrenage, qui ouvre le rapport de bug.
@@ -482,6 +482,12 @@ prices-downloading-no-league = Téléchargement des prix…
 french-names-downloading = Les noms français des objets sont en cours de téléchargement…
 no-price-found = Aucun prix trouvé pour cet objet dans { $league }.
 
+## Onglets de la fenêtre principale
+
+# Les derniers objets copiés, puis les prix des monnaies.
+tab-item-history = Historique
+tab-market = Marché
+
 ## Historique des objets
 
 # Au-dessus de la liste des derniers objets copiés.
@@ -637,6 +643,15 @@ date = { $day ->
 price-on-date = { $date } : { $price }
 
 ## Marché
+
+# Dans le champ de recherche vide, au-dessus de la liste des monnaies.
+market-search = Chercher une monnaie ou une catégorie
+# L'infobulle de la croix qui vide ce champ.
+market-search-clear = Effacer
+# À la place de la liste. $text est ce que le joueur a tapé.
+no-currency-found = Aucune monnaie trouvée pour « { $text } »
+# Le titre des orbes dans lesquels tous les prix sont donnés, au-dessus des catégories.
+market-popular = Populaire
 # Les catégories de la bourse aux monnaies du jeu.
 category-currency = Monnaie
 category-abyss = Abysse
@@ -764,8 +779,8 @@ bug-report-previous-session = La précédente
 bug-report-log-session = Journal : { $session }
 # À la place des lignes du journal, quand il ne peut pas être lu.
 bug-report-no-log = Le journal ne peut pas être lu.
-# Case qui joint l'objet affiché au rapport, $name son nom, en gras après les deux-points ; un nom long est coupé par « … ».
-bug-report-join-item = Joindre l'objet affiché : { $name }
+# Case qui joint l'objet au rapport, $name son nom, en gras après les deux-points ; un nom long est coupé par « … ».
+bug-report-join-item = Joindre l'objet : { $name }
 # Case qui joint le texte d'un objet qui n'a pas pu être lu.
 bug-report-join-unreadable = Joindre l'objet qui n'a pas pu être lu
 # L'action principale : le formulaire de GitHub ouvert dans le navigateur, ses champs remplis.

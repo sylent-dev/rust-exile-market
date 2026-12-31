@@ -28,6 +28,7 @@ They may be written in French, the language of the testers (an exception to the 
 - [Limits of the trade site kept from one launch to the next](linux/limits-kept.md) (22p4)
 - [First search started by the hotkey](linux/hotkey-search.md) (22aa2; the lines of a rare checked by their tier, 20d2)
 - [The band of the tooltip of an offer, and Check on trade on its seller](linux/offer-band.md) (22s3b)
+- [The tabs Item History and Market](linux/history-and-market.md) (26d)
 - [Another desktop than KDE: the keyboard and the pointer, only checked on KWin](linux/other-desktops.md) (17e3b2; for a tester on another desktop, not run before the first release)
 
 ## Windows

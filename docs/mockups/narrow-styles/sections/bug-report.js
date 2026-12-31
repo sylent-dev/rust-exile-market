@@ -13,7 +13,7 @@
 // runs. The texts copied outside the game are never logged already.
 // The entry, the owner's idea on 2026-11-04: a bug icon in the title bar (Lucide `bug`, like the gear), always
 // in sight while the first players find the bugs, and one click from the item where the player sees one (a wrong
-// tier, an odd price): the item shown is joined to the report. Made more discreet later, once the application is
+// tier, an odd price): the item is joined to the report. Made more discreet later, once the application is
 // stable and the issues fewer (step 22). The owner's choices on 2026-11-04: the Lucide bug (five drawings compared),
 // left of the gear (right of it rejected), and GitHub only: a Discord channel can't be prefilled (no address
 // writes a message, and a webhook would put a secret in the application), nor follow a bug to its fix. Rejected
@@ -89,8 +89,8 @@ const RP_MOTIONS = {
 };
 
 // The preview, in place of what the window shows: what the report carries, the log of this session or of the
-// previous one (no choice in the first session, without a previous log), the item shown, the white "Open on GitHub" and "Copy the log". `previous` the log of the previous
-// session chosen (`panic` when it ended on a crash), `item` the name of the item shown (or none; `unreadable` an
+// previous one (no choice in the first session, without a previous log), the item, the white "Open on GitHub" and "Copy the log". `previous` the log of the previous
+// session chosen (`panic` when it ended on a crash), `item` the name of the item (or none; `unreadable` an
 // item that couldn't be read, its text joined), `copied` after a click on "Copy the log", `fr` the French window
 // (the report stays in English, the language of the issues). `choice` draws the choice of the log (16b2):
 // "segmented", two pills joined on the right of its label, the chosen one white (chosen on 2026-11-04); "tabs" on
@@ -108,10 +108,10 @@ const rpPreview = ({ first = false, previous = false, panic = false, item = "Hea
   const box = `<span class="check ${itemOn ? "on" : ""}">${itemOn ? ICON.check(11) : ""}</span>`;
   const what = unreadable
     ? tx("Join the item that couldn't be read", "Joindre l'objet qui n'a pas pu être lu")
-    : `<span>${tx("Join the item shown:", "Joindre l'objet affiché\u00a0:")}</span><b>${item}</b>`;
+    : `<span>${tx("Join the item:", "Joindre l'objet\u00a0:")}</span><b>${item}</b>`;
   // The name cut with "…" when it doesn't fit, the whole sentence in the tooltip (the owner's choice on 2026-11-04, with
   // the colon in place of a comma).
-  const whole = unreadable ? "" : ` title="${tx("Join the item shown:", "Joindre l'objet affiché\u00a0:")} ${item}"`;
+  const whole = unreadable ? "" : ` title="${tx("Join the item:", "Joindre l'objet\u00a0:")} ${item}"`;
   const itemRow = item || unreadable ? `<div class="app-report-item"><div class="toggle">${box}<span class="app-report-item-text"${whole}>${what}</span></div></div>` : "";
   const log = previous && panic ? RP_PANIC_LOG : RP_LOG;
   const copy = copyFailed && copyFailed.pill

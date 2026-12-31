@@ -9,7 +9,7 @@ use super::{chosen_fill, resting_tint, slide, text_line};
 use crate::ui::theme::{color, size, text};
 
 /// The height of the band.
-const HEIGHT: f32 = 35.0;
+pub const HEIGHT: f32 = 35.0;
 /// The space above the names, and under them, over the edge of what the tabs show.
 const PADDING_TOP: f32 = 7.0;
 const PADDING_BOTTOM: f32 = 9.0;
@@ -18,11 +18,11 @@ const GAP: f32 = 20.0;
 /// The thickness of the mark under the tab shown.
 const MARK_THICKNESS: f32 = 2.0;
 
-/// A tab for each of `names`, the one of `shown` in the color of the text over a white mark as
+/// The `tabs`, each with its name, the one `shown` in the color of the text over a white mark as
 /// wide as its name, the others in weak text, lighter under the pointer or with the focus of the
 /// keyboard; the tab clicked, if another one. The mark slides to it
 /// ([`mark_place`](slide::mark_place)).
-pub fn tabs(ui: &mut Ui, id: Id, names: &[&str], shown: usize) -> Option<usize> {
+pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, id: Id, tabs: &[(T, String)], shown: T) -> Option<T> {
     let (band, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
     ui.painter().rect_filled(band, 0.0, color::BAND_TABS);
     // A screen reader says the tabs as one row of them.
@@ -33,20 +33,22 @@ pub fn tabs(ui: &mut Ui, id: Id, names: &[&str], shown: usize) -> Option<usize> 
     );
     let middle = band.top() + (PADDING_TOP + HEIGHT - PADDING_BOTTOM) / 2.0;
     let mut left = band.left() + size::BAND_PADDING;
-    let mut edges = Vec::with_capacity(names.len());
+    let mut edges = Vec::with_capacity(tabs.len());
     let mut mark_fill = color::ACCENT;
+    let mut shown_index = 0;
     let mut clicked = None;
-    for (index, name) in names.iter().enumerate() {
-        let galley = text_line(ui, *name, text::tab());
+    for (index, (tab, name)) in tabs.iter().enumerate() {
+        let galley = text_line(ui, name.as_str(), text::tab());
         let rect = Rect::from_min_size(pos2(left, band.top()), vec2(galley.size().x, HEIGHT));
         left = rect.right() + GAP;
         edges.push(rect.x_range());
         let response = row.interact(rect, id.with(index), Sense::click());
-        let is_shown = index == shown;
-        response.widget_info(|| WidgetInfo::labeled(Role::Tab, true, *name));
+        let is_shown = *tab == shown;
+        response.widget_info(|| WidgetInfo::labeled(Role::Tab, true, name));
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_selected(is_shown));
         let tint = if is_shown {
+            shown_index = index;
             mark_fill = chosen_fill(&response);
             color::TEXT
         } else {
@@ -55,10 +57,10 @@ pub fn tabs(ui: &mut Ui, id: Id, names: &[&str], shown: usize) -> Option<usize> 
         let top = middle - galley.size().y / 2.0;
         ui.painter().galley(pos2(rect.left(), top), galley, tint);
         if !is_shown && response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-            clicked = Some(index);
+            clicked = Some(*tab);
         }
     }
-    let mark = mark_at(&edges, slide::mark_place(ui, id, shown));
+    let mark = mark_at(&edges, slide::mark_place(ui, id, shown_index));
     ui.painter().rect_filled(
         Rect::from_x_y_ranges(mark, band.bottom() - MARK_THICKNESS..=band.bottom()),
         0.0,
@@ -105,9 +107,11 @@ mod tests {
             events,
             ..Default::default()
         };
+        let named: Vec<(usize, String)> =
+            NAMES.map(str::to_owned).into_iter().enumerate().collect();
         let mut clicked = None;
         let output = run_frame(ctx, input, |ui| {
-            clicked = tabs(ui, ID, &NAMES, shown);
+            clicked = tabs(ui, ID, &named, shown);
         });
         (clicked, output)
     }

@@ -15,6 +15,7 @@ use crate::item_history::{CopyPrice, HistoryItem, ItemHistory, ItemParts};
 use crate::item_names::ItemNames;
 use crate::league::League;
 use crate::market::MarketEvent;
+use crate::offers_state::OffersState;
 use crate::search_gate::{SearchGate, is_long_wait};
 use crate::session::{LeagueChange, PricesState, Session};
 use crate::settings::{FilterSettings, Settings};
@@ -22,8 +23,10 @@ use crate::trade::UnreadLimits;
 use crate::trade::query::Sellers;
 use crate::trade::search::{Order, Search, SearchEvent};
 use crate::ui::{self, ItemBlockAction, OffersAction, TitlePlace, TradeStatus, UnreadableItem};
+use market_tab::MarketTab;
 
 mod history_list;
+mod market_tab;
 
 /// What a window draws the item it shows with: read once a frame, for both windows and the status
 /// bar, though the desk could tell some of it.
@@ -73,6 +76,11 @@ pub(super) struct Desk {
     /// The list of the main window scrolls there once, so that the row clicked stays under the
     /// pointer, in points from its top.
     scroll_to: Option<f32>,
+    /// How far under the top of that list the row of the open item was when it was opened: a copy
+    /// brings it to the top.
+    open_under_top: f32,
+    /// What the market keeps: what is open in it, the order of its rows and the offers searched.
+    market_tab: MarketTab,
     /// When the last item was copied, the same one by the hotkey too, which the search block of the
     /// window over the game beats from.
     copied_at: Instant,
@@ -92,6 +100,8 @@ impl Desk {
             stats_open: false,
             scroll_to_top: false,
             scroll_to: None,
+            open_under_top: 0.0,
+            market_tab: MarketTab::default(),
             copied_at: Instant::now(),
             opened_at: Instant::now(),
         }
@@ -180,6 +190,7 @@ impl Desk {
         let read = self.history.show(&item, clock, &self.session);
         if !stays {
             self.scroll_to_top = true;
+            self.open_under_top = 0.0;
             if let Err(error) = read {
                 log::warn!("A copied item couldn't be read: {error}");
             }
@@ -237,7 +248,7 @@ impl Desk {
     ) -> Option<LeagueChange> {
         let change = self.session.apply_market(event, closed);
         if let Some(LeagueChange::Shown(_)) = change {
-            self.history.change_league();
+            self.leave_league();
         }
         self.read_ranges_again();
         self.price_items();
@@ -254,12 +265,19 @@ impl Desk {
         self.price_items();
     }
 
-    /// Shows `league`, chosen by the player ([`ItemHistory::change_league`]).
+    /// Shows `league`, chosen by the player.
     pub(super) fn choose_league(&mut self, league: League) {
         if self.session.league() != Some(&league) {
-            self.history.change_league();
+            self.leave_league();
         }
         self.session.choose_league(league);
+    }
+
+    /// Another league is shown ([`ItemHistory::change_league`]): the offers of the market are
+    /// forgotten too.
+    fn leave_league(&mut self) {
+        self.history.change_league();
+        self.market_tab.leave_league();
     }
 
     /// Closes the bubble of the new league; the league it offered.
@@ -268,12 +286,14 @@ impl Desk {
     }
 
     /// Takes in what the thread of the searches tells, at `clock`: the waits the last launch
-    /// kept, then the answer of each order, for the item that asked, shown or left since.
+    /// kept, then the answer of each order, for the item or the currency of the market that asked,
+    /// shown or left since.
     pub(super) fn apply_search_event(&mut self, event: SearchEvent, clock: SystemTime) {
         match event {
             SearchEvent::Started(waits) => self.gate.apply_waits_at_launch(waits),
             SearchEvent::Answered(answer) => {
-                self.gate.apply(answer, clock, self.history.offers_mut());
+                let offers = every_offers(&mut self.history, &mut self.market_tab);
+                self.gate.apply(answer, clock, offers);
                 self.price_items();
             }
         }
@@ -288,7 +308,8 @@ impl Desk {
     /// The thread of the searches ended, known at `clock`: a search waiting for its answer never
     /// gets it.
     pub(super) fn search_thread_lost(&mut self, clock: SystemTime) {
-        self.gate.thread_lost(clock, self.history.offers_mut());
+        let offers = every_offers(&mut self.history, &mut self.market_tab);
+        self.gate.thread_lost(clock, offers);
     }
 
     /// Settles the number typed in a field of `window`, as leaving it does.
@@ -425,6 +446,15 @@ impl Desk {
 /// The height of the window over the game for the empty state and for an item that can't be
 /// read, in points.
 pub(super) const EMPTY_HEIGHT: f32 = 160.0;
+
+/// The offers of every item of the `history`, then of every currency searched in the `market_tab`: one of
+/// them at most awaits an answer.
+fn every_offers<'a>(
+    history: &'a mut ItemHistory,
+    market_tab: &'a mut MarketTab,
+) -> impl Iterator<Item = &'a mut OffersState> {
+    history.offers_mut().chain(market_tab.offers_mut())
+}
 
 /// `item` copied by the `hotkey` again: the item already shown, which stays as it is. Copied
 /// with Ctrl+C after another text, it is read again with the latest known price, its filters

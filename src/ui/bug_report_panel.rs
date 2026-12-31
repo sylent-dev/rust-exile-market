@@ -34,7 +34,7 @@ const PILLS_GAP: f32 = 8.0;
 /// What the player did in the bug report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BugReportAction {
-    /// Checked or unchecked the item shown.
+    /// Checked or unchecked the item.
     JoinItem(bool),
     /// Chose the log of this session or of the previous one.
     Choose(LogSession),
@@ -225,7 +225,7 @@ impl<'a> BugReportPanel<'a> {
         );
     }
 
-    /// The checkbox that joins the item shown, its name in bold after a colon, or the item that
+    /// The checkbox that joins the item, its name in bold after a colon, or the item that
     /// couldn't be read; nothing before the first item. A name too long for the window is cut
     /// with "…", the whole sentence in a tooltip.
     fn item(&self, ui: &mut Ui) -> Option<BugReportAction> {
@@ -349,13 +349,13 @@ mod tests {
 
     #[test]
     fn a_long_name_is_cut_with_an_ellipsis_after_the_start_of_the_sentence() {
-        let label = "Join the item shown: Concentrated Ultimate Life Flask of the Surgeon";
+        let label = "Join the item: Concentrated Ultimate Life Flask of the Surgeon";
         let (drawn, cut) = laid_out(label, 300.0);
 
         assert!(cut);
-        assert!(drawn.starts_with("Join the item shown: Conc"), "{drawn}");
+        assert!(drawn.starts_with("Join the item: Conc"), "{drawn}");
         assert!(drawn.ends_with('…'), "{drawn}");
-        assert!(!laid_out("Join the item shown: Headhunter", 300.0).1);
+        assert!(!laid_out("Join the item: Headhunter", 300.0).1);
     }
 
     #[test]

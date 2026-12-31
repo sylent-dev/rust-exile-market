@@ -14,6 +14,8 @@ use crate::price::currency_snapshot::CurrencySnapshot;
 use crate::price::estimate::Worth;
 use crate::price::fixed::{self, FixedPrice, FoundUnique, NoFixedPrice};
 use crate::price::{CurrencyPrice, PriceList, Rates};
+use crate::trade::currency_offers;
+use crate::trade::search::Search;
 
 mod item_trade;
 mod line_notes;
@@ -62,6 +64,18 @@ struct LeaguePrices {
     /// The share downloaded, from 0 to 1, while a part of the prices is known; `None` once
     /// they are complete.
     downloading: Option<f32>,
+}
+
+impl LeaguePrices {
+    /// The search in their league of the offers of the item of the currency exchange `id`
+    /// ([`currency_offers::search`]): once its price is downloaded, or all the prices without
+    /// one for it. Before, its cheapest offers, bait most often, would come first.
+    fn currency_search(&self, id: &str) -> Option<Search> {
+        if self.downloading.is_some() && self.list.currency(id).is_none() {
+            return None;
+        }
+        currency_offers::search(&self.list.league, id, &self.list)
+    }
 }
 
 /// The state of the prices of the league shown.
@@ -302,13 +316,27 @@ impl Session {
         Some(CurrencySnapshot::of(currency, &prices.list))
     }
 
+    /// The price of the currency `exchange_id` now, in the league shown; none before its prices, nor
+    /// when nobody exchanged it lately.
+    #[must_use]
+    pub fn currency_snapshot(&self, exchange_id: &str) -> Option<CurrencySnapshot> {
+        self.snapshot(self.league_prices()?.list.currency(exchange_id)?)
+    }
+
+    /// The search of the offers of the currency `exchange_id` in the league shown, without an item
+    /// copied: that of an item copied which is this currency ([`ItemTrade::search`]). None before
+    /// its price, nor for one that can't be searched.
+    #[must_use]
+    pub fn currency_search(&self, exchange_id: &str) -> Option<Search> {
+        self.league_prices()?.currency_search(exchange_id)
+    }
+
     /// Whether the prices of the league shown are those of an item copied at `copied_at`: complete,
     /// and not already due for new ones at the copy ([`market::REFRESH`]).
     #[must_use]
     pub fn has_prices_of_a_copy(&self, copied_at: SystemTime) -> bool {
-        self.league_prices().is_some_and(|prices| {
-            prices.downloading.is_none() && prices.list.age(copied_at) <= market::REFRESH
-        })
+        self.complete_prices()
+            .is_some_and(|prices| prices.age(copied_at) <= market::REFRESH)
     }
 
     /// What the currencies are worth with the prices of the league shown, once known.
@@ -340,6 +368,14 @@ impl Session {
         self.prices
             .as_ref()
             .filter(|prices| is_of_league(&prices.list, self.league.as_ref()))
+    }
+
+    /// The prices of the league shown, once they are complete.
+    #[must_use]
+    pub fn complete_prices(&self) -> Option<&PriceList> {
+        self.league_prices()
+            .filter(|prices| prices.downloading.is_none())
+            .map(|prices| &prices.list)
     }
 
     /// The state of the prices of the league shown, at `now`.

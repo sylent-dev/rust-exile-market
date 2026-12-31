@@ -2,10 +2,9 @@
 // and a click in it pins it under a veil that takes the click that closes it (a player and the owner, 2026-12-19;
 // redesigned with the owner on 2026-12-20). Why: the click outside that closes it today reaches the game too (an
 // item picked up, the character moved). A setting, on by default; off, the closing of today.
-// Three states: opened by Ctrl+D, it closes once the pointer leaves the zone around where Ctrl+D was pressed and
-// the funnel from there to the edge of the window (the safe triangle of the menus), as a tooltip does; entered, it
-// closes once the pointer leaves it, after a short grace that its coming back cancels; pinned by a click or a turn of
-// the wheel in it, it stays until a click outside, on a translucent black veil over the game, a window of the
+// Two states: opened by Ctrl+D, it closes a short while after the pointer left one zone, around where Ctrl+D was
+// pressed, around the window and on the way between them (the safe triangle of the menus), unless it comes back
+// meanwhile; pinned by a click or a turn of the wheel in it, it stays until a click outside, on a translucent black veil over the game, a window of the
 // application that takes the click whole (its press and its release) and closes both. The veil was probed in the
 // owner's game on 2026-12-20 (docs/technical-choices.md, Veil over the game). Rejected on 2026-11-07 as the only rule
 // (the 40 px of Exiled Exchange 2, hard to understand): the veil now shows the pinned state.
@@ -13,10 +12,12 @@
 // pointer over it, stands for Ctrl+D.
 
 // Decided with the owner on 2026-12-20: the name 2, Ctrl+D while pinned 6, Esc on two screens 8, the line of a
-// single screen 10, the veil shown at once (11), at 20 % of black; the radius, the funnel and the grace left at
-// Claude Code's values, starting values to confirm in the game (the scene is at half scale: the hand travels half as
-// far as in the game). The values in the pixels of a game 1440 high (then scaled to the height of the game).
-const MV = { radius: 105, funnel: 70, grace: 250 };
+// single screen 10, the veil shown at once (11), at 20 % of black.
+// Decided with the owner on 2026-12-31, the window being lost without wanting it, above all just past its edge: two cells
+// of the inventory around the item (13), a cell and a half around the window (14), closed 0.3 s after the pointer left
+// them (15), for both windows over the game (sections/market-over-game.js). In the pixels of a game 1440 high, scaled
+// to the height of the game.
+const MV = { radius: 2 * OV.cell, margin: 1.5 * OV.cell, delay: 300 };
 
 // The row of the setting, under Hotkey, after Price check in the game, checked: the default. Not under Game, where
 // it would follow Close with the game, which quits the application: it is read as the window of the price there.
@@ -51,19 +52,18 @@ const mvScreen = `<div class="mv-screen"><div class="mv-stage">
   <div class="mv-controls">${mvControl("screens", "Screens", [["two", "Two"], ["one", "One"]])}${mvControl("zones", "Zones", [["on", "Shown"], ["off", "Hidden"]])}</div>
   <div class="ov-pointer-note mv-note">Click an item, or press <span class="ov-key">D</span> with the pointer over it: it stands for <span class="ov-key">Ctrl</span>+<span class="ov-key">D</span>. Then move the pointer: away, toward the window, into it and out; click in it to pin it; <span class="ov-key">Esc</span> as in the game. <b class="mv-status">Closed.</b></div>`;
 
-const MV_RULE = ssCard("The rule, the setting on (its default), decided with the owner on 2026-12-20", [
-  "<b>Opened</b> by Ctrl+D: it closes once the pointer leaves the dashed zone, the radius around where Ctrl+D was pressed (105 px at 1440, a cell and a half) and the funnel from there to the edge of the window (70 px past its top and its bottom), as a tooltip does. The pointer that goes to the window stays in it.",
-  "<b>Entered</b>: it closes once the pointer leaves it, after a grace of 250 ms, which the pointer coming back cancels.",
+const MV_RULE = ssCard("The rule, the setting on (its default), decided with the owner on 2026-12-20 and 2026-12-31", [
+  "<b>Opened</b> by Ctrl+D: it stays while the pointer is in the dashed zone, two cells of the inventory around the item (13), a cell and a half around the window (14) and the way between them, whether the pointer went in the window or not. Out of the zone, it closes after 0.3 s (15), which the pointer coming back in the zone cancels.",
   "<b>Pinned</b> by a click or a turn of the wheel in it (a filter, a search, a field, the stats shown): it stays. The veil, 20 % of black shown at once, covers the game; a click on it is taken whole, its press and its release, closes the window and the veil, and never reaches the game.",
   "<b>Ctrl+D while pinned</b> (6): the window and the veil close, then the item under the pointer is copied, one press as everywhere else; 5 (they close, a second Ctrl+D copies) if the probe of 20c5 shows that the game doesn't see the pointer again once the veil is gone.",
   "<b>Esc while pinned, on two screens</b> (8), where the game keeps the keyboard: it closes the window and the veil, taken from the game only while the window is pinned, as Ctrl+D is. On a single screen, Esc closes the window in each state, as today.",
   `<b>The line of the status bar on a single screen</b> (10): « ${PG_B} » (« ${PG_B_FR} »), in each state since 2026-12-29 (owner, 26b3).`,
-  "In each state, the game left closes it, and Ctrl+D on another item opens it there. A window that grows or shrinks under the pointer was clicked, so pinned: it never closes for it. The setting off: the closing of today, a click outside, which reaches the game.",
-  "The radius, the funnel and the grace are starting values, to confirm in the game (20c4): the scene is at half scale, the hand travels half as far as in the game.",
+  "In each state, the game left closes it, and Ctrl+D on another item opens it there. A window that a click makes grow or shrink under the pointer is pinned: it never closes for it. The setting off: the closing of today, a click outside, which reaches the game.",
+  "The scene is at half scale: the hand travels half as far as in the game.",
   "Set aside: the names « Close the window over the game by moving away » (1) and « Window over the game like a tooltip » (3); Ctrl+D doing nothing while pinned (4); Esc left to the game (7); the line of today the whole time (9); the veil faded in (12), a window of its own drawn a few times; the veil at 50 %, the one of the probe.",
 ]);
 
-SECTIONS.unshift(["Closing by moving away (20c): 2, 6, 8, 10 and 11 chosen, the veil at 20 %; move the pointer, click an item or press D over it for Ctrl+D", [
+SECTIONS.unshift(["Closing by moving away (20c): 2, 6, 8, 10, 11 and 13 to 15 chosen, the veil at 20 %; click an item or press D over it for Ctrl+D, then move the pointer", [
   ["Your screen, 2560 × 1440 at half scale: stash on the left, inventory on the right", mvScreen],
   ["The rule", MV_RULE],
   ["The setting in Settings, under Hotkey, checked by default", mvSettings(false)],
@@ -71,7 +71,7 @@ SECTIONS.unshift(["Closing by moving away (20c): 2, 6, 8, 10 and 11 chosen, the 
 ]]);
 
 // The behaviour. The points are those of the screen of the game (2560 × 1440), twice those of the page.
-const mv = { state: "closed", key: null, press: null, pointer: null, unfolded: false, grace: null, screens: "two", zones: "on", status: "Closed." };
+const mv = { state: "closed", key: null, press: null, pointer: null, unfolded: false, leaving: null, screens: "two", zones: "on", status: "Closed." };
 const mvFind = selector => document.querySelector(`.mv-screen ${selector}`);
 const mvPoint = (event, screen) => {
   const box = screen.getBoundingClientRect();
@@ -109,17 +109,18 @@ function mvInHull(hull, q) {
   });
   return sides.every(side => side >= 0) || sides.every(side => side <= 0);
 }
-// The zone that keeps the window open while the pointer goes to it: the hull of the circle of the radius around the
-// press and of the near edge of the window, opened by the funnel past its top and its bottom.
-function mvZone() {
-  const box = mvWindowBox();
-  const p = mv.press;
-  const radius = MV.radius;
-  const edge = box.x + box.w / 2 < p.x ? box.x + box.w : box.x;
+// The zone that keeps a window over the game open at `box`, Ctrl+D pressed at `press`: the hull of the circle around
+// the press and of the window with its margin.
+function mvZone(press, box) {
+  const { radius, margin } = MV;
   const circle = Array.from({ length: 32 }, (_, i) => ({
-    x: p.x + radius * Math.cos(i * Math.PI / 16), y: p.y + radius * Math.sin(i * Math.PI / 16) }));
-  return mvHull([...circle, { x: edge, y: box.y - MV.funnel }, { x: edge, y: box.y + box.h + MV.funnel }]);
+    x: press.x + radius * Math.cos(i * Math.PI / 16), y: press.y + radius * Math.sin(i * Math.PI / 16) }));
+  const corners = [box.x - margin, box.x + box.w + margin].flatMap(x =>
+    [box.y - margin, box.y + box.h + margin].map(y => ({ x, y })));
+  return mvHull([...circle, ...corners]);
 }
+const mvZoneSvg = (press, box) => `<polygon points="${mvZone(press, box).map(q => `${q.x},${q.y}`).join(" ")}"/>`
+  + `<path d="M${press.x - 16} ${press.y}h32M${press.x} ${press.y - 16}v32"/>`;
 function mvDrawZones() {
   const zones = mvFind(".mv-zones");
   if (!zones) return;
@@ -127,10 +128,8 @@ function mvDrawZones() {
     zones.innerHTML = "";
     return;
   }
-  const p = mv.press;
-  zones.innerHTML = `<polygon points="${mvZone().map(q => `${q.x},${q.y}`).join(" ")}"/>`
-    + `<circle cx="${p.x}" cy="${p.y}" r="${MV.radius}"/>`
-    + `<path d="M${p.x - 16} ${p.y}h32M${p.x} ${p.y - 16}v32"/>`;
+  const { x, y } = mv.press;
+  zones.innerHTML = mvZoneSvg(mv.press, mvWindowBox()) + `<circle cx="${x}" cy="${y}" r="${MV.radius}"/>`;
 }
 
 // The window over the game, its status bar on a single screen saying where the keys go (9 or 10).
@@ -160,24 +159,24 @@ function mvRedraw() {
   mvDrawZones();
   mvStatus(mv.status);
 }
-function mvStopGrace() {
-  clearTimeout(mv.grace);
-  mv.grace = null;
+function mvStay() {
+  clearTimeout(mv.leaving);
+  mv.leaving = null;
 }
 function mvClose(why) {
-  mvStopGrace();
+  mvStay();
   Object.assign(mv, { state: "closed", key: null, press: null, unfolded: false });
   mv.status = `Closed: ${why}.`;
   mvRedraw();
 }
 function mvOpen(key, press, why = "Ctrl+D") {
-  mvStopGrace();
+  mvStay();
   Object.assign(mv, { state: "opened", key, press, unfolded: false });
-  mv.status = `Opened by ${why} on ${OV_ITEMS[key].label}: it closes once the pointer leaves the dashed zone.`;
+  mv.status = `Opened by ${why} on ${OV_ITEMS[key].label}: it stays while the pointer is in the dashed zone.`;
   mvRedraw();
 }
 function mvPin(why) {
-  mvStopGrace();
+  mvStay();
   if (mv.state !== "pinned") {
     mv.state = "pinned";
     mv.status = `Pinned by ${why}: it stays until a click outside, on the veil.`;
@@ -189,27 +188,15 @@ const mvItemAt = q => [...document.querySelectorAll(".mv-screen [data-mv-item]")
 // The pointer moves over the screen, or leaves it (the other screen, the page): far from everything.
 function mvMove(q) {
   mv.pointer = q;
-  if (mv.state === "opened") {
-    if (q && mvInside(mvWindowBox(), q)) {
-      mv.state = "entered";
-      mvStatus("Entered: it closes once the pointer leaves it, after the grace.");
-      mvDrawZones();
-    } else if (!q || !mvInHull(mvZone(), q)) {
-      mvClose("the pointer moved away, out of the dashed zone");
+  if (mv.state !== "opened") return;
+  if (q && mvInHull(mvZone(mv.press, mvWindowBox()), q)) {
+    if (mv.leaving) {
+      mvStay();
+      mvStatus("Back in the zone before the end of the delay: it stays.");
     }
-  } else if (mv.state === "entered") {
-    if (q && mvInside(mvWindowBox(), q)) {
-      if (mv.grace) {
-        mvStopGrace();
-        mvStatus("Back in the window before the end of the grace: it stays.");
-      }
-    } else if (!mv.grace) {
-      mvStatus(`Left the window: it closes in ${MV.grace} ms, unless the pointer comes back.`);
-      mv.grace = setTimeout(() => {
-        mv.grace = null;
-        mvClose("the pointer left it");
-      }, MV.grace);
-    }
+  } else if (!mv.leaving) {
+    mvStatus(`Out of the zone: it closes in ${MV.delay / 1000} s, unless the pointer comes back.`);
+    mv.leaving = setTimeout(() => mvClose("the pointer left the zone"), MV.delay);
   }
 }
 document.addEventListener("mousemove", event => {

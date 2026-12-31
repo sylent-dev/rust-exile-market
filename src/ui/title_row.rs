@@ -1,6 +1,6 @@
 //! A title on two lines: the name of an item over its detail, its price and what ends the row at
 //! the right. The title of the block of a currency and a row of the item history are both drawn
-//! here.
+//! here, and what a row of the market writes at its right.
 
 use egui::{Color32, FontId, Rect, Ui, pos2, vec2};
 
@@ -114,6 +114,49 @@ pub(super) enum TitleWorth {
     InItsBlock,
 }
 
+impl TitleWorth {
+    /// The orb of the price; none without one.
+    fn orb(&self) -> Option<Orb> {
+        match self {
+            Self::Price(price) => Some(price.orb),
+            Self::Reason(_) | Self::InItsBlock => None,
+        }
+    }
+
+    /// Paints the price, or why there is none, at the right of `room`; the part of it it takes, the
+    /// whole height.
+    fn paint(&self, ui: &Ui, room: Rect) -> Option<Rect> {
+        let part = |width: f32| {
+            let left = room.right() - width;
+            Rect::from_min_max(pos2(left, room.top()), room.max)
+        };
+        match self {
+            Self::Price(price) => {
+                let price = price.laid_out(ui);
+                let part = part(price.width());
+                price.paint(ui, part);
+                Some(part)
+            }
+            Self::Reason(reason) => {
+                let reason = widgets::text_line(ui, reason.as_str(), text::row_detail());
+                let part = part(reason.size().x);
+                widgets::paint_in_line(ui, reason, part, color::FAINT);
+                Some(part)
+            }
+            Self::InItsBlock => None,
+        }
+    }
+
+    /// What a screen reader reads: the price, or why there is none; empty when a block writes it.
+    pub(super) fn spoken(&self, i18n: &Translator) -> String {
+        match self {
+            Self::Price(price) => price.spoken(i18n),
+            Self::Reason(reason) => reason.clone(),
+            Self::InItsBlock => String::new(),
+        }
+    }
+}
+
 /// What ends a title, at the right edge: the change of a price, the age of a copy.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct TitleEnd {
@@ -121,6 +164,45 @@ pub(super) struct TitleEnd {
     pub(super) tint: Color32,
     /// The least room it takes, so that the prices of the rows of a list line up.
     pub(super) width: f32,
+}
+
+/// Where the right of a row was painted.
+pub(super) struct PaintedRight {
+    /// The price with its orb, the whole height of the row, and which orb; none without a price.
+    pub(super) price: Option<(Rect, Orb)>,
+    /// What is left before it, for the name.
+    pub(super) room: Rect,
+}
+
+/// Paints `end` at the right of `inside`, the row without its margins, and `worth` before it.
+pub(super) fn paint_right(
+    ui: &Ui,
+    inside: Rect,
+    worth: &TitleWorth,
+    end: &TitleEnd,
+) -> PaintedRight {
+    let mut end_width = 0.0;
+    if !end.text.is_empty() {
+        let written = widgets::text_line(ui, end.text.as_str(), text::row_detail());
+        end_width = written.size().x;
+        let mut line = inside;
+        line.min.x = inside.right() - end_width;
+        widgets::paint_in_line(ui, written, line, end.tint);
+    }
+
+    let mut room = inside;
+    let end_room = end_width.max(end.width);
+    if end_room > 0.0 {
+        room.max.x -= end_room + COLUMN_GAP;
+    }
+    let painted = worth.paint(ui, room);
+    if let Some(painted) = painted {
+        room.max.x = painted.left() - COLUMN_GAP;
+    }
+    PaintedRight {
+        price: painted.zip(worth.orb()),
+        room,
+    }
 }
 
 /// A title, as it is written.
@@ -135,7 +217,7 @@ pub(super) struct TitleRow {
 
 /// Where the parts of a title were painted.
 pub(super) struct PaintedTitle {
-    /// The price with its orb, the whole height of the title, and which orb; none without a price.
+    /// That of the right of the row ([`PaintedRight::price`]).
     pub(super) price: Option<(Rect, Orb)>,
     /// The lines cut with "…", with their whole text.
     pub(super) cut_lines: Vec<(Rect, String)>,
@@ -147,55 +229,10 @@ impl TitleRow {
     pub(super) fn paint(&self, ui: &Ui, rect: Rect, fill: Color32) -> PaintedTitle {
         ui.painter().rect_filled(rect, 0.0, fill);
         let inside = rect.shrink2(vec2(size::BAND_PADDING, 0.0));
-        let mut end_width = 0.0;
-        if !self.end.text.is_empty() {
-            let end = widgets::text_line(ui, self.end.text.as_str(), text::row_detail());
-            end_width = end.size().x;
-            let mut line = inside;
-            line.min.x = inside.right() - end_width;
-            widgets::paint_in_line(ui, end, line, self.end.tint);
-        }
-
-        let mut room = inside;
-        let end_room = end_width.max(self.end.width);
-        if end_room > 0.0 {
-            room.max.x -= end_room + COLUMN_GAP;
-        }
-        let worth = self.paint_worth(ui, room);
-        if let Some(worth) = worth {
-            room.max.x = worth.left() - COLUMN_GAP;
-        }
-        let orb = match &self.worth {
-            TitleWorth::Price(price) => Some(price.orb),
-            TitleWorth::Reason(_) | TitleWorth::InItsBlock => None,
-        };
+        let PaintedRight { price, room } = paint_right(ui, inside, &self.worth, &self.end);
         PaintedTitle {
-            price: worth.zip(orb),
+            price,
             cut_lines: self.paint_name(ui, room),
-        }
-    }
-
-    /// Paints the price, or why there is none, at the right of `room`; the part of it it takes, the
-    /// whole height.
-    fn paint_worth(&self, ui: &Ui, room: Rect) -> Option<Rect> {
-        let part = |width: f32| {
-            let left = room.right() - width;
-            Rect::from_min_max(pos2(left, room.top()), room.max)
-        };
-        match &self.worth {
-            TitleWorth::Price(price) => {
-                let price = price.laid_out(ui);
-                let part = part(price.width());
-                price.paint(ui, part);
-                Some(part)
-            }
-            TitleWorth::Reason(reason) => {
-                let reason = widgets::text_line(ui, reason.as_str(), text::row_detail());
-                let part = part(reason.size().x);
-                widgets::paint_in_line(ui, reason, part, color::FAINT);
-                Some(part)
-            }
-            TitleWorth::InItsBlock => None,
         }
     }
 
@@ -223,15 +260,10 @@ impl TitleRow {
     /// What a screen reader reads: its name, its detail, its price or why it has none, and what
     /// ends it.
     pub(super) fn spoken(&self, i18n: &Translator) -> String {
-        let worth = match &self.worth {
-            TitleWorth::Price(price) => price.spoken(i18n),
-            TitleWorth::Reason(reason) => reason.clone(),
-            TitleWorth::InItsBlock => String::new(),
-        };
         let mut parts = vec![
             self.name.clone(),
             self.detail.clone(),
-            worth,
+            self.worth.spoken(i18n),
             self.end.text.clone(),
         ];
         parts.retain(|part| !part.is_empty());

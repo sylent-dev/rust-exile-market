@@ -44,12 +44,12 @@ fn the_keyboard_held_takes_the_place_of_the_sources() {
         ..field
     };
     // On two screens, the pointer moving away gives no key back: the game has them.
-    let entered = KeyboardOwner {
+    let not_pinned = KeyboardOwner {
         moving_away_closes: true,
         ..field
     };
 
-    for held in [field, entered] {
+    for held in [field, not_pinned] {
         assert_eq!(
             keyboard_line(&i18n, held),
             Line::Keyboard(Message::StatusKeyboard)

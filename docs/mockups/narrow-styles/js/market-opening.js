@@ -84,7 +84,8 @@ const mkLift = (slot, name) => {
   if (left) {
     run.closing = { ...part(left), tall: folded.tall };
     run.closing.fold.innerHTML = folded.html;
-    run.closing.fold.style.height = `${folded.tall}px`;
+    // A clipped box doesn't scroll.
+    Object.assign(run.closing.fold.style, { height: `${folded.tall}px`, overflow: "hidden" });
     run.closing.fold.scrollTop = hidden;
   }
   for (const moved of [run.opening, run.closing]) if (moved) moved.chevron.style.transition = "none";

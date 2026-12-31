@@ -16,7 +16,7 @@ use egui::{Context, Key, OpenUrl, Ui, ViewportCommand};
 use self::desk::{Desk, DeskRequest, DrawnItem, EMPTY_HEIGHT, Surroundings};
 use self::open_lists::{OpenList, OpenLists};
 use self::overlay_window::OverlayWindow;
-use crate::bug_report::{Facts, GameOnlySettings, JoinedItem, LogSession, Report};
+use crate::bug_report::{Facts, GameOnlySettings, LogSession, Report, ReportedItem};
 use crate::clipboard::{self, ClipboardEvent, ClipboardWatch};
 use crate::files;
 use crate::filters::Window;
@@ -32,16 +32,17 @@ use crate::trade::Refusal;
 use crate::trade::names_watch::ItemNamesWatch;
 use crate::trade::search::OfferSearch;
 use crate::ui::{
-    self, BugReportAction, BugReportPanel, EmptyState, PriceDownload, ResizeEdges, SettingsAction,
-    SettingsPanel, SettingsTab, StatusBar, TitleBar, TitleBarAction, TradeStatus, WarningBand,
+    self, BugReportAction, BugReportPanel, EmptyState, MainTab, MainTabs, MissingPrices,
+    PriceDownload, ResizeEdges, SettingsAction, SettingsPanel, SettingsTab, StatusBar, TitleBar,
+    TitleBarAction, TradeStatus, WarningBand,
 };
 use crate::update::{Release, UpdateCheck};
 
 /// What the window shows under the title bar.
 #[derive(Debug)]
 enum View {
-    /// The copied item, or the empty state before the first one.
-    Item,
+    /// The tabs of the item history and of the market.
+    Tabs,
     Settings,
     /// The preview of the bug report, built when it opens.
     BugReport(Box<Report>),
@@ -51,16 +52,19 @@ impl View {
     /// Opens the settings in place of what the window shows, or closes them: a click on the gear.
     fn toggle_settings(&mut self) {
         *self = match self {
-            Self::Settings => Self::Item,
-            Self::Item | Self::BugReport(_) => Self::Settings,
+            Self::Settings => Self::Tabs,
+            Self::Tabs | Self::BugReport(_) => Self::Settings,
         };
     }
 
-    /// Takes in `event`: a copied item closes the settings and the bug report, so that the
-    /// player sees it.
-    fn take_in(&mut self, event: &ClipboardEvent) {
+    /// Takes in `event`: a copied item closes the settings and the bug report, and brings its tab
+    /// back in place of `tab`, so that the player sees it.
+    fn take_in(&mut self, event: &ClipboardEvent, tab: &mut MainTab) {
         match event {
-            ClipboardEvent::Copied { .. } => *self = Self::Item,
+            ClipboardEvent::Copied { .. } => {
+                *self = Self::Tabs;
+                *tab = MainTab::ItemHistory;
+            }
             ClipboardEvent::Unreadable | ClipboardEvent::Readable => {}
         }
     }
@@ -75,6 +79,8 @@ pub struct ExileMarketApp {
     settings: Settings,
     settings_file: SettingsFile,
     view: View,
+    /// The tab of the main window, kept while the settings or the bug report are open.
+    main_tab: MainTab,
     /// The tab of the settings, kept while they are closed until the next launch.
     settings_tab: SettingsTab,
     /// The list open over the view, if any.
@@ -136,7 +142,8 @@ impl ExileMarketApp {
             desk: Desk::new(settings.league()),
             settings,
             settings_file,
-            view: View::Item,
+            view: View::Tabs,
+            main_tab: MainTab::default(),
             settings_tab: SettingsTab::default(),
             lists: OpenLists::default(),
             clipboard,
@@ -159,7 +166,7 @@ impl ExileMarketApp {
         match action {
             TitleBarAction::Move => ctx.send_viewport_cmd(ViewportCommand::StartDrag),
             TitleBarAction::Home => {
-                self.view = View::Item;
+                self.view = View::Tabs;
                 self.lists.close_all();
             }
             TitleBarAction::Leagues if self.desk.session().leagues().is_some() => {
@@ -169,7 +176,7 @@ impl ExileMarketApp {
             TitleBarAction::Leagues => self.lists.close_all(),
             TitleBarAction::BugReport => {
                 if matches!(self.view, View::BugReport(_)) {
-                    self.view = View::Item;
+                    self.view = View::Tabs;
                     self.lists.close_all();
                 } else {
                     self.open_bug_report();
@@ -184,14 +191,14 @@ impl ExileMarketApp {
         }
     }
 
-    /// Opens the bug report of what the window shows now, in place of its content.
+    /// Opens the bug report of what the main window shows now, in place of its content.
     fn open_bug_report(&mut self) {
         self.view = View::BugReport(Box::new(self.new_bug_report()));
         self.lists.close_all();
     }
 
-    /// The bug report of what the window shows now: the summary, the log of this session or of
-    /// the previous one after a crash, and the item it is about, joined by default.
+    /// The bug report of what the main window shows now: the summary, the log of this session or of
+    /// the previous one after a crash, and the item it is most likely about.
     fn new_bug_report(&self) -> Report {
         let copied = self.desk.reported_copy();
         let session = self.desk.session();
@@ -208,12 +215,13 @@ impl ExileMarketApp {
             sellers: self.settings.sellers(),
             unread_limits: self.desk.unread_limits(),
         };
-        let item = copied.map(|copied| JoinedItem {
+        let item = copied.map(|copied| ReportedItem {
             text: copied.text().to_owned(),
             name: self
                 .desk
                 .reported_item()
                 .map(|item| item.name().unwrap_or(item.base_type()).to_owned()),
+            is_joined: joins_item(self.main_tab),
         });
         Report::read(&facts, item)
     }
@@ -299,8 +307,8 @@ impl ExileMarketApp {
         warnings
     }
 
-    /// Acts on what the item asks of the application: a search to send, or the bug report,
-    /// which the hint of a failed search opens.
+    /// Acts on what a tab or the window over the game asks of the application: a search to send, or
+    /// the bug report, which the hint of a failed search opens, in the main window alone.
     fn act_on_request(&mut self, request: Option<DeskRequest>) {
         match request {
             Some(DeskRequest::Search(order)) => self.search.order(order),
@@ -343,14 +351,21 @@ impl ExileMarketApp {
         action
     }
 
-    /// Draws the view of the main window, `main` around it: the item, the settings or the bug
+    /// Draws the view of the main window, `main` around it: the tab shown, the settings or the bug
     /// report.
     fn show_view(&mut self, ui: &mut Ui, main: Surroundings) {
         match &self.view {
-            View::Item => {
-                let page = ItemPage::of(&self.i18n, &self.hotkey, self.download_quote.as_ref());
-                let drawn = page.show(ui, &mut self.desk, main);
-                self.act_on_request(drawn.request);
+            View::Tabs => {
+                let tabs = MainTabs {
+                    shown: self.main_tab,
+                    i18n: &self.i18n,
+                };
+                self.main_tab = tabs.show(ui).unwrap_or(self.main_tab);
+                // Each tab keeps its own scroll.
+                let request = ui
+                    .push_id(self.main_tab, |ui| self.show_main_tab(ui, main))
+                    .inner;
+                self.act_on_request(request);
             }
             View::Settings => {
                 let action = SettingsPanel::new(&self.settings, &self.i18n, self.hotkey.state())
@@ -369,6 +384,21 @@ impl ExileMarketApp {
                 if let Some(action) = BugReportPanel::new(report, &self.i18n).show(ui) {
                     self.act_on_bug_report(ui.ctx(), action);
                 }
+            }
+        }
+    }
+
+    /// Draws the content of the tab shown; what it asks of the application.
+    fn show_main_tab(&mut self, ui: &mut Ui, main: Surroundings) -> Option<DeskRequest> {
+        let quote = self.download_quote.as_ref();
+        match self.main_tab {
+            MainTab::ItemHistory => {
+                let page = ItemPage::of(&self.i18n, &self.hotkey, quote);
+                page.show(ui, &mut self.desk, main).request
+            }
+            MainTab::Market => {
+                let missing = missing_prices(main.prices, quote, &self.i18n);
+                self.desk.show_market(ui, &self.i18n, missing)
             }
         }
     }
@@ -395,9 +425,11 @@ impl ExileMarketApp {
             self.overlay_window
                 .copied(*hotkey, self.settings.overlay_closing());
         }
-        self.view.take_in(&event);
+        self.view.take_in(&event, &mut self.main_tab);
         let order = self.desk.apply_clipboard_event(event, now, &self.settings);
-        self.act_on_request(order.map(DeskRequest::Search));
+        if let Some(order) = order {
+            self.search.order(order);
+        }
     }
 
     /// Takes in what the player copied and did in the game since the last frame, read at `now`:
@@ -468,9 +500,9 @@ impl App for ExileMarketApp {
         // Escape closes what is on top: a list, then the settings or the bug report.
         if ctx.input(|input| input.key_pressed(Key::Escape))
             && !self.lists.escape()
-            && !matches!(self.view, View::Item)
+            && !matches!(self.view, View::Tabs)
         {
-            self.view = View::Item;
+            self.view = View::Tabs;
         }
     }
 
@@ -491,7 +523,7 @@ impl App for ExileMarketApp {
         let trade = self.desk.trade_status(Instant::now(), SystemTime::now());
         request_repaints(&ctx, prices, trade);
         match self.view {
-            View::Item | View::BugReport(_) => {
+            View::Tabs | View::BugReport(_) => {
                 StatusBar::sources(&self.i18n, prices, trade).show(ui);
             }
             View::Settings => StatusBar::author(&self.i18n, self.release.as_ref()).show(ui),
@@ -562,25 +594,49 @@ impl<'a> ItemPage<'a> {
         if let Some(drawn) = desk.show(ui, self.i18n, around) {
             return drawn;
         }
-        let empty = EmptyState::new(self.i18n, self.hotkey.state(), self.hotkey.shortcut());
-        if let (PricesState::Downloading { progress }, Some((league, quote))) =
-            (around.prices, self.download_quote)
-        {
-            empty
-                .downloading(PriceDownload {
-                    league: league.name(),
-                    progress,
-                    quote: *quote,
-                })
-                .show(ui);
+        // The invitation to copy an item would be wrong while no price is known.
+        if let Some(download) = download(around.prices, self.download_quote) {
+            download.show(ui, self.i18n);
         } else {
-            empty.show(ui);
+            EmptyState::new(self.i18n, self.hotkey.state(), self.hotkey.shortcut()).show(ui);
         }
         DrawnItem {
             height: EMPTY_HEIGHT,
             request: None,
         }
     }
+}
+
+/// The download of the `prices` of a league, while it is under way, with its `quote`.
+fn download(prices: PricesState, quote: Option<&(League, usize)>) -> Option<PriceDownload<'_>> {
+    let PricesState::Downloading { progress } = prices else {
+        return None;
+    };
+    let (league, quote) = quote?;
+    Some(PriceDownload {
+        league: league.name(),
+        progress,
+        quote: *quote,
+    })
+}
+
+/// What takes the place of the market until the `prices` of the league are known: their download,
+/// with its `quote`, or why they aren't, in the words of `i18n`.
+fn missing_prices<'a>(
+    prices: PricesState,
+    quote: Option<&'a (League, usize)>,
+    i18n: &Translator,
+) -> Option<MissingPrices<'a>> {
+    if let Some(download) = download(prices, quote) {
+        return Some(MissingPrices::Downloading(download));
+    }
+    let why = match prices {
+        PricesState::Known { .. } => return None,
+        PricesState::Unavailable(failure) => i18n.prices_unavailable(failure),
+        // Before the league is known, at the first launch.
+        PricesState::Downloading { .. } => i18n.text(Message::PricesDownloadingNoLeague),
+    };
+    Some(MissingPrices::Why(why))
 }
 
 /// Asks for the window to be drawn again when what it shows changes with the time, without an
@@ -621,6 +677,15 @@ fn random_quote() -> usize {
     // Each `RandomState` has its own keys: enough to draw a sentence.
     let [byte, ..] = RandomState::new().hash_one(()).to_le_bytes();
     usize::from(byte) % DOWNLOAD_QUOTE_COUNT
+}
+
+/// Whether a bug report opened on `tab` joins the item at once: the market doesn't show it, and what
+/// goes wrong there has nothing to do with it.
+fn joins_item(tab: MainTab) -> bool {
+    match tab {
+        MainTab::ItemHistory => true,
+        MainTab::Market => false,
+    }
 }
 
 /// Whether the `changes` of the game close the window over the game: once its windows are gone,

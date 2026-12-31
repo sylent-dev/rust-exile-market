@@ -3,7 +3,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use egui::{OpenUrl, Ui};
+use egui::{OpenUrl, Ui, Vec2};
 
 use crate::filters::{Filter, FilterKey, Filters};
 use crate::i18n::Translator;
@@ -23,8 +23,8 @@ use crate::trade::query::{SearchFilters, Sellers};
 use crate::trade::stat_checks::StatChecks;
 use crate::trade::stat_filters::LineStats;
 use crate::ui::{
-    BlockPrice, CurrencyBlock, HistoryRow, ItemBlock, ItemBlockAction, LineFacts, OffersAction,
-    OffersBlock, PriceBlock, RowPrice, SearchHelp, ShownLeague, Stats, TitlePlace,
+    BlockPrice, ComparedItem, CurrencyBlock, HistoryRow, ItemBlock, ItemBlockAction, LineFacts,
+    OffersAction, OffersBlock, PriceBlock, RowPrice, SearchHelp, ShownLeague, Stats, TitlePlace,
 };
 
 /// The filters of the search of the item of `trade`, as `read`: as the player set
@@ -182,9 +182,10 @@ pub(super) struct ItemView<'a> {
 }
 
 impl<'a> ItemView<'a> {
-    /// Draws the blocks; what the player did in the item block and in the offers block. The
-    /// Check on trade pill opens its link here.
+    /// Draws the blocks, which touch each other; what the player did in the item block and in the
+    /// offers block. The Check on trade pill opens its link here.
     pub(super) fn show(mut self, ui: &mut Ui) -> (Option<ItemBlockAction>, Option<OffersAction>) {
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
         let item = self.read.item();
         let trade = self.session.trade(item);
         let live = LivePrice::of(self.session, item, self.offers);
@@ -219,10 +220,12 @@ impl<'a> ItemView<'a> {
             offers: self.offers,
             gate: self.gate,
             help,
-            reference,
-            estimate_worth: live.estimate_worth,
-            item,
-            lines: self.read.lines(),
+            compared: Some(ComparedItem {
+                item,
+                lines: self.read.lines(),
+                reference,
+                estimate_worth: live.estimate_worth,
+            }),
             has_bug_report: self.has_bug_report,
             first_search_asked_since_shown: asks_first_search.then_some(self.since_shown),
             hotkey_searches: self.hotkey_searches,
@@ -298,10 +301,15 @@ impl<'a> ItemView<'a> {
 
     /// The league shown, with the state of its prices.
     fn league(&self) -> ShownLeague<'a> {
-        ShownLeague {
-            name: self.session.league().map(League::name),
-            prices: self.prices,
-        }
+        shown_league(self.session, self.prices)
+    }
+}
+
+/// The league shown by `session`, with the state of its `prices`.
+pub(super) fn shown_league(session: &Session, prices: PricesState) -> ShownLeague<'_> {
+    ShownLeague {
+        name: session.league().map(League::name),
+        prices,
     }
 }
 

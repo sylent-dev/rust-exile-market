@@ -1,7 +1,7 @@
 //! The block of a currency, in place of the item and price blocks: its title, lit as an open row
 //! of a list (its name, its price in the orb it reads best in, its change over 7 days); under it,
-//! the bars of its 7 days and, at their right, its price in the other orbs and the units
-//! exchanged; or, without a price, why.
+//! what a row of the market unfolds too ([`UnfoldedCurrency`]): the bars of its 7 days and, at their
+//! right, its price in the other orbs and the units exchanged; or, without a price, why.
 //!
 //! What the block writes is decided apart from the drawing ([`TitleRow`], [`Side`]), and tested; the
 //! `bars` draw the days.
@@ -73,16 +73,22 @@ impl CurrencyBlock<'_> {
     pub fn show(&self, ui: &mut Ui) {
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
-            let snapshot = self.price.as_ref();
-            let priced = snapshot.map(|snapshot| Priced::of(self.item, snapshot, self.i18n));
+            let price = self.price.as_ref().map_err(|&no_price| no_price);
             match self.title_place {
-                TitlePlace::Block => self.show_title(ui, priced.as_ref().ok()),
+                TitlePlace::Block => {
+                    let priced = price.map(|snapshot| Priced::of(self.item, snapshot, self.i18n));
+                    self.show_title(ui, priced.as_ref().ok());
+                }
                 TitlePlace::Row => {}
             }
-            match priced {
-                Ok(priced) => priced.show_days(ui, self.since_shown),
-                Err(&no_price) => self.show_no_price(ui, no_price),
-            }
+            let unfolded = UnfoldedCurrency {
+                price,
+                stack: stack_size(self.item),
+                league: self.league,
+                since_shown: self.since_shown,
+                i18n: self.i18n,
+            };
+            unfolded.show(ui);
         });
     }
 
@@ -122,6 +128,36 @@ impl CurrencyBlock<'_> {
             priced.orb_tooltip(ui, room, orb);
         }
         response.widget_info(|| WidgetInfo::labeled(Role::Label, true, title.spoken(self.i18n)));
+    }
+}
+
+/// What a currency unfolds, under its title or its row: the bars of its days, with what is at their
+/// right, or why it has no price.
+pub struct UnfoldedCurrency<'a> {
+    /// Its price, or why it has none.
+    pub price: Result<&'a CurrencySnapshot, NoFixedPrice>,
+    /// The size of a copied stack of more than one unit.
+    pub stack: Option<u32>,
+    pub league: ShownLeague<'a>,
+    /// How long ago it unfolded: its bars rise then.
+    pub since_shown: Duration,
+    pub i18n: &'a Translator,
+}
+
+impl UnfoldedCurrency<'_> {
+    /// Draws it, the whole width of `ui`.
+    pub fn show(&self, ui: &mut Ui) {
+        match self.price {
+            Ok(snapshot) => {
+                let priced = Priced {
+                    snapshot,
+                    stack: self.stack,
+                    i18n: self.i18n,
+                };
+                priced.show_days(ui, self.since_shown);
+            }
+            Err(no_price) => self.show_no_price(ui, no_price),
+        }
     }
 
     /// Draws why the currency has no price, for the reason `no_price`.
@@ -168,6 +204,14 @@ pub(super) fn detail(
         )
 }
 
+/// Why the price of `snapshot` can't be sure, when it stands on too few units exchanged.
+pub(super) fn low_reliability(snapshot: &CurrencySnapshot, i18n: &Translator) -> Option<String> {
+    let units = snapshot.hourly_units();
+    snapshot
+        .is_thin()
+        .then(|| i18n.low_reliability_exchanged(units))
+}
+
 /// What is written at the right of the bars.
 #[derive(Debug, Clone, PartialEq)]
 struct Side {
@@ -175,23 +219,23 @@ struct Side {
     also_worth: Vec<(Orb, String)>,
     /// The units exchanged: in the last hour, or on the day under the pointer.
     units: String,
-    units_tint: Color32,
+    /// Those of the last hour are too few to be sure of the price: in the yellow of the warnings,
+    /// and read aloud in this sentence.
+    low_reliability: Option<String>,
 }
 
 impl Side {
     /// What is written beside the bars of `priced`, with the `hovered` day: its units take the
-    /// place of those of the last hour when the price database gives them. The units of the hour
-    /// are in the yellow of the warnings when they are too few to be sure of the price.
+    /// place of those of the last hour when the price database gives them.
     fn of(priced: &Priced, hovered: Option<PastDay>) -> Self {
         let snapshot = priced.snapshot;
         let units = snapshot.units(priced.stack.unwrap_or(1));
-        let (exchanged, units_tint) = match hovered.filter(|day| day.units > 0) {
-            Some(day) => (format::units(day.units), color::TEXT),
-            None if snapshot.is_thin() => (
+        let (exchanged, low_reliability) = match hovered.filter(|day| day.units > 0) {
+            Some(day) => (format::units(day.units), None),
+            None => (
                 format::hourly_units(snapshot.hourly_units()),
-                color::WARNING,
+                low_reliability(snapshot, priced.i18n),
             ),
-            None => (format::hourly_units(snapshot.hourly_units()), color::TEXT),
         };
         Self {
             also_worth: units
@@ -200,12 +244,12 @@ impl Side {
                 .map(|(orb, amount)| (orb, format::amount(amount, orb)))
                 .collect(),
             units: exchanged,
-            units_tint,
+            low_reliability,
         }
     }
 
     /// What a screen reader reads: "Also worth, 0.09 Divine Orb, 37 Exalted Orb, Exchanged,
-    /// 125K/h".
+    /// 125K/h"; units too few, in the sentence that says so.
     fn spoken(&self, i18n: &Translator) -> String {
         let mut parts = Vec::new();
         if !self.also_worth.is_empty() {
@@ -214,14 +258,17 @@ impl Side {
         for (orb, amount) in &self.also_worth {
             parts.push(format!("{amount} {}", orb_name(*orb, i18n.language())));
         }
-        parts.extend([i18n.text(Message::UnitsExchanged), self.units.clone()]);
+        match &self.low_reliability {
+            Some(sentence) => parts.push(sentence.clone()),
+            None => parts.extend([i18n.text(Message::UnitsExchanged), self.units.clone()]),
+        }
         parts.join(SPOKEN_SEPARATOR)
     }
 }
 
 /// The color of a change, in the title and on the bar of today: gray for a stable price, one of
 /// low reliability (`is_thin`), and one without a day before.
-fn change_tint(change: Option<Trend>, is_thin: bool) -> Color32 {
+pub(super) fn change_tint(change: Option<Trend>, is_thin: bool) -> Color32 {
     match change.map(Trend::direction) {
         Some(Direction::Rise) if !is_thin => color::RISE,
         Some(Direction::Fall) if !is_thin => color::FALL,
@@ -231,10 +278,10 @@ fn change_tint(change: Option<Trend>, is_thin: bool) -> Color32 {
 
 /// A currency with a price.
 pub(super) struct Priced<'a> {
-    snapshot: &'a CurrencySnapshot,
+    pub(super) snapshot: &'a CurrencySnapshot,
     /// The size of a copied stack of more than one unit.
-    stack: Option<u32>,
-    i18n: &'a Translator,
+    pub(super) stack: Option<u32>,
+    pub(super) i18n: &'a Translator,
 }
 
 impl<'a> Priced<'a> {
@@ -359,7 +406,11 @@ impl<'a> Priced<'a> {
         line.min.y = room.bottom() - VALUE_LINE;
         label(Message::UnitsExchanged, line.top() - LABEL_GAP - LABEL_LINE);
         let units = widgets::text_line(ui, side.units, text::side_value());
-        widgets::paint_in_line(ui, units, line, side.units_tint);
+        let tint = match side.low_reliability {
+            Some(_) => color::WARNING,
+            None => color::TEXT,
+        };
+        widgets::paint_in_line(ui, units, line, tint);
     }
 }
 
